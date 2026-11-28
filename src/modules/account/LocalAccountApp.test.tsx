@@ -27,6 +27,21 @@ describe('separate local account surface', () => {
     expect(accountClient.tasks).not.toHaveBeenCalled();
   });
 
+  it('submits the redesigned registration form through the existing local account client', async () => {
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+    const authenticate = vi.spyOn(accountClient, 'authenticate').mockResolvedValue(a);
+    render(<LocalAccountApp />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar uma conta de teste' }));
+    const password = 'fictional-fixture-only';
+    fireEvent.change(screen.getByLabelText('E-mail fictício terminado em .test'), { target: { value: a.email } });
+    fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: password } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar conta fictícia' }));
+    expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(authenticate).toHaveBeenCalledExactlyOnceWith('register', a.email, password);
+    expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
+    expect(screen.queryByLabelText('Senha de teste (mínimo 12 caracteres)')).not.toBeInTheDocument();
+  });
+
   it('discards A data before acting with a different browser account', async () => {
     vi.mocked(accountClient.me).mockResolvedValueOnce(a).mockResolvedValue(b);
     render(<LocalAccountApp />);

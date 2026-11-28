@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
 
-export type AppTab = 'licoes' | 'provas' | 'professores' | 'notas' | 'privacidade';
+export type AppTab = 'central' | 'licoes' | 'provas' | 'professores' | 'notas' | 'estatisticas' | 'privacidade';
 
 /** Como um professor costuma montar a prova (preenchido pelo próprio aluno). */
 export interface TeacherStyle {

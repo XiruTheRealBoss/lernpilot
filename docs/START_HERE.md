@@ -1,6 +1,6 @@
 # LernPilot Schritt für Schritt öffnen
 
-Stand: 27. November 2026. Die Integrationsfassung enthält Home-Demo und lokalen Account-Bereich. Eine für echte Schuldaten freigegebene Produktions-App existiert noch nicht. Ausschließlich erfundene Daten verwenden.
+Stand: 28. November 2026. Die gemeinsame Anwendung enthält Kitadays Landingpage, die Offline-Demo und den lokalen Account-Bereich. Ausschließlich erfundene Daten verwenden. Die [Integrationsprüfung](UNIFIED_DESIGN_REPORT.md) beschreibt die verfügbaren Funktionen.
 
 ## Home-Demo ohne Konto
 
@@ -12,7 +12,7 @@ cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integr
 npm run dev
 ```
 
-3. Terminal offen lassen und http://127.0.0.1:5174/?demo im Browser öffnen.
+3. Terminal offen lassen und http://127.0.0.1:5174/ im Browser öffnen. Die Landingpage bietet den Einstieg in die Offline-Demo. Der direkte Demo-Einstieg ist http://127.0.0.1:5174/demo. Der bisherige Einstieg http://127.0.0.1:5174/?demo funktioniert weiterhin.
 4. Demo A/B sind getrennte lokale Profile, keine Benutzerkonten. Docker/Supabase sind hierfür nicht nötig.
 5. Beenden: Strg+C im Terminal drücken, Browser-Tab schließen.
 
@@ -45,7 +45,7 @@ $env:LERNPILOT_LOCAL_API = '1'
 npm run dev
 ```
 
-6. http://127.0.0.1:5174/account öffnen. Über die Registrierung ein erfundenes Konto mit einer Adresse wie mein-test@example.test und einem neuen Passwort mit mindestens zwölf Zeichen erstellen. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
+6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Ein erfundenes Konto mit einer Adresse wie mein-test@example.test und einem neuen Passwort mit mindestens zwölf Zeichen erstellen. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
 7. Anmelden, Aufgaben erstellen, erledigen und löschen. Über die Oberfläche abmelden. Automatische Testkonten werden nach den Prüfungen gelöscht und sind keine nutzbaren Demo-Zugänge.
 8. Beenden: in beiden Server-Terminals Strg+C drücken. Im Integrationsordner anschließend:
 
@@ -56,6 +56,8 @@ npm run supabase:stop
 9. Das stoppt den Stack ohne Datenreset. Optional Docker Desktop über dessen Menü beenden. Kein wsl --shutdown nötig.
 
 Bei belegten Ports nur selbst gestartete alte LernPilot-Server mit Strg+C beenden. Keine fremden Prozesse schließen. Fehlende Pakete oder Images erfordern vor neuen Installationen/Downloads erneut ausdrückliche Zustimmung. Ein API-Neustart beendet die im Arbeitsspeicher gehaltenen Anwendungssitzungen; danach erneut anmelden.
+
+Wenn Port 5174 bereits belegt ist, kann die gemeinsame App auf 5176 starten. Im API-Terminal vor `npm run dev:api` zusätzlich `$env:LERNPILOT_FRONTEND_ORIGIN = 'http://127.0.0.1:5176'` setzen. Im Frontend-Terminal statt `npm run dev` den Befehl `npm run dev -- --port 5176` ausführen. Die Browser-Adressen verwenden dann ebenfalls Port 5176.
 
 ## Produktionsvorschau der Demo
 

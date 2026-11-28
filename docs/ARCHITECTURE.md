@@ -12,6 +12,8 @@ React 18, Vite, TypeScript, Tailwind, Motion und Zustand bleiben. Neu: kleiner n
 
 ## Getrennte Einstiege und Datenfluss
 
+Auf `feat/unified-design-integration` lädt `/` die Landingpage, `/demo` und die bekannten Demo-Unterseiten laden die Offline-Demo, und `/login`, `/register` sowie `/account` laden denselben Account-Client. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
+
 - /?demo → App → Home/Kalender/Prüfungen/Lehrkräfte/Notendemo → isolierter lokaler Speicher demo-a oder demo-b.
 - /account → separat geladenes Account-Frontend → same-origin /api/v1 → Node-Server → Supabase Auth/Data API mit Nutzer-JWT → PostgreSQL/RLS.
 

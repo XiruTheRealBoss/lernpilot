@@ -53,6 +53,52 @@ const SOURCES = [
   { name: 'ClassApp', what: 'comunicados', on: false, state: 'Ainda não conecta' },
 ]
 
+// First visit on this browser: an adult confirms, or a guardian authorises the student (brought over from Ícaro's ConsentGate).
+const CONSENT_KEY = 'sb:consent'
+const readConsent = () => {
+  try {
+    return localStorage.getItem(CONSENT_KEY)
+  } catch {
+    return null // storage blocked: ask again on every visit
+  }
+}
+
+function Consent({ onGive }: { onGive: (who: 'responsavel' | 'adulto') => void }) {
+  const [read, setRead] = useState(false)
+  return (
+    <div className="mt-6 space-y-4">
+      <h3 className="font-display text-[17px] font-semibold text-white">Antes de começar</h3>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[14px] text-slate-300">
+        <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} className="peer sr-only" />
+        <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border border-white/25 bg-white/5 text-white transition peer-checked:border-blue-400 peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-flame-400">
+          {read && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+        </span>
+        Li e concordo com a política de privacidade abaixo.
+      </label>
+      <details className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-1 text-[13px] text-slate-400">
+        <summary className="flex min-h-10 cursor-pointer items-center font-medium text-blue-300 hover:text-white">Política de privacidade</summary>
+        <ul className="mb-3 list-disc space-y-1.5 pl-4 leading-relaxed">
+          <li>Notas, lições, avisos e fotos de provas ficam só neste navegador. Não existe servidor do Lernpilot com os seus dados.</li>
+          <li>A senha do Lyceum passa pelo servidor do Lernpilot neste computador só para entrar no portal da escola, e não é gravada.</li>
+          <li>No Google, só permissões de leitura. O acesso dura uma hora e fica na memória da página.</li>
+          <li>Nada é publicado, entregue ou apagado nas suas contas da escola.</li>
+          <li>Menores de 18 anos precisam da autorização de um responsável.</li>
+          <li>Para apagar tudo: Perfil e privacidade → Apagar meus dados.</li>
+        </ul>
+      </details>
+      <div className="space-y-2.5">
+        <button type="button" disabled={!read} onClick={() => onGive('responsavel')} className="btn-cta flex min-h-12 w-full items-center justify-center rounded-xl font-display text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">
+          Sou o responsável e autorizo o aluno
+        </button>
+        <button type="button" disabled={!read} onClick={() => onGive('adulto')} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.045] text-[14.5px] font-semibold text-white transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40">
+          Tenho 18 anos ou mais
+        </button>
+      </div>
+      <p className="text-[13px] leading-relaxed text-slate-400">Menor de 18 anos? Peça para seu pai, mãe ou responsável ler e tocar no primeiro botão.</p>
+    </div>
+  )
+}
+
 export default function Login() {
   const nav = useNavigate()
   const loc = useLocation()
@@ -65,7 +111,17 @@ export default function Login() {
   const [busy, setBusy] = useState<null | 'lyceum' | 'google'>(null)
   const [step, setStep] = useState('')
   const [error, setError] = useState('')
+  const [consent, setConsent] = useState(readConsent)
   const timer = useRef<number>(0)
+  const give = (who: 'responsavel' | 'adulto') => {
+    const value = JSON.stringify({ who, at: new Date().toISOString() })
+    try {
+      localStorage.setItem(CONSENT_KEY, value)
+    } catch {
+      // storage blocked: valid for this visit only
+    }
+    setConsent(value)
+  }
 
   useEffect(() => {
     document.title = 'Entrar — Lernpilot'
@@ -170,6 +226,10 @@ export default function Login() {
                 </p>
               )}
 
+              {!consent ? (
+                <Consent onGive={give} />
+              ) : (
+              <>
               <form onSubmit={submit} noValidate className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="user" className="mb-1.5 block text-[13px] font-medium text-slate-300">Usuário do Aluno Online</label>
@@ -244,13 +304,6 @@ export default function Login() {
                 A senha passa pelo servidor do Lernpilot neste computador, segue para o Lyceum e não é gravada.
               </p>
 
-              <p className="mt-3 text-[13px] text-slate-400">
-                Só quer conhecer?{' '}
-                <Link to="/demo" className="font-medium text-blue-300 underline-offset-4 hover:text-white hover:underline">
-                  Abrir a demonstração com dados fictícios
-                </Link>
-              </p>
-
               <div className="mt-6 border-t border-white/10 pt-5">
                 {googleConfigured ? (
                   <button
@@ -293,6 +346,15 @@ export default function Login() {
                   </details>
                 )}
               </div>
+              </>
+              )}
+              {/* the demo has only fictional data, so it is open before consent */}
+              <p className="mt-4 text-[13px] text-slate-400">
+                Só quer conhecer?{' '}
+                <Link to="/demo" className="font-medium text-blue-300 underline-offset-4 hover:text-white hover:underline">
+                  Abrir a demonstração com dados fictícios
+                </Link>
+              </p>
             </div>
           </section>
         </div>

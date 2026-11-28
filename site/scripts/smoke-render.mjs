@@ -59,6 +59,7 @@ try {
     ['/conexoes', '/src/pages/Conexoes.tsx', 'Você está na demonstração'],
     ['/perfil', '/src/pages/Perfil.tsx', 'Aluno Demo'],
     ['/provas-feitas', '/src/pages/ProvasFeitas.tsx', 'Seu histórico de provas'],
+    ['/login', '/src/pages/Login.tsx', 'Antes de começar'], // first visit: consent comes before the login form
     ['/login', '/src/pages/Login.tsx', 'Abrir a demonstração com dados fictícios'],
   ])
     has(await page(path, file), text)

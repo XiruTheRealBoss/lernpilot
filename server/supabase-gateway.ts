@@ -5,6 +5,7 @@ import { ApiError, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
+import { createGradingGateway } from './grading/gateway.ts';
 
 function userDto(user: User): AuthUser {
   if (!user.email || user.is_anonymous || !user.email.endsWith('.test')) throw unauthenticated();
@@ -53,6 +54,7 @@ const columns = 'id,title,description,due_at,completed_at,subject_id,period_id,s
 export class SupabaseGateway implements InfrastructureGateway {
   private readonly config: ServerConfig;
   readonly analytics = createAnalyticsGateway(session => this.client(session.accessToken));
+  readonly grading = createGradingGateway(session => this.client(session.accessToken));
 
   constructor(config: ServerConfig) { this.config = config; }
 

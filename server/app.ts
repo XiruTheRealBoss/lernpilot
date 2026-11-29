@@ -9,14 +9,18 @@ import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './s
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import type { AnalyticsGateway } from './analytics/evidence.ts';
 import { createEvidenceSchema, evidenceListQuerySchema } from '../src/shared/contracts/analytics.ts';
+import { editGrade, gradingRead, newGrade, saveGradingProfile } from '../src/shared/contracts/grading.ts';
+import type { GradingGateway } from './grading/gateway.ts';
 
 const MAX_BODY = 20 * 1024;
 const writes = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
 const evidencePath = '/api/v1/analytics/evidence';
+const gradingPath = '/api/v1/grades';
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
   analytics?: AnalyticsGateway;
+  grading?: GradingGateway;
   frontendOrigin: string;
   port?: number;
   now?: () => number;
@@ -63,8 +67,10 @@ function send(res: ServerResponse, status: number, data: unknown): void {
 function routePattern(path: string): string {
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
+  if (path === `${gradingPath}/profiles`) return path;
+  if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -140,7 +146,8 @@ export function createApiServer(options: ApiOptions) {
       let session = store.read(req.headers.cookie);
       let expectedUserId: string | undefined;
       const analyticsRequest = path === evidencePath || path.startsWith(`${evidencePath}/`);
-      if (analyticsRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
+      if (analyticsRequest || gradingRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -177,7 +184,7 @@ export function createApiServer(options: ApiOptions) {
       }
       // Optional identity binding on reads: an old tab must not display a different
       // account's tasks after another tab replaces the shared HttpOnly cookie.
-      if ((analyticsRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
+      if ((analyticsRequest || gradingRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'Das Testkonto wurde in einem anderen Tab gewechselt. Bitte neu laden.');
       }
@@ -223,6 +230,36 @@ export function createApiServer(options: ApiOptions) {
       }
       const provider = await requireProvider(session);
       assertExpectedUser(provider);
+      if (gradingRequest && options.grading) {
+        const grading = options.grading;
+        if (path === gradingPath && method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+          const data = await grading.read(provider, gradingRead.parse(Object.fromEntries(url.searchParams)));
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          send(res, 200, { data });
+          return;
+        }
+        if (!url.search && method === 'POST' && path === `${gradingPath}/profiles`) {
+          send(res, 201, { data: await grading.saveProfile(provider, saveGradingProfile.parse(await readJson(req))) });
+          return;
+        }
+        if (!url.search && method === 'POST' && path === gradingPath) {
+          send(res, 201, { data: await grading.saveGrade(provider, newGrade.parse(await readJson(req))) });
+          return;
+        }
+        const gradeId = path.slice(gradingPath.length + 1);
+        if (!url.search && gradeId && ['PATCH', 'DELETE'].includes(method)) {
+          const id = uuidSchema.parse(gradeId);
+          const data = method === 'PATCH'
+            ? await grading.editGrade(provider, id, editGrade.parse(await readJson(req)))
+            : await grading.deleteGrade(provider, id);
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          send(res, 200, { data: method === 'DELETE' ? { deleted: true } : data });
+          return;
+        }
+        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      }
       if (analyticsRequest && options.analytics) {
         if (path === evidencePath && method === 'GET') {
           const parameters = [...url.searchParams.keys()];

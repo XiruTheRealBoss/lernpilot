@@ -2,18 +2,19 @@
  * The floating books of the landing page: which books exist and where each one sits.
  * Pure data and maths (no three.js, no DOM), so the "books never cross" rule is checked in npm test.
  */
-/** `cover` names the photo in public/img/books; `color` is the spine, back and edges; `ink` the spine lettering. */
-export type Book = { title: string; cover: string; color: string; ink?: string; scale: number; open?: boolean }
+/** `cover` names the photo in public/img/books; `color` is the spine, back and edges; `ink` the spine lettering; `thick` the closed book's depth (covers are 1 x 1.4). */
+export type Book = { title: string; cover: string; color: string; ink?: string; scale: number; thick: number; open?: boolean }
 
 // The textbooks the school actually uses (covers sent by the user as screenshots, cut to 5:7).
+// Thickness follows the user's own 3D models, kept within 0.12-0.18 so no book is a sheet or a brick.
 export const BOOKS: Book[] = [
-  { title: 'P.A.U.L. D. 6', cover: 'paul-d', color: '#0c2d70', scale: 1.05 },
-  { title: 'Green Line 4', cover: 'green-line', color: '#e7eaee', ink: '#3f9a3c', scale: 1 },
-  { title: 'Das Zahlenbuch 1', cover: 'zahlenbuch', color: '#f3c300', ink: '#cf1560', scale: 0.95 },
-  { title: 'Lambacher Schweizer 6', cover: 'lambacher', color: '#f2c800', ink: '#2c5c9c', scale: 0.95, open: true },
-  { title: 'Geografia 8', cover: 'geografia', color: '#75308c', scale: 0.8 },
-  { title: 'História 9', cover: 'historia', color: '#1b3a86', scale: 0.75 },
-  { title: 'Impulse Physik 9|10', cover: 'impulse-physik', color: '#00a3e0', scale: 0.8 },
+  { title: 'P.A.U.L. D. 6', cover: 'paul-d', color: '#0c2d70', scale: 1.05, thick: 0.17 },
+  { title: 'Green Line 4', cover: 'green-line', color: '#e7eaee', ink: '#3f9a3c', scale: 1, thick: 0.13 },
+  { title: 'Das Zahlenbuch 1', cover: 'zahlenbuch', color: '#f3c300', ink: '#cf1560', scale: 0.95, thick: 0.12 },
+  { title: 'Lambacher Schweizer 6', cover: 'lambacher', color: '#f2c800', ink: '#2c5c9c', scale: 0.95, thick: 0.15, open: true },
+  { title: 'Geografia 8', cover: 'geografia', color: '#75308c', scale: 0.8, thick: 0.15 },
+  { title: 'História 9', cover: 'historia', color: '#1b3a86', scale: 0.75, thick: 0.14 },
+  { title: 'Impulse Physik 9|10', cover: 'impulse-physik', color: '#00a3e0', scale: 0.8, thick: 0.18 },
 ]
 
 /** How far a book may wander from its slot, on each axis. The scene must use exactly this amplitude. */

@@ -597,13 +597,11 @@ export function mountPlanet(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
     let seed = 7
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 // fixed seed: same motion on every visit
     const paper = new THREE.MeshStandardMaterial({ color: '#efe6d3', roughness: 0.95, metalness: 0 })
-    const gPages = new THREE.BoxGeometry(0.93, 1.32, 0.16)
-    const gCover = new THREE.BoxGeometry(1, 1.4, 0.03)
-    // the spine sits outside the covers' edge and is a hair deeper, so no two faces share a plane (no flicker)
-    const gSpine = new THREE.BoxGeometry(0.03, 1.4, 0.23)
+    const COVER = 0.022 // board thickness
+    const gCover = new THREE.BoxGeometry(1, 1.4, COVER)
     const gLeaf = new THREE.BoxGeometry(0.94, 1.33, 0.012)
     const gHinge = new THREE.BoxGeometry(0.05, 1.4, 0.12)
-    disposables.push(paper, gPages, gCover, gSpine, gLeaf, gHinge)
+    disposables.push(paper, gCover, gLeaf, gHinge)
     const aniso = renderer.capabilities.getMaxAnisotropy()
     const texture = (c: HTMLCanvasElement) => {
       const t = new THREE.CanvasTexture(c)
@@ -648,9 +646,13 @@ export function mountPlanet(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
         for (let k = 0; k < 9; k++) leaf(-0.5 + k * 0.125, gLeaf, paper, 0.47)
         part(gHinge, plain, -0.46, 0)
       } else {
+        const gPages = new THREE.BoxGeometry(0.93, 1.32, b.thick - 2 * COVER)
+        // the spine sits outside the covers' edge and is a hair deeper, so no two faces share a plane (no flicker)
+        const gSpine = new THREE.BoxGeometry(0.03, 1.4, b.thick + 0.01)
+        disposables.push(gPages, gSpine)
         part(gPages, paper, 0.005, 0)
-        part(gCover, front, 0, 0.095)
-        part(gCover, back, 0, -0.095)
+        part(gCover, front, 0, (b.thick - COVER) / 2)
+        part(gCover, back, 0, -(b.thick - COVER) / 2)
         part(gSpine, [plain, spine, plain, plain, plain, plain], -0.515, 0)
       }
       const g = new THREE.Group()

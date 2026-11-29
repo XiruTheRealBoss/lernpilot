@@ -1,9 +1,12 @@
 import { ArrowRight, BarChart3, CalendarClock, Check, ClipboardCheck, FolderOpen, GraduationCap, Megaphone, ShieldCheck } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Brand, OrangeLines } from '@/components/brand'
 import { ChromebookOpen } from '@/components/ui/chromebook-open'
+import { PlanePreview } from '@/components/plane-preview' // temporary, ?aviao
+import { LernpilotIntro } from '@/components/intro'
 import { useStore } from '@/lib/store'
+import { cn } from '@/lib/utils'
 
 const YEAR = new Date().getFullYear()
 
@@ -43,8 +46,28 @@ const Btn = ({ to, children, primary }: { to: string; children: React.ReactNode;
     </a>
   )
 
+// The intro plays once per browser session (not again on every return to the home page), never with reduced motion
+// or when the link points into the page; ?intro replays it. Decided once per page load: React may run a state
+// initializer twice, and the second run would already find the session marked.
+let introPending: boolean | undefined
+const wantsIntro = () =>
+  (introPending ??= (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+    if (new URLSearchParams(window.location.search).has('intro')) return true
+    if (window.location.hash || sessionStorage.getItem('sb:intro')) return false
+    sessionStorage.setItem('sb:intro', '1')
+    return true
+  })())
+
 export default function Landing() {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const [intro, setIntro] = useState(wantsIntro)
+  const endIntro = useRef(() => {
+    introPending = false
+    setIntro(false)
+  }).current
+  const [introLeft, setIntroLeft] = useState(false) // the intro has started blending into the page
+  const leaveIntro = useRef(() => setIntroLeft(true)).current
   const { profile } = useStore()
   const loc = useLocation()
 
@@ -107,6 +130,7 @@ export default function Landing() {
 
   return (
     <div className="landing relative bg-ink text-white [color-scheme:dark]">
+      {intro && <LernpilotIntro onLeave={leaveIntro} onDone={endIntro} />}
       {/* static backdrop (shows if WebGL is unavailable) + the planet */}
       <div className="fixed inset-0 z-0 bg-[radial-gradient(90%_60%_at_50%_110%,#1d4ed8_0%,#0b2a63_35%,#020a1c_70%)]" aria-hidden="true" />
       <canvas ref={canvas} className="pointer-events-none fixed inset-0 z-0 block h-screen w-screen data-[failed=true]:hidden" aria-hidden="true" />
@@ -118,10 +142,12 @@ export default function Landing() {
           Pular para o conteúdo
         </a>
         {/* HERO */}
-        <header className="relative flex min-h-dvh flex-col bg-[radial-gradient(125%_62%_at_50%_-10%,rgba(2,10,28,.85)_0%,rgba(2,10,28,.3)_44%,transparent_68%)]">
+        {/* while the intro plays the heading waits, and rises as the intro opens onto it */}
+        <header className={cn('relative flex min-h-dvh flex-col bg-[radial-gradient(125%_62%_at_50%_-10%,rgba(2,10,28,.85)_0%,rgba(2,10,28,.3)_44%,transparent_68%)]', intro && !introLeft && '[&_.animate-rise]:[animation-play-state:paused]')}>
           <OrangeLines className="absolute inset-x-0 top-0 h-[78vh] w-full opacity-80" />
+          {new URLSearchParams(window.location.search).has('aviao') && <PlanePreview />}
           <nav className="relative mx-auto flex w-full max-w-[1180px] items-center justify-between px-6 py-5" aria-label="Principal">
-            <Brand />
+            <Brand className={cn('transition-opacity duration-700', intro && !introLeft && 'opacity-0')} />{/* shows with the rest of the hero after the intro */}
             <div className="hidden items-center gap-8 text-[14.5px] text-blue-100/75 md:flex">
               <a href="#recursos" className="hover:text-white">Recursos</a>
               <a href="#como" className="hover:text-white">Como funciona</a>

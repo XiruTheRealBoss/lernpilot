@@ -4,6 +4,20 @@ import { uuidSchema } from './core.ts';
 const label = z.string().trim().min(1).max(120);
 const id = uuidSchema.transform(value => value.toLowerCase());
 const storedId = z.guid().transform(value => value.toLowerCase());
+const calendarDate = z.iso.date().refine(value => !value.startsWith('0000'));
+export const subjectInput = z.strictObject({ name: label });
+export const subjectEdit = subjectInput.extend({ archived: z.boolean() });
+export const periodInput = z.strictObject({ name: label, startsOn: calendarDate, endsOn: calendarDate })
+  .refine(value => value.startsOn <= value.endsOn);
+export const periodEdit = periodInput.extend({ archived: z.boolean() });
+export const subjectRecord = z.strictObject({ id: storedId, name: label, archived: z.boolean() });
+export const periodRecord = subjectRecord.extend({ starts_on: calendarDate, ends_on: calendarDate });
+export const gradeCatalog = z.strictObject({ subjects: z.array(subjectRecord), periods: z.array(periodRecord) });
+export type GradeCatalog = z.infer<typeof gradeCatalog>;
+export type SubjectInput = z.infer<typeof subjectInput>;
+export type SubjectEdit = z.infer<typeof subjectEdit>;
+export type PeriodInput = z.infer<typeof periodInput>;
+export type PeriodEdit = z.infer<typeof periodEdit>;
 export const decimal = z.number().min(-1_000_000).max(1_000_000)
   .refine(value => Number(value.toFixed(4)) === value);
 export const gradeWeight = decimal.gt(0);
@@ -29,11 +43,11 @@ export const gradingRules = gradingOptions.extend({ categories: z.array(category
 export type GradingRules = z.infer<typeof gradingRules>;
 export const saveGradingProfile = gradeScope.extend({ rules: gradingRules.nullable(), basedOn: id.nullable().default(null) });
 export const newGrade = gradeScope.extend({
-  label: z.string().trim().min(1).max(200),
+  label: z.string().trim().max(200).default(''),
   value: decimal.nullable(),
   scale: gradeScale,
   weight: gradeWeight.nullable().default(null),
-  recordedOn: z.iso.date().refine(value => !value.startsWith('0000')),
+  recordedOn: calendarDate,
   categoryId: storedId.nullable().default(null),
   profileId: id.nullable().default(null),
 }).refine(g => g.categoryId === null || g.profileId !== null)
@@ -41,7 +55,8 @@ export const newGrade = gradeScope.extend({
 export const gradeOverride = z.strictObject({ value: decimal.nullable(), weight: gradeWeight.nullable() });
 export const editGrade = z.discriminatedUnion('kind', [
   gradeOverride.extend({ kind: z.literal('override') }),
-  gradeOverride.extend({ kind: z.literal('manual'), placement: z.strictObject({
+  gradeOverride.extend({ kind: z.literal('manual'), label: z.string().trim().max(200).optional(),
+    recordedOn: calendarDate.optional(), scale: gradeScale.optional(), placement: z.strictObject({
     profileId: storedId.nullable(), categoryId: storedId.nullable(),
   }).refine(value => value.categoryId === null || value.profileId !== null).optional() }),
 ]);
@@ -60,6 +75,21 @@ export const gradeRecord = z.strictObject({
 export const gradingSnapshot = z.strictObject({
   profiles: z.array(gradingProfileRecord), entries: z.array(gradeRecord),
 });
+const gradeCalculation = z.strictObject({
+  profileId: storedId, origin: z.enum(['personal', 'calculated']),
+  state: z.enum(['complete', 'provisional', 'unavailable']), average: z.number().nullable(),
+  includedWeightPercent: z.number(), problems: z.array(z.string()),
+  parts: z.array(z.strictObject({
+    id: storedId.nullable(), name: z.string().nullable(), percent: z.number().nullable(),
+    mean: z.number().nullable(), contribution: z.number().nullable(),
+    graded: z.number().int(), pending: z.number().int(), entries: z.number().int(),
+  })),
+});
+export const gradingResult = gradingSnapshot.extend({
+  calculation: gradeCalculation.nullable(), portalOriginalCalculation: gradeCalculation.nullable(),
+  conflictedGradeIds: z.array(storedId), profileConflict: z.boolean(),
+});
+export type GradingResult = z.infer<typeof gradingResult>;
 export type GradeRecord = z.infer<typeof gradeRecord>;
 export type GradeScope = z.infer<typeof gradeScope>;
 export type SaveGradingProfile = z.infer<typeof saveGradingProfile>;

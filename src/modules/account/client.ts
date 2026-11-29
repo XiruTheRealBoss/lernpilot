@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { userSchema as user, taskSchema as task, sessionResponseSchema } from '../../shared/contracts/api';
+import { gradeCatalog, gradeRecord, gradingProfileRecord, gradingResult, periodRecord, subjectRecord,
+  type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradingProfile,
+  type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -53,4 +56,17 @@ export const accountClient = {
   async create(title: string, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title }, expectedUserId)).task; },
   async complete(id: string, completedAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { completedAt }, expectedUserId)).task; },
   async remove(id: string, expectedUserId: string) { await request(`/tasks/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, expectedUserId); },
+};
+
+export const gradingClient = {
+  catalog: (owner: string) => request('/grades/catalog', gradeCatalog, 'GET', undefined, owner),
+  scope: (owner: string, scope: GradeScope) => request('/grades?' + new URLSearchParams(scope), gradingResult, 'GET', undefined, owner),
+  subject: (owner: string, input: SubjectInput | SubjectEdit, id?: string) =>
+    request(id ? `/grades/subjects/${id}` : '/grades/subjects', subjectRecord, id ? 'PATCH' : 'POST', input, owner),
+  period: (owner: string, input: PeriodInput | PeriodEdit, id?: string) =>
+    request(id ? `/grades/periods/${id}` : '/grades/periods', periodRecord, id ? 'PATCH' : 'POST', input, owner),
+  profile: (owner: string, input: SaveGradingProfile) => request('/grades/profiles', gradingProfileRecord, 'POST', input, owner),
+  create: (owner: string, input: NewGrade) => request('/grades', gradeRecord, 'POST', input, owner),
+  edit: (owner: string, id: string, input: EditGrade) => request(`/grades/${id}`, gradeRecord, 'PATCH', input, owner),
+  remove: (owner: string, id: string) => request(`/grades/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner),
 };

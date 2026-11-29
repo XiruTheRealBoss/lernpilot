@@ -1,12 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { calculateGrading, type GradingInput } from '../../src/modules/grades/engine.ts';
-import { gradeRecord, gradingProfileRecord, gradingSnapshot,
-  type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type SaveGradingProfile } from '../../src/shared/contracts/grading.ts';
+import { gradeCatalog, gradeRecord, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
+  type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput,
+  type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
 import type { ProviderSession } from '../types.ts';
 import { ApiError, unavailable } from '../errors.ts';
 
 const profileColumns = 'id,subject_id,period_id,based_on,origin,external_version,rules,created_at';
 const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_basis_version';
+const subjectColumns = 'id,name,archived';
+const periodColumns = 'id,name,archived,starts_on,ends_on';
 
 function dbError(error: { code?: string }): never {
   if (error.code === '23505') throw new ApiError(409, 'GRADE_CONFLICT', 'Das Bewertungsprofil wurde bereits geändert.');
@@ -23,8 +26,50 @@ function assessment(row: GradeRecord, personal: boolean): GradingInput {
     weight: personal ? row.personal_weight ?? row.weight : row.weight };
 }
 
+async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_periods', owner: string, columns: string) {
+  const rows: unknown[] = [];
+  const size = 100; // Must fit the local PostgREST maximum.
+  while (rows.length < 1000) {
+    const query = db.from(table).select(columns, { count: 'exact' }).eq('owner_id', owner);
+    query.order(table === 'subjects' ? 'name' : 'starts_on', { ascending: table === 'subjects' }).order('id');
+    const { data, error, count } = await query.range(rows.length, rows.length + size - 1);
+    if (error) dbError(error);
+    if (count === null || count > 1000) throw new ApiError(422, 'GRADE_CATALOG_LIMIT', 'Zu viele Fächer oder Schulperioden für die Liste.');
+    rows.push(...data);
+    if (rows.length >= count) return rows;
+    if (!data.length) break;
+  }
+  throw unavailable();
+}
+
 export function createGradingGateway(client: (session: ProviderSession) => SupabaseClient) {
   return {
+    async catalog(session: ProviderSession) {
+      const db = client(session);
+      const [subjects, periods] = await Promise.all([
+        catalogRows(db, 'subjects', session.user.id, subjectColumns),
+        catalogRows(db, 'school_periods', session.user.id, periodColumns),
+      ]);
+      return gradeCatalog.parse({ subjects, periods });
+    },
+    async saveSubject(session: ProviderSession, input: SubjectInput | SubjectEdit, id?: string) {
+      const table = client(session).from('subjects');
+      const query = id ? table.update(input).eq('owner_id', session.user.id).eq('id', id)
+        : table.insert({ name: input.name, owner_id: session.user.id });
+      const { data, error } = await query.select(subjectColumns).maybeSingle();
+      if (error) dbError(error);
+      return data === null ? null : subjectRecord.parse(data);
+    },
+    async savePeriod(session: ProviderSession, input: PeriodInput | PeriodEdit, id?: string) {
+      const table = client(session).from('school_periods');
+      const columns = { name: input.name, starts_on: input.startsOn, ends_on: input.endsOn };
+      const query = id && 'archived' in input
+        ? table.update({ ...columns, archived: input.archived }).eq('owner_id', session.user.id).eq('id', id)
+        : table.insert({ ...columns, owner_id: session.user.id });
+      const { data, error } = await query.select(periodColumns).maybeSingle();
+      if (error) dbError(error);
+      return data === null ? null : periodRecord.parse(data);
+    },
     async read(session: ProviderSession, scope: GradeScope & { profileId?: string }) {
       const response = await client(session).rpc('read_grading_scope', {
         target_subject: scope.subjectId, target_period: scope.periodId, wanted_profile: scope.profileId ?? null,
@@ -62,7 +107,7 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
     },
     async saveGrade(session: ProviderSession, input: NewGrade) {
       const { data, error } = await client(session).from('grade_entries').insert({
-        owner_id: session.user.id, subject_id: input.subjectId, period_id: input.periodId, label: input.label,
+        owner_id: session.user.id, subject_id: input.subjectId, period_id: input.periodId, label: input.label || 'Avaliação',
         value: input.value, scale_min: input.scale.min, scale_max: input.scale.max, weight: input.weight,
         recorded_on: input.recordedOn, grading_profile_id: input.profileId, category_id: input.categoryId, source: 'manual',
       }).select(gradeColumns).single();
@@ -73,8 +118,13 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       const override = input.kind === 'override';
       const placement = input.kind === 'manual' && input.placement
         ? { grading_profile_id: input.placement.profileId, category_id: input.placement.categoryId } : {};
+      const details = input.kind === 'manual' ? {
+        ...(input.label === undefined ? {} : { label: input.label || 'Avaliação' }),
+        ...(input.recordedOn === undefined ? {} : { recorded_on: input.recordedOn }),
+        ...(input.scale === undefined ? {} : { scale_min: input.scale.min, scale_max: input.scale.max }),
+      } : {};
       let query = client(session).from('grade_entries')
-        .update(override ? { personal_value: input.value, personal_weight: input.weight } : { value: input.value, weight: input.weight, ...placement })
+        .update(override ? { personal_value: input.value, personal_weight: input.weight } : { value: input.value, weight: input.weight, ...placement, ...details })
         .eq('id', id).eq('owner_id', session.user.id);
       query = override ? query.not('fixture_external_id', 'is', null) : query.is('fixture_external_id', null).eq('source', 'manual');
       const { data, error } = await query.select(gradeColumns).maybeSingle();

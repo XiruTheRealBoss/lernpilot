@@ -123,6 +123,58 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     });
     const sessionA = await login(a);
     const sessionB = await login(b);
+    await t.test('NC1 catalogs and archival retain grades with owner isolation', async () => {
+      const grades = '/api/v1/grades';
+      const subjects = grades + '/subjects';
+      const periods = grades + '/periods';
+      const periodInput = { name: 'NC1 fiktive Periode', startsOn: '2026-01-01', endsOn: '2026-06-30' };
+      async function result(response: Response, status: number) {
+        assert.equal(response.status, status);
+        return (await response.json()).data;
+      }
+      assert.equal((await request(grades + '/catalog')).status, 401);
+      assert.equal((await request(subjects, 'POST', sessionA, { name: ' ', ownerId: b.id })).status, 400);
+      assert.equal((await request(periods, 'POST', sessionA, { ...periodInput, endsOn: '2025-01-01' })).status, 400);
+      const subject = await result(await request(subjects, 'POST', sessionA, { name: 'NC1 fiktives Fach' }), 201);
+      const period = await result(await request(periods, 'POST', sessionA, periodInput), 201);
+      const subjectUrl = subjects + '/' + subject.id;
+      const periodUrl = periods + '/' + period.id;
+      const own = { name: 'NC1 korrigiertes Fach', archived: false };
+      const modifiedPeriod = { ...periodInput, endsOn: '2026-07-15', archived: false };
+      const catalogB = await result(await request(grades + '/catalog', 'GET', sessionB), 200);
+      assert.deepEqual(catalogB, { subjects: [], periods: [] });
+      assert.equal((await request(subjectUrl, 'PATCH', sessionB, own)).status, 404);
+      assert.equal((await request(periodUrl, 'PATCH', sessionB, modifiedPeriod)).status, 404);
+      assert.deepEqual((await b.client.from('subjects').update({ name: 'fiktiv' }).eq('id', subject.id).select('id')).data, []);
+      assert.equal((await result(await request(subjectUrl, 'PATCH', sessionA, own), 200)).name, own.name);
+      assert.equal((await result(await request(periodUrl, 'PATCH', sessionA, modifiedPeriod), 200)).ends_on, modifiedPeriod.endsOn);
+      const gradeInput = { subjectId: subject.id, periodId: period.id, value: null, scale: { min: 0, max: 10 }, recordedOn: '2026-02-01' };
+      const draft = await result(await request(grades, 'POST', sessionA, gradeInput), 201);
+      assert.equal(draft.label, 'Avaliação');
+      assert.equal(draft.value, null);
+      const edit = { kind: 'manual', value: 0, weight: 2, label: 'NC1 Fiktive Prüfung', recordedOn: '2026-02-02' };
+      await result(await request(subjectUrl, 'PATCH', sessionA, { ...own, archived: true }), 200);
+      assert.equal((await request(grades, 'POST', sessionA, gradeInput)).status, 400);
+      assert.equal((await request(grades + '/' + draft.id, 'PATCH', sessionA, edit)).status, 400);
+      assert.equal((await a.client.from('grade_entries').update({ value: 3 }).eq('id', draft.id)).error?.code, '23514');
+      assert.equal((await a.client.from('grade_entries').update({ source: 'simulated', value: 3 }).eq('id', draft.id)).error?.code, '23514');
+      const alternate = await result(await request(subjects, 'POST', sessionA, { name: 'NC1 anderes Fach' }), 201);
+      assert.equal((await a.client.from('grade_entries').update({ subject_id: alternate.id }).eq('id', draft.id)).error?.code, '23514');
+      assert.equal((await a.client.from('subjects').delete().eq('id', subject.id)).error?.code, '23503');
+      const archived = await result(await request(grades + `?subjectId=${subject.id}&periodId=${period.id}`, 'GET', sessionA), 200);
+      assert.equal(archived.entries[0].id, draft.id);
+      await result(await request(subjectUrl, 'PATCH', sessionA, own), 200);
+      await result(await request(periodUrl, 'PATCH', sessionA, { ...modifiedPeriod, archived: true }), 200);
+      assert.equal((await request(grades, 'POST', sessionA, gradeInput)).status, 400);
+      await result(await request(periodUrl, 'PATCH', sessionA, modifiedPeriod), 200);
+      const graded = await result(await request(grades + '/' + draft.id, 'PATCH', sessionA, edit), 200);
+      assert.deepEqual([graded.id, graded.value, graded.label, graded.recorded_on, graded.source],
+        [draft.id, 0, edit.label, edit.recordedOn, 'manual']);
+      assert.equal((await a.client.from('subjects').insert(Array.from({ length: 100 }, (_, i) =>
+        ({ owner_id: a.id, name: `Fiktives Katalogfach ${i}` })))).error, null);
+      const catalogA = await result(await request(grades + '/catalog', 'GET', sessionA), 200);
+      assert.equal(catalogA.subjects.length, 102);
+    });
     await t.test('LA2.1 shared grades: revision history, scope, originals, overrides and LA1 links', async () => {
       const basePath = '/api/v1/grades';
       const evidence = '/api/v1/analytics/evidence';

@@ -1,0 +1,16 @@
+# LA1 Datenmodell
+
+| Tabelle | Inhalt und Berechtigung |
+| --- | --- |
+| `learning_topics` | Gemeinsame Mathematik-Themen. Fachcode und Themenkürzel bilden den Schlüssel. Aktive Konten lesen, Katalogänderungen kommen aus geprüften Migrationen |
+| `topic_dependencies` | Gerichtete Voraussetzung zwischen Themen desselben Fachs. Zwei Beispielkanten, keine Selbstkante. Vollständige Zyklusprüfung und fachliches Freigabeverfahren gehören zu einer späteren Katalogphase |
+| `assessment_items` | Aufgaben-ID, Thema, optionale Schwierigkeit und positive Maximalpunktzahl. Zwei technische Beispieldatensätze ohne Fragen, Antworten oder personenbezogene Angaben |
+| `learning_evidence` | Private Nachweise mit Owner, Ereignis-ID, Schema-Version, Fach, Quelle, Bewertungsmethode und Verifikation. Je nach Quelle zusätzlich Punkte und UTC-Zeit, Thema, Aufgabe, Versuch, Hinweise oder Schulnotenreferenz |
+
+Versuche sind über `attempt_id` und `attempt_number` direkt am Aufgabenereignis nachvollziehbar. Fach, Thema und Maximalpunktzahl müssen für Tutor und Diagnose zur hinterlegten Aufgabe passen. Eigene manuelle Ergebnisse dürfen sich ausdrücklich auf ein bekanntes Thema beziehen oder ohne Thema bleiben. Punkte liegen zwischen null und der positiven Maximalpunktzahl, mit bis zu vier Nachkommastellen und einer Obergrenze von 1.000.000. Die API normalisiert Zeitangaben auf UTC mit Millisekunden.
+
+Eine Schulnote verweist auf einen vorhandenen eigenen `grade_entries`-Eintrag. LA1 kopiert keine Note oder Skala und leitet kein Thema ab. Zugelassen sind `manual` und `imported` mit einer ausdrücklich erkannten Mathematik-Bezeichnung. Diese Zuordnung und die Quelle bleiben unbestätigt. Berechnete und simulierte Einträge werden abgewiesen. Die API und spätere Auswertungen verwenden für aktuelle Nachweise die Leseansicht `current_learning_evidence`. Diese übernimmt die Berechtigungen der aufrufenden Person und prüft Herkunft und Fach der Originalnote erneut. Inzwischen ungültige Verweise bleiben für das eigene Konto gezielt löschbar. Bei Löschung der Originalnote wird auch ihr Verweis gelöscht.
+
+Der eindeutige Schlüssel `(owner_id, source, event_id)` entscheidet auch bei parallelen Wiederholungen. Ein Aufgabenversuch pro Konto und Aufgabe erhält einen stabilen Versuchsschlüssel. Für manuelle Ergebnisse verhindert zusätzlich die Kombination aus Thema, Zeitpunkt und Punkten, dass identische Eingaben mit neuer Ereignis-ID doppelt gespeichert werden. Schulnoten verwenden die Noten-ID als stabilen Ereignisschlüssel. Ein gelöschter Nachweis hinterlässt keinen Wiederholungseintrag. Ein späterer Synchronisationsdienst muss Löschungen respektieren und darf seine Event-Queue nicht blind wieder abspielen.
+
+Alle LA1-Tabellen haben RLS. Katalogzugriff ist lesend mit aktiver Sitzung. Private Datensätze sind für das eigene aktive Konto les- und löschbar. Endnutzer dürfen nur eigene unbestätigte manuelle Nachweise und Schulnotenverweise anlegen. Das Schema enthält weder Gespräche noch Prompts, Namen oder E-Mail-Adressen. Bei Kontolöschung kaskadiert der Fremdschlüssel über das Profil. Vor produktiven Daten sind Löschfristen, Backup-Löschung und Wiederherstellung festzulegen und praktisch zu prüfen. Kompetenz- und Empfehlungstabellen sind späteren Entscheidungen über ihre Ergebnisse vorbehalten.

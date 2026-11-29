@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import { createApiServer } from '../../server/app.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { SupabaseGateway } from '../../server/supabase-gateway.ts';
+import { acceptTutorEvidence, toClientEvidence, type EvidenceDto } from '../../server/analytics/evidence.ts';
+import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
 import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
 import {
-  createTestAccount, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
-  verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
+  createTestAccount, databaseClient, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
+  verifyAnalyticsFixtureRemoval, verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
 } from './local-fixtures.ts';
 
 const frontendOrigin = 'http://127.0.0.1:5174';
@@ -53,7 +55,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     completedRealRefreshes++;
     return refreshed;
   };
-  const server = createApiServer({ gateway, frontendOrigin, now: () => Date.now() + serverClockOffset });
+  const server = createApiServer({ gateway, analytics: gateway.analytics, frontendOrigin, now: () => Date.now() + serverClockOffset });
   const accounts: TestAccount[] = [];
   const registrationEmail = `lernpilot-api-register-${randomUUID()}@example.test`;
   let registrationAttempted = false;
@@ -117,6 +119,136 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     });
     const sessionA = await login(a);
     const sessionB = await login(b);
+    const evidencePath = '/api/v1/analytics/evidence';
+    const manual = { schemaVersion: 1, subject: 'mathematics', eventId: randomUUID(),
+      source: 'manual', topicCode: 'fractions', occurredAt: '2026-11-29T10:24:01.800-03:00', earnedPoints: 2, maxPoints: 5 };
+
+    await t.test('LA1 manual API validates actor, points, topics, race-safe retries and order scopes', async () => {
+      assert.equal((await request(evidencePath)).status, 401);
+      assert.equal((await request(evidencePath, 'POST', sessionA, manual, { 'X-CSRF-Token': 'invalid' })).status, 403);
+      assert.equal((await request(evidencePath, 'POST', sessionA, manual, { 'X-Lernpilot-User-Id': b.id })).status, 409);
+      for (const invalid of [{ ownerId: b.id }, { verification: 'server_verified' }, { maxPoints: 0 },
+        { earnedPoints: 6 }, { topicCode: 'unknown-topic' }]) {
+        assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, ...invalid })).status, 400);
+      }
+      const responses = await Promise.all(Array.from({ length: 2 }, () => request(evidencePath, 'POST', sessionA, manual)));
+      assert.deepEqual(responses.map(response => response.status).sort(), [200, 201]);
+      const records = await Promise.all(responses.map(response => response.json() as Promise<{ data: { evidence: EvidenceDto } }>));
+      const record = records[0].data.evidence;
+      assert.equal(record.id, records[1].data.evidence.id);
+      assert.equal(record.verification, 'unverified');
+      assert.equal('owner_id' in record, false);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, earnedPoints: 3 })).status, 409);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, eventId: randomUUID() })).status, 409);
+      assert.equal((await request(evidencePath, 'POST', sessionA, {
+        ...manual, topicCode: undefined, eventId: randomUUID(),
+      })).status, 201);
+      const page = await request(evidencePath + '?limit=1', 'GET', sessionA);
+      const firstPage = (await page.json() as { data: { evidence: EvidenceDto[] } }).data.evidence;
+      assert.equal(firstPage.length, 1);
+      const next = await request(evidencePath + '?limit=1&after=' + firstPage[0].id, 'GET', sessionA);
+      assert.equal((await next.json() as { data: { evidence: EvidenceDto[] } }).data.evidence.length, 1);
+      const other = await request(evidencePath, 'GET', sessionB);
+      assert.deepEqual((await other.json() as { data: { evidence: EvidenceDto[] } }).data.evidence, []);
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionB)).status, 404);
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionA)).status, 200);
+    });
+
+    await t.test('LA1 grade references bind to own mathematics grades and cascade on removal', async () => {
+      const grade = async (account: TestAccount, name: string, source: string) => {
+        const subject = randomUUID();
+        const id = randomUUID();
+        assert.equal((await account.client.from('subjects').insert({ id: subject, owner_id: account.id, name })).error, null);
+        assert.equal((await account.client.from('grade_entries').insert({ id, owner_id: account.id,
+          subject_id: subject, label: 'Fiktiver Test', recorded_on: '2026-11-29', value: 4,
+          scale_min: 1, scale_max: 6, source })).error, null);
+        return id;
+      };
+      const own = await grade(a, 'Mathematik', 'manual');
+      const body = (gradeId: string) => ({ schemaVersion: 1, subject: 'mathematics', source: 'school_grade', gradeId });
+      const created = await request(evidencePath, 'POST', sessionA, body(own));
+      assert.equal(created.status, 201);
+      const record = (await created.json() as { data: { evidence: EvidenceDto } }).data.evidence;
+      assert.equal(record.topic_code, null);
+      assert.equal(record.earned_points, null);
+      assert.equal((await request(evidencePath, 'POST', sessionA, body(own))).status, 200);
+      assert.equal((await request(evidencePath, 'POST', sessionB, body(own))).status, 400);
+      assert.deepEqual((await b.client.from('current_learning_evidence').select('id').eq('id', record.id)).data, []);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...body(own), topicCode: 'fractions' })).status, 400);
+      for (const [name, source] of [['Geschichte', 'manual'], ['Matemática', 'simulated'], ['Mathematik', 'calculated']]) {
+        assert.equal((await request(evidencePath, 'POST', sessionA, body(await grade(a, name, source)))).status, 400);
+      }
+      const listed = async () => {
+        const response = await request(evidencePath, 'GET', sessionA);
+        assert.equal(response.status, 200);
+        return (await response.json() as { data: { evidence: EvidenceDto[] } }).data.evidence;
+      };
+      assert.ok((await listed()).some(entry => entry.id === record.id));
+      assert.equal((await a.client.from('grade_entries').update({ source: 'simulated' }).eq('id', own)).error, null);
+      assert.ok(!(await listed()).some(entry => entry.id === record.id), 'An obsolete simulated grade cannot count as current evidence.');
+      assert.equal((await request(evidencePath, 'POST', sessionA, body(own))).status, 409);
+      assert.equal((await a.client.from('grade_entries').update({ source: 'manual' }).eq('id', own)).error, null);
+      assert.ok((await listed()).some(entry => entry.id === record.id));
+      const original = await a.client.from('grade_entries').select('subject_id').eq('id', own).single();
+      assert.ok(original.data?.subject_id);
+      assert.equal((await a.client.from('subjects').update({ name: 'Geschichte' }).eq('id', original.data.subject_id)).error, null);
+      assert.ok(!(await listed()).some(entry => entry.id === record.id), 'A changed subject cannot count as mathematics evidence.');
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionA)).status, 200);
+      assert.equal((await a.client.from('subjects').update({ name: 'Mathematik' }).eq('id', original.data.subject_id)).error, null);
+      const recreated = await request(evidencePath, 'POST', sessionA, body(own));
+      assert.equal(recreated.status, 201);
+      const recreatedId = (await recreated.json() as { data: { evidence: EvidenceDto } }).data.evidence.id;
+      assert.equal((await a.client.from('grade_entries').delete().eq('id', own)).error, null);
+      assert.deepEqual((await a.client.from('learning_evidence').select('id').eq('id', recreatedId)).data, []);
+    });
+
+    await t.test('LA1 tutor fixture, catalog and Data API enforce trust and account boundaries', async () => {
+      const anonymous = databaseClient(database);
+      for (const table of ['learning_topics', 'topic_dependencies', 'assessment_items']) {
+        const catalog = await a.client.from(table).select('*');
+        assert.ok(catalog.data?.length);
+        assert.ok((await anonymous.from(table).select('*')).error);
+        assert.ok((await a.client.from(table).delete()).error);
+      }
+      assert.ok((await anonymous.from('learning_evidence').select('id')).error);
+      assert.ok((await anonymous.from('current_learning_evidence').select('id')).error);
+      const provider = { accessToken: a.accessToken, refreshToken: '', expiresAt: a.expiresAt * 1000, user: { id: a.id, email: a.email } };
+      const row = toClientEvidence(provider, manual);
+      for (const forbidden of [{ owner_id: b.id }, { verification: 'server_verified' },
+        { earned_points: 6 }, { max_points: 0 }, { topic_code: 'unknown-topic' },
+        { occurred_at: '10000-01-01 00:00:00+00' }]) {
+        assert.ok((await a.client.from('learning_evidence').insert({ ...row, ...forbidden })).error);
+      }
+      const itemId = '84e3179b-13f0-4c89-a7ab-b71c3531960a';
+      const event = { ...manual, source: 'ai_tutor', eventId: randomUUID(), attemptId: randomUUID(),
+        itemId, attemptNumber: 1, earnedPoints: 2.5, hintsUsed: 1, assessmentMethod: 'ai_assessed' };
+      // Fixture capability stays here; data reads and authorization checks use ordinary users.
+      const fixture = fixtureAdmin(database);
+      const write = (evidence: ReturnType<typeof toClientEvidence>) =>
+        persistEvidence(a.client, evidence, input => fixture.from('learning_evidence').insert(input));
+      const ingest = (input: unknown) => acceptTutorEvidence(provider, input, 'unverified', write);
+      const result = await ingest(event);
+      assert.equal(result.evidence.verification, 'unverified');
+      assert.equal((await ingest(event)).created, false);
+      await assert.rejects(ingest({ ...event, eventId: randomUUID() }), { status: 409 });
+      await assert.rejects(ingest({ ...event, topicCode: 'roots', eventId: randomUUID(), attemptId: randomUUID() }), { status: 400 });
+      await assert.rejects(ingest({ ...event, maxPoints: 6, eventId: randomUUID(), attemptId: randomUUID() }), { status: 400 });
+      assert.throws(() => ingest({ ...event, assessmentMethod: 'deterministic' }));
+      assert.throws(() => ingest({ ...event, topicCode: undefined }));
+      assert.throws(() => ingest({ ...event, ownerId: b.id }));
+      const diagnostic = { ...event, source: 'diagnostic_test', eventId: randomUUID(),
+        attemptId: randomUUID(), attemptNumber: 2, assessmentMethod: 'deterministic' };
+      assert.equal((await request(evidencePath, 'POST', sessionA, diagnostic)).status, 400);
+      const verified = await acceptTutorEvidence(provider, diagnostic, 'deterministic-scoring-confirmed', async (entry) => {
+        assert.equal((await a.client.from('learning_evidence').insert(entry)).error?.code, '42501');
+        return write(entry);
+      });
+      assert.equal(verified.evidence.verification, 'server_verified');
+      assert.deepEqual((await b.client.from('learning_evidence').select('id')).data, []);
+      assert.deepEqual((await b.client.from('learning_evidence').delete().eq('id', verified.evidence.id).select('id')).data, []);
+      assert.ok((await a.client.from('learning_evidence').update({ earned_points: 0 }).eq('id', verified.evidence.id)).error);
+      assert.equal((await a.client.from('learning_evidence').select('id').eq('id', verified.evidence.id)).data?.length, 1);
+    });
     let aTaskId = '';
     let bTaskId = '';
 
@@ -232,6 +364,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       ...accounts.map(async (account) => {
         await deleteTestAccount(database, account);
         await verifyFixtureRemoval(database, account.id);
+        await verifyAnalyticsFixtureRemoval(database, account.id);
       }),
       ...(registrationAttempted ? [cleanupRegistration(database, registrationEmail)] : []),
     ]);

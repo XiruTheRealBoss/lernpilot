@@ -155,6 +155,11 @@ export function demoData(today: string): StudentData {
           ],
         },
       ],
+      evidence: [
+        { eventId: 'demo-ev-3', topicCode: 'linear-equations', earnedPoints: 8, maxPoints: 10, occurredAt: today + 'T12:00:00.000Z', difficulty: 'intermediate' },
+        { eventId: 'demo-ev-2', topicCode: 'fractions', earnedPoints: 4, maxPoints: 5, occurredAt: today + 'T12:00:00.000Z', difficulty: 'introductory' },
+        { eventId: 'demo-ev-1', topicCode: 'expressions', earnedPoints: 5, maxPoints: 10, occurredAt: today + 'T12:00:00.000Z' },
+      ],
       teacherStyles: {
         [T.fis.teacherId]: { questionTypes: 'contas longas e uma dissertativa', difficulty: 'dificil', typicalTopics: 'gráficos de velocidade', pointsPerSection: 'Parte A 4 pts, Parte B 6 pts', notes: 'cobra a unidade em toda resposta' },
       },

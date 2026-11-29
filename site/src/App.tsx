@@ -13,6 +13,7 @@ const Provas = lazy(() => import('@/pages/Provas'))
 const ProvasFeitas = lazy(() => import('@/pages/ProvasFeitas'))
 const Professores = lazy(() => import('@/pages/Professores'))
 const Estatisticas = lazy(() => import('@/pages/Estatisticas'))
+const Progresso = lazy(() => import('@/pages/Progresso'))
 const Materiais = lazy(() => import('@/pages/Materiais'))
 const Avisos = lazy(() => import('@/pages/Avisos'))
 const Conexoes = lazy(() => import('@/pages/Conexoes'))
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="/professores" element={<Professores />} />
             <Route path="/notas" element={<Notas />} />
             <Route path="/estatisticas" element={<Estatisticas />} />
+            <Route path="/progresso" element={<Progresso />} />
             <Route path="/materiais" element={<Materiais />} />
             <Route path="/avisos" element={<Avisos />} />
             <Route path="/conexoes" element={<Conexoes />} />

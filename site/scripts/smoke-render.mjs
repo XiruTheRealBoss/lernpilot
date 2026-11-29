@@ -56,6 +56,7 @@ try {
     ['/estatisticas', '/src/pages/Estatisticas.tsx', 'Seu semestre em números'],
     ['/avisos', '/src/pages/Avisos.tsx', 'O que a escola mandou'],
     ['/materiais', '/src/pages/Materiais.tsx', 'Seus materiais'],
+    ['/progresso', '/src/pages/Progresso.tsx', 'Equações do 1º grau'],
     ['/conexoes', '/src/pages/Conexoes.tsx', 'Você está na demonstração'],
     ['/perfil', '/src/pages/Perfil.tsx', 'Aluno Demo'],
     ['/provas-feitas', '/src/pages/ProvasFeitas.tsx', 'Seu histórico de provas'],
@@ -73,7 +74,7 @@ try {
   // and without any session the app area sends the visitor to the login
   store.exitDemo()
   assert.equal(store.getState().profile, null)
-  console.log('smoke-render: ok (12 telas)')
+  console.log('smoke-render: ok (13 telas)')
 } finally {
   await vite.close()
 }

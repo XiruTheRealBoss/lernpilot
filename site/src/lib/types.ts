@@ -117,6 +117,8 @@ export type BoletimDisc = {
 export type TeacherStyle = { questionTypes: string; difficulty: '' | 'facil' | 'media' | 'dificil'; typicalTopics: string; pointsPerSection: string; notes: string }
 export const EMPTY_STYLE: TeacherStyle = { questionTypes: '', difficulty: '', typicalTopics: '', pointsPerSection: '', notes: '' }
 export type Exam = { id: string; subject: string; teacherId: string; teacher: string; date: string; topics: { text: string; done: boolean }[]; sourceTaskId?: string }
+/** A practice result, with the fields of the team's Learning Analytics contract for a manual record. */
+export type Evidence = { eventId: string; topicCode?: string; earnedPoints: number; maxPoints: number; occurredAt: string; difficulty?: 'introductory' | 'intermediate' | 'advanced' }
 export type Study = {
   exams: Exam[]
   teacherStyles: Record<string, TeacherStyle> // by teacher id
@@ -125,8 +127,9 @@ export type Study = {
   doneLocal: string[] // task ids ticked here (never sent to Classroom)
   goal: number
   simulated: Record<string, number> // 'discId|provaCode' -> grade typed by the student
+  evidence: Evidence[] // practice results typed by the student (Meu progresso)
 }
-export const emptyStudy = (): Study => ({ exams: [], teacherStyles: {}, extraTeachers: [], notes: {}, doneLocal: [], goal: 6, simulated: {} })
+export const emptyStudy = (): Study => ({ exams: [], teacherStyles: {}, extraTeachers: [], notes: {}, doneLocal: [], goal: 6, simulated: {}, evidence: [] })
 
 export type StudentData = {
   boletim: BoletimDisc[]

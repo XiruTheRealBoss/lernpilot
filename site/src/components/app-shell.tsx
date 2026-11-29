@@ -1,4 +1,4 @@
-import { BarChart3, BookOpenCheck, CalendarDays, ClipboardList, Users, FolderOpen, Images, LayoutGrid, LogOut, Megaphone, Menu, PlugZap, UserRound, X } from 'lucide-react'
+import { BarChart3, BookOpenCheck, CalendarDays, ClipboardList, Users, FolderOpen, Images, LayoutGrid, LogOut, Megaphone, Menu, PlugZap, TrendingUp, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { signOut, useStore } from '@/lib/store'
@@ -14,6 +14,7 @@ const NAV = [
   { to: '/professores', label: 'Professores', icon: Users },
   { to: '/notas', label: 'Boletim', icon: BookOpenCheck },
   { to: '/estatisticas', label: 'Estatísticas', icon: BarChart3 },
+  { to: '/progresso', label: 'Meu progresso', icon: TrendingUp },
   { to: '/materiais', label: 'Docs & Slides', icon: FolderOpen },
   { to: '/avisos', label: 'Mural de avisos', icon: Megaphone },
 ]

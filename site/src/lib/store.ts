@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { todayIso } from './dates.ts'
 import { demoData } from './demo.ts'
 import { teacherKey } from './study.ts'
-import { EMPTY_STYLE, emptyData, emptyStudy, type Exam, type Profile, type Source, type StudentData, type Study, type SyncResult, type TeacherStyle } from './types.ts'
+import { EMPTY_STYLE, emptyData, emptyStudy, type Evidence, type Exam, type Profile, type Source, type StudentData, type Study, type SyncResult, type TeacherStyle } from './types.ts'
 
 /**
  * The signed-in student's profile + synced school data + study notes, kept in this browser only.
@@ -160,6 +160,8 @@ export const addTeacher = (name: string) =>
     const id = teacherKey(undefined, name)
     return s.extraTeachers.some((t) => t.id === id) ? {} : { extraTeachers: [...s.extraTeachers, { id, name: name.trim() }] }
   })
+export const addEvidence = (e: Evidence) => study((s) => ({ evidence: [e, ...s.evidence] }))
+export const removeEvidence = (eventId: string) => study((s) => ({ evidence: s.evidence.filter((e) => e.eventId !== eventId) }))
 export const setGoal = (goal: number) => study(() => ({ goal }))
 /** A grade the student typed for an evaluation the portal has not published; `null` removes it. */
 export const setSimulated = (key: string, grade: number | null) =>

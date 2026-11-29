@@ -4,6 +4,8 @@ Stand: 27. November 2026. Phase 2 ist lokal technisch abgeschlossen; keine Produ
 
 ## Öffnen
 
+Auf dem lokalen Branch `feat/unified-design-integration` öffnet `/` Kitadays Landingpage. `/demo` startet die Offline-Demo, `/login` das lokale Account-Frontend. Der bisherige Einstieg `/?demo` bleibt erreichbar. [Integrationsbericht](docs/UNIFIED_DESIGN_REPORT.md)
+
 Die ausführliche [Schritt-für-Schritt-Anleitung](docs/START_HERE.md) erklärt Docker/Supabase, API, Frontend, Demo und Beenden. Eine für echte Schuldaten freigegebene App existiert noch nicht.
 
 Nur Home-Offline-Demo: PowerShell öffnen:

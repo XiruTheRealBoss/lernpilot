@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { chromium } from '@playwright/test';
-import { createTestAccount, deleteTestAccount, localDatabaseConfig, verifyFixtureRemoval, type TestAccount } from '../database/local-fixtures.ts';
+import { createTestAccount, deleteTestAccount, fixtureAdmin, localDatabaseConfig, verifyFixtureRemoval, type TestAccount } from '../database/local-fixtures.ts';
+
+const frontend = process.env.LERNPILOT_BROWSER_ORIGIN ?? 'http://127.0.0.1:5174';
+if (!/^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(frontend)) throw new Error('Expected a local browser test origin.');
 
 for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
   test(`real browser -> API -> database: ${label}`, { timeout: 120_000 }, async () => {
@@ -26,7 +30,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       const pageA = await contextA.newPage(); const pageB = await contextB.newPage();
       for (const page of [pageA, pageB]) page.on('pageerror', error => pageErrors.push(error.name));
       async function login(page: typeof pageA, account: TestAccount) {
-        await page.goto('http://127.0.0.1:5174/account');
+        await page.goto(`${frontend}/account`);
         await page.locator('#account-email').fill(account.email);
         await page.locator('#account-password').fill(account.password);
         await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -74,6 +78,10 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
       await pageA.reload(); await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
       assert.equal(await pageB.getByText(titleB, { exact: true }).count(), 1);
+      step = 'switch to B in the former A browser';
+      await login(pageA, b);
+      await pageA.getByText(titleB, { exact: true }).waitFor();
+      assert.equal(await pageA.getByText(titleA, { exact: true }).count(), 0);
       assert.deepEqual(external, []); assert.deepEqual(pageErrors, []);
     } catch {
       // Never expose Playwright fill arguments (synthetic passwords) in errors or traces.
@@ -87,3 +95,36 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
     }
   });
 }
+
+test('designed registration submits to the real local Auth API', { timeout: 60_000 }, async () => {
+  const config = localDatabaseConfig();
+  const email = `lernpilot-browser-registration-${randomUUID()}@example.test`;
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  let ownerId: string | undefined;
+  let step = 'open';
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${frontend}/register`);
+    step = 'submit';
+    await page.locator('#account-email').fill(email);
+    await page.locator('#account-password').fill(randomBytes(32).toString('base64url'));
+    const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
+    await page.getByRole('button', { name: 'Registrar conta fictícia', exact: true }).click();
+    const registered = await response;
+    assert.equal(registered.status(), 201);
+    const result = await registered.json() as { data: { user: { id: string; email: string } } };
+    ownerId = result.data.user.id;
+    assert.equal(result.data.user.email, email);
+    step = 'verify protected entry';
+    await page.getByRole('region', { name: 'Área protegida' }).waitFor();
+  } catch {
+    throw new Error(`Local browser registration verification failed during ${step}.`);
+  } finally {
+    await browser.close();
+    if (ownerId) {
+      const removal = await fixtureAdmin(config).auth.admin.deleteUser(ownerId);
+      assert.equal(removal.error, null, 'Synthetic registration cleanup failed.');
+      await verifyFixtureRemoval(config, ownerId);
+    }
+  }
+});

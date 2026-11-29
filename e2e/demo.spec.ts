@@ -1,4 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+async function selectSection(page: Page, name: string) {
+  await expect(page.locator('.lp-design-shell')).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Abrir menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name, exact: true }).click();
+}
 
 test('isolated demo works across tabs without external requests or credentials', async ({ page }, testInfo) => {
   const external: string[] = [];
@@ -27,25 +34,27 @@ test('isolated demo works across tabs without external requests or credentials',
   await page.screenshot({ path: `artifacts/demo-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => localStorage.getItem('lernpilot_access_token'))).toBeNull();
   expect(await page.evaluate(() => sessionStorage.getItem('lyr_sess'))).toBeNull();
-  await page.getByRole('button', { name: 'Notas', exact: true }).click();
+  await selectSection(page, 'Notas');
   await expect(page.getByRole('heading', { name: 'Notas · demonstração isolada' })).toBeVisible();
   await page.screenshot({ path: `artifacts/grades-${testInfo.project.name}.png`, fullPage: true });
   await expect(page.locator('input[type=password]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Ano', exact: true }).click();
   await expect(page.getByText(/estimativa parcial/)).toBeVisible();
-  await page.getByRole('button', { name: 'Provas', exact: true }).click();
+  await selectSection(page, 'Provas');
   await page.getByRole('button', { name: 'Marcar prova' }).click();
   await page.getByLabel('Matéria', { exact: true }).fill('Prova fictícia A');
   await page.getByLabel('Data', { exact: true }).fill('2026-12-10');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
   await page.getByLabel('Perfil fictício').selectOption('demo-b');
-  await page.getByRole('button', { name: 'Provas', exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-b');
+  await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toHaveCount(0);
   await page.getByLabel('Perfil fictício').selectOption('demo-a');
-  await page.getByRole('button', { name: 'Provas', exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-a');
+  await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
-  await page.getByRole('button', { name: 'Professores', exact: true }).click();
+  await selectSection(page, 'Professores');
   await expect(page.getByRole('heading', { name: 'Professores', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Privacidade na demonstração' })).toBeVisible();
@@ -122,7 +131,7 @@ test('home week selection, focus completion and exam shortcut keep working', asy
 
 test('direct legacy paths fail closed, including without demo query', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.getByText('Demonstração isolada — somente dados fictícios')).toBeVisible();
+  await expect(page.locator('.lp-design-landing')).toBeVisible();
   for (const path of ['/api/login', '/api/boletim']) {
     const response = await request.post(path, { data: { username: 'synthetic', password: 'synthetic' } });
     expect(response.status()).toBe(410);

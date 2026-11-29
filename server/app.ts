@@ -7,12 +7,16 @@ import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
+import type { AnalyticsGateway } from './analytics/evidence.ts';
+import { createEvidenceSchema, evidenceListQuerySchema } from '../src/shared/contracts/analytics.ts';
 
 const MAX_BODY = 20 * 1024;
 const writes = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
+const evidencePath = '/api/v1/analytics/evidence';
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
+  analytics?: AnalyticsGateway;
   frontendOrigin: string;
   port?: number;
   now?: () => number;
@@ -58,8 +62,9 @@ function send(res: ServerResponse, status: number, data: unknown): void {
 
 function routePattern(path: string): string {
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
+  if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -134,7 +139,8 @@ export function createApiServer(options: ApiOptions) {
       }
       let session = store.read(req.headers.cookie);
       let expectedUserId: string | undefined;
-      if (path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      const analyticsRequest = path === evidencePath || path.startsWith(`${evidencePath}/`);
+      if (analyticsRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -171,7 +177,7 @@ export function createApiServer(options: ApiOptions) {
       }
       // Optional identity binding on reads: an old tab must not display a different
       // account's tasks after another tab replaces the shared HttpOnly cookie.
-      if (path === '/api/v1/tasks' && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
+      if ((analyticsRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'Das Testkonto wurde in einem anderen Tab gewechselt. Bitte neu laden.');
       }
@@ -217,6 +223,30 @@ export function createApiServer(options: ApiOptions) {
       }
       const provider = await requireProvider(session);
       assertExpectedUser(provider);
+      if (analyticsRequest && options.analytics) {
+        if (path === evidencePath && method === 'GET') {
+          const parameters = [...url.searchParams.keys()];
+          if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+          const query = evidenceListQuerySchema.parse(Object.fromEntries(url.searchParams));
+          send(res, 200, { data: { evidence: await options.analytics.list(provider, query.limit, query.after) } });
+          return;
+        }
+        if (path === evidencePath && method === 'POST' && !url.search) {
+          const input = createEvidenceSchema.parse(await readJson(req));
+          const result = await options.analytics.create(provider, input);
+          send(res, result.created ? 201 : 200, { data: { evidence: result.evidence } });
+          return;
+        }
+        const id = path.slice(evidencePath.length + 1);
+        if (id && method === 'DELETE' && !url.search) {
+          if (!await options.analytics.delete(provider, uuidSchema.parse(id))) {
+            throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          }
+          send(res, 200, { data: { deleted: true } });
+          return;
+        }
+        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      }
       if (path === '/api/v1/auth/me' && method === 'GET' && !url.search) {
         send(res, 200, { data: { user: provider.user, csrfToken: session!.csrfToken } });
         return;

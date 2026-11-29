@@ -95,3 +95,8 @@ export async function verifyFixtureRemoval(config: LocalDatabaseConfig, ownerId:
     if (result.error || result.count !== 0) throw new Error(`Fixture cleanup verification failed for ${table}.`);
   }
 }
+
+export async function verifyAnalyticsFixtureRemoval(config: LocalDatabaseConfig, ownerId: string): Promise<void> {
+  const result = await fixtureAdmin(config).from('learning_evidence').select('owner_id', { count: 'exact', head: true }).eq('owner_id', ownerId);
+  if (result.error || result.count !== 0) throw new Error('Analytics fixture cleanup verification failed.');
+}

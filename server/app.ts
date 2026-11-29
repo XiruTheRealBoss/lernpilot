@@ -9,7 +9,8 @@ import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './s
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import type { AnalyticsGateway } from './analytics/evidence.ts';
 import { createEvidenceSchema, evidenceListQuerySchema } from '../src/shared/contracts/analytics.ts';
-import { editGrade, gradingRead, newGrade, saveGradingProfile } from '../src/shared/contracts/grading.ts';
+import { editGrade, gradingRead, newGrade, periodEdit, periodInput,
+  saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
 import type { GradingGateway } from './grading/gateway.ts';
 
 const MAX_BODY = 20 * 1024;
@@ -232,6 +233,22 @@ export function createApiServer(options: ApiOptions) {
       assertExpectedUser(provider);
       if (gradingRequest && options.grading) {
         const grading = options.grading;
+        if (!url.search && path === `${gradingPath}/catalog` && method === 'GET') {
+          send(res, 200, { data: await grading.catalog(provider) });
+          return;
+        }
+        const catalogRoute = path.match(/^\/api\/v1\/grades\/(subjects|periods)(?:\/([^/]+))?$/);
+        if (!url.search && catalogRoute &&
+          ((method === 'POST' && !catalogRoute[2]) || (method === 'PATCH' && catalogRoute[2]))) {
+          const id = catalogRoute[2] ? uuidSchema.parse(catalogRoute[2]) : undefined;
+          const body = await readJson(req);
+          const data = catalogRoute[1] === 'subjects'
+            ? await grading.saveSubject(provider, (id ? subjectEdit : subjectInput).parse(body), id)
+            : await grading.savePeriod(provider, (id ? periodEdit : periodInput).parse(body), id);
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          send(res, id ? 200 : 201, { data });
+          return;
+        }
         if (path === gradingPath && method === 'GET') {
           const keys = [...url.searchParams.keys()];
           if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');

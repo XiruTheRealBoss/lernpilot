@@ -2,9 +2,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Brand } from '../../design/Brand';
 import { DesignShell, type DesignNavItem } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
+import { GradeCenter } from '../grades/GradeCenter';
 import './account-design.css';
 
-const accountNavigation: readonly DesignNavItem[] = [{ id: 'tasks', label: 'Tarefas', href: '/account' }];
+const accountNavigation: readonly DesignNavItem[] = [
+  { id: 'tasks', label: 'Tarefas', href: '/account' },
+  { id: 'notas', label: 'Notas', href: '/account/grades' },
+];
+const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
 
 export default function LocalAccountApp() {
   const [user, setUser] = useState<AccountUser | null>(null);
@@ -31,7 +36,7 @@ export default function LocalAccountApp() {
     const initialize = async () => {
       try {
         const current = await accountClient.me();
-        const owned = await accountClient.tasks(current.id);
+        const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
         if (active) { identity.current = current; setUser(current); setTasks(owned); }
       } catch (failure) {
         if (active && !(failure instanceof ApiError && failure.status === 401)) handleError(failure);
@@ -84,7 +89,7 @@ export default function LocalAccountApp() {
       const current = await accountClient.authenticate(mode, email, password);
       if (!active()) return;
       identity.current = current; setPassword(''); setUser(current);
-      const owned = await accountClient.tasks(current.id);
+      const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
       if (active()) setTasks(owned);
     });
   }
@@ -98,7 +103,17 @@ export default function LocalAccountApp() {
   }
   const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
   const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
+  function logout() {
+    const expectedUserId = identity.current?.id;
+    clearAccount();
+    if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
+  }
   if (user && !loading) {
+    if (gradesPage()) return (
+      <DesignShell active="notas" items={accountNavigation} mode="account">
+        <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
+      </DesignShell>
+    );
     return (
       <DesignShell active="tasks" items={accountNavigation} mode="account">
         <div className="lp-protected-account space-y-4">
@@ -107,11 +122,7 @@ export default function LocalAccountApp() {
           <section aria-label="Área protegida" className="lp-protected-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="min-w-0 break-all">Conta fictícia: <strong>{user.email}</strong></p>
-              <button disabled={busy} className={button} onClick={() => {
-                const expectedUserId = identity.current?.id;
-                clearAccount();
-                if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
-              }}>Sair</button>
+              <button disabled={busy} className={button} onClick={logout}>Sair</button>
             </div>
             <form onSubmit={createTask} className="space-y-2">
               <label htmlFor="task-title">Título fictício</label>

@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js'
 import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js'
-import { BOOKS, DRIFT, bookSlots, slid } from '@/lib/book-layout'
+import { BOOKS, DRIFT, bookSlots } from '@/lib/book-layout'
 import { COVER_FONTS, coverCanvas, loadCover, spineCanvas } from './book-covers'
 
 const ASSET_BASE_URL = 'https://api.getlayers.ai/storage/v1/object/public/public/assets/ascend-d9857ad1f2'
@@ -588,10 +588,6 @@ export function mountPlanet(canvas: HTMLCanvasElement, opts: { reducedMotion: bo
   const bookGroup = new THREE.Group()
   bookGroup.scale.setScalar(0.78)
   const ORBIT_AXIS = new THREE.Vector3(-Math.sin(CONFIG.tilt), Math.cos(CONFIG.tilt), 0)
-  const TWIRL = 2.8 // seconds one full turn takes: slow on purpose, a quick one reads as a jerk
-  const DASH = 0.85 // seconds a book takes to cross its track (1.2 felt slow; much under 0.7 reads as a jerk)
-  const DASH_GAP = 1.9 // seconds between one book's dash and the next book's: they go one at a time
-  const smooth = (t: number) => (1 - Math.cos(Math.PI * clamp(t, 0, 1))) / 2
   const v3 = new THREE.Vector3()
   const buildBooks = (photos: (HTMLImageElement | null)[]) => {
     let seed = 7
@@ -874,28 +870,23 @@ ${shader.fragmentShader}`.replace('#include <dithering_fragment>', PLANET_FRAGME
     for (const c of cloudMeshes) c.mesh.rotation.y += dt * c.spin
     if (floaters.length) {
       const live = opts.reducedMotion ? 0 : 1
-      const orbit = live * spinPhase * 3.5 + curP * Math.PI * 1.6
+      // Lively but calm: a slow orbit, a gentle float and sway, and half a turn per book over the whole page scroll.
+      // Still no dashes or sudden twirls (too much motion to read over).
+      const orbit = live * spinPhase * 1.5 + curP * Math.PI * 0.7
       for (const b of floaters) {
-        // side-to-side dash: each book in turn crosses its track, waits at that end, and comes back next round
-        const since = now - b.order * DASH_GAP
-        const round = Math.floor(since / (DASH_GAP * floaters.length))
-        const u = live * (round % 2 ? -1 : 1) * (2 * smooth((since - round * DASH_GAP * floaters.length) / DASH) - 1)
-        const at = slid(b, u)
-        v3.set(at.x, at.y, at.z).applyAxisAngle(ORBIT_AXIS, orbit)
-        // DRIFT is the same amplitude the layout reserved around each book, so drifting cannot make two touch
+        v3.set(b.x, b.y, b.z).applyAxisAngle(ORBIT_AXIS, orbit)
+        const float = live * DRIFT
         b.g.position.set(
-          v3.x + live * DRIFT * Math.sin(now * b.f[0] + b.p[0]),
-          v3.y + live * DRIFT * Math.sin(now * b.f[1] + b.p[1]),
-          v3.z + live * DRIFT * Math.sin(now * b.f[2] + b.p[2]),
+          v3.x + float * Math.sin(now * b.f[0] * 0.7 + b.p[0]),
+          v3.y + float * Math.sin(now * b.f[1] * 0.7 + b.p[1]),
+          v3.z + float * Math.sin(now * b.f[2] * 0.7 + b.p[2]),
         )
         b.g.rotation.set(
-          b.rx + live * 0.3 * Math.sin(now * b.f[1] + b.p[2]),
-          b.ry + live * 0.5 * Math.sin(now * b.f[2] + b.p[0]),
-          b.rz + live * 0.26 * Math.sin(now * b.f[0] + b.p[1]),
+          b.rx + live * 0.12 * Math.sin(now * b.f[1] * 0.6 + b.p[2]),
+          b.ry + live * 0.2 * Math.sin(now * b.f[2] * 0.6 + b.p[0]),
+          b.rz + live * 0.08 * Math.sin(now * b.f[0] * 0.6 + b.p[1]),
         )
-        // "giradinha": once in a while a full, gentle turn; scrolling the page also turns each book once
-        const t = ((now + b.at) % b.every) / TWIRL
-        b.twirl.rotation.y = Math.PI * 2 * ((live && t < 1 ? smooth(t) : 0) + curP * b.turns)
+        b.twirl.rotation.y = live * Math.PI * curP * b.turns
       }
     }
 

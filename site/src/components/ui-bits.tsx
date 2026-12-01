@@ -21,10 +21,7 @@ export const SourceChip = ({ source, className }: { source: Source; className?: 
 export const PageHead = ({ eyebrow, title, children, action }: { eyebrow: string; title: string; children?: ReactNode; action?: ReactNode }) => (
   <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
     <div className="min-w-0">
-      <p className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-flame-600">
-        <span className="h-px w-6 bg-flame-500" />
-        {eyebrow}
-      </p>
+      <p className="mb-1 text-[14px] font-medium text-flame-600">{eyebrow}</p>
       <h1 className="text-3xl font-semibold text-navy-950 sm:text-[34px]">{title}</h1>
       {children && <p className="mt-1.5 max-w-2xl text-[15px] text-mute">{children}</p>}
     </div>

@@ -4,7 +4,7 @@ import { LogoMark } from '@/components/brand'
 type Stage = 'load' | 'fly' | 'name' | 'out'
 const NAME = 'lernpilot'
 const TYPE = 55 // ms per letter: quick typing
-const FLY = 2.3 // seconds of flight until the plane is square to the viewer, in the logo's pose
+const FLY = 3.2 // seconds of flight, from far away until the plane is square to the viewer, in the logo's pose
 const STARS = 420
 // [path, width, opacity] on a 1440 x 900 frame: a few of the school's curved lines, crossing behind the plane
 const LINES: [string, number, number][] = [
@@ -87,7 +87,85 @@ export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDon
       const plane = (await new GLTFLoader().loadAsync('/models/aviao-preview.glb')).scene
       if (!alive) return renderer.dispose()
       const prop = plane.getObjectByName('helice')
+      plane.rotation.order = 'YXZ' // yaw, then pitch, then bank about the nose: the face-the-camera angles below are then exact
+
+      // Stylised like the flat logo: three-tone cel shading in the brand colours, a navy outline (inverted hull)
+      // and the mortarboard's tassel in the site's orange.
+      const toon = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat)
+      toon.minFilter = toon.magFilter = THREE.NearestFilter
+      toon.needsUpdate = true
+      const INK: Record<string, string> = { azul: '#1f48c9', motor: '#f4f7fc', vidro: '#bcd2fa', pneu: '#0b1e44' }
+      // hex colours are sRGB; this renderer works in linear, and tone mapping would wash the flat tones out
+      const lin = (hex: string | InstanceType<typeof THREE.Color>) => new THREE.Color(hex).convertSRGBToLinear()
+      const outline = new THREE.MeshBasicMaterial({ color: lin('#04102b'), side: THREE.BackSide, toneMapped: false })
+      outline.onBeforeCompile = (s) => {
+        // model units: the plane node is scaled 0.1, so 0.035 here is about 2 px at the logo's size
+        s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * 0.035;')
+      }
+      const tassel = new Set<THREE.Object3D>()
+      plane.getObjectByName('borla')?.traverse((o) => tassel.add(o))
+      const meshes: THREE.Mesh[] = []
+      plane.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh))
+      for (const m of meshes) {
+        const src = m.material as THREE.MeshStandardMaterial
+        const color = tassel.has(m) ? lin('#ff8a3d') : INK[src.name] ? lin(INK[src.name]) : src.color
+        m.material = new THREE.MeshToonMaterial({ color, gradientMap: toon, toneMapped: false })
+        m.add(new THREE.Mesh(m.geometry, outline))
+      }
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9))
       scene.add(plane)
+
+      // Orange contrail: a ribbon through the plane's last positions, facing the camera, tapering to nothing.
+      // Its width follows the distance to the camera, so it reads about the same on screen near and far.
+      const TRAIL = 70
+      const trailPts: InstanceType<typeof THREE.Vector3>[] = []
+      const tPos = new Float32Array(TRAIL * 6)
+      const tCol = new Float32Array(TRAIL * 8)
+      const trailGeo = new THREE.BufferGeometry()
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3))
+      trailGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 4))
+      const tri: number[] = []
+      for (let i = 0; i < TRAIL - 1; i++) tri.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
+      trailGeo.setIndex(tri)
+      const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+      trail.frustumCulled = false
+      scene.add(trail)
+      const orange = new THREE.Color('#f26b1d')
+      const [tan, side] = [new THREE.Vector3(), new THREE.Vector3()]
+      const drawTrail = (head: InstanceType<typeof THREE.Vector3>, fade: number) => {
+        trailPts.unshift(head.clone())
+        if (trailPts.length > TRAIL) trailPts.pop()
+        const n = trailPts.length
+        for (let i = 0; i < TRAIL; i++) {
+          const p = trailPts[Math.min(i, n - 1)]
+          tan.subVectors(p, trailPts[Math.min(i + 1, n - 1)])
+          side.subVectors(camera.position, p).cross(tan).normalize() // zero when the plane stands still: the ribbon vanishes
+          const k = 1 - i / (TRAIL - 1)
+          side.multiplyScalar(0.004 * k * ((camera.position.z - p.z) / d))
+          tPos.set([p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z], i * 6)
+          const a = k * fade * 0.85
+          tCol.set([orange.r, orange.g, orange.b, a, orange.r, orange.g, orange.b, a], i * 8)
+        }
+        trailGeo.attributes.position.needsUpdate = true
+        trailGeo.attributes.color.needsUpdate = true
+      }
+
+      // The flight: far behind and high on the left, one wide arc round to the right, then straight in to the logo's slot.
+      // Offsets from that slot, in world units (the plane is 0.32 wide; the camera is d away).
+      const PATH = [new THREE.Vector3(-8, 3, -55), new THREE.Vector3(8, 2.4, -28), new THREE.Vector3(1.2, 0.25, -6), new THREE.Vector3(0, 0, 0)]
+      const bez = (u: number, o: InstanceType<typeof THREE.Vector3>) => {
+        const v = 1 - u
+        return o
+          .copy(PATH[0]).multiplyScalar(v * v * v)
+          .addScaledVector(PATH[1], 3 * v * v * u)
+          .addScaledVector(PATH[2], 3 * v * u * u)
+          .addScaledVector(PATH[3], u * u * u)
+      }
+      const [here, ahead, head] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+      const heading = (u: number) => {
+        bez(Math.min(1, u + 0.004), ahead).sub(bez(Math.max(0, u - 0.004), here))
+        return { yaw: Math.atan2(ahead.x, ahead.z), pitch: -Math.atan2(ahead.y, Math.hypot(ahead.x, ahead.z)) }
+      }
       stars(0, 0)
       renderer.compile(scene, camera) // build the shaders before the clock starts, so the flight does not stutter
       cleanup = () => {
@@ -100,15 +178,33 @@ export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDon
       const start = performance.now()
       const frame = (now: number) => {
         const t = (now - start) / 1000
-        const left = 1 - ease(t / FLY)
+        const u = ease(t / FLY) // fast from far away, slowing to a stop exactly on its spot
         const out = outAt.current ? (now - outAt.current) / 1000 : 0
         // its place is the logo row's first slot, which slides left as the name is typed
         const r = spot.current?.getBoundingClientRect()
         const x = r ? (r.left + r.width / 2 - W / 2) * unit : 0
         const y = r ? 0.016 - (r.top + r.height / 2 - H / 2) * unit - 0.016 : 0
-        // in from far away, up and to the right, banking and swaying until it settles square to the viewer; out past them
-        plane.position.set(x + 0.5 * left, y + 0.22 * left + 0.02 * Math.sin(t * 5) * left, -14 * left + d * 1.3 * Math.min(1.2, out / 0.75) ** 3)
-        plane.rotation.set(0.12 * left * Math.sin(t * 3), -0.35 * left, 0.7 * left + 0.08 * Math.sin(t * 4) * left + 0.5 * Math.min(1, out * 2))
+        // nose along the path, banking into each turn (roll follows how fast the heading swings), then square to the viewer
+        const settle = 1 - Math.min(1, Math.max(0, (u - 0.8) / 0.2)) ** 2
+        const h = heading(u)
+        const turn = (heading(Math.min(1, u + 0.02)).yaw - h.yaw) / 0.02
+        bez(u, head)
+        // Bloons-like: one smooth swoop, banked gently into the turn, with a soft float (sized to its distance,
+        // so it reads the same far and near) that fades out before it lands
+        const far = (camera.position.z - head.z) / d
+        const bob = 0.012 * far * Math.sin(u * Math.PI * 4) * (1 - u) ** 2
+        plane.position.set(x + head.x, y + head.y + bob, head.z + d * 1.3 * Math.min(1.2, out / 0.75) ** 3)
+        // at rest it faces the camera itself, not just the screen's normal: its slot is off-centre, so with zero
+        // rotation the perspective would show a bit of its side. Pointing the nose at the camera shows it head-on.
+        const toCam = camera.position.clone().sub(plane.position)
+        const faceYaw = Math.atan2(toCam.x, toCam.z)
+        const facePitch = -Math.atan2(toCam.y, Math.hypot(toCam.x, toCam.z))
+        plane.rotation.set(
+          h.pitch * settle + facePitch * (1 - settle),
+          h.yaw * settle + faceYaw * (1 - settle),
+          Math.max(-1.65, Math.min(1.65, -1.4 * turn)) * settle + 0.5 * Math.min(1, out * 2),
+        )
+        drawTrail(plane.position, Math.max(0, 1 - out * 4))
         if (prop) prop.rotation.z = Math.PI / 6 + 2 * Math.PI * 12 * ease(t / FLY) + 60 * out * out
         sky.opacity = Math.min(0.85, out * 6) // the stars only exist over the night sky, on the way out
         stars(70 * out * out, Math.min(9, 60 * out * out))
@@ -180,11 +276,14 @@ export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDon
         <div ref={spot} style={{ width: mark, height: mark }}>
           {failed && <LogoMark size={mark} className="text-[#1F48C9]" />}
         </div>
-        {/* the name is typed out from the plane to its last letter, the plane making room as it goes */}
+        {/* the name's full width is kept from the start (an invisible copy), so the plane lands straight on its
+            final spot and the name is typed out to its right without moving it */}
         <div
-          className="flex items-center font-display font-bold tracking-[-0.03em] whitespace-nowrap transition-[margin,opacity] duration-200"
-          style={{ fontSize: mark * 0.46, lineHeight: 1, marginLeft: named ? mark * 0.12 : 0, opacity: out ? 0 : 1 }}
+          className="relative font-display font-bold tracking-[-0.03em] whitespace-nowrap transition-opacity duration-200"
+          style={{ fontSize: mark * 0.46, lineHeight: 1, marginLeft: mark * 0.12, opacity: out ? 0 : 1 }}
         >
+          <span className="invisible">{NAME}</span>
+          <span className="absolute inset-y-0 left-0 flex items-center">
           {[...NAME].map((letter, i) => (
             <span
               key={i}
@@ -198,6 +297,7 @@ export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDon
             className="ml-[0.04em] inline-block h-[0.82em] w-[0.07em] rounded-full bg-[#ff8a3d]"
             style={{ opacity: named ? 1 : 0, animation: named ? 'intro-caret .5s steps(1) infinite' : 'none' }}
           />
+          </span>
         </div>
       </div>
       <style>{'@keyframes intro-caret { 50% { opacity: 0 } }'}</style>

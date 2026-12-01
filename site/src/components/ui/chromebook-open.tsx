@@ -14,8 +14,8 @@ import { cn } from '@/lib/utils'
 const MODEL = '/models/chromebook.glb'
 const SCREEN_GLOW = 1 // emissive strength of the lit screen; the model ships 1.28, which washes the page out
 const SCREEN_LIGHT = 5 // light the lit screen throws on the keyboard
-const TILT = { yaw: 0.22, pitch: 0.08 } // radians, with the mouse at the window's edge
-const FLOAT = { lift: 0.009, pitch: 0.05, roll: 0.06, yaw: 0.18 } // the open Chromebook's slow drift on its own: lift in model units (it is 0.3 wide), turns in radians
+const TILT = { yaw: 0.08, pitch: 0.03 } // radians, with the mouse at the window's edge
+const FLOAT = { lift: 0.003, pitch: 0.01, roll: 0.01, yaw: 0.03 } // the open Chromebook's slow drift on its own: lift in model units (it is 0.3 wide), turns in radians
 const MARGIN = { x: 0.03, y: 0.08 } // empty border kept round the Chromebook, as a share of the canvas: room for it to float
 const span = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)))
 const smooth = (t: number) => (1 - Math.cos(Math.PI * t)) / 2
@@ -434,7 +434,7 @@ function mountChromebook(canvas: HTMLCanvasElement, p: MotionValue<number> | nul
   }
 }
 
-export function ChromebookOpen({ eyebrow, title, note, src, alt }: { eyebrow: string; title: ReactNode; note: string; src: string; alt: string }) {
+export function ChromebookOpen({ eyebrow, title, note, src, alt }: { eyebrow?: string; title: ReactNode; note?: string; src: string; alt: string }) {
   const track = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const text = useRef<HTMLDivElement>(null)
@@ -481,9 +481,9 @@ export function ChromebookOpen({ eyebrow, title, note, src, alt }: { eyebrow: st
         </div>
         {/* soft dark halo: the books float behind this copy */}
         <motion.div ref={text} style={still ? undefined : { opacity: fade, y: rise }} className="halo relative px-[clamp(20px,6vw,90px)] py-5 text-center">
-          <span className="mb-3 inline-block text-[12px] font-semibold tracking-[0.18em] text-flame-400 uppercase">{eyebrow}</span>
+          {eyebrow && <span className="mb-2 inline-block text-[15px] font-medium text-flame-400">{eyebrow}</span>}
           <h2 className="font-display text-[clamp(26px,min(4.2vw,5.4vh),48px)] leading-[1.06] font-bold tracking-tight">{title}</h2>
-          <p className="mx-auto mt-3 max-w-[460px] text-[clamp(13.5px,1.9vh,16px)] text-blue-100/75">{note}</p>
+          {note && <p className="mx-auto mt-3 max-w-[460px] text-[clamp(13.5px,1.9vh,16px)] text-blue-100/75">{note}</p>}
         </motion.div>
       </div>
     </div>

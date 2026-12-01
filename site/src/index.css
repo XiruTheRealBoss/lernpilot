@@ -2,8 +2,8 @@
 
 /* School palette: deep blue dominant, orange lines, white details. */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Schibsted Grotesk', 'Public Sans', ui-sans-serif, system-ui, sans-serif;
 
   --color-ink: #020a1c; /* landing / login canvas */
   --color-navy-950: #04102b;
@@ -172,18 +172,11 @@ html.lenis body {
     transform 0.7s cubic-bezier(0.22, 0.7, 0.2, 1);
   transition-delay: var(--rd, 0ms);
 }
-/* Boxes (feature cards, facts, panels) arrive more visibly than text: they rise, tip up from their
-   bottom edge and settle with a slight overshoot. Transform and opacity only: they sit over the live canvas. */
-[data-reveal='card'] {
-  transform: perspective(1000px) translateY(72px) rotateX(16deg) scale(0.9);
-  transform-origin: 50% 100%;
-  transition:
-    opacity 0.55s ease-out,
-    transform 0.95s cubic-bezier(0.2, 1.28, 0.3, 1),
-    translate 0.3s ease,
-    border-color 0.3s ease;
-  transition-delay: var(--rd, 0ms), var(--rd, 0ms), 0ms, 0ms;
+/* "Como funciona": the line runs from the first number's centre to the last one's (3 columns, gap 2rem); the scroll scales it */
+.steps-line {
+  right: calc((100% - 4rem) / 3 - 22px);
 }
+
 [data-reveal].in {
   opacity: 1;
   transform: none;
@@ -206,48 +199,21 @@ html.lenis body {
     0 1px 3px rgba(2, 10, 28, 0.55);
 }
 
-/* Frosted glass (login + landing cards) */
-.glass {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025));
-  backdrop-filter: blur(34px) saturate(140%);
-  -webkit-backdrop-filter: blur(34px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.18) inset,
-    0 30px 80px -20px rgba(0, 0, 0, 0.75);
-}
-.glass-soft {
-  background: rgba(10, 24, 58, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(143, 180, 255, 0.14);
+/* Solid dark panels over the planet: opaque enough to read, no frosted glass or glow */
+.glass,
+.glass-soft,
+.panel {
+  background: rgb(4 16 43 / 0.96);
+  border: 1px solid rgb(255 255 255 / 0.1);
 }
 
-.text-flame-gradient {
-  background: linear-gradient(100deg, #8fb4ff 0%, #ffffff 38%, #ff8a3d 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Primary action: blue → orange, white label */
+/* Primary action: one flat colour, the school's orange */
 .btn-cta {
-  background: linear-gradient(100deg, #1d4ed8 0%, #2563eb 45%, #f26b1d 100%);
-  box-shadow:
-    0 12px 30px -10px rgba(37, 99, 235, 0.65),
-    0 10px 26px -12px rgba(242, 107, 29, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition:
-    transform 0.18s ease,
-    filter 0.2s ease,
-    box-shadow 0.25s ease;
+  background: var(--color-flame-500);
+  transition: background-color 0.15s ease;
 }
 .btn-cta:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-.btn-cta:active {
-  transform: translateY(1px);
+  background: var(--color-flame-600);
 }
 
 /* Glowing focus field (login) */

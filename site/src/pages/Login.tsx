@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Eye, EyeOff, KeyRound, UserRound } from 'lucide-react'
+import { Check, Eye, EyeOff, KeyRound, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, BrandMark } from '@/components/brand'
@@ -293,7 +293,7 @@ export default function Login() {
                     </>
                   ) : (
                     <>
-                      Entrar e sincronizar <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+                      Entrar e sincronizar
                     </>
                   )}
                 </button>

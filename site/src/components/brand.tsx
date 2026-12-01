@@ -44,16 +44,9 @@ export const LogoMark = ({ size, className }: { size?: number; className?: strin
 
 /** Lernpilot mark: the white plane logo on the blue tile, so it holds on light and dark pages and at 16 px. */
 export const BrandMark = ({ className }: { className?: string }) => {
-  const id = useId()
   return (
     <svg viewBox="0 0 32 32" className={cn('h-8 w-8 shrink-0', className)} aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}t`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2563eb" />
-          <stop offset="1" stopColor="#0b2a63" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${id}t)`} />
+      <rect width="32" height="32" rx="7" fill="#1d4ed8" />
       <g transform="translate(4.5 4.2) scale(.72)" color="#fff">
         <Plane />
       </g>

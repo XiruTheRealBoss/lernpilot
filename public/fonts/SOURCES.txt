@@ -1,0 +1,12 @@
+Lernpilot local fonts
+
+Official Google Fonts releases Public Sans v21 and Schibsted Grotesk v7.
+Latin and Latin Extended WOFF2 normal styles, from Google Fonts CSS API.
+Both font families are distributed with their upstream SIL Open Font License 1.1.
+
+public-sans-latin.woff2  https://fonts.gstatic.com/s/publicsans/v21/ijwRs572Xtc6ZYQws9YVwnNGfJ4.woff2
+public-sans-latin-ext.woff2  https://fonts.gstatic.com/s/publicsans/v21/ijwRs572Xtc6ZYQws9YVwnNIfJ7Cww.woff2
+schibsted-grotesk-latin.woff2  https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9Gayo.woff2
+schibsted-grotesk-latin-ext.woff2  https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9Iayoxdg.woff2
+Public-Sans-OFL.txt  https://raw.githubusercontent.com/google/fonts/main/ofl/publicsans/OFL.txt
+Schibsted-Grotesk-OFL.txt  https://raw.githubusercontent.com/google/fonts/main/ofl/schibstedgrotesk/OFL.txt

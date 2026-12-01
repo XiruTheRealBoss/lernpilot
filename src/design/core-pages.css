@@ -3,7 +3,7 @@
 .lp-core-pages .text-texto { color: #04102b; }
 .lp-core-pages .text-texto-suave { color: #5b6b88; }
 .lp-core-pages .text-primaria { color: #1d4ed8; }
-.lp-core-pages .font-display { font-family: ui-sans-serif, system-ui, sans-serif; }
+.lp-core-pages .font-display { font-family: var(--lp-font-display); }
 .lp-core-pages .rounded-card { border-radius: 18px; }
 .dark .lp-core-pages .bg-fundo { background-color: #101e39; }
 .dark .lp-core-pages .bg-card { background-color: #172b4b; }

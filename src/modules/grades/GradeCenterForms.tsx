@@ -3,10 +3,10 @@ import { gradingRules, newGrade, periodEdit, periodInput, subjectEdit, subjectIn
   type EditGrade, type GradeCatalog, type GradeRecord, type GradeScope, type GradingRules, type NewGrade,
   type PeriodEdit, type PeriodInput, type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 
-export const card = 'space-y-3 rounded-card border border-borda bg-card p-4 shadow-card';
-export const field = 'block w-full min-w-0 rounded-lg border border-borda bg-card px-3 py-2 text-texto';
-export const primary = 'rounded-lg bg-primaria px-4 py-2 text-white disabled:opacity-50';
-export const secondary = 'rounded-lg border border-borda px-3 py-2 underline disabled:opacity-50';
+export const card = 'space-y-3 rounded-card border border-borda bg-card p-4 shadow-card sm:p-5';
+export const field = 'block min-h-11 w-full min-w-0 rounded-xl border border-borda bg-fundo px-3 py-2 text-texto';
+export const primary = 'min-h-11 rounded-xl bg-primaria px-4 py-2 text-white disabled:opacity-50';
+export const secondary = 'min-h-11 rounded-xl border border-borda px-3 py-2 text-primaria disabled:opacity-50';
 const grid = 'grid gap-3 sm:grid-cols-2';
 const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 const number = (data: FormData, key: string) => {

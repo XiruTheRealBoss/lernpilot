@@ -1,4 +1,4 @@
-import type { CourseInfo, SubmissionStatus } from '../../types';
+import type { CourseInfo, SubmissionStatus, TaskFilters, ViewMode } from '../../types';
 import { useTasksStore } from '../../hooks/useTasks';
 
 interface FilterBarProps {
@@ -20,13 +20,25 @@ export function FilterBar({ courses }: FilterBarProps) {
   const viewMode = useTasksStore((state) => state.viewMode);
   const setViewMode = useTasksStore((state) => state.setViewMode);
 
+  return <FilterBarView courses={courses} filters={filters} viewMode={viewMode}
+    onFiltersChange={setFilters} onViewModeChange={setViewMode} />;
+}
+
+interface FilterBarViewProps extends FilterBarProps {
+  filters: TaskFilters;
+  viewMode: ViewMode;
+  onFiltersChange: (value: Partial<TaskFilters>) => void;
+  onViewModeChange: (value: ViewMode) => void;
+}
+
+export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onViewModeChange }: FilterBarViewProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-card bg-fundo p-2 md:flex-row md:items-center md:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-card p-3 md:flex-row md:items-center md:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <button
-          onClick={() => setFilters({ courseId: 'todas' })}
+          onClick={() => onFiltersChange({ courseId: 'todas' })}
           aria-pressed={filters.courseId === 'todas'}
-          className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors ${
+          className={`text-xs font-semibold min-h-9 rounded-full px-3 py-1.5 border transition-colors ${
             filters.courseId === 'todas'
               ? 'bg-texto text-white border-texto'
               : 'border-borda text-texto-suave hover:bg-fundo'
@@ -38,8 +50,8 @@ export function FilterBar({ courses }: FilterBarProps) {
           <button
             key={course.id}
             aria-pressed={filters.courseId === course.id}
-            onClick={() => setFilters({ courseId: course.id })}
-            className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors ${
+            onClick={() => onFiltersChange({ courseId: course.id })}
+            className={`text-xs font-semibold min-h-9 rounded-full px-3 py-1.5 border transition-colors ${
               filters.courseId === course.id
                 ? 'bg-texto text-white border-texto'
                 : 'border-borda text-texto-suave hover:bg-fundo'
@@ -55,16 +67,16 @@ export function FilterBar({ courses }: FilterBarProps) {
           type="search"
           aria-label="Buscar tarefa"
           value={filters.search}
-          onChange={(event) => setFilters({ search: event.target.value })}
+          onChange={(event) => onFiltersChange({ search: event.target.value })}
           placeholder="Buscar tarefa..."
-          className="min-w-0 max-w-full text-sm rounded-lg border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
+          className="min-h-11 min-w-0 max-w-full flex-1 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
         />
 
         <select
           aria-label="Status da tarefa"
           value={filters.status}
-          onChange={(event) => setFilters({ status: event.target.value as SubmissionStatus | 'todos' })}
-          className="text-sm rounded-lg border border-borda bg-fundo px-3 py-1.5 text-texto focus:outline-none focus:ring-2 focus:ring-primaria/40"
+          onChange={(event) => onFiltersChange({ status: event.target.value as SubmissionStatus | 'todos' })}
+          className="min-h-11 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto focus:outline-none focus:ring-2 focus:ring-primaria/40"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -75,18 +87,18 @@ export function FilterBar({ courses }: FilterBarProps) {
 
         <div className="flex rounded-lg border border-borda overflow-hidden">
           <button
-            onClick={() => setViewMode('lista')}
+            onClick={() => onViewModeChange('lista')}
             aria-pressed={viewMode === 'lista'}
-            className={`text-xs font-semibold px-3 py-1.5 transition-colors ${
+            className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
               viewMode === 'lista' ? 'bg-texto text-white' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
             Lista
           </button>
           <button
-            onClick={() => setViewMode('calendario')}
+            onClick={() => onViewModeChange('calendario')}
             aria-pressed={viewMode === 'calendario'}
-            className={`text-xs font-semibold px-3 py-1.5 transition-colors ${
+            className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
               viewMode === 'calendario' ? 'bg-texto text-white' : 'text-texto-suave hover:bg-fundo'
             }`}
           >

@@ -5,6 +5,7 @@ import { mockAnnouncements, mockTasks } from './data/mockTasks';
 import { extractAllTasksFromAnnouncements } from './utils/announcementParser';
 import { FilterBar } from './components/Filters/FilterBar';
 import { Home } from './components/Home/Home';
+import { DashboardOverview } from './components/Home/DashboardOverview';
 import { AnnouncementsList } from './components/Announcements/AnnouncementsList';
 import { TeacherProfiles } from './components/Teachers/TeacherProfiles';
 import { TestPrep } from './components/Tests/TestPrep';
@@ -13,7 +14,6 @@ import { buildTeacherProfiles, useStudyStore, type AppTab } from './hooks/useStu
 import { GradeDemo } from './modules/grades/GradeDemo';
 import { getDemoProfileId } from './infrastructure/runtime';
 import { DesignShell } from './design/DesignShell';
-import { DesignCard } from './design/DesignUi';
 import { Statistics } from './design/Statistics';
 import { demoPaths, demoTab } from './design/demoRoutes';
 import './design/core-pages.css';
@@ -33,6 +33,7 @@ export default function App() {
   const tab = useStudyStore((state) => state.tab);
   const setTab = useStudyStore((state) => state.setTab);
   const extraTeachers = useStudyStore((state) => state.extraTeachers);
+  const plannedExamCount = useStudyStore((state) => state.tests.length);
   const profile = getDemoProfileId();
   useEffect(() => { document.documentElement.classList.toggle('dark', darkMode); }, [darkMode]);
   useLayoutEffect(() => {
@@ -71,22 +72,18 @@ export default function App() {
               </select>
             </label>
           </aside>
-          {tab === 'central' && <>
-            <section className="lp-central-banner">
-              <p>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</p>
-              <h1>Olá, Aluno.</h1>
-              <p>Organize as lições, acompanhe as provas e veja as notas da demonstração.</p>
-            </section>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo da demonstração">
-              <DesignCard title="Lições"><p className="text-3xl font-semibold">{displayedTasks.length}</p>
-                <button className="mt-2 text-primaria" onClick={() => setTab('licoes')}>Ver agenda de lições</button></DesignCard>
-              <DesignCard title="Provas"><button className="mt-2 text-primaria" onClick={() => setTab('provas')}>Abrir planejamento</button></DesignCard>
-              <DesignCard title="Boletim"><button className="mt-2 text-primaria" onClick={() => setTab('notas')}>Ver notas fictícias</button></DesignCard>
-              <DesignCard title="Avisos"><p className="text-3xl font-semibold">{mockAnnouncements.length}</p>
-                <a className="mt-2 inline-block text-primaria" href="#demo-avisos">Ler avisos</a></DesignCard>
+          {tab === 'central' && <DashboardOverview
+            dateLabel={new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}
+            taskCount={displayedTasks.length} examCount={plannedExamCount} noticeCount={mockAnnouncements.length} onOpen={setTab} />}
+          {(tab === 'central' || tab === 'licoes') && (
+            <div className={tab === 'central' ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid grid-cols-1 gap-6'}>
+              <div className="min-w-0 space-y-4">
+                <FilterBar courses={mockCourses} />
+                <Home tasks={displayedTasks} loading={false} />
+              </div>
+              <div className="min-w-0" id="demo-avisos"><AnnouncementsList announcements={mockAnnouncements} /></div>
             </div>
-          </>}
-          {(tab === 'central' || tab === 'licoes') && <><FilterBar courses={mockCourses} /><Home tasks={displayedTasks} loading={false} /><div id="demo-avisos"><AnnouncementsList announcements={mockAnnouncements} /></div></>}
+          )}
           {tab === 'provas' && <TestPrep tasks={displayedTasks} teachers={profiles.map((p) => p.name)} />}
           {tab === 'professores' && <TeacherProfiles profiles={profiles} />}
           {tab === 'notas' && <GradeDemo key={profile} />}

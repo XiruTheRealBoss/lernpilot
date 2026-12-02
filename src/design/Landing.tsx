@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useRef, type ReactNode } from 'react';
-import { Brand, BrandMark } from './Brand';
+import { Brand, BrandMark, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import './landing.css';
@@ -27,18 +27,6 @@ const PRIVACY = [
 ] as const;
 
 const BOOKS = ['Matemática', 'História', 'Geografia', 'Física', 'Português', 'Inglês', 'Ciências'];
-
-function OrangeLines() {
-  return (
-    <svg className="lp-design-orbits" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
-      <g fill="none" stroke="#f26b1d" strokeLinecap="round">
-        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-60 470 C 300 120, 760 40, 1500 210" strokeWidth="1.6" strokeOpacity=".75" />
-        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-40 90 C 380 330, 980 420, 1500 60" strokeWidth="1.2" strokeOpacity=".35" />
-        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M260 -40 C 520 260, 900 300, 1180 560" strokeWidth="1" strokeOpacity=".35" />
-      </g>
-    </svg>
-  );
-}
 
 function PrivacyMark({ symbol }: { symbol: (typeof PRIVACY)[number]['symbol'] }) {
   const paths = {

@@ -58,3 +58,15 @@ export function Brand({ href = '/', className = '' }: { href?: string; className
 export function LogoMark() {
   return <svg viewBox="0 0 32 32" aria-hidden="true"><Plane /></svg>;
 }
+
+export function OrangeLines({ className = 'lp-design-orbits' }: { className?: string } = {}) {
+  return (
+    <svg className={className} viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="none" stroke="#f26b1d" strokeLinecap="round">
+        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-60 470 C 300 120, 760 40, 1500 210" strokeWidth="1.6" strokeOpacity=".75" />
+        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-40 90 C 380 330, 980 420, 1500 60" strokeWidth="1.2" strokeOpacity=".35" />
+        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M260 -40 C 520 260, 900 300, 1180 560" strokeWidth="1" strokeOpacity=".35" />
+      </g>
+    </svg>
+  );
+}

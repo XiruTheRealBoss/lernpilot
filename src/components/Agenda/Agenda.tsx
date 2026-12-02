@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
@@ -180,30 +180,44 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
   );
 }
 
-export function WeekCalendar({ tasks, now }: { tasks: NormalizedTask[]; now: Date }) {
+export interface WeekCalendarViewProps {
+  days: { id: string; weekday: string; dateLabel: string; tasks: NormalizedTask[] }[];
+}
+
+export function WeekCalendar({ tasks, now, view: View = WeekCalendarView }: {
+  tasks: NormalizedTask[];
+  now: Date;
+  view?: ComponentType<WeekCalendarViewProps>;
+}) {
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(now);
     date.setHours(0, 0, 0, 0);
     date.setDate(date.getDate() + index);
-    return date;
+    return {
+      id: date.toISOString(),
+      weekday: getWeekdayName(date),
+      dateLabel: formatShortDate(date),
+      tasks: tasks.filter(task => task.dueDate?.toDateString() === date.toDateString()),
+    };
   });
+  return <View days={days} />;
+}
+
+export function WeekCalendarView({ days }: WeekCalendarViewProps) {
   return (
     <section aria-label="Calendário semanal" className="mb-6">
       <h2 className="mb-2 font-display text-xl text-texto">Calendário semanal</h2>
       <p className="mb-3 text-sm text-texto-suave">O calendário mostra sete dias. A lista completa abaixo inclui todas as tarefas.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {days.map((day) => {
-          const dayTasks = tasks.filter((task) => task.dueDate?.toDateString() === day.toDateString());
-          return (
-            <div key={day.toISOString()} className="min-w-0 rounded-card border border-borda bg-card p-3">
-              <h3 className="font-display text-sm font-semibold text-texto">{getWeekdayName(day)}</h3>
-              <p className="mb-2 text-xs text-texto-suave">{formatShortDate(day)}</p>
-              {dayTasks.length === 0 ? <p className="text-xs text-texto-suave">Sem tarefas</p> : <ul className="space-y-2">{dayTasks.map((task) => (
-                <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{task.courseName}</span></li>
-              ))}</ul>}
-            </div>
-          );
-        })}
+        {days.map(({ id, weekday, dateLabel, tasks }) => (
+          <div key={id} className="min-w-0 rounded-card border border-borda bg-card p-3">
+            <h3 className="font-display text-sm font-semibold text-texto">{weekday}</h3>
+            <p className="mb-2 text-xs text-texto-suave">{dateLabel}</p>
+            {tasks.length === 0 ? <p className="text-xs text-texto-suave">Sem tarefas</p> : <ul className="space-y-2">{tasks.map((task) => (
+              <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{task.courseName}</span></li>
+            ))}</ul>}
+          </div>
+        ))}
       </div>
     </section>
   );

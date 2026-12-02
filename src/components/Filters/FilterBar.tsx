@@ -33,7 +33,7 @@ interface FilterBarViewProps extends FilterBarProps {
 
 export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onViewModeChange }: FilterBarViewProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-card p-3 md:flex-row md:items-center md:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-card p-3 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => onFiltersChange({ courseId: 'todas' })}
@@ -69,7 +69,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
           value={filters.search}
           onChange={(event) => onFiltersChange({ search: event.target.value })}
           placeholder="Buscar tarefa..."
-          className="min-h-11 min-w-0 max-w-full flex-1 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
+          className="min-h-11 min-w-0 max-w-full flex-1 basis-40 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
         />
 
         <select

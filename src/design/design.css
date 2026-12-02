@@ -79,7 +79,7 @@
 .lp-design-landing {
   color-scheme: dark;
   color: #fff;
-  background: radial-gradient(90% 60% at 50% 110%, #1d4ed8 0%, #0b2a63 35%, #020a1c 70%) fixed;
+  background: radial-gradient(90% 60% at 50% 110%, #1d4ed8 0%, #0b2a63 35%, #020a1c 70%) fixed #020a1c;
 }
 .lp-design-hero {
   position: relative;

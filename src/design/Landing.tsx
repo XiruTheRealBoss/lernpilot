@@ -1,14 +1,29 @@
-import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { useRef, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
+import { LandingIntro } from './LandingIntro';
+import { ScrollIn } from './ScrollIn';
+import './landing.css';
 
 const FEATURES = [
-  ['▤', 'Boletim e notas', 'Veja exemplos de notas e simule seus resultados com dados fictícios.'],
-  ['□', 'Provas no radar', 'Planeje avaliações e marque o que já estudou.'],
-  ['✓', 'Lições organizadas', 'Encontre tarefas por dia, matéria ou status e adicione anotações.'],
-  ['▥', 'Estatísticas', 'Explore gráficos de exemplo da atividade escolar.'],
-  ['◇', 'Mural de avisos', 'Consulte os comunicados de exemplo na demonstração.'],
-  ['◷', 'Calendário', 'Veja prazos e avaliações ao longo da semana.'],
+  { title: 'Boletim', text: 'Cadastre notas e veja médias da sua conta de teste. Na demonstração, explore notas fictícias.' },
+  { title: 'Provas', text: 'Planeje avaliações e acompanhe os conteúdos estudados na demonstração.' },
+  { title: 'Lições', text: 'Na demonstração, filtre tarefas e anote o que falta. Na conta de teste, organize suas próprias tarefas.' },
+  { title: 'Estatísticas', text: 'Explore gráficos feitos com dados fictícios na demonstração.' },
+  { title: 'Avisos', text: 'Leia os comunicados de exemplo na demonstração.' },
+  { title: 'Calendário', text: 'Consulte prazos e avaliações ao longo da semana na demonstração.' },
+];
+
+const STEPS = [
+  'Abra a demonstração sem cadastro e explore a central com dados fictícios.',
+  'Para salvar tarefas e notas de teste, crie uma conta local com um endereço terminado em .test.',
+  'Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.',
+];
+
+const PRIVACY = [
+  { symbol: 'lock', text: 'Use somente dados fictícios e um e-mail .test para experimentar a conta local.' },
+  { symbol: 'eye', text: 'Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.' },
+  { symbol: 'laptop', text: 'Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.' },
 ] as const;
 
 const BOOKS = ['Matemática', 'História', 'Geografia', 'Física', 'Português', 'Inglês', 'Ciências'];
@@ -18,46 +33,107 @@ function OrangeLines() {
     <svg className="lp-design-orbits" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
       <g fill="none" stroke="#f26b1d" strokeLinecap="round">
         <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-60 470 C 300 120, 760 40, 1500 210" strokeWidth="1.6" strokeOpacity=".75" />
-        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-40 90 C 380 330, 980 420, 1500 60" strokeWidth="1.2" strokeOpacity=".5" />
+        <path pathLength="1" vectorEffect="non-scaling-stroke" d="M-40 90 C 380 330, 980 420, 1500 60" strokeWidth="1.2" strokeOpacity=".35" />
         <path pathLength="1" vectorEffect="non-scaling-stroke" d="M260 -40 C 520 260, 900 300, 1180 560" strokeWidth="1" strokeOpacity=".35" />
       </g>
     </svg>
   );
 }
 
+function PrivacyMark({ symbol }: { symbol: (typeof PRIVACY)[number]['symbol'] }) {
+  const paths = {
+    lock: 'M6 10h12v10H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v2',
+    eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    laptop: 'M5 5h14v11H5z M5 16l-3 4h20l-3-4',
+  };
+  return <svg className="lp-landing-privacy-mark" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[symbol]} /></svg>;
+}
+
+/** A local illustration keeps the scroll-driven hinge without importing the original screenshot or model. */
 function DevicePreview() {
-  const track = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start end', 'center center'] });
-  const lid = useTransform(scrollYProgress, [0, 0.85], [-76, 0]);
+  const track = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const { scrollYProgress: p } = useScroll({ target: track, offset: ['start start', 'end end'] });
+  const fade = useTransform(p, [0.4, 0.62], [1, 0]);
+  const rise = useTransform(p, [0.4, 0.62], [0, -48]);
+  const lid = useTransform(p, [0, 0.68], [-68, 0]);
 
   return (
-    <section ref={track} className="lp-design-device-section" id="tela">
-      <p className="lp-design-eyebrow">No computador e no celular</p>
-      <h2>Abra o computador.<br /><em>A escola inteira já está na tela.</em></h2>
-      <div className="lp-design-laptop" aria-hidden="true">
-        {/* A drawn preview preserves the hinge without shipping the original screenshot. */}
-        <motion.div className="lp-design-laptop-lid" style={{ rotateX: reduced ? 0 : lid }}>
-          <div className="lp-design-laptop-screen">
-            <BrandMark />
-            <b>Lernpilot</b>
-            <span>Entre na sua conta de teste</span>
-            <i /><i /><i />
+    <section id="tela" aria-label="O Lernpilot aberto no computador">
+      <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>
+        <div className="lp-landing-device">
+          <motion.div className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
+            <h2>Abra o computador.<br /><span>A central já está na tela.</span></h2>
+          </motion.div>
+          <div className="lp-design-laptop" aria-hidden="true">
+            <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
+              <div className="lp-design-laptop-screen">
+                <BrandMark />
+                <b>Lernpilot</b>
+                <span>Entre na sua conta de teste</span>
+                <i /><i /><i />
+              </div>
+            </motion.div>
+            <div className="lp-design-laptop-base" />
           </div>
-        </motion.div>
-        <div className="lp-design-laptop-base" />
+        </div>
       </div>
     </section>
+  );
+}
+
+/** Hero and steps follow the scroll timing of the approved reference. */
+function HeroCopy({ children }: { children: ReactNode }) {
+  const still = useReducedMotion();
+  const { scrollY } = useScroll();
+  const opacity = useTransform(scrollY, [0, 420], [1, 0]);
+  const y = useTransform(scrollY, [0, 420], [0, -110]);
+  const scale = useTransform(scrollY, [0, 420], [1, 0.94]);
+
+  return (
+    <div className="lp-design-hero-copy">
+      <motion.div className="lp-landing-hero-content" style={still ? undefined : { opacity, y, scale }}>
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+function Steps() {
+  const ref = useRef<HTMLOListElement>(null);
+  const still = !!useReducedMotion();
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start 0.9', 'start 0.3'] });
+  const line = useTransform(p, [0.1, 0.9], [0, 1]);
+  return (
+    <ol ref={ref} className="lp-landing-steps">
+      <motion.li aria-hidden="true" className="lp-landing-steps-line" style={still ? undefined : { scaleX: line }} />
+      {STEPS.map((text, i) => <Step key={text} p={p} i={i} still={still} text={text} />)}
+    </ol>
+  );
+}
+
+function Step({ p, i, text, still }: { p: MotionValue<number>; i: number; text: string; still: boolean }) {
+  const t = 0.1 + i * 0.4;
+  const fill = useTransform(p, [t - 0.04, t], ['#04102b', '#ff8a3d']);
+  const ink = useTransform(p, [t - 0.04, t], ['#ff8a3d', '#04102b']);
+  const pop = useTransform(p, [t - 0.04, t, t + 0.08], [1, 1.18, 1]);
+  const opacity = useTransform(p, [t - 0.14, t], [0.2, 1]);
+  const y = useTransform(p, [t - 0.14, t], [28, 0]);
+  return (
+    <li>
+      <motion.span className="lp-landing-step-number" style={still ? undefined : { backgroundColor: fill, color: ink, scale: pop }}>{i + 1}</motion.span>
+      <motion.p style={still ? undefined : { opacity, y }}>{text}</motion.p>
+    </li>
   );
 }
 
 export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginHref?: string; demoHref?: string }) {
   return (
     <div className="lp-design-landing">
+      <LandingIntro />
       <a className="lp-design-skip" href="#recursos">Pular para o conteúdo</a>
       <header className="lp-design-hero">
         <OrangeLines />
-        {/* Neutral book artwork keeps the composition without relying on publisher covers. */}
         <div className="lp-design-books" aria-hidden="true">{BOOKS.map((book) => <span key={book}>{book}</span>)}</div>
         <nav className="lp-design-topbar" aria-label="Principal">
           <Brand />
@@ -66,52 +142,60 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           </div>
           <a href={loginHref} className="lp-design-button">Entrar</a>
         </nav>
-        <div className="lp-design-hero-copy">
+        <HeroCopy>
           <h1>Toda a sua escola, num lugar <em>só</em>.</h1>
-          <p>Organize suas lições, provas, notas e avisos em uma central.</p>
+          <p>Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.</p>
           <div className="lp-design-actions">
-            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar com minha conta <span aria-hidden="true">→</span></a>
+            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar com minha conta</a>
             <a className="lp-design-button" href={demoHref}>Abrir demonstração</a>
           </div>
-        </div>
+        </HeroCopy>
       </header>
       <main>
         <DevicePreview />
         <section className="lp-design-section" id="recursos">
-          <div className="lp-design-section-head">
-            <p className="lp-design-eyebrow">Tudo num lugar</p>
-            <h2>O que aparece na sua central</h2>
-          </div>
-          <div className="lp-design-features">
-            {FEATURES.map(([mark, title, text]) => (
-              <article className="lp-design-glass" key={title}>
-                <span aria-hidden="true">{mark}</span><h3>{title}</h3><p>{text}</p>
-              </article>
-            ))}
-          </div>
+          <ScrollIn className="lp-landing-panel" rise={60}>
+            <h2>O que tem na central</h2>
+            <div className="lp-landing-resource-grid">
+              {FEATURES.map(({ title, text }, i) => (
+                <ScrollIn key={title} i={(i % 3) + 1} className="lp-landing-resource">
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </ScrollIn>
+              ))}
+            </div>
+          </ScrollIn>
         </section>
-        <section className="lp-design-section lp-design-how" id="como">
-          <div>
+        <section className="lp-design-section lp-landing-section-tight" id="como">
+          <ScrollIn className="lp-landing-panel" rise={60}>
             <h2>Como funciona</h2>
-            <p>Abra a demonstração sem cadastro. Para salvar suas próprias tarefas de teste, use uma conta fictícia da aplicação local.</p>
-            <a className="lp-design-button lp-design-primary" href={demoHref}>Experimentar a demonstração <span aria-hidden="true">→</span></a>
-          </div>
-          <div className="lp-design-glass">
-            <h3>Na demonstração</h3>
-            <ul><li>Veja o calendário e filtre as lições.</li><li>Planeje uma prova e acompanhe o progresso.</li><li>Explore notas e estatísticas de exemplo.</li></ul>
-          </div>
+            <Steps />
+          </ScrollIn>
         </section>
-        <section className="lp-design-section" id="privacidade">
-          <div className="lp-design-glass lp-design-privacy">
-            <h2>Seus dados ficam com você</h2>
-            <p>Esta versão local usa dados fictícios. Conexões com Lyceum, Google e Apple estão desativadas. Use somente um e-mail terminado em .test para experimentar a conta local.</p>
-          </div>
+        <section className="lp-design-section lp-landing-section-tight" id="privacidade">
+          <ScrollIn className="lp-landing-panel" rise={60}>
+            <h2>Seus dados</h2>
+            <div className="lp-landing-privacy-grid">
+              {PRIVACY.map(({ symbol, text }, i) => (
+                <ScrollIn key={symbol} i={i + 1}>
+                  <PrivacyMark symbol={symbol} />
+                  <p>{text}</p>
+                </ScrollIn>
+              ))}
+            </div>
+          </ScrollIn>
+        </section>
+        <section className="lp-design-section lp-landing-section-tight lp-landing-cta" id="cta">
+          <ScrollIn className="lp-landing-panel lp-landing-cta-panel" grow={0.85}>
+            <h2>Amanhã tem prova? Abra a central e confira.</h2>
+            <ScrollIn i={1} className="lp-design-actions">
+              <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar com minha conta</a>
+            </ScrollIn>
+          </ScrollIn>
         </section>
       </main>
       <footer className="lp-design-landing-footer">
-        <Brand />
-        <a href={demoHref}>Demonstração</a>
-        <a href={loginHref}>Entrar</a>
+        <p><Brand /> Não é um app oficial da escola. © {new Date().getFullYear()}</p>
       </footer>
     </div>
   );

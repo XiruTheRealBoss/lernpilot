@@ -53,3 +53,8 @@ export function Brand({ href = '/', className = '' }: { href?: string; className
     </a>
   );
 }
+
+/** The bare approved airplane mark, used when the licensed flat graphic replaces a model. */
+export function LogoMark() {
+  return <svg viewBox="0 0 32 32" aria-hidden="true"><Plane /></svg>;
+}

@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Brand } from '../../design/Brand';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
+import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
 import { DesignShell, type DesignNavItem } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
-import './account-design.css';
 
 const accountNavigation: readonly DesignNavItem[] = [
   { id: 'tasks', label: 'Tarefas', href: '/account' },
@@ -11,7 +10,9 @@ const accountNavigation: readonly DesignNavItem[] = [
 ];
 const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
 
-export default function LocalAccountApp() {
+export default function LocalAccountApp({
+  authView: AuthView = AccountAuthView,
+}: { authView?: ComponentType<AccountAuthViewProps> } = {}) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [tasks, setTasks] = useState<AccountTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -154,40 +155,10 @@ export default function LocalAccountApp() {
     );
   }
   return (
-    <div className="lp-account">
-      <header className="lp-account-header">
-        <div className="lp-account-header-inner">
-          <Brand />
-          <a href="/">Página inicial</a>
-        </div>
-      </header>
-      <main className="lp-account-grid">
-        <header className="lp-account-intro">
-          <h1>Notas, provas e lições <span>numa tela só</span>.</h1>
-          <p>Somente contas e tarefas fictícias. Este ambiente precisa do servidor e do Supabase local.</p>
-          <a href="/?demo">Abrir demonstração offline separada</a>
-        </header>
-        <div className="lp-account-panel">
-          {error && <p role="alert" className="lp-account-error">{error}</p>}
-          {loading ? <p role="status">Verificando sessão…</p> : (
-            <section className="lp-account-login" aria-label="Autenticação de teste">
-              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta fictícia'}</h2>
-              <form onSubmit={authenticate}>
-                <div><label htmlFor="account-email">E-mail fictício terminado em .test</label>
-                  <input id="account-email" type="email" autoComplete="username" required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} /></div>
-                <div><label htmlFor="account-password">Senha de teste (mínimo 12 caracteres)</label>
-                  <input id="account-password" type="password" minLength={12} maxLength={128} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} /></div>
-                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Registrar conta fictícia'}</button>
-              </form>
-              <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setPassword(''); setError(''); }}>
-                {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
-              </button>
-              <p><a href="/account">Recarregar a sessão atual deste navegador</a></p>
-            </section>
-          )}
-          <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>
-        </div>
-      </main>
-    </div>
+    <AuthView
+      mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}
+      onEmailChange={setEmail} onPasswordChange={setPassword} onSubmit={authenticate}
+      onToggleMode={() => { setMode(mode === 'login' ? 'register' : 'login'); setPassword(''); setError(''); }}
+    />
   );
 }

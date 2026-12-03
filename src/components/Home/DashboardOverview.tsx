@@ -1,4 +1,5 @@
 import { OrangeLines } from '../../design/Brand';
+import './dashboard-overview.css';
 
 type OverviewSection = 'licoes' | 'provas' | 'notas' | 'avisos';
 
@@ -26,16 +27,16 @@ function TileIcon({ section }: { section: OverviewSection }) {
 // Values and destinations are provided by the existing offline application.
 export function DashboardOverview({ dateLabel, taskCount, examCount, noticeCount, onOpen }: DashboardOverviewProps) {
   const tiles = [
-    { section: 'licoes', label: 'Lições', value: taskCount, note: 'Ver agenda de lições' },
-    { section: 'provas', label: 'Provas planejadas', value: examCount, note: 'Abrir planejamento' },
     { section: 'notas', label: 'Boletim', value: '—', note: 'Ver notas fictícias' },
+    { section: 'provas', label: 'Provas planejadas', value: examCount, note: 'Abrir planejamento' },
+    { section: 'licoes', label: 'Lições', value: taskCount, note: 'Ver agenda de lições' },
     { section: 'avisos', label: 'Avisos', value: noticeCount, note: 'Ler avisos' },
   ] as const;
   return (
     <>
       <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#071a44] via-[#0b2a63] to-[#2563eb] px-6 py-8 text-white shadow-[0_30px_60px_-30px_rgba(7,26,68,.7)] sm:px-9 sm:py-10">
         <OrangeLines className="lp-design-orbits opacity-90" />
-        <div className="relative">
+        <div className="lp-dashboard-rise relative">
           <p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{dateLabel}</p>
           <h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">Olá, Aluno.</h1>
           <p className="mt-2 max-w-lg text-[15px] text-blue-100">Organize as lições, acompanhe as provas e veja as notas da demonstração.</p>
@@ -43,7 +44,7 @@ export function DashboardOverview({ dateLabel, taskCount, examCount, noticeCount
       </section>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4" aria-label="Resumo da demonstração">
         {tiles.map(({ section, label, value, note }) => {
-          const className = 'lp-design-card flex min-w-0 flex-col gap-3 p-3 text-left transition-colors hover:border-blue-300 sm:p-5';
+          const className = 'lp-design-card lp-dashboard-summary-tile lp-dashboard-rise flex min-w-0 flex-col gap-3 p-5 text-left';
           const content = (
             <>
               <span className="flex min-w-0 items-center justify-between gap-1">

@@ -124,7 +124,14 @@ export function DesignShell({ active, items, children, mode, controls }: DesignS
         </div>
       </aside>
       <div ref={workspace} className="lp-design-workspace">
-        {demo && <div className="lp-design-demo-banner"><strong>Demonstração.</strong> Somente dados fictícios.</div>}
+        {demo && (
+          <div className="lp-design-demo-banner flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <span role="status"><strong>Demonstração.</strong> Somente dados fictícios.</span>
+            <a href="/" className="inline-flex min-h-9 items-center font-semibold text-[#a8410e] underline underline-offset-4">
+              Sair da demonstração
+            </a>
+          </div>
+        )}
         <main id={contentId} tabIndex={-1} className="lp-design-content">
           {controls && <div className="lp-design-controls">{controls}</div>}
           {children}

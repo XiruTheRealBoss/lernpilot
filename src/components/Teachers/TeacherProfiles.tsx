@@ -27,7 +27,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
         <button className="lp-supporting-button">Adicionar</button>
       </form>
       {profiles.length === 0 ? (
-        <DesignCard><p className="lp-supporting-muted">Adicione um professor fictício para testar.</p></DesignCard>
+        <DesignCard className="!p-6"><p className="lp-supporting-muted">Adicione um professor fictício para testar.</p></DesignCard>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {profiles.map((p) => (
@@ -49,18 +49,18 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
     <section className="lp-design-card flex flex-col gap-3" aria-label={profile.name}>
       <div>
         <h2 className="!mb-0">{profile.name}</h2>
-        {profile.courses.length > 0 && <p className="lp-supporting-muted text-sm">{profile.courses.join(', ')}</p>}
+        {profile.courses.length > 0 && <p className="lp-supporting-muted text-[13.5px]">{profile.courses.join(', ')}</p>}
       </div>
       {profile.tasks.length > 0 && (
-        <p className="lp-supporting-muted text-sm">
+        <p className="lp-supporting-muted text-[13px]">
           {profile.tasks.length} {profile.tasks.length === 1 ? 'tarefa' : 'tarefas'}, {pending} {pending === 1 ? 'pendente' : 'pendentes'}
         </p>
       )}
-      <label className="lp-supporting-muted block space-y-1 text-xs font-medium">
+      <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Tipos de questão</span>
         <input value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder="Múltipla escolha, dissertativa, contas..." className={input} />
       </label>
-      <label className="lp-supporting-muted block space-y-1 text-xs font-medium">
+      <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Dificuldade</span>
         <select value={style.difficulty} onChange={(e) => update({ difficulty: e.target.value as TeacherStyle['difficulty'] })} className={input}>
           <option value="">Não sei ainda</option>
@@ -69,15 +69,15 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
           <option value="dificil">Difícil</option>
         </select>
       </label>
-      <label className="lp-supporting-muted block space-y-1 text-xs font-medium">
+      <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Temas que sempre caem</span>
         <input value={style.typicalTopics} onChange={(e) => update({ typicalTopics: e.target.value })} placeholder="Gráficos, interpretação de texto..." className={input} />
       </label>
-      <label className="lp-supporting-muted block space-y-1 text-xs font-medium">
+      <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Pontos por parte</span>
         <input value={style.pointsPerSection} onChange={(e) => update({ pointsPerSection: e.target.value })} placeholder="Parte A: 4 pts, Parte B: 6 pts" className={input} />
       </label>
-      <label className="lp-supporting-muted block space-y-1 text-xs font-medium">
+      <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Dicas (pegadinhas, o que valoriza na resposta)</span>
         <textarea value={style.notes} onChange={(e) => update({ notes: e.target.value })} rows={3} className={`${input} resize-y`} />
       </label>

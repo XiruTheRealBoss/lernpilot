@@ -73,7 +73,7 @@ export default function App() {
             </label>
           </aside>
           {tab === 'central' && <DashboardOverview
-            dateLabel={new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}
+            dateLabel={new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
             taskCount={displayedTasks.length} examCount={plannedExamCount} noticeCount={mockAnnouncements.length} onOpen={setTab} />}
           {(tab === 'central' || tab === 'licoes') && (
             <div className={tab === 'central' ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid grid-cols-1 gap-6'}>

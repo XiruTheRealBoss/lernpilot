@@ -3,6 +3,8 @@
   min-height: 100svh;
   background: radial-gradient(125% 62% at 50% -10%, #020a1cd9, #020a1c4d 44%, transparent 68%);
 }
+.lp-design-landing .lp-design-hero > .lp-design-orbits { height: 78vh; opacity: .8; }
+.lp-design-landing .lp-design-hero-copy { transform: translateY(-8vh); }
 .lp-design-landing .lp-design-button {
   border-radius: .5rem;
   background: transparent;
@@ -17,6 +19,7 @@
 .lp-design-landing .lp-design-hero h1 em { color: var(--lp-glow); }
 .lp-design-landing .lp-design-books span { animation-duration: 4s; box-shadow: 4px 3px 0 #cbdcf777, 8px 14px 22px #0006; }
 
+.lp-design-landing #tela { overflow-x: clip; }
 .lp-landing-device-track { height: 190vh; }
 .lp-landing-device {
   display: grid;

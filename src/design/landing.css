@@ -127,3 +127,20 @@
   .lp-landing-device-track { height: auto; }
   .lp-landing-device-track .lp-landing-device { position: static; min-height: 25rem; }
 }
+
+.lp-original-intro-word { font-family: var(--lp-font-display); }
+@keyframes lp-intro-caret { 50% { opacity: 0; } }
+.lp-design-landing { position: relative; isolation: isolate; }
+.lp-original-planet { position: absolute; z-index: -2; inset: 0 0 auto; height: 100svh; pointer-events: none; }
+.lp-original-planet > .lp-design-books { overflow: clip; }
+.lp-original-planet-canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 767px) {
+  .lp-original-planet[data-lp-renderer="webgl"]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: #020a1c73;
+  }
+}
+.lp-original-chromebook { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp-landing-device-title { position: relative; z-index: 1; }

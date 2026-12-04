@@ -1,9 +1,13 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brand, BrandMark, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
+import { SceneBoundary } from './SceneBoundary';
 import './landing.css';
+
+const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
+const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
 
 const FEATURES = [
   { title: 'Boletim', text: 'Cadastre notas e veja médias da sua conta de teste. Na demonstração, explore notas fictícias.' },
@@ -37,33 +41,83 @@ function PrivacyMark({ symbol }: { symbol: (typeof PRIVACY)[number]['symbol'] })
   return <svg className="lp-landing-privacy-mark" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[symbol]} /></svg>;
 }
 
-/** A local illustration keeps the scroll-driven hinge without importing the original screenshot or model. */
+function FloatingBooks() {
+  const still = useReducedMotion();
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const onError = useCallback(() => setFailed(true), []);
+  const enabled = !still && !failed;
+
+  return (
+    <div className="lp-original-planet" data-lp-scene="planet" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'} aria-hidden="true">
+      {enabled && (
+        <SceneBoundary onError={onError}>
+          <Suspense fallback={null}>
+            <OriginalBooks className="lp-original-planet-canvas" onReady={onReady} onError={onError} />
+          </Suspense>
+        </SceneBoundary>
+      )}
+      {!(enabled && ready) && (
+        <div className="lp-design-books">{BOOKS.map((book) => <span key={book}>{book}</span>)}</div>
+      )}
+    </div>
+  );
+}
+
 function DevicePreview() {
   const track = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
+  const [near, setNear] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const onError = useCallback(() => setFailed(true), []);
   const { scrollYProgress: p } = useScroll({ target: track, offset: ['start start', 'end end'] });
   const fade = useTransform(p, [0.4, 0.62], [1, 0]);
   const rise = useTransform(p, [0.4, 0.62], [0, -48]);
   const lid = useTransform(p, [0, 0.68], [-68, 0]);
 
+  useEffect(() => {
+    if (still || !track.current || typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting || entry.intersectionRatio < 0.005) return;
+      setNear(true);
+      observer.disconnect();
+    }, { rootMargin: '0px 0px -96px 0px', threshold: 0.005 });
+    observer.observe(track.current);
+    return () => observer.disconnect();
+  }, [still]);
+
+  const enabled = !still && near && !failed;
   return (
     <section id="tela" aria-label="O Lernpilot aberto no computador">
       <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>
-        <div className="lp-landing-device">
-          <motion.div className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
+        <div className="lp-landing-device" data-lp-scene="device" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'}>
+          <motion.div ref={heading} className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
             <h2>Abra o computador.<br /><span>A central já está na tela.</span></h2>
           </motion.div>
-          <div className="lp-design-laptop" aria-hidden="true">
-            <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
-              <div className="lp-design-laptop-screen">
-                <BrandMark />
-                <b>Lernpilot</b>
-                <span>Entre na sua conta de teste</span>
-                <i /><i /><i />
-              </div>
-            </motion.div>
-            <div className="lp-design-laptop-base" />
-          </div>
+          {enabled && (
+            <SceneBoundary onError={onError}>
+              <Suspense fallback={null}>
+                <OriginalChromebook progress={p} heading={heading} onReady={onReady} onError={onError} />
+              </Suspense>
+            </SceneBoundary>
+          )}
+          {!(enabled && ready) && (
+            <div className="lp-design-laptop" aria-hidden="true">
+              <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
+                <div className="lp-design-laptop-screen">
+                  <BrandMark />
+                  <b>Lernpilot</b>
+                  <span>Entre na sua conta de teste</span>
+                  <i /><i /><i />
+                </div>
+              </motion.div>
+              <div className="lp-design-laptop-base" />
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -119,10 +173,10 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
   return (
     <div className="lp-design-landing">
       <LandingIntro />
+      <FloatingBooks />
       <a className="lp-design-skip" href="#recursos">Pular para o conteúdo</a>
       <header className="lp-design-hero">
         <OrangeLines />
-        <div className="lp-design-books" aria-hidden="true">{BOOKS.map((book) => <span key={book}>{book}</span>)}</div>
         <nav className="lp-design-topbar" aria-label="Principal">
           <Brand />
           <div className="lp-design-top-links">

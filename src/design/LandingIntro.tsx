@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { SceneBoundary } from './SceneBoundary';
 import { LogoMark } from './Brand';
+
+const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
 
 type Stage = 'fly' | 'name' | 'out';
 const SESSION_KEY = 'lernpilot:landing-intro';
@@ -16,34 +20,56 @@ function introEnabled() {
   }
 }
 
-/** Local logo fallback while the original 3D model rights are unresolved. */
 export function LandingIntro() {
-  const [stage, setStage] = useState<Stage | null>(() => introEnabled() ? 'fly' : null);
+  const still = useReducedMotion();
+  const [visible, setVisible] = useState(introEnabled);
+  const [failed, setFailed] = useState(false);
+  const finish = useCallback(() => setVisible(false), []);
+  const fallback = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
-    if (stage !== 'fly') return;
+    if (!visible) return;
     try {
       sessionStorage.setItem(SESSION_KEY, '1');
     } catch {
-      // The intro completes even when browser storage becomes unavailable.
+      // The animation can still finish if storage is disabled.
     }
-  }, [stage]);
+  }, [visible]);
+
+  if (!visible || still) return null;
+  if (failed) return <FallbackIntro onDone={finish} />;
+  return (
+    <SceneBoundary onError={fallback}>
+      <Suspense fallback={
+        <div className="lp-landing-intro" data-lp-scene="intro" data-lp-renderer="loading">
+          <button type="button" className="lp-landing-intro-skip" onClick={finish}>Pular introdução</button>
+        </div>
+      }>
+        <OriginalIntro onDone={finish} onError={fallback} />
+      </Suspense>
+    </SceneBoundary>
+  );
+}
+
+function FallbackIntro({ onDone }: { onDone: () => void }) {
+  const [stage, setStage] = useState<Stage>('fly');
 
   useEffect(() => {
-    if (!stage) return;
     const duration = stage === 'fly' ? FLIGHT_MS : stage === 'name' ? NAME_MS : EXIT_MS;
-    const timer = window.setTimeout(() => setStage(stage === 'fly' ? 'name' : stage === 'name' ? 'out' : null), duration);
-    function skipOnKey() { setStage('out'); }
+    const timer = window.setTimeout(() => {
+      if (stage === 'out') onDone();
+      else setStage(stage === 'fly' ? 'name' : 'out');
+    }, duration);
+    function skipOnKey(event: KeyboardEvent) { if (event.key === 'Escape') setStage('out'); }
     window.addEventListener('keydown', skipOnKey);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', skipOnKey);
     };
-  }, [stage]);
+  }, [stage, onDone]);
 
-  if (!stage) return null;
   return (
-    <div className="lp-landing-intro" data-stage={stage}>
+    <div className="lp-landing-intro" data-stage={stage} data-lp-scene="intro" data-lp-renderer="fallback">
       <svg className="lp-landing-intro-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
         <path d="M-60 760 C 380 420, 900 330, 1500 470" strokeWidth="2" opacity=".7" />
         <path d="M-40 120 C 420 380, 1000 460, 1500 160" strokeWidth="1.2" opacity=".35" />

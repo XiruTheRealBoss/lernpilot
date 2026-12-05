@@ -5,6 +5,7 @@
 }
 .lp-design-landing .lp-design-hero > .lp-design-orbits { height: 78vh; opacity: .8; }
 .lp-design-landing .lp-design-hero-copy { transform: translateY(-8vh); }
+.lp-design-landing .lp-design-topbar { position: relative; z-index: 1; }
 .lp-design-landing .lp-design-button {
   border-radius: .5rem;
   background: transparent;

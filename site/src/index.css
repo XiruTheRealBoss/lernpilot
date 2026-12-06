@@ -24,7 +24,7 @@
   --color-line: #dfe6f2;
   --color-mute: #5b6b88;
 
-  --radius-card: 18px;
+  --radius-card: 12px;
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 32px -18px rgba(7, 26, 68, 0.35);
   --animate-rise: rise 0.7s cubic-bezier(0.22, 0.7, 0.2, 1) both;
 }
@@ -246,45 +246,21 @@ html.lenis body {
   transition: background-color 9999s ease-out 0s;
 }
 
-/* App cards */
+/* App cards: a white sheet with a hairline border; no soft shadow, no lift on hover */
 .card {
   background: white;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
-/* Linked cards: the deeper shadow lives on a pseudo-layer whose opacity fades, so the shadow
-   itself never changes shape mid-transition. Same response for hover and keyboard focus. */
 a.card,
 button.card {
-  position: relative;
-  transition:
-    transform 0.32s cubic-bezier(0.22, 0.7, 0.2, 1),
-    border-color 0.32s ease;
-}
-a.card::after,
-button.card::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  box-shadow: 0 18px 40px -22px rgba(7, 26, 68, 0.45);
-  opacity: 0;
-  transition: opacity 0.32s ease;
-  pointer-events: none;
+  transition: border-color 0.15s ease;
 }
 a.card:hover,
 button.card:hover,
 a.card:focus-visible,
 button.card:focus-visible {
-  transform: translateY(-2px);
-  border-color: #c7d5ee;
-}
-a.card:hover::after,
-button.card:hover::after,
-a.card:focus-visible::after,
-button.card:focus-visible::after {
-  opacity: 1;
+  border-color: #b9c8e4;
 }
 
 @media (prefers-reduced-motion: reduce) {

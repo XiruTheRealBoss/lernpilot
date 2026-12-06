@@ -73,7 +73,7 @@ function ProvaChip({ disc, prova }: { disc: string; prova: BoletimProva }) {
   if (prova.simulated)
     return (
       <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-flame-500 bg-flame-100/50 py-0.5 pr-0.5 pl-2.5 text-[13px] text-navy-900">
-        {prova.name} <b className="tabular-nums">{fmt(prova.grade)}</b> <span className="text-[11px] font-semibold uppercase tracking-wide text-flame-600">simulada</span>
+        {prova.name} <b className="tabular-nums">{fmt(prova.grade)}</b> <span className="text-[11px] font-semibold text-flame-600">simulada</span>
         <button onClick={() => setSimulated(key, null)} className="grid h-9 w-9 place-items-center rounded-md text-mute hover:text-red-700" aria-label={`Remover a nota simulada de ${prova.name}`}>
           <X className="h-3.5 w-3.5" />
         </button>
@@ -113,7 +113,7 @@ function DiscCard({ d, sp, goal }: { d: BoletimDisc; sp: string; goal: number })
         {chip && <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold', CHIP[chip.cls])}>{chip.text}</span>}
         <span className="w-16 shrink-0 text-right">
           <span className={cn('block text-[19px] leading-tight font-semibold tabular-nums', tone(st.media, goal))}>{fmt(st.media)}</span>
-          <span className="block text-[10.5px] uppercase tracking-wide text-mute">{st.media === null ? '' : simulated ? 'simulada' : st.oficial ? 'oficial' : 'parcial'}</span>
+          <span className="block text-[10.5px] text-mute">{st.media === null ? '' : simulated ? 'simulada' : st.oficial ? 'oficial' : 'parcial'}</span>
         </span>
         <ChevronRight className={cn('h-4 w-4 shrink-0 text-mute transition-transform duration-200', open && 'rotate-90')} aria-hidden="true" />
       </button>
@@ -122,7 +122,7 @@ function DiscCard({ d, sp, goal }: { d: BoletimDisc; sp: string; goal: number })
           <p className="leading-relaxed text-navy-900">{explain(d, st, sp, goal, left.length)}</p>
           {left.length > 0 && running && (
             <div>
-              <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-mute">Ainda dá para tirar nota em</p>
+              <p className="mb-1.5 text-[11.5px] font-semibold text-mute">Ainda dá para tirar nota em</p>
               <div className="flex flex-wrap gap-1.5">
                 {left.map((p) => (
                   <ProvaChip key={p.code} disc={d.id} prova={p} />
@@ -133,7 +133,7 @@ function DiscCard({ d, sp, goal }: { d: BoletimDisc; sp: string; goal: number })
           )}
           {graded.length > 0 && (
             <div>
-              <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-mute">Notas lançadas</p>
+              <p className="mb-1.5 text-[11.5px] font-semibold text-mute">Notas lançadas</p>
               <div className="flex flex-wrap gap-1.5">
                 {graded.map((p) => (
                   <ProvaChip key={p.code} disc={d.id} prova={p} />
@@ -172,7 +172,7 @@ function YearRow({ d, goal, current }: { d: BoletimDisc; goal: number; current: 
   const cell = (label: string, n: number | null) => (
     <span className="w-12 shrink-0 text-center">
       <span className={cn('block text-[15px] font-semibold tabular-nums', tone(n, goal))}>{fmt(n)}</span>
-      <span className="block text-[10.5px] uppercase text-mute">{label}</span>
+      <span className="block text-[10.5px] text-mute">{label}</span>
     </span>
   )
   return (

@@ -1,30 +1,16 @@
-import { ArrowUp, BookOpenCheck, CalendarClock, ClipboardCheck, Megaphone, Sparkles } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { OrangeLines } from '@/components/brand'
 import { SyncButton, timeAgo } from '@/components/sync-button'
 import { Card, Empty, MaybeLink, SourceChip, TextLink } from '@/components/ui-bits'
 import { ask, type Answer } from '@/lib/assistant'
-import { addDays, diffDays, longDate, relDay, shortDate, todayIso } from '@/lib/dates'
-import { dueOn, eventsOn, fmt1, hasAnyData, lateTasks, openTasks, overallAverage, recentNotices, subjectRows, upcomingExams } from '@/lib/stats'
+import { addDays, diffDays, longDate, shortDate, todayIso } from '@/lib/dates'
+import { dueOn, eventsOn, hasAnyData, lateTasks, recentNotices, subjectRows, upcomingExams } from '@/lib/stats'
 import { useStore } from '@/lib/store'
 import { kindLabel } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const QUICK = ['O que tem para amanhã?', 'Quando são minhas provas?', 'Como estão minhas notas?', 'Quantas faltas eu tenho?']
-
-const Stat = ({ icon: Icon, label, value, note, to, alert }: { icon: typeof BookOpenCheck; label: string; value: string; note: string; to: string; alert?: boolean }) => (
-  <Link to={to} className="card group animate-rise flex flex-col gap-3 p-5">
-    <div className="flex items-center justify-between">
-      <span className="text-[13px] font-medium text-mute">{label}</span>
-      <span className={cn('grid h-9 w-9 place-items-center rounded-xl', alert ? 'bg-flame-100 text-flame-600' : 'bg-blue-50 text-blue-600')}>
-        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-      </span>
-    </div>
-    <span className="font-sans text-[34px] leading-none font-semibold tracking-tight text-navy-950">{value}</span>
-    <span className={cn('text-[12.5px]', alert ? 'font-medium text-flame-600' : 'text-mute')}>{note}</span>
-  </Link>
-)
 
 export default function Central() {
   const { profile, data } = useStore()
@@ -39,15 +25,12 @@ export default function Central() {
 
   const first = (profile?.name ?? '').split(' ')[0]
   const any = hasAnyData(data)
-  const avg = overallAverage(data)
   const rows = subjectRows(data)
   const low = rows.filter((r) => r.avg < 6)
   const exams = upcomingExams(data, today, 60)
   const exams14 = exams.filter((e) => diffDays(e.date, today) <= 14)
-  const open = openTasks(data, today)
   const late = lateTasks(data, today)
   const notices = recentNotices(data, 4)
-  const newNotices = data.notices.filter((n) => n.date && diffDays(today, n.date) <= 7).length
   const tomorrowTasks = dueOn(data, tomorrow)
   const tomorrowEvents = eventsOn(data, tomorrow).filter((e) => !e.isExam)
   const todayEvents = eventsOn(data, today)
@@ -65,14 +48,13 @@ export default function Central() {
 
   return (
     <div className="space-y-6">
-      {/* Banner in the school's colours: blue, orange lines, white type */}
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-navy-900 via-navy-800 to-blue-600 px-6 py-8 text-white shadow-[0_30px_60px_-30px_rgba(7,26,68,.7)] sm:px-9 sm:py-10">
-        <OrangeLines className="absolute inset-0 h-full w-full opacity-90" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="animate-rise">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-blue-200">{longDate(today)}</p>
-            <h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">Olá, {first || 'aluno'}.</h1>
-            <p className="mt-2 max-w-lg text-[15px] text-blue-100">
+      {/* Greeting on the page itself: no banner, gradient or glow */}
+      <section className="border-b border-line pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-[14px] font-medium text-mute first-letter:uppercase">{longDate(today)}</p>
+            <h1 className="mt-1 font-display text-4xl font-semibold text-navy-950 sm:text-5xl">Olá, {first || 'aluno'}.</h1>
+            <p className="mt-2 max-w-lg text-[16px] text-navy-800">
               {!any
                 ? 'Conecte o Lyceum ou o Google para a sua semana aparecer aqui.'
                 : tomorrowTasks.length
@@ -81,35 +63,38 @@ export default function Central() {
                     ? `Nada para amanhã. ${exams14.length} ${exams14.length === 1 ? 'prova' : 'provas'} nas próximas duas semanas.`
                     : 'Nada para amanhã e nenhuma prova nas próximas duas semanas.'}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
-              {lyceum && <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1">Lyceum · {timeAgo(lyceum.syncedAt)}</span>}
-              {google && <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1">Google · {timeAgo(google.syncedAt)}</span>}
-            </div>
+            {(lyceum || google) && (
+              <p className="mt-2 text-[13px] text-mute">
+                Atualizado: {[lyceum && `Lyceum ${timeAgo(lyceum.syncedAt)}`, google && `Google ${timeAgo(google.syncedAt)}`].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
           {any ? (
-            <SyncButton dark />
+            <SyncButton />
           ) : (
-            <Link to="/conexoes" className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-navy-950 transition hover:-translate-y-px">
+            <Link to="/conexoes" className="inline-flex min-h-11 items-center rounded-lg bg-navy-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-800">
               Conectar contas
             </Link>
           )}
         </div>
       </section>
 
-      {/* KPI row */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4" aria-label="Resumo">
-        <Stat
-          icon={BookOpenCheck}
-          label="Média geral"
-          value={avg === null ? '—' : fmt1(avg)}
-          note={avg === null ? 'Vem do boletim do Lyceum' : low.length ? `${low.length} ${low.length === 1 ? 'matéria' : 'matérias'} abaixo de 6` : `Em ${rows.length} matérias, nenhuma abaixo de 6`}
-          to="/estatisticas"
-          alert={low.length > 0}
-        />
-        <Stat icon={CalendarClock} label="Provas em 14 dias" value={String(exams14.length)} note={exams14[0] ? `A próxima é ${relDay(exams14[0].date, today)}` : 'Nenhuma marcada'} to="/tarefas" />
-        <Stat icon={ClipboardCheck} label="Entregas pendentes" value={String(open.length)} note={late.length ? `${late.length} ${late.length === 1 ? 'atrasada' : 'atrasadas'}` : 'Nenhuma atrasada'} to="/tarefas" alert={late.length > 0} />
-        <Stat icon={Megaphone} label="Avisos da semana" value={String(newNotices)} note={notices[0]?.important ? 'Tem aviso importante' : 'Últimos 7 dias'} to="/avisos" alert={Boolean(notices[0]?.important)} />
-      </section>
+      {/* Only what needs attention, as plain links; nothing when all is fine */}
+      {(low.length > 0 || late.length > 0) && (
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-flame-400/40 bg-flame-100/60 px-5 py-3 text-[15px] text-navy-950" role="status">
+          <span className="font-semibold">Atenção:</span>
+          {low.length > 0 && (
+            <Link to="/notas" className="underline underline-offset-4 hover:text-flame-600">
+              {low.length} {low.length === 1 ? 'matéria abaixo' : 'matérias abaixo'} de 6
+            </Link>
+          )}
+          {late.length > 0 && (
+            <Link to="/tarefas" className="underline underline-offset-4 hover:text-flame-600">
+              {late.length} {late.length === 1 ? 'lição atrasada' : 'lições atrasadas'}
+            </Link>
+          )}
+        </p>
+      )}
 
       {!any && (
         <Empty title="Sua central está vazia" to="/conexoes">
@@ -120,7 +105,7 @@ export default function Central() {
       {any && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div className="space-y-6">
-            <Card title="Amanhã" action={<TextLink to="/tarefas">Abrir agenda</TextLink>}>
+            <Card title="Amanhã" action={<TextLink to="/tarefas">Ver lições</TextLink>}>
               {tomorrowTasks.length + tomorrowEvents.length === 0 ? (
                 <p className="text-sm text-mute">Nada marcado para {longDate(tomorrow)}.</p>
               ) : (
@@ -149,7 +134,7 @@ export default function Central() {
               )}
             </Card>
 
-            <Card title="Próximas provas" action={<TextLink to="/tarefas">Ver todas</TextLink>}>
+            <Card title="Próximas provas" action={<TextLink to="/provas">Ver todas</TextLink>}>
               {exams.length === 0 ? (
                 <p className="text-sm text-mute">Nenhuma prova encontrada no Classroom, na Agenda ou no Lyceum para os próximos 60 dias.</p>
               ) : (
@@ -161,7 +146,7 @@ export default function Central() {
                         <span className={cn('grid h-14 w-14 shrink-0 place-items-center rounded-xl text-center leading-none', n <= 3 ? 'bg-flame-500 text-white' : 'bg-navy-900 text-white')}>
                           <span>
                             <span className="block font-display text-xl font-semibold">{n === 0 ? 'hoje' : n}</span>
-                            {n > 0 && <span className="text-[10px] uppercase tracking-wider opacity-80">{n === 1 ? 'dia' : 'dias'}</span>}
+                            {n > 0 && <span className="text-[11px] opacity-80">{n === 1 ? 'dia' : 'dias'}</span>}
                           </span>
                         </span>
                         <div className="min-w-0 flex-1">
@@ -196,11 +181,7 @@ export default function Central() {
 
           <div className="space-y-6">
             <Card
-              title={
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-[18px] w-[18px] text-flame-500" aria-hidden="true" /> Pergunte
-                </span>
-              }
+              title="Pergunte"
             >
               <form onSubmit={onSubmit} className="flex items-center gap-2 rounded-2xl border border-line bg-paper p-1.5 pl-3.5 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
                 <label htmlFor="pergunta" className="sr-only">Sua pergunta</label>
@@ -211,7 +192,7 @@ export default function Central() {
               </form>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {QUICK.map((s) => (
-                  <button key={s} onClick={() => submit(s)} className="min-h-9 rounded-full border border-line bg-white px-3 text-[12.5px] text-navy-800 transition hover:-translate-y-px hover:border-blue-300 active:translate-y-0">
+                  <button key={s} onClick={() => submit(s)} className="min-h-9 rounded-lg border border-line bg-white px-3 text-[13px] text-navy-800 transition-colors hover:border-blue-300">
                     {s}
                   </button>
                 ))}
@@ -242,7 +223,7 @@ export default function Central() {
               )}
             </Card>
 
-            <Card title="Avisos recentes" action={<TextLink to="/avisos">Mural</TextLink>}>
+            <Card title="Avisos recentes" action={<TextLink to="/avisos">Ver todos</TextLink>}>
               {notices.length === 0 ? (
                 <p className="text-sm text-mute">Nenhum aviso por enquanto.</p>
               ) : (

@@ -62,7 +62,6 @@ export default function Estatisticas() {
         <div className="space-y-6">
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr]" aria-label="Resumo">
             <div className="card animate-rise relative overflow-hidden p-6 sm:col-span-2 lg:col-span-1">
-              <span className="pointer-events-none absolute -right-10 -bottom-12 h-40 w-40 rounded-full border-[10px] border-flame-500/15" aria-hidden="true" />
               <span className="text-[13px] font-medium text-mute">Média geral</span>
               <p className="mt-2 text-[56px] leading-none font-semibold tracking-tight text-navy-950">{avg === null ? '—' : fmt1(avg)}</p>
               <p className="mt-2 text-[12.5px] text-mute">{avg === null ? 'Vem do boletim do Lyceum ou das notas do Classroom' : `${rows.length} matérias · ${official ? 'médias oficiais do boletim' : 'calculada pelas atividades corrigidas'}`}</p>

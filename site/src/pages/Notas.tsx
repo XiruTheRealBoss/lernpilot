@@ -51,7 +51,7 @@ export default function Notas() {
                             <span className="inline-flex items-center gap-1.5">
                               {low && <AlertTriangle className="h-3.5 w-3.5" aria-label="abaixo de 6" />}
                               {s.average === null ? '—' : fmt1(s.average)}
-                              {s.average !== null && s.official === false && <span className="text-[10.5px] font-normal uppercase tracking-wide text-mute">parcial</span>}
+                              {s.average !== null && s.official === false && <span className="text-[10.5px] font-normal text-mute">parcial</span>}
                             </span>
                           </td>
                           <td className="px-3 py-3 text-right text-navy-800">{s.absences ?? '—'}</td>

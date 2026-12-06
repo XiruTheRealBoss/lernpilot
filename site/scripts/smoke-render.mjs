@@ -65,11 +65,16 @@ try {
   ])
     has(await page(path, file), text)
 
-  // the shell: new menu entries and the demo banner
+  // the shell: five sections plus the account, and the demo banner
   const shell = await vite.ssrLoadModule('/src/components/app-shell.tsx')
   html = renderToString(h(MemoryRouter, { initialEntries: ['/central'] }, h(shell.AppShell)))
-  has(html, 'Lições', 'Provas', 'Provas feitas', 'Professores', 'Boletim', 'Sair da demonstração')
+  has(html, 'Início', 'Lições', 'Provas', 'Notas', 'Avisos', 'Minha conta', 'Sair da demonstração')
   assert.ok(!html.includes('Sincronizar agora'), 'nada sincroniza na demonstração')
+  // pages that left the menu are tabs inside their section
+  html = renderToString(h(MemoryRouter, { initialEntries: ['/provas-feitas'] }, h(shell.AppShell)))
+  has(html, 'Próximas', 'Feitas', 'Professores', 'Meu progresso')
+  html = renderToString(h(MemoryRouter, { initialEntries: ['/notas'] }, h(shell.AppShell)))
+  has(html, 'Boletim', 'Estatísticas')
 
   // and without any session the app area sends the visitor to the login
   store.exitDemo()

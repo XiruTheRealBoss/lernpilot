@@ -82,7 +82,7 @@ export default function Conexoes() {
     if (!user.trim() || !pw) return setMsg({ where: 'lyceum', text: 'Preencha o usuário e a senha do Lyceum.' })
     void act('lyc-in', 'lyceum', async () => {
       try {
-        await lyceumSignIn(user.trim(), pw, getState().remember)
+        await lyceumSignIn(user.trim(), pw, getState().remember, 'connect')
       } finally {
         setPw('')
       }
@@ -201,7 +201,7 @@ export default function Conexoes() {
                 <Btn busy={busy === 'g-sync'} onClick={() => act('g-sync', 'google', googleResync)}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" /> Sincronizar
                 </Btn>
-                <Btn busy={busy === 'g-in'} tone="line" onClick={() => act('g-in', 'google', () => googleSignIn(remember))}>
+                <Btn busy={busy === 'g-in'} tone="line" onClick={() => act('g-in', 'google', () => googleSignIn(remember, 'connect'))}>
                   Rever permissões
                 </Btn>
                 <Btn
@@ -219,7 +219,7 @@ export default function Conexoes() {
             <>
               <p className="text-[14px] text-mute">Escolha a sua conta da escola e marque as permissões de leitura na tela do Google. Dá para desmarcar alguma; o resto continua funcionando.</p>
               <div className="mt-4">
-                <Btn busy={busy === 'g-in'} onClick={() => act('g-in', 'google', () => googleSignIn(remember))}>
+                <Btn busy={busy === 'g-in'} onClick={() => act('g-in', 'google', () => googleSignIn(remember, 'connect'))}>
                   <GoogleG className="h-4 w-4" /> Conectar o Google
                 </Btn>
               </div>

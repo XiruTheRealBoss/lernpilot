@@ -74,10 +74,14 @@ export const exitDemo = () => {
   listeners.forEach((l) => l())
 }
 
-/** Starts (or refreshes) the session with whoever just signed in. */
-export const signIn = (profile: Profile, remember: boolean) => {
+/** A login starts fresh; an explicit connection may retain the current student's data. */
+export const signIn = (profile: Profile, remember: boolean, connection?: { provider: 'google' | 'lyceum'; id: string }) => {
   if (state.demo) exitDemo()
-  commit({ profile: { ...state.profile, ...profile }, data: state.profile ? state.data : emptyData(), remember, demo: false })
+  const existing = connection && state.data.connections[connection.provider]
+  const known = connection && (connection.provider === 'google' ? state.data.connections.google?.email : state.data.connections.lyceum?.login)
+  const same = known && connection?.id && known.trim().toLowerCase() === connection.id.trim().toLowerCase()
+  const preserve = !!(connection && state.profile && (!existing || same) && connection.id.trim())
+  commit({ profile: preserve ? { ...state.profile, ...profile } : profile, data: preserve ? state.data : emptyData(), remember, demo: false })
 }
 
 export const signOut = () => (state.demo ? exitDemo() : commit({ profile: null, data: emptyData(), remember: true, demo: false }))

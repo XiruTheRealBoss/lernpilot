@@ -1,7 +1,7 @@
 /** Sign-in + sync flows for each platform; the only place pages call to fetch school data. */
 import type { LyceumMapped } from '../../server/lyceum-map.ts'
 import { googleConfigured, requestGoogleToken, syncGoogle } from './google.ts'
-import { applySync, getState, signIn, signOut } from './store.ts'
+import { applySync, getState, signIn } from './store.ts'
 
 export class SessionExpired extends Error {}
 
@@ -37,12 +37,10 @@ const applyLyceum = (m: LyceumMapped) =>
   )
 
 /** Signs in to the school's Lyceum with the student's own login and pulls their data. */
-export async function lyceumSignIn(username: string, password: string, remember: boolean) {
+export async function lyceumSignIn(username: string, password: string, remember: boolean, mode: 'login' | 'connect' = 'login') {
   const m = await post<LyceumMapped>('login', { username, password })
-  // A different student on this browser: start clean so nobody sees someone else's grades
-  const known = getState().data.connections.lyceum?.login
-  if (known && known !== m.profile.login) signOut()
-  signIn({ name: getState().profile?.name || m.profile.name }, remember)
+  if (mode === 'login') forgetGoogleToken()
+  signIn({ name: m.profile.name }, remember, mode === 'connect' ? { provider: 'lyceum', id: m.profile.login } : undefined)
   applyLyceum(m)
   return m
 }
@@ -56,14 +54,12 @@ export const lyceumSignOut = () => post('logout').catch(() => undefined)
 // Google: token kept in memory for up to 50 min so "Sincronizar" doesn't reopen the popup each time.
 let google: { token: string; scopes: string[]; at: number } | null = null
 
-export async function googleSignIn(remember: boolean) {
+export async function googleSignIn(remember: boolean, mode: 'login' | 'connect' = 'login') {
   noDemo()
-  const t = await requestGoogleToken(getState().data.connections.google?.email)
+  const t = await requestGoogleToken(mode === 'connect' ? getState().data.connections.google?.email : undefined)
   google = { ...t, at: Date.now() }
   const { result, connection } = await syncGoogle(t.token, t.scopes)
-  const known = getState().data.connections.google?.email
-  if (known && known !== connection.email) signOut() // another student's Google account: start clean
-  signIn({ name: connection.name, email: connection.email, picture: connection.picture }, remember)
+  signIn({ name: connection.name, email: connection.email, picture: connection.picture }, remember, mode === 'connect' ? { provider: 'google', id: connection.email } : undefined)
   applySync(['classroom', 'agenda', 'drive'], result, { google: connection })
   return connection
 }
@@ -75,6 +71,11 @@ export async function googleResync() {
     google = { ...t, at: Date.now() }
   }
   const { result, connection } = await syncGoogle(google.token, google.scopes)
+  const known = getState().data.connections.google?.email
+  if (!known || !connection.email || known.trim().toLowerCase() !== connection.email.trim().toLowerCase()) {
+    forgetGoogleToken()
+    throw new Error('A conta Google mudou. Conecte a conta novamente.')
+  }
   applySync(['classroom', 'agenda', 'drive'], result, { google: connection })
 }
 

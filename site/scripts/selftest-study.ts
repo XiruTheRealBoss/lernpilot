@@ -153,6 +153,30 @@ assert.deepEqual([legacy.profile?.name, legacy.data.tasks[0].done, legacy.data.s
 g.localStorage = new Mem()
 
 const store = await import('../src/lib/store.ts')
+// A new login must never inherit another student's profile, school data or local notes.
+const lyceumA = { name: 'Aluno A', login: 'RA-A', course: null, syncedAt: '', problems: [] }
+const googleA = { name: 'Aluno A', email: 'a@example.org', syncedAt: '', scopes: [], courses: 0, problems: [] }
+store.signIn({ name: 'Aluno A' }, true)
+store.applySync(['lyceum'], { subjects: demo.subjects }, { lyceum: lyceumA })
+store.setTeacherStyle('professor-a', { notes: 'privado' })
+store.signIn({ name: 'Aluno B', email: 'b@example.org' }, true)
+assert.deepEqual(store.getState().profile, { name: 'Aluno B', email: 'b@example.org' })
+assert.deepEqual(store.getState().data.subjects, [])
+assert.deepEqual(store.getState().data.connections, {})
+assert.deepEqual(store.getState().data.study.teacherStyles, {})
+
+// Connecting another provider retains data; reconnecting the same one requires the same id.
+store.signIn({ name: 'Aluno A' }, true)
+store.applySync(['lyceum'], { subjects: demo.subjects }, { lyceum: lyceumA })
+store.signIn({ name: 'Aluno A', email: googleA.email }, true, { provider: 'google', id: googleA.email })
+assert.deepEqual(store.getState().data.subjects, demo.subjects)
+assert.deepEqual(store.getState().data.connections.lyceum, lyceumA)
+store.applySync(['classroom'], {}, { google: googleA })
+store.signIn({ name: 'Aluno A', email: googleA.email }, true, { provider: 'google', id: googleA.email })
+assert.deepEqual(store.getState().data.subjects, demo.subjects)
+store.signIn({ name: 'Aluno B', email: 'b@example.org' }, true, { provider: 'google', id: 'b@example.org' })
+assert.deepEqual(store.getState().data.subjects, [])
+assert.deepEqual(store.getState().data.connections, {})
 const saved = () => JSON.parse(g.localStorage.getItem('sb:v2')!)
 const task = (id: string) => store.getState().data.tasks.find((t) => t.id === id)!
 const suggestions = () => examSuggestions(store.getState().data.tasks, store.getState().data.study.exams, today)

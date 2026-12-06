@@ -20,11 +20,9 @@ export default function Avisos() {
 
   return (
     <div>
-      <PageHead eyebrow="Mural de avisos" title="O que a escola mandou">
-        Avisos do Lyceum e comunicados das turmas do Classroom. Os marcados como importantes vêm primeiro.
-      </PageHead>
+      <PageHead title="O que a escola mandou" />
       {!data.notices.length ? (
-        <Empty title="Nenhum aviso por aqui">Os avisos chegam quando você entra com o Lyceum ou com o Google.</Empty>
+        <Empty title="Nenhum aviso">Conecte o Lyceum ou o Google para ver seus avisos.</Empty>
       ) : (
         <>
           {sources.length > 1 && (

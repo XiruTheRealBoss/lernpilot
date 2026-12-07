@@ -23,24 +23,10 @@ const SECTIONS = [
   { label: 'Avisos', icon: Megaphone, pages: [{ to: '/avisos', label: 'Avisos' }] },
 ]
 const ACCOUNT = { label: 'Minha conta', icon: UserRound, pages: [{ to: '/perfil', label: 'Perfil e privacidade' }, { to: '/conexoes', label: 'Contas conectadas' }] }
-type Section = typeof ACCOUNT
 const sectionOf = (path: string) => [...SECTIONS, ACCOUNT].find((s) => s.pages.some((p) => p.to === path))
 
-/** Sidebar entry for a whole section: it opens the section's first page and stays lit on any of its tabs. */
-const SideItem = ({ s, active }: { s: Section; active: boolean }) => (
-  <NavLink
-    to={s.pages[0].to}
-    aria-current={active ? 'page' : undefined}
-    className={cn('relative flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors', active ? 'bg-white/10 text-white' : 'text-blue-100/75 hover:bg-white/5 hover:text-white')}
-  >
-    <span className={cn('absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-flame-500 transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
-    <s.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-    {s.label}
-  </NavLink>
-)
-
 export function AppShell() {
-  const { profile, data, demo } = useStore()
+  const { profile, demo } = useStore()
   const nav = useNavigate()
   const loc = useLocation()
   const current = sectionOf(loc.pathname)
@@ -54,58 +40,38 @@ export function AppShell() {
     nav('/login', { replace: true })
   }
 
-  const connected = [data.connections.lyceum && 'Lyceum', data.connections.google && 'Google'].filter(Boolean).join(' + ')
-
-  const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="px-3 pt-1 pb-6">
-        <Brand to="/central" />
-      </div>
-      <nav className="flex flex-col gap-1" aria-label="Seções">
-        {SECTIONS.map((sec) => (
-          <SideItem key={sec.label} s={sec} active={current === sec} />
-        ))}
-      </nav>
-      <div className="mt-auto space-y-1 pt-6">
-        <SideItem s={ACCOUNT} active={current === ACCOUNT} />
-        <p className="truncate px-3 text-[12px] text-blue-200/60">{demo ? 'Demonstração' : connected ? `Conectado: ${connected}` : 'Nenhuma conta conectada'}</p>
-        <button onClick={leave} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-blue-100/75 transition-colors hover:bg-white/5 hover:text-white">
-          <LogOut className="h-5 w-5" aria-hidden="true" />
-          Sair
-        </button>
-      </div>
-    </div>
-  )
-
   return (
-    <div className="min-h-dvh bg-paper lg:pl-[272px]">
+    <div className="min-h-dvh bg-paper">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-navy-950">
         Pular para o conteúdo
       </a>
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[272px] overflow-y-auto bg-navy-950 px-3 py-5 lg:block">
-        <div className="relative h-full">{sidebar}</div>
-      </aside>
-
-      {/* Phones: brand and account on top, the five sections as a tab bar at the bottom (no hidden menu) */}
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-navy-950 px-4 lg:hidden">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-navy-950 px-4 sm:px-6 lg:px-10">
         <Brand to="/central" />
-        <NavLink to="/perfil" aria-label="Minha conta" className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10">
-          <UserRound className="h-5 w-5" aria-hidden="true" />
-        </NavLink>
-      </header>
-      <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {SECTIONS.map((sec) => (
-          <NavLink
-            key={sec.label}
-            to={sec.pages[0].to}
-            aria-current={current === sec ? 'page' : undefined}
-            className={cn('flex min-h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium', current === sec ? 'text-blue-600' : 'text-mute')}
-          >
-            <sec.icon className="h-[22px] w-[22px]" aria-hidden="true" />
-            {sec.label}
+        <div className="flex items-center gap-1">
+          <NavLink to="/perfil" aria-label="Minha conta" className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10">
+            <UserRound className="h-5 w-5" aria-hidden="true" />
           </NavLink>
-        ))}
+          {!demo && (
+            <button type="button" onClick={leave} aria-label="Sair da conta" className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10">
+              <LogOut className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </header>
+      <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-3xl grid-cols-5">
+          {SECTIONS.map((sec) => (
+            <NavLink
+              key={sec.label}
+              to={sec.pages[0].to}
+              aria-current={current === sec ? 'page' : undefined}
+              className={cn('flex min-h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium', current === sec ? 'text-blue-600' : 'text-mute')}
+            >
+              <sec.icon className="h-[22px] w-[22px]" aria-hidden="true" />
+              {sec.label}
+            </NavLink>
+          ))}
+        </div>
       </nav>
 
       {demo && (
@@ -136,7 +102,7 @@ export function AppShell() {
         )}
         <Outlet />
       </main>
-      <footer className="mx-auto flex max-w-[1240px] items-center gap-2 px-4 pb-24 lg:pb-8 text-[12px] text-mute sm:px-6 lg:px-10">
+      <footer className="mx-auto flex max-w-[1240px] items-center gap-2 px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] text-[12px] text-mute sm:px-6 lg:px-10">
         <BrandMark className="h-4 w-4" />
         Lernpilot lê suas contas só para mostrar aqui. Não é um app oficial da escola.
       </footer>

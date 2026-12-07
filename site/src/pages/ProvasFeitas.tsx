@@ -19,43 +19,16 @@ function Photo({ blob, alt, className }: { blob: Blob; alt: string; className?: 
   return url ? <img src={url} alt={alt} className={className} /> : <span className={className} />
 }
 
-// how each of the three photos peeking out of a folder moves when it opens
-const FAN = [
-  'left-[7%] -rotate-3 group-hover:-translate-y-8 group-hover:-rotate-[9deg] group-focus-within:-translate-y-8 group-focus-within:-rotate-[9deg] group-data-[open]:-translate-y-8 group-data-[open]:-rotate-[9deg]',
-  'left-[31%] group-hover:-translate-y-11 group-hover:rotate-[2deg] group-focus-within:-translate-y-11 group-focus-within:rotate-[2deg] group-data-[open]:-translate-y-11 group-data-[open]:rotate-[2deg]',
-  'left-[55%] rotate-3 group-hover:-translate-y-7 group-hover:rotate-[10deg] group-focus-within:-translate-y-7 group-focus-within:rotate-[10deg] group-data-[open]:-translate-y-7 group-data-[open]:rotate-[10deg]',
-]
-
-/** A folder like the reference: the front leans forward and the photos inside rise and fan out. */
 function FolderCard({ name, photos, active, onOpen, onAdd }: { name: string; photos: ExamPhoto[]; active: boolean; onOpen: () => void; onAdd: () => void }) {
   return (
-    <div className="group relative h-[172px] cursor-pointer" data-open={active || undefined} onClick={onOpen}>
-      <span className="absolute top-0 left-0 h-8 w-[46%] rounded-t-[14px] bg-navy-800" />
-      <span className="absolute inset-x-0 top-4 bottom-0 rounded-[18px] rounded-tl-none bg-gradient-to-br from-navy-800 via-blue-600 to-flame-500" />
-      {photos.slice(0, 3).map((p, i) => (
-        <span key={p.id} className={cn('absolute top-7 h-[96px] w-[38%] overflow-hidden rounded-lg border-2 border-white bg-white shadow-md transition-transform duration-300 ease-out motion-reduce:transition-none', FAN[i])}>
-          <Photo blob={p.thumb} alt="" className="h-full w-full object-cover" />
-        </span>
-      ))}
-      <div className="absolute inset-x-0 bottom-0 flex h-[62%] origin-bottom items-end justify-between gap-2 rounded-[18px] border border-white/80 bg-white/85 p-4 shadow-[0_10px_30px_-12px_rgba(4,16,43,.45)] backdrop-blur-md transition-transform duration-300 ease-out group-hover:[transform:perspective(700px)_rotateX(-18deg)] group-focus-within:[transform:perspective(700px)_rotateX(-18deg)] group-data-[open]:[transform:perspective(700px)_rotateX(-18deg)] motion-reduce:transition-none">
-        <div className="min-w-0">
-          <button type="button" aria-expanded={active} className="block max-w-full truncate rounded text-left font-display text-[16px] font-semibold text-navy-950">
-            {name}
-          </button>
-          <p className="text-[12.5px] text-mute">{count(photos.length)}</p>
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onAdd()
-          }}
-          aria-label={`Adicionar foto em ${name}`}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy-950 text-white transition hover:bg-navy-800 active:scale-95"
-        >
-          <Plus className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
+    <div className="flex min-h-20 items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
+      <button type="button" onClick={onOpen} aria-expanded={active} className="min-h-11 min-w-0 flex-1 rounded text-left focus-visible:outline-2 focus-visible:outline-blue-600">
+        <span className="block truncate font-semibold text-navy-950">{name}</span>
+        <span className="block text-[13px] text-mute">{count(photos.length)}</span>
+      </button>
+      <button type="button" onClick={onAdd} aria-label={`Adicionar foto em ${name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line text-navy-900 hover:bg-paper">
+        <Plus className="h-5 w-5" aria-hidden="true" />
+      </button>
     </div>
   )
 }
@@ -231,15 +204,15 @@ export default function ProvasFeitas() {
       </PageHead>
       {blocked && <p className="card mb-6 border-l-4 border-l-flame-500 p-4 text-[14px] text-navy-900">Este navegador não deixou guardar fotos (armazenamento bloqueado ou janela anônima). Abra numa janela normal para usar o histórico.</p>}
 
-      <div className="grid grid-cols-1 gap-x-5 gap-y-12 pt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mt-5 overflow-hidden rounded-xl border border-line bg-white">
         {list.map((f) => (
           <FolderCard key={f.name} name={f.name} photos={f.photos} active={open === f.name} onOpen={() => show(f.name)} onAdd={() => show(f.name)} />
         ))}
-        <form onSubmit={addFolder} className="flex h-[172px] flex-col justify-end gap-2 rounded-[18px] border-2 border-dashed border-line p-4">
+        <form onSubmit={addFolder} className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row sm:items-end">
           <label htmlFor="nova-pasta" className="flex items-center gap-2 text-[13.5px] font-medium text-navy-800">
             <FolderPlus className="h-4 w-4" aria-hidden="true" /> Nova pasta
           </label>
-          <div className="flex gap-2">
+          <div className="flex max-w-md flex-1 gap-2">
             <input id="nova-pasta" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Ex.: Simulados" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[14px] text-navy-950" />
             <button type="submit" className="min-h-11 rounded-xl bg-navy-950 px-4 text-[13.5px] font-semibold text-white hover:bg-navy-800">
               Criar

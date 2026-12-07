@@ -20,7 +20,8 @@ const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
  * to the page's night sky and the plane flies on past the viewer while white streaks rush by (onLeave lets the page's
  * heading rise). A click or any key skips to that.
  */
-export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDone: () => void }) {
+/** light: the page underneath is the light app (demo), so the sheet dissolves straight into it, without the night sky. */
+export function LernpilotIntro({ onLeave, onDone, light }: { onLeave: () => void; onDone: () => void; light?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const spot = useRef<HTMLDivElement>(null) // where the plane sits in the logo row
   const outAt = useRef(0)
@@ -249,10 +250,10 @@ export function LernpilotIntro({ onLeave, onDone }: { onLeave: () => void; onDon
       {/* the page's own night sky, so leaving is seamless */}
       <div
         className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_110%,#1d4ed8_0%,#0b2a63_35%,#020a1c_70%)] transition-opacity delay-300 duration-700"
-        style={{ opacity: out ? 0 : 1 }}
+        style={{ opacity: out || light ? 0 : 1 }}
       />
       {/* the light sheet with the school's orange lines; it clears fast on the way out, so the streaks run over the night */}
-      <div className="absolute inset-0 transition-opacity duration-300" style={{ opacity: out ? 0 : 1 }}>
+      <div className={`absolute inset-0 transition-opacity ${light ? 'duration-700 ease-out' : 'duration-300'}`} style={{ opacity: out ? 0 : 1 }}>
         <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_45%,#ffffff_0%,#eef3fb_60%,#dfe7f4_100%)]" />
         <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           {LINES.map(([d, width, opacity], i) => (

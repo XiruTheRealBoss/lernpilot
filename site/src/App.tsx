@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/app-shell'
 import { BrandMark } from '@/components/brand'
@@ -30,15 +30,26 @@ if (new URLSearchParams(window.location.search).has('demo')) {
   enterDemo()
   window.history.replaceState(null, '', '/central')
 }
-function Demo() {
+type IntroC = ComponentType<{ onLeave: () => void; onDone: () => void; light?: boolean }>
+
+// The demo link (the pitch's QR code) opens with the plane intro played over the app, which is already there
+// underneath, so the light sheet dissolves straight into the dashboard; never under reduced motion
+function Demo({ onIntro }: { onIntro: (c: IntroC) => void }) {
   const { demo } = useStore()
   useEffect(() => {
-    enterDemo()
-  }, [])
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return enterDemo()
+    // the intro's code is loaded first, so the dashboard never shows before it
+    void import('@/components/intro').then((m) => {
+      onIntro(m.LernpilotIntro)
+      enterDemo()
+    }, enterDemo)
+  }, [onIntro])
   return demo ? <Navigate to="/central" replace /> : <Loading />
 }
 
 export default function App() {
+  const [Intro, setIntro] = useState<IntroC | null>(null)
+  const [onIntro] = useState(() => (c: IntroC) => setIntro(() => c))
   return (
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
@@ -46,7 +57,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Navigate to="/login" replace />} />
-          <Route path="/demo" element={<Demo />} />
+          <Route path="/demo" element={<Demo onIntro={onIntro} />} />
           <Route element={<AppShell />}>
             <Route path="/central" element={<Central />} />
             <Route path="/tarefas" element={<Tarefas />} />
@@ -64,6 +75,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      {Intro && <Intro light onLeave={() => undefined} onDone={() => setIntro(null)} />}
     </BrowserRouter>
   )
 }

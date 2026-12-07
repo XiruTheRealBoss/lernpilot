@@ -75,7 +75,16 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {Intro && <Intro light onLeave={() => undefined} onDone={() => setIntro(null)} />}
+      {Intro && (
+        <Intro
+          light
+          onLeave={() => document.documentElement.classList.add('app-enter')}
+          onDone={() => {
+            setIntro(null)
+            setTimeout(() => document.documentElement.classList.remove('app-enter'), 600) // after the pop-in ends
+          }}
+        />
+      )}
     </BrowserRouter>
   )
 }

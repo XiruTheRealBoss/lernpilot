@@ -263,6 +263,35 @@ button.card:focus-visible {
   border-color: #b9c8e4;
 }
 
+/* The demo's entrance, as the intro's light sheet dissolves: the app fades in, the content rises and settles,
+   the tab bar slides up. Only opacity on the shell (not the intro, a sibling), so the fixed bars keep their place. */
+.app-enter #root > .min-h-dvh {
+  animation: app-fade 1s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+.app-enter #conteudo {
+  transform-origin: 50% 30%;
+  animation: app-pop 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.app-enter nav[aria-label='Seções'] {
+  animation: app-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+@keyframes app-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes app-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+}
+@keyframes app-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

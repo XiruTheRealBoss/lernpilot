@@ -253,7 +253,7 @@ export function LernpilotIntro({ onLeave, onDone, light }: { onLeave: () => void
         style={{ opacity: out || light ? 0 : 1 }}
       />
       {/* the light sheet with the school's orange lines; it clears fast on the way out, so the streaks run over the night */}
-      <div className={`absolute inset-0 transition-opacity ${light ? 'duration-700 ease-out' : 'duration-300'}`} style={{ opacity: out ? 0 : 1 }}>
+      <div className={`absolute inset-0 transition-opacity ${light ? 'duration-1000 ease-in-out' : 'duration-300'}`} style={{ opacity: out ? 0 : 1 }}>
         <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_45%,#ffffff_0%,#eef3fb_60%,#dfe7f4_100%)]" />
         <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           {LINES.map(([d, width, opacity], i) => (

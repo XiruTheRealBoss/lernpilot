@@ -2,8 +2,9 @@ import type { MotionValue } from 'motion/react'
 import { useEffect, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
-import type { Mesh, MeshPhysicalMaterial, Object3D, Texture } from 'three'
+import type { Material, Mesh, MeshPhysicalMaterial, Object3D, Texture } from 'three'
 import { disposeObjects, loadLocalModel } from './modelLifecycle'
+import { generateStudioReflection, loadStudioReflection } from './chromebookStudio'
 
 /**
  * The school's Chromebook (black Acer) as the user's own 3D model, public/models/chromebook.glb.
@@ -79,25 +80,28 @@ function mountChromebook(canvas: HTMLCanvasElement, p: MotionValue<number> | nul
     RectAreaLightUniformsLib.init()
     const scene = new THREE.Scene()
 
-    // Reflections come from a dark studio with three softboxes, so the plastic mirrors darkness and a few
-    // bright panels, as in a product photo. A bright room lights every face alike, which is what looked like clay.
-    const studio = new THREE.Scene()
-    const surround = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.006, 0.009, 0.02), side: THREE.BackSide })
-    studio.add(new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16), surround))
-    const softbox = (w: number, h: number, glow: number, r: number, g: number, b: number, x: number, y: number, z: number) => {
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r * glow, g * glow, b * glow), side: THREE.DoubleSide }))
-      panel.position.set(x, y, z)
-      panel.lookAt(0, 0, 0)
-      studio.add(panel)
-    }
-    softbox(3, 2, 5, 1, 0.95, 0.88, -2.2, 3, 2) // key, above front-left
-    softbox(0.7, 3.2, 4, 0.62, 0.75, 1, 2.6, 1.6, -2.4) // rim strip behind right, the page's blue
-    softbox(2, 1, 1, 0.85, 0.9, 1, 3.2, 0.4, 2.2) // weak fill, right
-    const pmrem = new THREE.PMREMGenerator(renderer)
-    release.push(() => pmrem.dispose(), () => disposeObjects(studio))
-    const env = pmrem.fromScene(studio, 0.02)
-    release.push(() => env.dispose())
-    scene.environment = env.texture
+    // Fetch local model, display and the prefiltered studio in parallel.
+    // Adopt each result immediately, so a sibling failure still releases it.
+    const modelRequest = loadLocalModel(MODEL, controller.signal).then((model) => {
+      if (disposed) { disposeObjects(model); controller.signal.throwIfAborted() }
+      scene.add(model)
+      return model
+    })
+    const screenRequest = new THREE.TextureLoader().loadAsync(screenSrc).then((texture) => {
+      if (disposed) { texture.dispose(); controller.signal.throwIfAborted() }
+      release.push(() => texture.dispose())
+      return texture
+    })
+    const reflectionRequest = loadStudioReflection(controller.signal).then((texture) => {
+      if (disposed) { texture.dispose(); controller.signal.throwIfAborted() }
+      release.push(() => texture.dispose())
+      return texture
+    }).catch((error: unknown) => {
+      if (disposed) throw error
+      const target = generateStudioReflection(renderer)
+      release.push(() => target.dispose())
+      return target.texture
+    })
 
     // The key light is high and behind, like a ceiling lamp over the desk: the lid throws its shadow on the
     // keyboard and the whole Chromebook one on the floor in front. The viewer's key light, from the front-left,
@@ -121,12 +125,14 @@ function mountChromebook(canvas: HTMLCanvasElement, p: MotionValue<number> | nul
     const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 10)
 
     release.push(() => key.dispose(), () => disposeObjects(scene))
-    const model = await loadLocalModel(MODEL, controller.signal)
-    if (disposed) { disposeObjects(model); return }
-    scene.add(model)
-    const shot = await new THREE.TextureLoader().loadAsync(screenSrc)
-    if (disposed) { shot.dispose(); return }
-    release.push(() => shot.dispose())
+    const [model, shot, reflection] = await Promise.all([modelRequest, screenRequest, reflectionRequest])
+    if (disposed) return
+    scene.environment = reflection
+    await new Promise(requestAnimationFrame)
+    if (disposed) return
+    renderer.initTexture(reflection)
+    await new Promise(requestAnimationFrame)
+    if (disposed) return
     let hinge: Object3D | undefined
     let panel: Mesh | undefined
     const aniso = renderer.capabilities.getMaxAnisotropy()
@@ -226,7 +232,24 @@ function mountChromebook(canvas: HTMLCanvasElement, p: MotionValue<number> | nul
       await new Promise(requestAnimationFrame)
       if (disposed) return
     }
-    renderer.compile(scene, camera)
+    // Start the material programs in small batches and let the driver compile
+    // them in parallel. Keep the same scene lights and reflection in each batch.
+    const shaderMeshes = new Map<Material, Mesh>()
+    scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      for (const material of [object.material].flat() as Material[]) {
+        if (!shaderMeshes.has(material)) shaderMeshes.set(material, object)
+      }
+    })
+    const meshes = [...new Set(shaderMeshes.values())]
+    const programs: Promise<Object3D>[] = []
+    for (let i = 0; i < meshes.length; i += 4) {
+      for (const mesh of meshes.slice(i, i + 4)) programs.push(renderer.compileAsync(mesh, camera, scene))
+      await new Promise(requestAnimationFrame)
+      if (disposed) return
+    }
+    await Promise.all(programs)
+    if (disposed) return
 
     // Camera on a sphere round the model. Closed: from above and behind the hinge, so the lid's acer and
     // chromebook marks read upright. It circles round to the front (the user's "frente" preset) as the lid opens.

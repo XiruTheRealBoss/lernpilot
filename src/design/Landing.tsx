@@ -81,13 +81,24 @@ function DevicePreview() {
 
   useEffect(() => {
     if (still || !track.current || typeof IntersectionObserver !== 'function') return;
+    const section = track.current;
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting || entry.intersectionRatio < 0.005) return;
+      if (!entry?.isIntersecting) return;
       setNear(true);
       observer.disconnect();
-    }, { rootMargin: '0px 0px -96px 0px', threshold: 0.005 });
-    observer.observe(track.current);
-    return () => observer.disconnect();
+    }, { rootMargin: '0px 0px 240px 0px' });
+    // Preserve the initial page load. Only look ahead once the user has scrolled.
+    function observeOnScroll() {
+      if (window.scrollY <= 0) return;
+      window.removeEventListener('scroll', observeOnScroll);
+      observer.observe(section);
+    }
+    window.addEventListener('scroll', observeOnScroll, { passive: true });
+    observeOnScroll();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', observeOnScroll);
+    };
   }, [still]);
 
   const enabled = !still && near && !failed;

@@ -80,7 +80,9 @@ export function createApiServer(options: ApiOptions) {
   const store = new SessionStore(now);
   const limiter = new RateLimiter(now);
 
-  async function requireProvider(session: LocalSession | undefined): Promise<ProviderSession> {
+  // Only real activity extends the 30-minute idle window. Passive session checks (GET /api/v1/auth/me),
+  // including any token refresh they trigger, must not keep an unattended session alive.
+  async function requireProvider(session: LocalSession | undefined, activity: boolean): Promise<ProviderSession> {
     if (!session?.provider) throw unauthenticated();
     return store.exclusive(session, async () => {
       const previous = session.provider;
@@ -91,7 +93,7 @@ export function createApiServer(options: ApiOptions) {
         const user = await options.gateway.verify(provider.accessToken);
         if (user.id !== previous.user.id || provider.user.id !== previous.user.id) throw unauthenticated();
         session.provider = { ...provider, user };
-        store.touch(session);
+        if (activity) store.touch(session);
         return session.provider;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) store.remove(session);
@@ -229,7 +231,8 @@ export function createApiServer(options: ApiOptions) {
         });
         return;
       }
-      const provider = await requireProvider(session);
+      const passiveCheck = path === '/api/v1/auth/me' && method === 'GET';
+      const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
       if (gradingRequest && options.grading) {
         const grading = options.grading;

@@ -15,33 +15,50 @@ describe('ported design', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('reports menu state, returns focus on Escape and allows the caller to choose a page', () => {
+  it('shows the sections as a tab bar, the section pages as tabs and lets the caller choose a page', () => {
     const go = vi.fn();
+    const account = vi.fn();
     render(
-      <DesignShell mode="demo" active="tarefas" items={[
-        { id: 'tarefas', href: '/tarefas', label: 'Lições' },
-        { id: 'provas', href: '/provas', label: 'Provas', onSelect: go },
-      ]}>
+      <DesignShell mode="demo" active="professores" account={{ id: 'privacidade', label: 'Minha conta', href: '/privacidade', onSelect: account }}
+        sections={[
+          { id: 'licoes', label: 'Lições', pages: [{ id: 'licoes', href: '/tarefas', label: 'Lições' }] },
+          { id: 'provas', label: 'Provas', pages: [
+            { id: 'provas', href: '/provas', label: 'Próximas', onSelect: go },
+            { id: 'professores', href: '/professores', label: 'Professores' },
+          ] },
+        ]}>
         <h1>Conteúdo de teste</h1>
       </DesignShell>,
     );
 
-    const toggle = screen.getByRole('button', { name: 'Abrir menu' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const nav = screen.getByRole('navigation', { name: 'Seções' });
-    const tasks = within(nav).getByRole('link', { name: 'Lições' });
-    expect(tasks).toHaveAttribute('aria-current', 'page');
-    tasks.focus();
-    fireEvent.keyDown(tasks, { key: 'Escape' });
-    expect(toggle).toHaveFocus();
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
+    const sections = screen.getByRole('navigation', { name: 'Seções' });
+    expect(within(sections).getByRole('link', { name: 'Lições' })).toHaveAttribute('href', '/tarefas');
+    expect(within(sections).getByRole('link', { name: 'Lições' })).not.toHaveAttribute('aria-current');
+    const provas = within(sections).getByRole('button', { name: 'Provas' });
+    expect(provas).toHaveAttribute('aria-current', 'page');
 
-    fireEvent.click(toggle);
-    fireEvent.click(within(nav).getByRole('button', { name: 'Provas' }));
-    expect(go).toHaveBeenCalledOnce();
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const tabs = screen.getByRole('navigation', { name: 'Provas' });
+    expect(within(tabs).getByRole('link', { name: 'Professores' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(within(tabs).getByRole('button', { name: 'Próximas' }));
+    fireEvent.click(provas);
+    expect(go).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minha conta' }));
+    expect(account).toHaveBeenCalledOnce();
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { name: 'Conteúdo de teste' }));
+  });
+
+  it('offers no tabs for a single-page section and a way out of the account area', () => {
+    render(
+      <DesignShell mode="account" active="tasks" exit={{ label: 'Página inicial', href: '/' }}
+        sections={[{ id: 'tasks', label: 'Tarefas', pages: [{ id: 'tasks', href: '/account', label: 'Tarefas' }] }]}>
+        <p>Conteúdo</p>
+      </DesignShell>,
+    );
+
+    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Página inicial' })).toHaveAttribute('href', '/');
+    expect(screen.queryByText('Sair da demonstração')).toBeNull();
   });
 });

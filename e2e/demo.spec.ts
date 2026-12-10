@@ -54,7 +54,8 @@ test('isolated demo works across tabs without external requests or credentials',
   await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-a');
   await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
-  await selectSection(page, 'Professores');
+  await selectSection(page, 'Provas');
+  await page.getByRole('navigation', { name: 'Provas' }).getByRole('button', { name: 'Professores', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Professores', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Privacidade na demonstração' })).toBeVisible();

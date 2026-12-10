@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
-import { DesignShell, type DesignNavItem } from '../../design/DesignShell';
+import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
-const accountNavigation: readonly DesignNavItem[] = [
-  { id: 'tasks', label: 'Tarefas', href: '/account' },
-  { id: 'notas', label: 'Notas', href: '/account/grades' },
+const accountNavigation: readonly DesignSection[] = [
+  { id: 'tasks', label: 'Tarefas', pages: [{ id: 'tasks', label: 'Tarefas', href: '/account' }] },
+  { id: 'notas', label: 'Notas', pages: [{ id: 'notas', label: 'Notas', href: '/account/grades' }] },
 ];
+const leaveAccountArea = { label: 'Página inicial', href: '/' };
 const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
@@ -176,7 +177,7 @@ export default function LocalAccountApp({
     if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
   }
   if (user && !loading && locked) return (
-    <DesignShell active={gradesPage() ? 'notas' : 'tasks'} items={accountNavigation} mode="account">
+    <DesignShell active={gradesPage() ? 'notas' : 'tasks'} sections={accountNavigation} exit={leaveAccountArea} mode="account">
       <section aria-label="Verificação de sessão" className="lp-protected-card space-y-4">
         <p role="status">Confirmando a sessão antes de mostrar dados protegidos…</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -189,12 +190,12 @@ export default function LocalAccountApp({
   );
   if (user && !loading) {
     if (gradesPage()) return (
-      <DesignShell active="notas" items={accountNavigation} mode="account">
+      <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
       </DesignShell>
     );
     return (
-      <DesignShell active="tasks" items={accountNavigation} mode="account">
+      <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <div className="lp-protected-account space-y-4">
           <h1>Minhas tarefas de teste</h1>
           {error && <p role="alert" className="lp-account-error">{error}</p>}

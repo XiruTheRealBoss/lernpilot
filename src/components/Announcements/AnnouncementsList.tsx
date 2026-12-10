@@ -4,6 +4,8 @@ import '../../design/supporting-pages.css';
 
 interface AnnouncementsListProps {
   announcements: NormalizedAnnouncement[];
+  /** Section heading; omit it where the page title already names the notices. */
+  heading?: boolean;
 }
 
 /** Formata a data de criação de um anúncio em pt-BR. */
@@ -13,7 +15,7 @@ function formatAnnouncementDate(date: Date | null): string {
 }
 
 /** Lista de anúncios das professoras nas últimas 2 semanas. */
-export function AnnouncementsList({ announcements }: AnnouncementsListProps) {
+export function AnnouncementsList({ announcements, heading = true }: AnnouncementsListProps) {
   if (announcements.length === 0) return null;
 
   const sorted = [...announcements].sort((a, b) => {
@@ -23,8 +25,8 @@ export function AnnouncementsList({ announcements }: AnnouncementsListProps) {
   });
 
   return (
-    <section className="mt-8 space-y-4">
-      <h2 className="lp-supporting-subhead">Avisos</h2>
+    <section className={heading ? 'mt-8 space-y-4' : 'space-y-4'} aria-label={heading ? undefined : 'Avisos'}>
+      {heading && <h2 className="lp-supporting-subhead">Avisos</h2>}
       <ul className="space-y-3">
         {sorted.map((announcement) => (
           <li key={announcement.id}>

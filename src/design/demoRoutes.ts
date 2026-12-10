@@ -7,6 +7,7 @@ export const demoPaths: Record<AppTab, string> = {
   professores: '/professores',
   notas: '/notas',
   estatisticas: '/estatisticas',
+  avisos: '/avisos',
   privacidade: '/privacidade',
 };
 

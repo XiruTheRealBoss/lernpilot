@@ -1,38 +1,16 @@
-/* Dashboard entry and linked-card interaction from 505b162, scoped to the existing controls. */
-@media (prefers-reduced-motion: no-preference) {
-  .lp-dashboard-rise {
-    animation: lp-dashboard-rise .7s cubic-bezier(.22, .7, .2, 1) both;
-  }
+/* Start page greeting and attention line from design-site b4c9739: no banner, no tile row, no lift on hover. */
+.lp-dashboard-greeting { padding-bottom: 1.5rem; border-bottom: 1px solid var(--lp-line, #dfe6f2); }
+.lp-dashboard-date { color: var(--lp-mute, #5b6b88); font-size: .875rem; font-weight: 500; }
+.lp-dashboard-date::first-letter { text-transform: uppercase; }
+.lp-dashboard-greeting h1 { margin-top: .25rem; font-size: clamp(2.25rem, 5vw, 3rem); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
+.lp-dashboard-lead { max-width: 32rem; margin-top: .5rem; font-size: 1rem; }
 
-  .lp-dashboard-summary-tile:nth-child(2) { animation-delay: 60ms; }
-  .lp-dashboard-summary-tile:nth-child(3) { animation-delay: 120ms; }
-  .lp-dashboard-summary-tile:nth-child(4) { animation-delay: 180ms; }
-
-  .lp-dashboard-summary-tile {
-    transition: transform .32s cubic-bezier(.22, .7, .2, 1), border-color .32s ease;
-  }
-
-  .lp-dashboard-summary-tile::after { transition: opacity .32s ease; }
-
-  .lp-dashboard-summary-tile:is(:hover, :focus-visible) { transform: translateY(-2px); }
+.lp-dashboard-attention {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem;
+  border: 1px solid #f26b1d66; border-radius: 1rem; padding: .75rem 1.25rem;
+  color: #04102b; background: #ffe6d599; font-size: .9375rem;
 }
-
-.lp-dashboard-summary-tile { position: relative; }
-
-.lp-dashboard-summary-tile::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  box-shadow: 0 18px 40px -22px rgb(7 26 68 / .45);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.lp-dashboard-summary-tile:is(:hover, :focus-visible) { border-color: #c7d5ee; }
-.lp-dashboard-summary-tile:is(:hover, :focus-visible)::after { opacity: 1; }
-
-@keyframes lp-dashboard-rise {
-  from { opacity: 0; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
-}
+.lp-dashboard-attention button { min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.lp-dashboard-attention button:hover { color: #a8410e; }
+.dark .lp-dashboard-attention { color: #f4f7fc; background: #4a2a1a; border-color: #8e4b26; }
+.dark .lp-dashboard-attention button:hover { color: #ffad78; }

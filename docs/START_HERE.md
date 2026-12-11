@@ -1,6 +1,6 @@
 # LernPilot Schritt für Schritt öffnen
 
-Stand: 28. November 2026. Die gemeinsame Anwendung enthält Kitadays Landingpage, die Offline-Demo und den lokalen Account-Bereich. Ausschließlich erfundene Daten verwenden. Die [Integrationsprüfung](UNIFIED_DESIGN_REPORT.md) beschreibt die verfügbaren Funktionen.
+Stand: 11. Dezember 2026, Stand `main`. Die gemeinsame Anwendung enthält die Landingpage, die Offline-Demo mit Einführung und den lokalen Account-Bereich. Der Pfad `$env:USERPROFILE\Documents\lernpilot` steht für den eigenen Clone-Ordner, siehe [Ersteinrichtung](TEAM_DEVELOPMENT.md). Ausschließlich erfundene Daten verwenden. Die [Integrationsprüfung](UNIFIED_DESIGN_REPORT.md) beschreibt die verfügbaren Funktionen.
 
 ## Home-Demo ohne Konto
 
@@ -8,7 +8,7 @@ Stand: 28. November 2026. Die gemeinsame Anwendung enthält Kitadays Landingpage
 2. Ausführen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "$env:USERPROFILE\Documents\lernpilot"
 npm run dev
 ```
 
@@ -18,19 +18,19 @@ npm run dev
 
 ## Lokale Anwendung mit Benutzerkonten
 
-Node 24/npm 11, Projektpakete, WSL 2, Docker und Supabase-Images sind auf diesem PC bereits vorhanden. Nichts erneut installieren oder herunterladen. Die ignorierte .env.local ist bereits mit dem lokalen öffentlichen Schlüssel eingerichtet. Nicht überschreiben und keine Schlüssel in den Chat kopieren.
+Voraussetzung ist die einmalige [Ersteinrichtung](TEAM_DEVELOPMENT.md) (Node 24/npm 11, Projektpakete, WSL 2, Docker, Supabase-Images, `.env.local`). Was schon eingerichtet ist, nicht erneut installieren oder herunterladen. `.env.local` nicht überschreiben und keine Schlüssel in den Chat kopieren.
 
 1. Docker Desktop über das Windows-Startmenü öffnen. Warten, bis die Engine läuft. Keine Cloud-Anmeldung oder kostenpflichtigen Funktionen aktivieren.
 2. PowerShell öffnen und ausführen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "$env:USERPROFILE\Documents\lernpilot"
 $env:LERNPILOT_DOCKER_EXECUTABLE = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 npm run supabase:start
 npm run supabase:status
 ```
 
-3. Der lokale Starter prüft die Portbindungen. Bei Fehlern nicht auf direkten CLI-Start ausweichen; siehe [Infrastruktur](LOCAL_INFRASTRUCTURE_SETUP.md). Die Migration ist auf diesem PC bereits angewendet. Kein db reset ausführen.
+3. Der lokale Starter prüft die Portbindungen. Bei Fehlern nicht auf direkten CLI-Start ausweichen; siehe [Infrastruktur](LOCAL_INFRASTRUCTURE_SETUP.md). Ausstehende Migrationen nur wie in der Ersteinrichtung beschrieben anwenden. Kein db reset ausführen.
 4. Im selben Terminal den API-Server starten und offen lassen:
 
 ```powershell
@@ -40,14 +40,14 @@ npm run dev:api
 5. Zweites PowerShell-Terminal öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "$env:USERPROFILE\Documents\lernpilot"
 $env:LERNPILOT_LOCAL_API = '1'
 npm run dev
 ```
 
 6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Ein erfundenes Konto mit einer Adresse wie mein-test@example.test und einem neuen Passwort mit mindestens zwölf Zeichen erstellen. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
 7. Anmelden, Aufgaben erstellen, erledigen und löschen. Über die Oberfläche abmelden. Automatische Testkonten werden nach den Prüfungen gelöscht und sind keine nutzbaren Demo-Zugänge.
-8. Beenden: in beiden Server-Terminals Strg+C drücken. Im Integrationsordner anschließend:
+8. Beenden: in beiden Server-Terminals Strg+C drücken. Im Clone-Ordner anschließend:
 
 ```powershell
 npm run supabase:stop
@@ -61,30 +61,17 @@ Wenn Port 5174 bereits belegt ist, kann die gemeinsame App auf 5176 starten. Im 
 
 ## Produktionsvorschau der Demo
 
-1. PowerShell öffnen und in denselben Integrationsordner wechseln.
+1. PowerShell öffnen und in den Clone-Ordner wechseln.
 2. npm run build ausführen, anschließend npm run preview.
 3. http://127.0.0.1:4174/?demo öffnen.
 4. Beenden mit Strg+C. Dies veröffentlicht nichts und ist kein eingerichteter Account-Produktionsbetrieb.
 
-## Alte Phase-1-Demo
-
-1. PowerShell öffnen.
-2. Ausführen:
-
-```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-app"
-npm run dev
-```
-
-3. http://127.0.0.1:5173/?demo öffnen. Diese unveränderte Fassung enthält die neue Agenda nicht.
-4. Beenden: Strg+C im Terminal.
-
 ## Prüfungen wiederholen
 
-Im Integrationsordner: npm run check, npm run test:server, npm run test:infrastructure und npm run test:e2e. Mit laufender Supabase-Umgebung zusätzlich npm run test:database; echter Tokenablauf benötigt rund fünfeinhalb Minuten. Mit laufender API und Frontend zusätzlich npm run test:browser:local. Teststarter lesen lokale Schlüssel nur in den Prozessspeicher. Keine privilegierten Schlüssel manuell eintragen.
+Im Clone-Ordner: npm run check, npm run test:server, npm run test:infrastructure und npm run test:e2e. Mit laufender Supabase-Umgebung zusätzlich npm run test:database; echter Tokenablauf benötigt rund fünfeinhalb Minuten. Mit laufender API und Frontend zusätzlich npm run test:browser:local. Teststarter lesen lokale Schlüssel nur in den Prozessspeicher. Keine privilegierten Schlüssel manuell eintragen.
 
 Auf einem anderen Computer sind Installationen und .env.local nicht automatisch vorhanden. Erst Voraussetzungen und Freigaben prüfen. Keine geheimen Dateien oder Docker-Datenverzeichnisse ins Repository kopieren.
 
 ## Erster Start auf einem anderen Rechner
 
-Die oben genannten vorhandenen Pakete und .env.local gelten nur für diesen PC. Icaro und Kitaday verwenden die vollständige [Ersteinrichtung und Modulabstimmung](TEAM_DEVELOPMENT.md), sobald der Feature-Branch nach ausdrücklicher Zustimmung veröffentlicht wurde. Keine vorhandene .env.local überschreiben oder zwischen Rechnern teilen.
+Pakete und `.env.local` sind auf jedem Rechner einzeln einzurichten: siehe [Ersteinrichtung und Modulabstimmung](TEAM_DEVELOPMENT.md). Keine vorhandene .env.local überschreiben oder zwischen Rechnern teilen.

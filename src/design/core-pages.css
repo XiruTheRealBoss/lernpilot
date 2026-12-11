@@ -3,26 +3,11 @@
 .lp-core-pages .text-texto { color: #04102b; }
 .lp-core-pages .text-texto-suave { color: #5b6b88; }
 .lp-core-pages .text-primaria { color: #1d4ed8; }
-.lp-core-pages .font-display { font-family: ui-sans-serif, system-ui, sans-serif; }
-.lp-core-pages .rounded-card { border-radius: 18px; }
+.lp-core-pages .font-display { font-family: var(--lp-font-display); }
+.lp-core-pages .rounded-card { border-radius: 12px; }
 .dark .lp-core-pages .bg-fundo { background-color: #101e39; }
 .dark .lp-core-pages .bg-card { background-color: #172b4b; }
 .dark .lp-core-pages .border-borda { border-color: #35455d; }
 .dark .lp-core-pages .text-texto { color: #f4f7fc; }
 .dark .lp-core-pages .text-texto-suave { color: #b0c0dc; }
 .dark .lp-core-pages .text-primaria { color: #a9c7ff; }
-
-.lp-central-banner {
-  position: relative;
-  overflow: hidden;
-  border-radius: 28px;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  color: white;
-  background:
-    repeating-linear-gradient(151deg, transparent 0 40px, #f26b1d38 41px 42px, transparent 43px 56px) right center / 55% 100% no-repeat,
-    linear-gradient(125deg, #071a44, #0b2a63 55%, #1d4ed8);
-  box-shadow: 0 24px 45px -32px #071a44;
-}
-.lp-central-banner h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; }
-.lp-central-banner p { color: #dbe7ff; }
-.lp-central-banner p:first-child { text-transform: uppercase; font-size: .75rem; letter-spacing: .12em; }

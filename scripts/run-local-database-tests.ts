@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = process.argv[2] ?? 'all';
-if (!['all', 'api', 'rls', 'ui'].includes(target)) throw new Error('Use all, api, rls or ui.');
+if (!['all', 'api', 'rls', 'ui', 'grades-ui'].includes(target)) throw new Error('Use all, api, rls, ui or grades-ui.');
 const config = JSON.parse(readFileSync(join(root, 'supabase/config.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')) as { project_id?: string };
 if (config.project_id !== 'lernpilot-integration') throw new Error('Only the dedicated local LernPilot fixture project is allowed.');
 const dockerCandidates = [
@@ -30,7 +30,10 @@ if (values.API_URL !== 'http://127.0.0.1:54321' || typeof values.ANON_KEY !== 's
 const testEnv = { ...localEnv, LERNPILOT_DATABASE_TESTS: 'local-fixtures-only',
   SUPABASE_URL: values.API_URL, SUPABASE_PUBLISHABLE_KEY: values.ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: values.SERVICE_ROLE_KEY };
 const tests = target === 'all' ? ['api-flow.test.ts', 'rls.test.ts'] : [target === 'api' ? 'api-flow.test.ts' : 'rls.test.ts'];
-const testPaths = target === 'ui' ? [join(root, 'tests/browser/live-account.test.ts')] : tests.map(name => join(root, 'tests/database', name));
+const testPaths = target === 'ui' || target === 'grades-ui'
+  ? (target === 'ui' ? ['live-account.test.ts', 'grade-center.test.ts'] : ['grade-center.test.ts'])
+    .map(name => join(root, 'tests/browser', name))
+  : tests.map(name => join(root, 'tests/database', name));
 const child = spawn(process.execPath, ['--test', '--test-concurrency=1', ...testPaths],
   { cwd: root, env: testEnv, stdio: 'inherit' });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => child.kill(signal));

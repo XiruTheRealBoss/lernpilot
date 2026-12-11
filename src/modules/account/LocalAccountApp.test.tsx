@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
+import type { AccountAuthViewProps } from './AccountAuthView';
 import { accountClient, ApiError, type AccountTask } from './client';
 
 const a = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test' };
@@ -40,6 +41,30 @@ describe('separate local account surface', () => {
     expect(authenticate).toHaveBeenCalledExactlyOnceWith('register', a.email, password);
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
     expect(screen.queryByLabelText('Senha de teste (mínimo 12 caracteres)')).not.toBeInTheDocument();
+  });
+
+
+  it('reuses the same account actions with a different authentication layout', async () => {
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+    const authenticate = vi.spyOn(accountClient, 'authenticate').mockResolvedValue(a);
+    const password = 'fictional-fixture-only';
+    function AlternativeView({ onEmailChange, onPasswordChange, onSubmit, busy }: AccountAuthViewProps) {
+      return (
+        <form aria-label="Acesso alternativo" onSubmit={onSubmit}>
+          <input aria-label="E-mail alternativo" onChange={(event) => onEmailChange(event.target.value)} />
+          <input aria-label="Senha alternativa" type="password" onChange={(event) => onPasswordChange(event.target.value)} />
+          <button type="submit" disabled={busy}>Continuar</button>
+        </form>
+      );
+    }
+    render(<LocalAccountApp authView={AlternativeView} />);
+    await screen.findByRole('form', { name: 'Acesso alternativo' });
+    fireEvent.change(screen.getByLabelText('E-mail alternativo'), { target: { value: a.email } });
+    fireEvent.change(screen.getByLabelText('Senha alternativa'), { target: { value: password } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(authenticate).toHaveBeenCalledExactlyOnceWith('login', a.email, password);
+    expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
   });
 
   it('discards A data before acting with a different browser account', async () => {

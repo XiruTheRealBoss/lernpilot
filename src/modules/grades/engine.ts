@@ -1,3 +1,5 @@
+import { decimal, gradeWeight, gradingRules, type GradingRules } from '../../shared/contracts/grading.ts';
+
 /**
  * Extracted from the original Lyceum prototype, with strict input validation.
  * These school-specific rules are preserved for synthetic demonstrations only:
@@ -269,4 +271,88 @@ export function mediaAnual(subject: LegacySubject, target: number): { media: num
   const complete = semesters.every((status) => ['aprovado', 'recuperado', 'recuperacao'].includes(status.estado));
   const values = semesters.map((status) => status.media).filter((value): value is number => value != null);
   return { media: values.length ? finite(values.reduce((sum, value) => sum + value, 0) / values.length) : null, origin: 'calculated', complete };
+}
+
+export interface GradingInput {
+  id: string;
+  categoryId: string | null;
+  value: number | null;
+  weight: number | null;
+  scale: { min: number; max: number };
+}
+
+type Ratio = { numerator: bigint; denominator: bigint };
+
+function addRatio(a: Ratio, b: Ratio): Ratio {
+  return { numerator: a.numerator * b.denominator + b.numerator * a.denominator,
+    denominator: a.denominator * b.denominator };
+}
+
+function roundGrade({ numerator, denominator }: Ratio, places: number): number {
+  const factor = 10n ** BigInt(places);
+  const negative = numerator < 0n;
+  const scaled = (negative ? -numerator : numerator) * factor;
+  const rounded = (2n * scaled + denominator) / (2n * denominator);
+  return Number(negative ? -rounded : rounded) / Number(factor);
+}
+
+/** Grades Center and Analytics use this same entry point for configured profiles. */
+export function calculateGrading(profile: GradingRules, entries: readonly GradingInput[]) {
+  const result = gradingRules.safeParse(profile);
+  const { mode, categories, scale, rounding, allowProvisional, missingWeight } = profile;
+  const problems = new Set<string>();
+  if (!result.success) problems.add('invalid_profile');
+  if (!mode || !scale || !rounding) problems.add('incomplete_profile');
+  if (mode === 'categories') {
+    if (!categories.length || categories.some(c => c.percent === null)) problems.add('unknown_category_weight');
+    const sum = categories.reduce((total, c) => total + Math.round((c.percent ?? 0) * 100), 0);
+    if (sum > 10_000 || (categories.every(c => c.percent !== null) && sum !== 10_000)) problems.add('invalid_category_weight_sum');
+  }
+  if (new Set(entries.map(e => e.id)).size !== entries.length) problems.add('duplicate_grade');
+  const groups = mode === 'categories' ? categories : [{ id: null, name: null, percent: 100 }];
+  if (mode === 'categories' && entries.some(e => !groups.some(c => c.id === e.categoryId))) problems.add('unassigned_grade');
+  if (mode === 'direct' && entries.some(e => e.categoryId !== null)) problems.add('unexpected_category');
+
+  let total: Ratio = { numerator: 0n, denominator: 1n };
+  const parts = groups.map(group => {
+    const grades = entries.filter(e => mode === 'direct' || e.categoryId === group.id);
+    let weighted = 0n;
+    let weights = 0n;
+    let graded = 0;
+    let pending = 0;
+    for (const entry of grades) {
+      if (!scale || entry.scale.min !== scale.min || entry.scale.max !== scale.max) problems.add('incompatible_scale');
+      if (entry.weight !== null && !gradeWeight.safeParse(entry.weight).success) {
+        problems.add('invalid_item_weight');
+        continue;
+      }
+      if (entry.value === null) { pending++; continue; }
+      if (!decimal.safeParse(entry.value).success || entry.value < entry.scale.min || entry.value > entry.scale.max) {
+        problems.add('invalid_grade');
+        continue;
+      }
+      graded++;
+      const weight = entry.weight ?? (missingWeight === 'equal' ? 1 : null);
+      if (weight === null) { problems.add('unknown_item_weight'); continue; }
+      const units = BigInt(Math.round(weight * 10_000));
+      weighted += BigInt(Math.round(entry.value * 10_000)) * units;
+      weights += units;
+    }
+    const mean = weights ? Number(weighted) / Number(weights * 10_000n) : null;
+    const contribution = mean === null || group.percent === null ? null : mean * group.percent / 100;
+    if (weights && group.percent !== null && group.percent > 0) {
+      total = addRatio(total, { numerator: weighted * BigInt(Math.round(group.percent * 100)), denominator: weights * 10_000n });
+    }
+    return { ...group, mean, contribution, graded, pending, entries: grades.length };
+  });
+  const active = parts.filter(p => p.percent !== 0);
+  const includedWeight = active.reduce((total, p) => total + (p.mean === null ? 0 : Math.round((p.percent ?? 0) * 100)), 0);
+  const complete = problems.size === 0 && includedWeight === 10_000 && active.every(p => p.pending === 0);
+  const provisional = !complete && allowProvisional && problems.size === 0 && includedWeight > 0;
+  return {
+    state: complete ? 'complete' as const : provisional ? 'provisional' as const : 'unavailable' as const,
+    average: rounding && (complete || provisional)
+      ? roundGrade({ ...total, denominator: total.denominator * BigInt(includedWeight) }, rounding.places) : null,
+    includedWeightPercent: includedWeight / 100, problems: [...problems], parts,
+  };
 }

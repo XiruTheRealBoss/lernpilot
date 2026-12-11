@@ -312,6 +312,42 @@ describe('local HTTP authentication and task contract', () => {
     expect(gateway.refreshCount).toBe(0);
   });
 
+  it('does not extend the idle window through passive session checks', async () => {
+    const session = await login();
+    for (let minute = 10; minute < 30; minute += 10) {
+      gateway.time += 10 * 60_000;
+      expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(200);
+    }
+    gateway.time += 10 * 60_000; // 30 min since login, only checks in between
+    expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(401);
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(401);
+  });
+
+  it('does not extend the idle window through a token refresh during a session check', async () => {
+    gateway.initialLifetime = 30_000;
+    const session = await login();
+    gateway.time += 20 * 60_000;
+    expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(200);
+    expect(gateway.refreshCount).toBe(1);
+    gateway.time += 10 * 60_000;
+    expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(401);
+  });
+
+  it('extends the idle window through real activity, but never beyond the absolute 8 hours', async () => {
+    const session = await login();
+    gateway.time += 25 * 60_000;
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(200);
+    gateway.time += 25 * 60_000; // 50 min since login, 25 min since activity
+    expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(200);
+    expect((await request('/api/v1/tasks', 'POST', session, { title: 'Atividade' })).status).toBe(201); // activity at 50 min
+    for (let elapsed = 75; elapsed <= 475; elapsed += 25) {
+      gateway.time += 25 * 60_000;
+      expect((await request('/api/v1/tasks', 'POST', session, { title: 'Atividade' })).status).toBe(201);
+    }
+    gateway.time += 5 * 60_000; // exactly 8 hours
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(401);
+  });
+
   it('serializes concurrent provider refresh and keeps the user identity', async () => {
     gateway.initialLifetime = 30_000;
     const session = await login();

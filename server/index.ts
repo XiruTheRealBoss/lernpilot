@@ -3,8 +3,9 @@ import { loadServerConfig } from './config.ts';
 import { SupabaseGateway } from './supabase-gateway.ts';
 
 const config = loadServerConfig();
+const gateway = new SupabaseGateway(config);
 const server = createApiServer({
-  gateway: new SupabaseGateway(config), frontendOrigin: config.frontendOrigin, port: config.port,
+  gateway, analytics: gateway.analytics, grading: gateway.grading, frontendOrigin: config.frontendOrigin, port: config.port,
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
 });
 server.listen(config.port, '127.0.0.1', () => {

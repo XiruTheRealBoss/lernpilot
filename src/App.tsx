@@ -5,6 +5,7 @@ import { mockAnnouncements, mockTasks } from './data/mockTasks';
 import { extractAllTasksFromAnnouncements } from './utils/announcementParser';
 import { FilterBar } from './components/Filters/FilterBar';
 import { Home } from './components/Home/Home';
+import { DashboardOverview } from './components/Home/DashboardOverview';
 import { AnnouncementsList } from './components/Announcements/AnnouncementsList';
 import { TeacherProfiles } from './components/Teachers/TeacherProfiles';
 import { TestPrep } from './components/Tests/TestPrep';
@@ -12,17 +13,20 @@ import { PrivacyPolicy, deleteAllData } from './components/Privacy/Privacy';
 import { buildTeacherProfiles, useStudyStore, type AppTab } from './hooks/useStudy';
 import { GradeDemo } from './modules/grades/GradeDemo';
 import { getDemoProfileId } from './infrastructure/runtime';
-import { DesignShell } from './design/DesignShell';
-import { DesignCard } from './design/DesignUi';
+import { DesignShell, type DesignSection } from './design/DesignShell';
+import { DesignCard, DesignPageHead } from './design/DesignUi';
+import { DemoIntro } from './design/DemoIntro';
 import { Statistics } from './design/Statistics';
 import { demoPaths, demoTab } from './design/demoRoutes';
 import './design/core-pages.css';
 
-const TABS: { id: AppTab; label: string }[] = [
-  { id: 'central', label: 'Minha central' },
-  { id: 'licoes', label: 'Lições' }, { id: 'provas', label: 'Provas' },
-  { id: 'professores', label: 'Professores' }, { id: 'notas', label: 'Notas' },
-  { id: 'estatisticas', label: 'Estatísticas' },
+// Five sections, no more (design-site b4c9739/#9). Pages without their own menu entry are tabs inside their section.
+const SECTIONS: { id: string; label: string; pages: [{ id: AppTab; label: string }, ...{ id: AppTab; label: string }[]] }[] = [
+  { id: 'central', label: 'Início', pages: [{ id: 'central', label: 'Início' }] },
+  { id: 'licoes', label: 'Lições', pages: [{ id: 'licoes', label: 'Lições' }] },
+  { id: 'provas', label: 'Provas', pages: [{ id: 'provas', label: 'Próximas' }, { id: 'professores', label: 'Professores' }] },
+  { id: 'notas', label: 'Notas', pages: [{ id: 'notas', label: 'Boletim' }, { id: 'estatisticas', label: 'Estatísticas' }] },
+  { id: 'avisos', label: 'Avisos', pages: [{ id: 'avisos', label: 'Avisos' }] },
 ];
 const mockCourses = [...new Map(mockTasks.map((t) => [t.courseId, { id: t.courseId, name: t.courseName }])).values()];
 
@@ -50,11 +54,14 @@ export default function App() {
   }, [setTab]);
   const displayedTasks = [...mockTasks, ...extractAllTasksFromAnnouncements(mockAnnouncements, mockCourses)];
   const profiles = buildTeacherProfiles(displayedTasks, mockAnnouncements, extraTeachers);
+  const lateCount = displayedTasks.filter((task) => task.status !== 'entregue' && task.urgency === 'overdue').length;
+  const link = (id: AppTab, label: string) => ({ id, label, href: demoPaths[id] + window.location.search, onSelect: () => setTab(id) });
+  const sections: DesignSection[] = SECTIONS.map(({ id, label, pages: [first, ...rest] }) => ({
+    id, label, pages: [link(first.id, first.label), ...rest.map((page) => link(page.id, page.label))],
+  }));
   return (
     <MotionConfig reducedMotion="user">
-      <DesignShell mode="demo" active={tab} items={TABS.map(({ id, label }) => ({
-        id, label, href: demoPaths[id] + window.location.search, onSelect: () => setTab(id),
-      }))} controls={<button type="button" onClick={toggleDarkMode}>{darkMode ? 'Modo claro' : 'Modo escuro'}</button>}>
+      <DesignShell mode="demo" active={tab} sections={sections} account={link('privacidade', 'Minha conta')} controls={<button type="button" onClick={toggleDarkMode}>{darkMode ? 'Modo claro' : 'Modo escuro'}</button>}>
         <div className="lp-core-pages space-y-6">
           <aside className="rounded-card border border-borda bg-card p-4 space-y-2" aria-label="Modo de desenvolvimento">
             <p className="font-bold">Demonstração isolada — somente dados fictícios</p>
@@ -71,22 +78,26 @@ export default function App() {
               </select>
             </label>
           </aside>
-          {tab === 'central' && <>
-            <section className="lp-central-banner">
-              <p>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</p>
-              <h1>Olá, Aluno.</h1>
-              <p>Organize as lições, acompanhe as provas e veja as notas da demonstração.</p>
-            </section>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo da demonstração">
-              <DesignCard title="Lições"><p className="text-3xl font-semibold">{displayedTasks.length}</p>
-                <button className="mt-2 text-primaria" onClick={() => setTab('licoes')}>Ver agenda de lições</button></DesignCard>
-              <DesignCard title="Provas"><button className="mt-2 text-primaria" onClick={() => setTab('provas')}>Abrir planejamento</button></DesignCard>
-              <DesignCard title="Boletim"><button className="mt-2 text-primaria" onClick={() => setTab('notas')}>Ver notas fictícias</button></DesignCard>
-              <DesignCard title="Avisos"><p className="text-3xl font-semibold">{mockAnnouncements.length}</p>
-                <a className="mt-2 inline-block text-primaria" href="#demo-avisos">Ler avisos</a></DesignCard>
+          {tab === 'central' && <DashboardOverview
+            dateLabel={new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
+            lateCount={lateCount} onOpen={setTab} />}
+          {(tab === 'central' || tab === 'licoes') && (
+            <div className={tab === 'central' ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid grid-cols-1 gap-6'}>
+              <div className="min-w-0 space-y-4">
+                <FilterBar courses={mockCourses} />
+                <Home tasks={displayedTasks} loading={false} />
+              </div>
+              {tab === 'central' && <div className="min-w-0"><AnnouncementsList announcements={mockAnnouncements} /></div>}
             </div>
-          </>}
-          {(tab === 'central' || tab === 'licoes') && <><FilterBar courses={mockCourses} /><Home tasks={displayedTasks} loading={false} /><div id="demo-avisos"><AnnouncementsList announcements={mockAnnouncements} /></div></>}
+          )}
+          {tab === 'avisos' && (
+            <article>
+              <DesignPageHead title="O que a escola mandou" />
+              {mockAnnouncements.length
+                ? <AnnouncementsList announcements={mockAnnouncements} heading={false} />
+                : <DesignCard title="Nenhum aviso"><p className="text-sm">As conexões com o Lyceum e o Google estão desativadas nesta versão.</p></DesignCard>}
+            </article>
+          )}
           {tab === 'provas' && <TestPrep tasks={displayedTasks} teachers={profiles.map((p) => p.name)} />}
           {tab === 'professores' && <TeacherProfiles profiles={profiles} />}
           {tab === 'notas' && <GradeDemo key={profile} />}
@@ -98,6 +109,7 @@ export default function App() {
           <button onClick={deleteAllData} className="text-urgente">Apagar dados deste perfil</button>
         </footer>
       </DesignShell>
+      <DemoIntro />
     </MotionConfig>
   );
 }

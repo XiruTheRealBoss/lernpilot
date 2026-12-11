@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { createApiServer } from '../../server/app.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { SupabaseGateway } from '../../server/supabase-gateway.ts';
+import { acceptTutorEvidence, toClientEvidence, type EvidenceDto } from '../../server/analytics/evidence.ts';
+import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
+import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter, portalScopeKey, reconcilePortal } from '../../server/grading/portal-import.ts';
+import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
 import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
 import {
-  createTestAccount, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
-  verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
+  createTestAccount, databaseClient, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
+  verifyAnalyticsFixtureRemoval, verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
 } from './local-fixtures.ts';
 
 const frontendOrigin = 'http://127.0.0.1:5174';
@@ -53,7 +58,8 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     completedRealRefreshes++;
     return refreshed;
   };
-  const server = createApiServer({ gateway, frontendOrigin, now: () => Date.now() + serverClockOffset });
+  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading,
+    frontendOrigin, now: () => Date.now() + serverClockOffset });
   const accounts: TestAccount[] = [];
   const registrationEmail = `lernpilot-api-register-${randomUUID()}@example.test`;
   let registrationAttempted = false;
@@ -117,6 +123,326 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     });
     const sessionA = await login(a);
     const sessionB = await login(b);
+    await t.test('NC1 catalogs and archival retain grades with owner isolation', async () => {
+      const grades = '/api/v1/grades';
+      const subjects = grades + '/subjects';
+      const periods = grades + '/periods';
+      const periodInput = { name: 'NC1 fiktive Periode', startsOn: '2026-01-01', endsOn: '2026-06-30' };
+      async function result(response: Response, status: number) {
+        assert.equal(response.status, status);
+        return (await response.json()).data;
+      }
+      assert.equal((await request(grades + '/catalog')).status, 401);
+      assert.equal((await request(subjects, 'POST', sessionA, { name: ' ', ownerId: b.id })).status, 400);
+      assert.equal((await request(periods, 'POST', sessionA, { ...periodInput, endsOn: '2025-01-01' })).status, 400);
+      const subject = await result(await request(subjects, 'POST', sessionA, { name: 'NC1 fiktives Fach' }), 201);
+      const period = await result(await request(periods, 'POST', sessionA, periodInput), 201);
+      const subjectUrl = subjects + '/' + subject.id;
+      const periodUrl = periods + '/' + period.id;
+      const own = { name: 'NC1 korrigiertes Fach', archived: false };
+      const modifiedPeriod = { ...periodInput, endsOn: '2026-07-15', archived: false };
+      const catalogB = await result(await request(grades + '/catalog', 'GET', sessionB), 200);
+      assert.deepEqual(catalogB, { subjects: [], periods: [] });
+      assert.equal((await request(subjectUrl, 'PATCH', sessionB, own)).status, 404);
+      assert.equal((await request(periodUrl, 'PATCH', sessionB, modifiedPeriod)).status, 404);
+      assert.deepEqual((await b.client.from('subjects').update({ name: 'fiktiv' }).eq('id', subject.id).select('id')).data, []);
+      assert.equal((await result(await request(subjectUrl, 'PATCH', sessionA, own), 200)).name, own.name);
+      assert.equal((await result(await request(periodUrl, 'PATCH', sessionA, modifiedPeriod), 200)).ends_on, modifiedPeriod.endsOn);
+      const gradeInput = { subjectId: subject.id, periodId: period.id, value: null, scale: { min: 0, max: 10 }, recordedOn: '2026-02-01' };
+      const draft = await result(await request(grades, 'POST', sessionA, gradeInput), 201);
+      assert.equal(draft.label, 'Avaliação');
+      assert.equal(draft.value, null);
+      const edit = { kind: 'manual', value: 0, weight: 2, label: 'NC1 Fiktive Prüfung', recordedOn: '2026-02-02' };
+      await result(await request(subjectUrl, 'PATCH', sessionA, { ...own, archived: true }), 200);
+      assert.equal((await request(grades, 'POST', sessionA, gradeInput)).status, 400);
+      assert.equal((await request(grades + '/' + draft.id, 'PATCH', sessionA, edit)).status, 400);
+      assert.equal((await a.client.from('grade_entries').update({ value: 3 }).eq('id', draft.id)).error?.code, '23514');
+      assert.equal((await a.client.from('grade_entries').update({ source: 'simulated', value: 3 }).eq('id', draft.id)).error?.code, '23514');
+      const alternate = await result(await request(subjects, 'POST', sessionA, { name: 'NC1 anderes Fach' }), 201);
+      assert.equal((await a.client.from('grade_entries').update({ subject_id: alternate.id }).eq('id', draft.id)).error?.code, '23514');
+      assert.equal((await a.client.from('subjects').delete().eq('id', subject.id)).error?.code, '23503');
+      const archived = await result(await request(grades + `?subjectId=${subject.id}&periodId=${period.id}`, 'GET', sessionA), 200);
+      assert.equal(archived.entries[0].id, draft.id);
+      await result(await request(subjectUrl, 'PATCH', sessionA, own), 200);
+      await result(await request(periodUrl, 'PATCH', sessionA, { ...modifiedPeriod, archived: true }), 200);
+      assert.equal((await request(grades, 'POST', sessionA, gradeInput)).status, 400);
+      await result(await request(periodUrl, 'PATCH', sessionA, modifiedPeriod), 200);
+      const graded = await result(await request(grades + '/' + draft.id, 'PATCH', sessionA, edit), 200);
+      assert.deepEqual([graded.id, graded.value, graded.label, graded.recorded_on, graded.source],
+        [draft.id, 0, edit.label, edit.recordedOn, 'manual']);
+      assert.equal((await a.client.from('subjects').insert(Array.from({ length: 100 }, (_, i) =>
+        ({ owner_id: a.id, name: `Fiktives Katalogfach ${i}` })))).error, null);
+      const catalogA = await result(await request(grades + '/catalog', 'GET', sessionA), 200);
+      assert.equal(catalogA.subjects.length, 102);
+    });
+    await t.test('LA2.1 shared grades: revision history, scope, originals, overrides and LA1 links', async () => {
+      const basePath = '/api/v1/grades';
+      const evidence = '/api/v1/analytics/evidence';
+      const date = '2026-01-15';
+      const subjectId = randomUUID();
+      const periodId = randomUUID();
+      const otherPeriod = randomUUID();
+      const categoryId = randomUUID();
+      const subject = { id: subjectId, owner_id: a.id, name: 'Matemática' };
+      const period = { id: periodId, owner_id: a.id, name: 'Fiktive Periode', starts_on: '2026-01-01', ends_on: '2026-06-30' };
+      assert.equal((await a.client.from('subjects').insert(subject)).error, null);
+      assert.equal((await a.client.from('school_periods').insert([period, { ...period, id: otherPeriod }])).error, null);
+      const scope = { subjectId, periodId };
+      const url = `${basePath}?subjectId=${subjectId}&periodId=${periodId}`;
+      const scale = { min: 0, max: 10 };
+      const rules = { mode: 'categories', scale, rounding: { method: 'half-away-from-zero', places: 2 },
+        allowProvisional: true, missingWeight: 'equal', categories: [{ id: categoryId, name: 'Fiktive Kategorie', percent: 100 }] };
+      const profileRoute = basePath + '/profiles';
+      assert.equal((await request(url)).status, 401);
+      assert.equal((await request(url, 'GET', sessionB)).status, 404);
+      assert.equal((await request(profileRoute, 'POST', sessionA, { ...scope, rules }, { 'X-CSRF-Token': 'bad' })).status, 403);
+      assert.equal((await request(profileRoute, 'POST', sessionA, { ...scope, rules },
+        { 'X-Lernpilot-User-Id': b.id })).status, 409);
+      assert.equal((await request(profileRoute, 'POST', sessionA, { ...scope, rules, ownerId: b.id })).status, 400);
+      assert.equal((await request(profileRoute, 'POST', sessionB, { ...scope, rules })).status, 400);
+
+      async function readResult(response: Response, status: number) {
+        assert.equal(response.status, status);
+        return (await response.json()).data;
+      }
+      const first = await readResult(await request(profileRoute, 'POST', sessionA, { ...scope, rules }), 201);
+      const firstId: string = first.id;
+      const second = await readResult(await request(profileRoute, 'POST', sessionA, { ...scope, rules, basedOn: firstId }), 201);
+      assert.equal((await request(profileRoute, 'POST', sessionA, { ...scope, rules, basedOn: firstId })).status, 409);
+      assert.equal((await request(profileRoute, 'POST', sessionA, { ...scope, periodId: otherPeriod, rules, basedOn: second.id })).status, 400);
+      const storedProfile = { owner_id: a.id, subject_id: subjectId, period_id: periodId, rules };
+      assert.ok((await a.client.from('grading_profiles').update({ rules }).eq('id', firstId)).error);
+      assert.ok((await b.client.from('grading_profiles').insert({ ...storedProfile })).error);
+      assert.deepEqual((await b.client.from('grading_profiles').select('id').eq('id', firstId)).data, []);
+      assert.ok((await databaseClient(database).rpc('read_grading_scope', { target_subject: subjectId, target_period: periodId })).error);
+      assert.equal((await b.client.rpc('read_grading_scope', { target_subject: subjectId, target_period: periodId })).data, null);
+
+      const grade = { ...scope, label: 'Fiktive Leistung', recordedOn: date, value: 0, scale, categoryId, profileId: firstId, weight: 2 };
+      assert.equal((await request(basePath, 'POST', sessionA, { ...grade, categoryId: randomUUID() })).status, 400);
+      assert.equal((await request(basePath, 'POST', sessionA, { ...grade, periodId: otherPeriod })).status, 400);
+      assert.equal((await request(basePath, 'POST', sessionA, { ...grade, source: 'imported' })).status, 400);
+      const zero = await readResult(await request(basePath, 'POST', sessionA, grade), 201);
+      const pending = await readResult(await request(basePath, 'POST', sessionA, { ...grade, value: null }), 201);
+      assert.equal((await request(evidence, 'POST', sessionA, { schemaVersion: 1, subject: 'mathematics',
+        source: 'school_grade', gradeId: pending.id })).status, 400);
+      const la1 = await readResult(await request(evidence, 'POST', sessionA, { schemaVersion: 1, subject: 'mathematics',
+        source: 'school_grade', gradeId: zero.id }), 201);
+      let snapshot = await readResult(await request(url, 'GET', sessionA), 200);
+      assert.equal(snapshot.entries.length, 2);
+      assert.equal(snapshot.calculation.average, 0);
+      assert.equal(snapshot.calculation.state, 'provisional');
+      assert.equal(snapshot.calculation.profileId, second.id);
+      const historical = await readResult(await request(url + '&profileId=' + firstId, 'GET', sessionA), 200);
+      assert.equal(historical.calculation.profileId, firstId);
+      await readResult(await request(basePath + '/' + pending.id, 'PATCH', sessionA, { kind: 'manual', value: 4, weight: 1 }), 200);
+      const newlyGraded = await readResult(await request(evidence, 'POST', sessionA, { schemaVersion: 1, subject: 'mathematics',
+        source: 'school_grade', gradeId: pending.id }), 201);
+      assert.equal(newlyGraded.evidence.grade_id, pending.id);
+      await readResult(await request(basePath + '/' + pending.id, 'PATCH', sessionA, { kind: 'manual', value: null, weight: 1 }), 200);
+      assert.equal((await request(basePath + '/' + zero.id, 'DELETE', sessionB)).status, 404);
+      assert.equal((await request(basePath + '/' + zero.id, 'DELETE', sessionA)).status, 200);
+      assert.deepEqual((await a.client.from('learning_evidence').select('id').eq('id', la1.evidence.id)).data, []);
+
+      const batch: PortalBatchV1 = {
+        schemaVersion: 1, connection: 'local-fixture', revision: 1,
+        subjects: [{ externalId: 'math', name: 'Matemática' }],
+        periods: [{ externalId: 'term', name: period.name, startsOn: period.starts_on, endsOn: period.ends_on }],
+        profiles: [{ ...rules, mode: 'categories', missingWeight: 'equal',
+          rounding: { method: 'half-away-from-zero', places: 2 }, subject: 'math', period: 'term',
+          categories: [{ externalId: 'cat', name: 'Fiktive Kategorie', percent: 100 }] }],
+        grades: [{ externalId: 'example-grade', subject: 'math', period: 'term', category: 'cat',
+          label: 'Fiktiver Import', kind: 'assessment', value: 6, scale, weight: 1, recordedOn: date }],
+      };
+      const mappings = [subjectId, periodId, categoryId];
+      const state = reconcilePortal(emptyPortalState(batch.connection), await localFixtureAdapter(batch).read(), () => mappings.shift() ?? randomUUID());
+      const fixtureId = state.grades.get('example-grade')!.id;
+      const fixtureProfile = randomUUID();
+      // This narrowed transport exists only in the local test runner, outside the client/API.
+      const json = (value: unknown) => `convert_from(decode('${Buffer.from(JSON.stringify(value)).toString('hex')}', 'hex'), 'UTF8')::jsonb`;
+      function applyFixture(data: typeof state, revisionId: string, basedOn: string | null) {
+        const normalized = portalProfile(data.profiles.get(portalScopeKey('math', 'term'))!).original;
+        const source = data.grades.get('example-grade')!.original;
+        const payload = { id: fixtureId, owner_id: a.id, subject_id: data.subjects.get('math')!.id,
+          period_id: data.periods.get('term')!.id, label: source.value.label, value: source.value.value,
+          scale_min: source.value.scale!.min, scale_max: source.value.scale!.max, weight: source.value.weight,
+          recorded_on: source.value.recordedOn, source: 'imported', fixture_external_id: 'fixture:example-grade',
+          fixture_version: source.revision, grading_profile_id: revisionId, category_id: normalized.categories[0].id };
+        const sql = `with fixture as (
+          insert into public.grading_profiles (id, owner_id, subject_id, period_id, origin, external_version, rules, based_on)
+          values ('${revisionId}', '${a.id}', '${subjectId}', '${periodId}', 'portal_fixture', ${data.revision},
+            ${json(normalized)}, ${basedOn ? `'${basedOn}'` : 'null'}) on conflict (id) do nothing returning id)
+          insert into public.grade_entries (id, owner_id, subject_id, period_id, label, value, scale_min, scale_max, weight, recorded_on,
+          source, fixture_external_id, fixture_version, grading_profile_id, category_id)
+          select g.id, g.owner_id, g.subject_id, g.period_id, g.label, g.value, g.scale_min, g.scale_max, g.weight, g.recorded_on,
+            g.source, g.fixture_external_id, g.fixture_version, g.grading_profile_id, g.category_id
+          from jsonb_populate_record(null::public.grade_entries, ${json(payload)}) g cross join fixture
+          on conflict (owner_id, fixture_external_id) where fixture_external_id is not null do update
+            set value = excluded.value, weight = excluded.weight, fixture_version = excluded.fixture_version,
+                grading_profile_id = excluded.grading_profile_id
+          where grade_entries.fixture_version < excluded.fixture_version;`;
+        const setup = spawnSync(process.execPath, ['scripts/local-supabase.ts', 'db', 'query', sql], { timeout: 15_000, stdio: 'ignore' });
+        assert.equal(setup.status, 0, 'Local normalized fixture persistence');
+      }
+      applyFixture(state, fixtureProfile, null);
+      applyFixture(state, fixtureProfile, null);
+      assert.ok((await a.client.from('grade_entries').update({ value: 10 }).eq('id', fixtureId)).error);
+      assert.ok((await a.client.from('grade_entries').update({ fixture_version: 2 }).eq('id', fixtureId)).error);
+      assert.ok((await a.client.from('grade_entries').insert({ owner_id: a.id, subject_id: subjectId, period_id: periodId,
+        label: 'fiktiv', value: 8, scale_min: 0, scale_max: 10, recorded_on: date, source: 'imported',
+        fixture_external_id: 'fixture:forged', fixture_version: 1 })).error);
+      assert.equal((await request(basePath + '/' + fixtureId, 'PATCH', sessionB, { kind: 'override', value: 7, weight: 2 })).status, 404);
+      const edited = await readResult(await request(basePath + '/' + fixtureId, 'PATCH', sessionA, { kind: 'override', value: 7, weight: 2 }), 200);
+      assert.equal(edited.value, 6);
+      assert.equal(edited.personal_value, 7);
+      snapshot = await readResult(await request(url, 'GET', sessionA), 200);
+      assert.equal(snapshot.calculation.average, 7);
+      assert.equal(snapshot.portalOriginalCalculation.average, 6);
+      const corrected = reconcilePortal(state, { ...batch, revision: 2,
+        grades: [{ ...batch.grades[0], value: 8, weight: 3 }] }, randomUUID);
+      const currentFixtureProfile = randomUUID();
+      applyFixture(corrected, currentFixtureProfile, fixtureProfile);
+      snapshot = await readResult(await request(url, 'GET', sessionA), 200);
+      assert.deepEqual(snapshot.conflictedGradeIds, [fixtureId]);
+      assert.equal(snapshot.calculation.average, 7);
+      assert.equal(snapshot.portalOriginalCalculation.average, 8);
+      assert.equal(snapshot.entries.filter((entry: { id: string }) => entry.id === fixtureId).length, 1);
+      await readResult(await request(basePath + '/' + fixtureId, 'PATCH', sessionA, { kind: 'override', value: null, weight: null }), 200);
+      await readResult(await request(profileRoute, 'POST', sessionA, { ...scope, rules: null, basedOn: second.id }), 201);
+      snapshot = await readResult(await request(url, 'GET', sessionA), 200);
+      assert.equal(snapshot.calculation.profileId, currentFixtureProfile);
+      assert.equal(snapshot.calculation.average, 8);
+      assert.deepEqual(snapshot.conflictedGradeIds, []);
+    });
+    const evidencePath = '/api/v1/analytics/evidence';
+    const manual = { schemaVersion: 1, subject: 'mathematics', eventId: randomUUID(),
+      source: 'manual', topicCode: 'fractions', occurredAt: '2026-11-29T10:24:01.800-03:00', earnedPoints: 2, maxPoints: 5 };
+
+    await t.test('LA1 manual API validates actor, points, topics, race-safe retries and order scopes', async () => {
+      assert.equal((await request(evidencePath)).status, 401);
+      assert.equal((await request(evidencePath, 'POST', sessionA, manual, { 'X-CSRF-Token': 'invalid' })).status, 403);
+      assert.equal((await request(evidencePath, 'POST', sessionA, manual, { 'X-Lernpilot-User-Id': b.id })).status, 409);
+      for (const invalid of [{ ownerId: b.id }, { verification: 'server_verified' }, { maxPoints: 0 },
+        { earnedPoints: 6 }, { topicCode: 'unknown-topic' }]) {
+        assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, ...invalid })).status, 400);
+      }
+      const responses = await Promise.all(Array.from({ length: 2 }, () => request(evidencePath, 'POST', sessionA, manual)));
+      assert.deepEqual(responses.map(response => response.status).sort(), [200, 201]);
+      const records = await Promise.all(responses.map(response => response.json() as Promise<{ data: { evidence: EvidenceDto } }>));
+      const record = records[0].data.evidence;
+      assert.equal(record.id, records[1].data.evidence.id);
+      assert.equal(record.verification, 'unverified');
+      assert.equal('owner_id' in record, false);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, earnedPoints: 3 })).status, 409);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...manual, eventId: randomUUID() })).status, 409);
+      assert.equal((await request(evidencePath, 'POST', sessionA, {
+        ...manual, topicCode: undefined, eventId: randomUUID(),
+      })).status, 201);
+      const page = await request(evidencePath + '?limit=1', 'GET', sessionA);
+      const firstPage = (await page.json() as { data: { evidence: EvidenceDto[] } }).data.evidence;
+      assert.equal(firstPage.length, 1);
+      const next = await request(evidencePath + '?limit=1&after=' + firstPage[0].id, 'GET', sessionA);
+      assert.equal((await next.json() as { data: { evidence: EvidenceDto[] } }).data.evidence.length, 1);
+      const other = await request(evidencePath, 'GET', sessionB);
+      assert.deepEqual((await other.json() as { data: { evidence: EvidenceDto[] } }).data.evidence, []);
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionB)).status, 404);
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionA)).status, 200);
+    });
+
+    await t.test('LA1 grade references bind to own mathematics grades and cascade on removal', async () => {
+      const grade = async (account: TestAccount, name: string, source: string) => {
+        const subject = randomUUID();
+        const id = randomUUID();
+        assert.equal((await account.client.from('subjects').insert({ id: subject, owner_id: account.id, name })).error, null);
+        assert.equal((await account.client.from('grade_entries').insert({ id, owner_id: account.id,
+          subject_id: subject, label: 'Fiktiver Test', recorded_on: '2026-11-29', value: 4,
+          scale_min: 1, scale_max: 6, source })).error, null);
+        return id;
+      };
+      const own = await grade(a, 'Mathematik', 'manual');
+      const body = (gradeId: string) => ({ schemaVersion: 1, subject: 'mathematics', source: 'school_grade', gradeId });
+      const created = await request(evidencePath, 'POST', sessionA, body(own));
+      assert.equal(created.status, 201);
+      const record = (await created.json() as { data: { evidence: EvidenceDto } }).data.evidence;
+      assert.equal(record.topic_code, null);
+      assert.equal(record.earned_points, null);
+      assert.equal((await request(evidencePath, 'POST', sessionA, body(own))).status, 200);
+      assert.equal((await request(evidencePath, 'POST', sessionB, body(own))).status, 400);
+      assert.deepEqual((await b.client.from('current_learning_evidence').select('id').eq('id', record.id)).data, []);
+      assert.equal((await request(evidencePath, 'POST', sessionA, { ...body(own), topicCode: 'fractions' })).status, 400);
+      for (const [name, source] of [['Geschichte', 'manual'], ['Matemática', 'simulated'], ['Mathematik', 'calculated']]) {
+        assert.equal((await request(evidencePath, 'POST', sessionA, body(await grade(a, name, source)))).status, 400);
+      }
+      const listed = async () => {
+        const response = await request(evidencePath, 'GET', sessionA);
+        assert.equal(response.status, 200);
+        return (await response.json() as { data: { evidence: EvidenceDto[] } }).data.evidence;
+      };
+      assert.ok((await listed()).some(entry => entry.id === record.id));
+      assert.equal((await a.client.from('grade_entries').update({ source: 'simulated' }).eq('id', own)).error, null);
+      assert.ok(!(await listed()).some(entry => entry.id === record.id), 'An obsolete simulated grade cannot count as current evidence.');
+      assert.equal((await request(evidencePath, 'POST', sessionA, body(own))).status, 409);
+      assert.equal((await a.client.from('grade_entries').update({ source: 'manual' }).eq('id', own)).error, null);
+      assert.ok((await listed()).some(entry => entry.id === record.id));
+      const original = await a.client.from('grade_entries').select('subject_id').eq('id', own).single();
+      assert.ok(original.data?.subject_id);
+      assert.equal((await a.client.from('subjects').update({ name: 'Geschichte' }).eq('id', original.data.subject_id)).error, null);
+      assert.ok(!(await listed()).some(entry => entry.id === record.id), 'A changed subject cannot count as mathematics evidence.');
+      assert.equal((await request(evidencePath + '/' + record.id, 'DELETE', sessionA)).status, 200);
+      assert.equal((await a.client.from('subjects').update({ name: 'Mathematik' }).eq('id', original.data.subject_id)).error, null);
+      const recreated = await request(evidencePath, 'POST', sessionA, body(own));
+      assert.equal(recreated.status, 201);
+      const recreatedId = (await recreated.json() as { data: { evidence: EvidenceDto } }).data.evidence.id;
+      assert.equal((await a.client.from('grade_entries').delete().eq('id', own)).error, null);
+      assert.deepEqual((await a.client.from('learning_evidence').select('id').eq('id', recreatedId)).data, []);
+    });
+
+    await t.test('LA1 tutor fixture, catalog and Data API enforce trust and account boundaries', async () => {
+      const anonymous = databaseClient(database);
+      for (const table of ['learning_topics', 'topic_dependencies', 'assessment_items']) {
+        const catalog = await a.client.from(table).select('*');
+        assert.ok(catalog.data?.length);
+        assert.ok((await anonymous.from(table).select('*')).error);
+        assert.ok((await a.client.from(table).delete()).error);
+      }
+      assert.ok((await anonymous.from('learning_evidence').select('id')).error);
+      assert.ok((await anonymous.from('current_learning_evidence').select('id')).error);
+      const provider = { accessToken: a.accessToken, refreshToken: '', expiresAt: a.expiresAt * 1000, user: { id: a.id, email: a.email } };
+      const row = toClientEvidence(provider, manual);
+      for (const forbidden of [{ owner_id: b.id }, { verification: 'server_verified' },
+        { earned_points: 6 }, { max_points: 0 }, { topic_code: 'unknown-topic' },
+        { occurred_at: '10000-01-01 00:00:00+00' }]) {
+        assert.ok((await a.client.from('learning_evidence').insert({ ...row, ...forbidden })).error);
+      }
+      const itemId = '84e3179b-13f0-4c89-a7ab-b71c3531960a';
+      const event = { ...manual, source: 'ai_tutor', eventId: randomUUID(), attemptId: randomUUID(),
+        itemId, attemptNumber: 1, earnedPoints: 2.5, hintsUsed: 1, assessmentMethod: 'ai_assessed' };
+      // Fixture capability stays here; data reads and authorization checks use ordinary users.
+      const fixture = fixtureAdmin(database);
+      const write = (evidence: ReturnType<typeof toClientEvidence>) =>
+        persistEvidence(a.client, evidence, input => fixture.from('learning_evidence').insert(input));
+      const ingest = (input: unknown) => acceptTutorEvidence(provider, input, 'unverified', write);
+      const result = await ingest(event);
+      assert.equal(result.evidence.verification, 'unverified');
+      assert.equal((await ingest(event)).created, false);
+      await assert.rejects(ingest({ ...event, eventId: randomUUID() }), { status: 409 });
+      await assert.rejects(ingest({ ...event, topicCode: 'roots', eventId: randomUUID(), attemptId: randomUUID() }), { status: 400 });
+      await assert.rejects(ingest({ ...event, maxPoints: 6, eventId: randomUUID(), attemptId: randomUUID() }), { status: 400 });
+      assert.throws(() => ingest({ ...event, assessmentMethod: 'deterministic' }));
+      assert.throws(() => ingest({ ...event, topicCode: undefined }));
+      assert.throws(() => ingest({ ...event, ownerId: b.id }));
+      const diagnostic = { ...event, source: 'diagnostic_test', eventId: randomUUID(),
+        attemptId: randomUUID(), attemptNumber: 2, assessmentMethod: 'deterministic' };
+      assert.equal((await request(evidencePath, 'POST', sessionA, diagnostic)).status, 400);
+      const verified = await acceptTutorEvidence(provider, diagnostic, 'deterministic-scoring-confirmed', async (entry) => {
+        assert.equal((await a.client.from('learning_evidence').insert(entry)).error?.code, '42501');
+        return write(entry);
+      });
+      assert.equal(verified.evidence.verification, 'server_verified');
+      assert.deepEqual((await b.client.from('learning_evidence').select('id')).data, []);
+      assert.deepEqual((await b.client.from('learning_evidence').delete().eq('id', verified.evidence.id).select('id')).data, []);
+      assert.ok((await a.client.from('learning_evidence').update({ earned_points: 0 }).eq('id', verified.evidence.id)).error);
+      assert.equal((await a.client.from('learning_evidence').select('id').eq('id', verified.evidence.id)).data?.length, 1);
+    });
     let aTaskId = '';
     let bTaskId = '';
 
@@ -232,6 +558,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       ...accounts.map(async (account) => {
         await deleteTestAccount(database, account);
         await verifyFixtureRemoval(database, account.id);
+        await verifyAnalyticsFixtureRemoval(database, account.id);
       }),
       ...(registrationAttempted ? [cleanupRegistration(database, registrationEmail)] : []),
     ]);

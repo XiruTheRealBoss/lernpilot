@@ -1,12 +1,24 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Brand } from '../../design/Brand';
-import { DesignShell, type DesignNavItem } from '../../design/DesignShell';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
+import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
-import './account-design.css';
+import { GradeCenter } from '../grades/GradeCenter';
+import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
-const accountNavigation: readonly DesignNavItem[] = [{ id: 'tasks', label: 'Tarefas', href: '/account' }];
+const accountNavigation: readonly DesignSection[] = [
+  { id: 'tasks', label: 'Tarefas', pages: [{ id: 'tasks', label: 'Tarefas', href: '/account' }] },
+  { id: 'notas', label: 'Notas', pages: [{ id: 'notas', label: 'Notas', href: '/account/grades' }] },
+];
+const leaveAccountArea = { label: 'Página inicial', href: '/' };
+const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
+const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
+const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
+const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
-export default function LocalAccountApp() {
+export default function LocalAccountApp({
+  authView: AuthView = AccountAuthView,
+}: { authView?: ComponentType<AccountAuthViewProps> } = {}) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [tasks, setTasks] = useState<AccountTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,50 +30,108 @@ export default function LocalAccountApp() {
   const [title, setTitle] = useState('');
   const generation = useRef(0);
   const identity = useRef<AccountUser | null>(null);
+  // Protected content stays hidden while locked; it is unlocked only after the server confirms the same identity.
+  const [locked, setLocked] = useState(false);
+  const lockedRef = useRef(false);
+  const signal = useRef<SessionSignal | null>(null);
+  const mounted = useRef(true);
+  // Identity that was shown before a pending signal check; survives repeated signals so a burst cannot adopt another account.
+  const signalPrevious = useRef<AccountUser | null>(null);
   const clearAccount = useCallback(() => {
-    generation.current += 1; identity.current = null;
-    setUser(null); setTasks([]); setPassword(''); setTitle(''); setEmail('');
+    generation.current += 1; identity.current = null; lockedRef.current = false;
+    setUser(null); setTasks([]); setPassword(''); setTitle(''); setEmail(''); setLocked(false); setLoading(false);
   }, []);
-  const handleError = useCallback((failure: unknown) => {
-    if (failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED')) clearAccount();
+  // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
+  const handleError = useCallback((failure: unknown, broadcast = true) => {
+    if (sessionInvalid(failure)) {
+      const signedIn = identity.current !== null;
+      clearAccount();
+      if (broadcast && signedIn) signal.current?.publish('changed');
+    }
     setError(failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.');
   }, [clearAccount]);
+  const lock = useCallback(() => {
+    if (!identity.current || lockedRef.current) return;
+    lockedRef.current = true;
+    // Commit synchronously so a page frozen or stored in the back/forward cache keeps no private content in its DOM.
+    if (mounted.current) flushSync(() => setLocked(true));
+  }, []);
+  const confirmSession = useCallback(() => {
+    const previous = identity.current;
+    if (!previous || document.visibilityState === 'hidden') return;
+    const expectedGeneration = generation.current;
+    void accountClient.me().then((current) => {
+      if (expectedGeneration !== generation.current || identity.current !== previous) return;
+      if (current.id !== previous.id) {
+        clearAccount(); setError(accountChanged); signal.current?.publish('changed'); return;
+      }
+      if (lockedRef.current) { lockedRef.current = false; setLocked(false); setError(''); }
+    }).catch((failure: unknown) => { if (expectedGeneration === generation.current) handleError(failure); });
+  }, [clearAccount, handleError]);
+  const receiveSignal = useCallback((kind: SessionSignalKind) => {
+    const previous = identity.current ?? signalPrevious.current;
+    clearAccount();
+    signalPrevious.current = kind === 'signed-out' ? null : previous;
+    if (kind === 'signed-out') { if (previous) setError(signedOutElsewhere); return; }
+    // The message is not proof of anything: show protected data only after the server confirms an identity.
+    const expectedGeneration = generation.current;
+    setLoading(true);
+    void (async () => {
+      try {
+        const current = await accountClient.me();
+        if (expectedGeneration !== generation.current) return;
+        if (previous && current.id !== previous.id) { setError(accountChanged); return; }
+        const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
+        if (expectedGeneration !== generation.current) return;
+        identity.current = current; setTasks(owned); setUser(current); setError('');
+      } catch (failure) {
+        if (expectedGeneration !== generation.current) return;
+        if (!previous && failure instanceof ApiError && failure.status === 401) return;
+        handleError(failure, false);
+      } finally { if (expectedGeneration === generation.current) { setLoading(false); signalPrevious.current = null; } }
+    })();
+  }, [clearAccount, handleError]);
+  useEffect(() => {
+    mounted.current = true;
+    const channel = openSessionSignal(receiveSignal);
+    signal.current = channel;
+    return () => { mounted.current = false; channel.close(); if (signal.current === channel) signal.current = null; };
+  }, [receiveSignal]);
   useEffect(() => {
     let active = true;
+    const expectedGeneration = generation.current;
     const initialize = async () => {
       try {
         const current = await accountClient.me();
-        const owned = await accountClient.tasks(current.id);
-        if (active) { identity.current = current; setUser(current); setTasks(owned); }
+        const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
+        if (active && expectedGeneration === generation.current) { identity.current = current; setUser(current); setTasks(owned); }
       } catch (failure) {
-        if (active && !(failure instanceof ApiError && failure.status === 401)) handleError(failure);
-      } finally { if (active) setLoading(false); }
+        if (active && expectedGeneration === generation.current && !(failure instanceof ApiError && failure.status === 401)) handleError(failure);
+      } finally { if (active && expectedGeneration === generation.current) setLoading(false); }
     };
     void initialize();
     return () => { active = false; };
   }, [handleError]);
   useEffect(() => {
-    if (!user) return;
-    let active = true;
-    const verify = () => {
-      if (document.visibilityState === 'hidden') return;
-      const previous = identity.current;
-      const expectedGeneration = generation.current;
-      void accountClient.me().then((current) => {
-        if (!active || expectedGeneration !== generation.current) return;
-        if (previous && current.id !== previous.id) {
-          clearAccount(); setError('A conta mudou em outra aba. Entre novamente para continuar.');
-        }
-      }).catch((failure: unknown) => { if (active && expectedGeneration === generation.current) handleError(failure); });
-    };
-    const timer = window.setInterval(verify, 60_000);
-    window.addEventListener('focus', verify);
-    document.addEventListener('visibilitychange', verify);
+    const visibility = () => { if (document.visibilityState === 'hidden') lock(); else confirmSession(); };
+    const pageshow = (event: PageTransitionEvent) => { if (event.persisted) confirmSession(); };
+    const timer = window.setInterval(confirmSession, 60_000);
+    window.addEventListener('focus', confirmSession);
+    window.addEventListener('pagehide', lock);
+    window.addEventListener('pageshow', pageshow);
+    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('freeze', lock);
+    document.addEventListener('resume', confirmSession);
     return () => {
-      active = false; window.clearInterval(timer); window.removeEventListener('focus', verify);
-      document.removeEventListener('visibilitychange', verify);
+      window.clearInterval(timer);
+      window.removeEventListener('focus', confirmSession);
+      window.removeEventListener('pagehide', lock);
+      window.removeEventListener('pageshow', pageshow);
+      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('freeze', lock);
+      document.removeEventListener('resume', confirmSession);
     };
-  }, [user, handleError, clearAccount]);
+  }, [lock, confirmSession]);
   async function action(work: (active: () => boolean, expectedUserId?: string) => Promise<void>, verifyIdentity = true) {
     const expectedGeneration = generation.current;
     const active = () => expectedGeneration === generation.current;
@@ -72,7 +142,7 @@ export default function LocalAccountApp() {
         const current = await accountClient.me();
         if (!active()) return;
         if (current.id !== expected.id) {
-          clearAccount(); setError('A conta mudou em outra aba. Entre novamente para continuar.'); return;
+          clearAccount(); setError(accountChanged); signal.current?.publish('changed'); return;
         }
       }
       if (active()) await work(active, expected?.id);
@@ -82,9 +152,11 @@ export default function LocalAccountApp() {
     event.preventDefault();
     void action(async (active) => {
       const current = await accountClient.authenticate(mode, email, password);
+      signal.current?.publish('changed');
       if (!active()) return;
+      signalPrevious.current = null;
       identity.current = current; setPassword(''); setUser(current);
-      const owned = await accountClient.tasks(current.id);
+      const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
       if (active()) setTasks(owned);
     });
   }
@@ -98,20 +170,39 @@ export default function LocalAccountApp() {
   }
   const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
   const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
+  function logout() {
+    const expectedUserId = identity.current?.id;
+    clearAccount(); signalPrevious.current = null;
+    signal.current?.publish('signed-out');
+    if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
+  }
+  if (user && !loading && locked) return (
+    <DesignShell active={gradesPage() ? 'notas' : 'tasks'} sections={accountNavigation} exit={leaveAccountArea} mode="account">
+      <section aria-label="Verificação de sessão" className="lp-protected-card space-y-4">
+        <p role="status">Confirmando a sessão antes de mostrar dados protegidos…</p>
+        {error && <p role="alert" className="lp-account-error">{error}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button className={button} onClick={confirmSession}>Tentar novamente</button>
+          <button className={button} onClick={logout}>Sair</button>
+        </div>
+      </section>
+    </DesignShell>
+  );
   if (user && !loading) {
+    if (gradesPage()) return (
+      <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
+        <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
+      </DesignShell>
+    );
     return (
-      <DesignShell active="tasks" items={accountNavigation} mode="account">
+      <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <div className="lp-protected-account space-y-4">
           <h1>Minhas tarefas de teste</h1>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           <section aria-label="Área protegida" className="lp-protected-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="min-w-0 break-all">Conta fictícia: <strong>{user.email}</strong></p>
-              <button disabled={busy} className={button} onClick={() => {
-                const expectedUserId = identity.current?.id;
-                clearAccount();
-                if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
-              }}>Sair</button>
+              <button disabled={busy} className={button} onClick={logout}>Sair</button>
             </div>
             <form onSubmit={createTask} className="space-y-2">
               <label htmlFor="task-title">Título fictício</label>
@@ -143,40 +234,10 @@ export default function LocalAccountApp() {
     );
   }
   return (
-    <div className="lp-account">
-      <header className="lp-account-header">
-        <div className="lp-account-header-inner">
-          <Brand />
-          <a href="/">Página inicial</a>
-        </div>
-      </header>
-      <main className="lp-account-grid">
-        <header className="lp-account-intro">
-          <h1>Notas, provas e lições <span>numa tela só</span>.</h1>
-          <p>Somente contas e tarefas fictícias. Este ambiente precisa do servidor e do Supabase local.</p>
-          <a href="/?demo">Abrir demonstração offline separada</a>
-        </header>
-        <div className="lp-account-panel">
-          {error && <p role="alert" className="lp-account-error">{error}</p>}
-          {loading ? <p role="status">Verificando sessão…</p> : (
-            <section className="lp-account-login" aria-label="Autenticação de teste">
-              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta fictícia'}</h2>
-              <form onSubmit={authenticate}>
-                <div><label htmlFor="account-email">E-mail fictício terminado em .test</label>
-                  <input id="account-email" type="email" autoComplete="username" required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} /></div>
-                <div><label htmlFor="account-password">Senha de teste (mínimo 12 caracteres)</label>
-                  <input id="account-password" type="password" minLength={12} maxLength={128} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} /></div>
-                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Registrar conta fictícia'}</button>
-              </form>
-              <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setPassword(''); setError(''); }}>
-                {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
-              </button>
-              <p><a href="/account">Recarregar a sessão atual deste navegador</a></p>
-            </section>
-          )}
-          <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>
-        </div>
-      </main>
-    </div>
+    <AuthView
+      mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}
+      onEmailChange={setEmail} onPasswordChange={setPassword} onSubmit={authenticate}
+      onToggleMode={() => { setMode(mode === 'login' ? 'register' : 'login'); setPassword(''); setError(''); }}
+    />
   );
 }

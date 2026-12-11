@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import './design.css';
 
-export function DesignPageHead({ eyebrow, title, children, action }: {
-  eyebrow: string;
+/** Page title without an eyebrow line (design-site b4c9739): the section tabs already say where the page is. */
+export function DesignPageHead({ title, children, action }: {
+  /** Kept for existing callers; no longer shown. */
+  eyebrow?: string;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
@@ -10,7 +12,6 @@ export function DesignPageHead({ eyebrow, title, children, action }: {
   return (
     <header className="lp-design-page-head">
       <div>
-        <p className="lp-design-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         {children && <p className="lp-design-page-summary">{children}</p>}
       </div>

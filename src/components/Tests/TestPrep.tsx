@@ -1,16 +1,32 @@
-import { useState } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { DesignPageHead } from '../../design/DesignUi';
 import { validDateInput } from '../../infrastructure/storageValidation';
 import type { NormalizedTask } from '../../types';
 import { getDaysRemaining } from '../../utils/dateUtils';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 
-const input = 'w-full text-sm rounded-lg border border-borda bg-fundo px-3 py-2 text-texto placeholder:text-texto-suave';
+const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave focus:border-primaria focus:ring-2 focus:ring-primaria/30';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
 const parseDate = (s: string) => (s ? new Date(`${s}T23:59`) : null);
 
 /** Provas marcadas: data, contagem regressiva, lista de conteúdos e o estilo do professor. */
-export function TestPrep({ tasks, teachers }: { tasks: NormalizedTask[]; teachers: string[] }) {
+export interface TestPrepViewProps {
+  suggestions: readonly NormalizedTask[];
+  editing: TestEvent | null;
+  teachers: string[];
+  tests: readonly TestEvent[];
+  onCreate: () => void;
+  onPlan: (task: NormalizedTask) => void;
+  onDone: (test: TestEvent | null) => void;
+  renderCard: (test: TestEvent) => ReactNode;
+}
+
+export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
+  tasks: NormalizedTask[];
+  teachers: string[];
+  view?: ComponentType<TestPrepViewProps>;
+}) {
   const tests = useStudyStore((s) => s.tests);
   const saveTest = useStudyStore((s) => s.saveTest);
   const [editing, setEditing] = useState<TestEvent | null>(null);
@@ -27,25 +43,34 @@ export function TestPrep({ tasks, teachers }: { tasks: NormalizedTask[]; teacher
     sourceTaskId: t.id,
   });
 
+  return <View
+    suggestions={suggestions} editing={editing} teachers={teachers} tests={sorted}
+    onCreate={() => setEditing({ id: crypto.randomUUID(), subject: '', teacher: teachers[0] ?? '', date: '', topics: [] })}
+    onPlan={(task) => setEditing(fromTask(task))}
+    onDone={(test) => { if (test) saveTest(test); setEditing(null); }}
+    renderCard={(test) => <TestCard key={test.id} test={test} onEdit={() => setEditing(test)} />}
+  />;
+}
+
+export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
   return (
-    <div className="space-y-4 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold text-texto">Próximas provas</h2>
-        <button
-          onClick={() => setEditing({ id: crypto.randomUUID(), subject: '', teacher: teachers[0] ?? '', date: '', topics: [] })}
-          className="text-sm font-bold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2"
-        >
-          Marcar prova
+    <div className="mx-auto max-w-3xl space-y-4">
+      <DesignPageHead eyebrow="Provas" title="Próximas provas" action={
+        <button type="button" onClick={onCreate}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primaria px-4 text-sm font-semibold text-white transition-colors hover:bg-primaria/90">
+          <span aria-hidden="true">+</span> Marcar prova
         </button>
-      </div>
+      }>
+        Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.
+      </DesignPageHead>
 
       {suggestions.length > 0 && (
-        <div className="rounded-card border border-dashed border-borda p-4 space-y-2">
-          <p className="text-sm text-texto-suave">Parecem provas no Classroom:</p>
+        <div className="space-y-2 rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 p-4 dark:bg-blue-950/30">
+          <p className="text-sm text-texto-suave">Parecem provas nas tarefas da demonstração:</p>
           {suggestions.map((t) => (
             <div key={t.id} className="flex items-center justify-between gap-3 text-sm">
               <span className="text-texto min-w-0">{t.title} <span className="text-texto-suave">({t.courseName})</span></span>
-              <button onClick={() => setEditing(fromTask(t))} className="text-sm font-bold text-primaria whitespace-nowrap hover:underline">
+              <button type="button" onClick={() => onPlan(t)} className="text-sm font-bold text-primaria whitespace-nowrap hover:underline">
                 Planejar
               </button>
             </div>
@@ -53,12 +78,12 @@ export function TestPrep({ tasks, teachers }: { tasks: NormalizedTask[]; teacher
         </div>
       )}
 
-      {editing && <TestForm key={editing.id} test={editing} teachers={teachers} onDone={(t) => { if (t) saveTest(t); setEditing(null); }} />}
+      {editing && <TestForm key={editing.id} test={editing} teachers={teachers} onDone={onDone} />}
 
-      {sorted.length === 0 && !editing ? (
+      {tests.length === 0 && !editing ? (
         <p className="text-center text-texto-suave py-8">Nenhuma prova marcada ainda.</p>
       ) : (
-        sorted.map((t) => <TestCard key={t.id} test={t} onEdit={() => setEditing(t)} />)
+        tests.map(renderCard)
       )}
     </div>
   );
@@ -71,7 +96,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
 
   return (
     <form
-      className="bg-card rounded-card shadow-card p-4 space-y-3"
+      className="lp-design-card space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (!draft.subject.trim() || !validDateInput(draft.date)) { setError('Informe matéria e data válidas.'); return; }
@@ -113,36 +138,47 @@ function TestCard({ test, onEdit }: { test: TestEvent; onEdit: () => void }) {
   const saveTest = useStudyStore((s) => s.saveTest);
   const removeTest = useStudyStore((s) => s.removeTest);
   const style = useStudyStore((s) => s.teacherStyles[test.teacher]);
+  return <TestCardView test={test} tips={styleSummary(style)} onEdit={onEdit}
+    onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
+    onRemove={() => { if (window.confirm('Apagar esta prova?')) removeTest(test.id); }} />;
+}
+
+function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
+  test: TestEvent;
+  tips: string[];
+  onEdit: () => void;
+  onToggleTopic: (index: number) => void;
+  onRemove: () => void;
+}) {
   const days = getDaysRemaining(parseDate(test.date));
   const past = days !== null && days < 0;
   const close = days !== null && days >= 0 && days <= 3;
   const done = test.topics.filter((t) => t.done).length;
   const pct = test.topics.length ? Math.round((done / test.topics.length) * 100) : 0;
-  const tips = styleSummary(style);
   const when = test.date ? new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(parseDate(test.date)!) : '';
 
   return (
-    <article className={`flex flex-col sm:flex-row bg-card rounded-card shadow-card ${past ? 'opacity-60' : ''}`}>
+    <article className={`flex flex-col overflow-hidden rounded-card border border-borda bg-card shadow-card sm:flex-row ${past ? 'opacity-60' : ''}`}>
       <div className="flex-1 p-5 space-y-4 min-w-0">
         <div>
-          <h3 className="text-xl font-bold text-texto">{test.subject}</h3>
-          <p className="text-sm text-texto-suave first-letter:uppercase">
+          <h3 className="text-xl font-semibold text-texto">{test.subject}</h3>
+          <p className="text-[13.5px] text-texto-suave first-letter:uppercase">
             {when}
             {test.teacher && `, com ${test.teacher}`}
           </p>
         </div>
 
         {test.topics.length > 0 && (
-          <div className="space-y-2">
-            <ul className="grid gap-1 sm:grid-cols-2">
+          <div className="space-y-2.5">
+            <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {test.topics.map((topic, i) => (
                 <li key={i}>
-                  <label className="flex gap-2 text-sm text-texto cursor-pointer">
+                  <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-texto">
                     <input
                       type="checkbox"
                       checked={topic.done}
-                      onChange={() => saveTest({ ...test, topics: test.topics.map((t, j) => (j === i ? { ...t, done: !t.done } : t)) })}
-                      className="accent-primaria mt-0.5"
+                      onChange={() => onToggleTopic(i)}
+                      className="h-4 w-4 shrink-0 accent-primaria"
                     />
                     <span className={topic.done ? 'line-through text-texto-suave' : ''}>{topic.text}</span>
                   </label>
@@ -150,38 +186,35 @@ function TestCard({ test, onEdit }: { test: TestEvent; onEdit: () => void }) {
               ))}
             </ul>
             <div className="flex items-center gap-3">
-              <div className="h-1 flex-1 rounded-full bg-fundo overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Conteúdos estudados">
-                <div className="h-full bg-primaria transition-all duration-500" style={{ width: `${pct}%` }} />
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Conteúdos estudados">
+                <div className="h-full rounded-full bg-primaria motion-safe:transition-[width] motion-safe:duration-500 dark:bg-blue-400" style={{ width: `${pct}%` }} />
               </div>
-              <span className="text-xs text-texto-suave tabular-nums">{done} de {test.topics.length}</span>
+              <span className="text-[12.5px] text-texto-suave tabular-nums">{done} de {test.topics.length} estudados</span>
             </div>
           </div>
         )}
 
         {tips.length > 0 && (
-          <div className="text-sm text-texto-suave space-y-0.5">
+          <div className="space-y-0.5 border-l-2 border-[#f26b1d] pl-3 text-[13.5px] text-texto-suave">
             {tips.map((t) => <p key={t}>{t}</p>)}
           </div>
         )}
 
-        <div className="flex gap-4 text-sm">
-          <button onClick={onEdit} className="text-primaria font-bold hover:underline">Editar</button>
-          <button onClick={() => confirm('Apagar esta prova?') && removeTest(test.id)} className="text-texto-suave hover:text-urgente">Apagar</button>
+        <div className="flex gap-4 text-[13.5px]">
+          <button onClick={onEdit} className="min-h-11 font-semibold text-primaria hover:underline">Editar</button>
+          <button onClick={onRemove} className="min-h-11 text-texto-suave hover:text-urgente">Apagar</button>
         </div>
       </div>
 
-      {/* canhoto do cartão de embarque: linha picotada com dois furos */}
-      <div className="relative sm:w-32 flex sm:flex-col items-center justify-center gap-1 px-5 py-4 border-t sm:border-t-0 sm:border-l border-dashed border-borda">
-        <span aria-hidden="true" className="hidden sm:block absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-fundo" />
-        <span aria-hidden="true" className="hidden sm:block absolute -left-2.5 -bottom-2.5 h-5 w-5 rounded-full bg-fundo" />
+      <div className={`flex items-center justify-center gap-2 border-t border-dashed border-borda px-5 py-4 sm:w-32 sm:flex-col sm:gap-0 sm:border-l sm:border-t-0 ${close ? 'bg-[#ffe6d5]/60 dark:bg-[#452c3e]' : 'bg-fundo'}`}>
         {past ? (
-          <p className="text-sm text-texto-suave">Já foi</p>
+          <p className="text-[13px] text-texto-suave">Já foi</p>
         ) : days === 0 ? (
-          <p className="text-2xl font-bold text-urgente">Hoje</p>
+          <p className="font-display text-2xl font-bold text-urgente dark:text-[#ffc0c3]">Hoje</p>
         ) : (
           <>
-            <span className={`text-5xl font-bold leading-none tabular-nums ${close ? 'text-urgente' : 'text-texto'}`}>{days}</span>
-            <span className="text-sm text-texto-suave">{days === 1 ? 'dia' : 'dias'}</span>
+            <span className={`text-[44px] font-semibold leading-none tabular-nums ${close ? 'text-urgente dark:text-[#ffc0c3]' : 'text-texto'}`}>{days}</span>
+            <span className="text-[13px] text-texto-suave">{days === 1 ? 'dia' : 'dias'}</span>
           </>
         )}
       </div>

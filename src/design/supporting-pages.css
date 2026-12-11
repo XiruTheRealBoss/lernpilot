@@ -1,0 +1,62 @@
+/* Secondary study pages use the shared paper, card and display type styles. */
+.lp-supporting-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  max-width: 36rem;
+  margin-bottom: 1.5rem;
+}
+
+.lp-supporting-field {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--lp-line);
+  border-radius: .75rem;
+  padding: .5rem .75rem;
+  background: #fff;
+  font: inherit;
+  font-size: .875rem;
+}
+
+.lp-supporting-form .lp-supporting-field { flex: 1 1 12rem; }
+.lp-supporting-field::placeholder { color: var(--lp-mute); }
+.lp-supporting-field:focus-visible { border-color: #1d4ed8; }
+
+.lp-supporting-button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: .75rem;
+  padding: .5rem 1rem;
+  background: #071a44;
+  color: white;
+  font-size: .84375rem;
+  font-weight: 600;
+}
+
+.lp-supporting-button:hover { background: #0b2a63; }
+.lp-supporting-danger { border-color: #f0b5b6; background: transparent; color: #9f252b; }
+.lp-supporting-danger:hover { background: #fff1f1; }
+.lp-supporting-muted { color: var(--lp-mute); }
+.lp-supporting-subhead { font-family: var(--lp-font-display); font-size: 1.25rem; font-weight: 600; }
+.lp-supporting-notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .375rem .75rem;
+  margin-bottom: .5rem;
+}
+.lp-supporting-notice-meta h3 { font-family: var(--lp-font-display); font-weight: 600; }
+.lp-supporting-notice-label {
+  display: inline-block;
+  margin-top: .75rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 100vw;
+  padding: .125rem .5rem;
+  color: var(--lp-mute);
+  font-size: .75rem;
+}
+
+.dark .lp-supporting-field { background: #101e39; }
+.dark .lp-supporting-danger { border-color: #8e4951; color: #ffc0c3; }
+.dark .lp-supporting-danger:hover { background: #452c3e; }

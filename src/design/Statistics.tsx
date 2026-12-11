@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DesignPageHead } from './DesignUi';
 import { C, ChartCard, Columns, LineChart, MeterList, RankedBars, SegmentedBar, fmt1 } from './charts';
 
 interface DesignStatisticsExample {
@@ -31,18 +32,16 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note: s
 export function Statistics() {
   const { subjects, timeline, weeks, tasks, attendance } = example;
   return (
-    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-labelledby="lp-statistics-heading">
-      <header>
-        <p className="lp-stat-overline text-xs font-bold uppercase tracking-widest">Estatísticas</p>
-        <h1 id="lp-statistics-heading" className="lp-stat-ink mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Seu semestre em números</h1>
-        <p className="lp-stat-muted mt-2 text-sm">Dados fictícios. Esta prévia não carrega dados da conta. Use Tab nos gráficos ou abra a tabela para consultar os valores.</p>
-      </header>
+    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Estatísticas da demonstração">
+      <DesignPageHead eyebrow="Estatísticas" title="Seu semestre em números">
+        Dados fictícios. Esta prévia não carrega dados da conta. Use Tab nos gráficos ou abra a tabela para consultar os valores.
+      </DesignPageHead>
 
-      <section aria-label="Resumo fictício" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr_1fr]">
-        <div className="lp-stat-card lp-stat-rise relative overflow-hidden p-6">
+      <section aria-label="Resumo fictício" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+        <div className="lp-stat-card lp-stat-rise relative overflow-hidden p-6 sm:col-span-2 lg:col-span-1">
           <span className="lp-stat-decoration pointer-events-none absolute -bottom-12 -right-10 h-40 w-40 rounded-full border-[10px]" aria-hidden="true" />
           <span className="lp-stat-muted text-sm font-medium">Média geral</span>
-          <p className="lp-stat-ink mt-2 text-5xl font-semibold tracking-tight tabular-nums">7,8</p>
+          <p className="lp-stat-ink mt-2 text-[56px] leading-none font-semibold tracking-tight tabular-nums">7,8</p>
           <p className="lp-stat-muted mt-2 text-xs">3 matérias de exemplo</p>
         </div>
         <Tile label="Tarefas pendentes" value={3} note="Exemplo de organização" />
@@ -50,7 +49,7 @@ export function Statistics() {
         <Tile label="Tarefas concluídas" value={8} note="Conclusões na demonstração" />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard title="Média por matéria" note="Valores fictícios de 0 a 10" table={{ head: ['Matéria', 'Média'], rows: subjects.map(row => [row.label, fmt1(row.value)]) }}>
           <RankedBars rows={subjects} />
         </ChartCard>

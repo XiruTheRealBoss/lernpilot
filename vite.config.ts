@@ -10,6 +10,14 @@ const securityHeaders = {
 
 function disabledIntegrations(): Plugin {
   const install = (middlewares: Connect.Server) => {
+    middlewares.use((req, _res, next) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      // Vite otherwise serves the legacy shutdown page notas.html for this SPA route.
+      if ((req.method === 'GET' || req.method === 'HEAD') && /^\/notas\/?$/.test(url.pathname)) {
+        req.url = '/index.html' + url.search;
+      }
+      next();
+    });
     middlewares.use('/api', (req, res, next) => {
       const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
       if (pathname === '/v1' || pathname.startsWith('/v1/')) {

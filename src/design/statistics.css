@@ -1,7 +1,9 @@
 .lp-statistics {
   color: #04102b;
-  font-family: system-ui, sans-serif;
+  font-family: var(--lp-font-text);
 }
+
+.dark .lp-statistics .lp-design-page-head { color: #f4f7fc; }
 
 .lp-statistics .lp-stat-card {
   background: #fff;

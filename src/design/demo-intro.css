@@ -1,0 +1,15 @@
+/* The demo's entrance, as the intro's light sheet dissolves (design-site #10): the app fades in, the content rises
+   and settles, the tab bar slides up. The intro only plays without reduced motion. */
+.lp-app-enter .lp-design-shell { animation: lp-app-fade 1s cubic-bezier(.33, 1, .68, 1) both; }
+.lp-app-enter .lp-design-content { transform-origin: 50% 30%; animation: lp-app-pop 1.4s cubic-bezier(.16, 1, .3, 1) .1s both; }
+.lp-app-enter .lp-design-tabbar { animation: lp-app-rise 1.1s cubic-bezier(.16, 1, .3, 1) .25s both; }
+
+@keyframes lp-app-fade { from { opacity: 0; } }
+@keyframes lp-app-pop { from { opacity: 0; transform: translateY(18px) scale(.965); } }
+@keyframes lp-app-rise { from { transform: translateY(100%); } }
+
+/* The intro plays outside the app shell and landing page, so it brings the few landing rules it needs. */
+.lp-demo-intro { --lp-font-display: 'Schibsted Grotesk', 'Public Sans', ui-sans-serif, system-ui, sans-serif; }
+.lp-demo-intro .lp-landing-intro-skip { position: absolute; bottom: 1.5rem; right: 1.5rem; min-height: 44px; padding: .5rem 1rem; border: 1px solid #dfe6f2; border-radius: .5rem; color: #04102b; background: #fff; font-weight: 600; pointer-events: auto; }
+.lp-demo-intro .lp-original-intro-word { font-family: var(--lp-font-display); }
+@keyframes lp-intro-caret { 50% { opacity: 0; } }

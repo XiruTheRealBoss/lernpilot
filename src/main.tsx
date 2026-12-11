@@ -6,7 +6,7 @@ import './index.css';
 
 // The offline demo does not import the authenticated client or initiate API requests.
 const path = window.location.pathname.replace(/\/$/, '') || '/';
-const accountMode = path === '/account' || path === '/login' || path === '/register';
+const accountMode = path === '/account' || path === '/account/grades' || path === '/login' || path === '/register';
 const demoMode = path === '/demo' || Object.values(demoPaths).includes(path)
   || new URLSearchParams(window.location.search).has('demo');
 const Entry = accountMode

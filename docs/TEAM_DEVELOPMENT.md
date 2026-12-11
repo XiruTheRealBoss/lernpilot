@@ -1,6 +1,6 @@
 # Gemeinsame Entwicklungsgrundlage
 
-Stand: 27. November 2026. Lokaler Integrationsstand; erst nach ausdrücklich genehmigtem Commit und Push für andere Rechner abrufbar. Keine Produktionsfreigabe. Ausschließlich fiktive Daten.
+Stand: 11. Dezember 2026. Gemeinsame Basis ist `main` auf GitHub (seit PR #11 „Konsolidierung“). Keine Produktionsfreigabe. Ausschließlich fiktive Daten.
 
 ## Modulverantwortung
 
@@ -21,12 +21,12 @@ Modulgrenzen sind derzeit Konvention, nicht durch vollständige Importregeln erz
 Diese Schritte sind eine Anleitung für Icaro/Kitaday, keine bereits ausgeführte Installation auf ihren Rechnern. Vor jeder Installation, Image-Download, Systemänderung oder Neustart erst ausdrücklich zustimmen. Auf dem bereits eingerichteten PC nichts erneut installieren.
 
 1. Node 24/npm 11, Git, WSL 2 und Docker Desktop mit Linux-Containern sowie den vorhandenen Windows-.NET-C#-Compiler prüfen. Fehlende Voraussetzungen anhand [LOCAL_INFRASTRUCTURE_SETUP](LOCAL_INFRASTRUCTURE_SETUP.md) getrennt genehmigen und einrichten. macOS/Linux sind mit dem Windowsstarter nicht abgenommen.
-2. Erst nach dem genehmigten Push eine normale PowerShell öffnen. Einen eigenen Entwicklungsordner wählen, beispielsweise:
+2. Eine normale PowerShell öffnen. Einen eigenen Entwicklungsordner wählen, beispielsweise:
 
 ```powershell
 cd "$env:USERPROFILE\Documents"
-git clone --branch feat/integration-core-infrastructure https://github.com/XiruTheRealBoss/lernpilot.git lernpilot-integration
-cd lernpilot-integration
+git -c core.autocrlf=false clone https://github.com/XiruTheRealBoss/lernpilot.git lernpilot
+cd lernpilot
 node --version
 npm --version
 ```
@@ -72,6 +72,16 @@ Die Ersteinrichtung auf fremden Rechnern ist noch nicht praktisch abgenommen. Qu
 
 ## Parallel arbeiten
 
-Nach genehmigter Integration in main: neuestes main lesen, eigenen kurzen Modulbranch anlegen, fokussierte Änderungen mit Akzeptanzkriterien, eigene Tests und PR. Solange dieser Fundament-PR offen ist, kann ein Arbeitsbranch bewusst auf dem veröffentlichten Fundamentbranch basieren; Abhängigkeit im PR nennen und spätere Basis gemeinsam abstimmen. Nicht gleichzeitig dieselben Hotspot-Dateien bearbeiten.
+Seit dem 11. Dezember 2026 gibt es nur noch eine gemeinsame Version: `main`. Der Prototyp `site/` auf `design-site` wird nicht weiterentwickelt.
+
+1. Vor jeder Aufgabe den aktuellen Stand holen: `git switch main` und `git pull`.
+2. Pro Aufgabe einen eigenen kurzen Branch von `main` anlegen, z. B. `feat/notensimulation` oder `fix/kalender-zeitzone`.
+3. Ein Thema pro Branch; lieber mehrere kleine PRs als einen großen. Nicht gleichzeitig dieselben Hotspot-Dateien bearbeiten (siehe oben).
+4. Vor dem PR lokal prüfen: `npm run check`, `npm run test:server`, `npm run test:infrastructure`; bei Oberflächenänderungen zusätzlich `npm run test:e2e`.
+5. PR gegen `main` öffnen: was sich ändert, wie man testet, was offen ist. Abhängigkeiten zu anderen PRs nennen.
+6. Mindestens ein anderes Teammitglied reviewt. Design und UI: Kitaday. Sicherheit, Konten und Integrationen: Icaro. Noten: Projektinitiator.
+7. Nach dem Review mit „Create a merge commit“ mergen (kein Squash), danach den Branch löschen.
+
+KI-Agenten (Claude Code, Codex) arbeiten nach denselben Regeln auf eigenen Branches; Push und Merge nur mit Freigabe eines Menschen. Lokale Statusnotizen der Agenten gehören nicht ins Repository.
 
 Neue Migrationen ausschließlich über node scripts/local-supabase.ts migration new NAME erzeugen. Keine bereits angewendete Migration umschreiben. Tabellenerweiterungen, DTO-Änderungen und RLS gemeinsam prüfen. Vor Merge mindestens ein anderes Teammitglied reviewen lassen; keine automatische Zusammenführung. Zugangsdaten, DB-Inhalte, node_modules, Builds und lokale Archive niemals committen.

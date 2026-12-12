@@ -1,5 +1,6 @@
 /** Numbers derived from the student's synced data. Every function takes `today` so it is testable. */
 import { addDays, diffDays, fromIso, iso } from './dates.ts'
+import { isPromo } from './notice-tasks.ts'
 import type { CalendarEvent, Grade, StudentData, Task } from './types.ts'
 
 export type SubjectRow = { subject: string; avg: number; official: boolean; count: number; absences: number | null }
@@ -85,7 +86,7 @@ export const deliveries = (d: StudentData, today: string) => {
 }
 
 export const recentNotices = (d: StudentData, n = 5) =>
-  [...d.notices].sort((a, b) => Number(b.important) - Number(a.important) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, n)
+  d.notices.filter((x) => !isPromo(x)).sort((a, b) => Number(b.important) - Number(a.important) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, n)
 
 export const hasAnyData = (d: StudentData) =>
   d.tasks.length + d.grades.length + d.subjects.length + d.notices.length + d.materials.length + d.events.length > 0

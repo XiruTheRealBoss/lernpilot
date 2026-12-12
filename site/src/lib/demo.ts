@@ -83,6 +83,7 @@ export function demoData(today: string): StudentData {
   const schoolNotices: Notice[] = [
     { id: 'demo-ca1', title: 'Reunião de pais do trimestre', body: `Atenção, famílias: a reunião de pais será em ${longDate(d(9))}, às 19h, no auditório.\nOs professores atendem por ordem de chegada.`, date: d(-2), important: true, source: 'classapp' },
     { id: 'demo-ca2', title: 'Saída de estudo ao museu', body: 'A turma visita o museu na próxima quinta-feira. Envie a autorização assinada até terça.\nSaída às 8h, retorno às 12h30.', date: d(-4), important: false, source: 'classapp' },
+    { id: 'demo-ca4', title: 'Colônia de férias: inscrições abertas', body: 'Garanta sua vaga na colônia de férias de janeiro! Irmãos têm 10% de desconto. Vagas limitadas.', date: d(-1), important: false, source: 'classapp' },
     { id: 'demo-ca3', title: 'Cardápio da cantina', body: 'O cardápio do mês já está na secretaria e no mural da entrada.', date: d(-8), important: false, source: 'classapp' },
   ]
 

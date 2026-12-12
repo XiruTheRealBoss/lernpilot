@@ -30,7 +30,8 @@ Verschachtelung erzeugen einen Fehler statt eines scheinbar gültigen Werts.
 Ein fehlender bekannter Bewertungswert bleibt für `ISNULL` von null unterscheidbar;
 die bisherige Nullbehandlung in arithmetischen Ausdrücken bleibt erhalten.
 
-Importierte Werte, eigene Berechnungen und Simulationen sind getrennt markiert.
+Importierte Werte und eigene Berechnungen sind getrennt markiert. Die nötige Note
+steht neben dem Durchschnitt, siehe `docs/grades/GRADING_CALCULATIONS.md`.
 Ein selbst berechnetes Jahresmittel wird nicht mehr als offiziell/importiert
 bezeichnet. Die Demo zeigt nur synthetisch nachgebildete Importwerte.
 

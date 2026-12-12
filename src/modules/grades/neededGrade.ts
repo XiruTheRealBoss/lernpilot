@@ -57,8 +57,10 @@ export function neededGrade({ rules, entries }: NeededBase, target: number, step
   const min = toUnits(scale.min);
   const max = toUnits(scale.max);
   const stepUnits = toUnits(step);
-  const last = Math.ceil((max - min) / stepUnits); // The highest grade always counts, even off the grid.
-  const gradeAt = (index: number) => Math.min(min + index * stepUnits, max) / UNITS;
+  const first = Math.floor(min / stepUnits);
+  const last = Math.ceil(max / stepUnits) - first;
+  // Multiples of the step; the limits of the scale always count, even off that grid.
+  const gradeAt = (index: number) => Math.max(min, Math.min((first + index) * stepUnits, max)) / UNITS;
 
   const top = evaluate(scale.max);
   if (top.average === null) {

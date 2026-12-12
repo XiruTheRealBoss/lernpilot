@@ -103,7 +103,7 @@ export function GradeDemo() {
           <input aria-label="Nota fictícia da Prova C" inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
         </label>
         <button type="submit" className="rounded-lg bg-primaria text-white px-3 py-2 text-sm">Aplicar exemplo</button>
-        <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; os resultados derivados continuam identificados como calculados ou simulados. Nenhum valor é enviado ou salvo.</p>
+        <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; média e nota necessária são calculadas só como exemplo. Nenhum valor é enviado ou salvo.</p>
       </form>
     </section>
   );

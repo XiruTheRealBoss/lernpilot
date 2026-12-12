@@ -112,6 +112,36 @@ it('sends a target again after two failed saves in a row', async () => {
   expect(save).toHaveBeenLastCalledWith(user.id, { ...scope, target: 7 });
 });
 
+it('shows the saved target, not the old one, after leaving the subject and coming back', async () => {
+  const { field, read } = await open([8, null], null);
+  const select = screen.getByRole('combobox', { name: 'Disciplina' });
+  read.mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline'));
+  fireEvent.change(field, { target: { value: '7' } });
+  fireEvent.blur(field);
+  fireEvent.change(select, { target: { value: '' } });
+  fireEvent.change(select, { target: { value: scope.subjectId } });
+  expect(await screen.findByText('Não foi possível carregar sua meta.')).toBeInTheDocument();
+  expect(screen.queryByRole('textbox', { name: 'Meta' })).not.toBeInTheDocument();
+  read.mockResolvedValue({ target: 7 });
+  fireEvent.change(select, { target: { value: '' } });
+  fireEvent.change(select, { target: { value: scope.subjectId } });
+  expect(await screen.findByRole('textbox', { name: 'Meta' })).toHaveValue('7');
+  expect(screen.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(screen.queryByText('Não foi possível carregar sua meta.')).not.toBeInTheDocument();
+});
+
+it('removes the save error once a newer target was saved', async () => {
+  const { field, region, save, onError } = await open([8, null], null);
+  save.mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline'));
+  for (const value of ['7', '8']) {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  }
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(onError).toHaveBeenCalledOnce();
+  await waitFor(() => expect(region.queryByText('Sua meta não foi salva. Tente de novo.')).not.toBeInTheDocument());
+});
+
 it('loads the target only after a pending save has reached the server', async () => {
   const { field, read, save } = await open([8, null], null);
   let finish = () => {};

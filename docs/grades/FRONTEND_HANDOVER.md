@@ -22,6 +22,7 @@ Kitaday kann Fächerübersicht, Fachdetails, Noteneingabe, Kategorien, Gewichtun
 | `POST /api/v1/grades/periods`, `PATCH /api/v1/grades/periods/{id}` | Zeitraum verwalten |
 | `GET /api/v1/grades?subjectId=…&periodId=…` | Eigene Noten, Profile und Berechnung |
 | `POST /api/v1/grades/profiles` | Neue Profilrevision |
+| `GET /api/v1/grades/target?subjectId=…&periodId=…`, `POST /api/v1/grades/target` | Eigenes Ziel lesen, speichern oder mit `target: null` entfernen |
 | `POST /api/v1/grades`, `PATCH /api/v1/grades/{id}`, `DELETE /api/v1/grades/{id}` | Eigene Noten verwalten |
 
 Fach- und Zeitraumdaten liegen in `subjects` und `school_periods`, Noten in `grade_entries`, Profilrevisionen in `grading_profiles`. Kategorien und Regeln sind Bestandteil der Profile. LA1 verweist über stabile Noten-IDs auf Schulnoten. API-Verträge, Berechnungslogik, Authentifizierung, RLS und Migrationen vor Änderungen gemeinsam mit Projektinitiator und Icaro abstimmen. Details stehen in `GRADING_ARCHITECTURE.md` und `NC1_REPORT.md`.

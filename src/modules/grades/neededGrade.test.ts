@@ -58,6 +58,8 @@ describe('nötige Note', () => {
     const odd = { min: 0, max: 4.25 };
     const rules = { ...direct, scale: odd };
     expect(neededGrade(base(rules, { ...grade('a', null), scale: odd }), 4.25)).toMatchObject({ status: 'needed', grade: 4.25 });
+    const low = { min: 0.25, max: 10 };
+    expect(neededGrade(base({ ...direct, scale: low }, { ...grade('a', null), scale: low }), 7.02)).toMatchObject({ status: 'needed', grade: 7.1 });
     expect(neededGrade(base(rules, { ...grade('a', null), scale: odd }), 5)).toMatchObject({ status: 'incomplete' });
   });
 

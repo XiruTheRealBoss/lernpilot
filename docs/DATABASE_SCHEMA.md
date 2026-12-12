@@ -17,6 +17,8 @@ Die Migration wurde mit CLI 3.4.0 versioniert erzeugt. Kein Cloudprojekt, keine 
 | exams | UUID, Owner/optionales Fach/optionaler Zeitraum, Titel, reines Prüfungsdatum |
 | user_settings | owner_id als Primärschlüssel, Sprache und IANA-Zeitzone |
 
+Später ergänzt (Migration 20261212150000): `grade_targets` mit Eigentümer, Fach und Zeitraum als Schlüssel und dem selbst gewählten Notenziel. RLS wie bei den Noten, bei archiviertem Fach oder Zeitraum nur lesbar. Die Zahlen und Nachweise in diesem Dokument beziehen sich auf die acht Kerntabellen.
+
 Fachtabellen referenzieren profiles mit ON DELETE CASCADE. Owner-Paar-FKs verhindern fremde Fach-/Zeitraumverweise auch mit eigener Owner-ID. Referenzierte Fächer/Zeiträume sind nicht still löschbar (aufschiebbares NO ACTION). Kontoentfernung löscht eigene Daten; andere Konten bleiben erhalten.
 
 Begrenzte Texte, NOT NULL, gültige Zeiträume und endliche Audit-/Fachzeitpunkte. PostgreSQL-NaN und infinity/-infinity ausdrücklich berücksichtigt. Noten verwenden exakte Dezimalzahlen innerhalb expliziter Skala und optional positive Gewichte. Keine erfundene Schulskala, Semesteranzahl oder Rundung. Herkunft manual/imported/calculated/simulated ist keine amtliche Bestätigung oder tatsächliche Providerintegration.

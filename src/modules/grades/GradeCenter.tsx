@@ -58,11 +58,12 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     let active = true;
     // A target typed just before this reload must reach the server first.
     void targetSaving.current.then(() => gradingClient.target(owner, { subjectId, periodId })).then(result => {
-      if (active) setTargetSnapshot({ key, value: result.target });
+      if (active) { setTargetSnapshot({ key, value: result.target }); setTargetError(undefined); }
     }).catch((failure: unknown) => {
       if (active) { setTargetError({ key, message: 'Não foi possível carregar sua meta.' }); onError(failure); }
     });
-    return () => { active = false; };
+    // Coming back to this scope must wait for the current target instead of showing the old one.
+    return () => { active = false; setTargetSnapshot(undefined); };
   }, [owner, onError, subjectId, periodId, key]);
 
   function message(failure: unknown) {
@@ -87,7 +88,8 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
   function saveTarget(target: number | null): Promise<boolean> {
     setTargetError(undefined);
     // One after another, so the last typed target always wins.
-    const saving = targetSaving.current.then(() => gradingClient.saveTarget(owner, { subjectId, periodId, target })).then(() => true)
+    const saving = targetSaving.current.then(() => gradingClient.saveTarget(owner, { subjectId, periodId, target }))
+      .then(() => { if (mounted.current) setTargetError(undefined); return true; })
       .catch((failure: unknown) => {
         if (mounted.current) { setTargetError({ key, message: 'Sua meta não foi salva. Tente de novo.' }); onError(failure); }
         return false;

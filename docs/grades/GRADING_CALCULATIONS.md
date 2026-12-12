@@ -7,3 +7,38 @@ Einheitliche Einzelgewichte gelten bei fehlenden Angaben nur, wenn das Profil au
 Eine offene Leistung hat `value: null`. Die tatsächliche Note 0 fließt bei passender Skala regulär ein. Sind Kategorien leer oder Bewertungen offen, benötigt eine Teilrechnung `allowProvisional: true`. In diesem Fall weist das Ergebnis `provisional` und die abgedeckten Prozent aus. Nur die vorläufige Anzeige normiert über den tatsächlich abgedeckten Anteil. Die gespeicherten Gewichte und Originalbeiträge bleiben erhalten.
 
 Unterstützt sind ausdrücklich angegebene numerische Intervalle mit passenden Skalen pro Noteneintrag. Es gibt derzeit keine Umrechnung zwischen Skalen. Intern rechnet die Engine mit ganzzahligen Dezimaleinheiten und Quotienten. Die konfigurierten 0 bis 4 Nachkommastellen und die Halbwert-Rundung weg von null greifen erst am Ergebnis. Notenanzahl, bewertete und ausstehende Einträge sowie abgedecktes Gewicht zeigen die Datenvollständigkeit.
+
+## Simulation („E se…?“ und „Quanto preciso?“)
+
+`src/modules/grades/simulation.ts` ist eine unverbindliche Was-wäre-wenn-Rechnung. Sie baut auf der unveränderten Funktion `calculateGrading` auf. Sie rechnet nur im Speicher: Es gibt keinen Netzwerkzugriff, keine Speicherung und keine Änderung der Eingaben. Die Schulregeln, auf denen die Ergebnisse beruhen, sind noch nicht offiziell bestätigt.
+
+- `simulationBase(result)` baut die Eingabe so auf wie `server/grading/gateway.ts`. Das manuelle Profil mit Regeln hat Vorrang vor dem Portalprofil. Es zählen nur Bewertungen aus `manual` oder `imported`. Persönliche Korrekturen ersetzen Wert und Gewicht.
+- `simulateGrading(base, scenario)` liefert getrennt:
+  - den **aktuellen** Durchschnitt (nur echte Daten),
+  - den **simulierten** Durchschnitt (echte Daten plus alle hypothetischen Noten),
+  - die Differenz der beiden.
+
+  Hypothetisch sind Werte für offene Leistungen und zusätzliche, ausgedachte Bewertungen. Ungültige Szenarien werden abgelehnt und nicht berechnet.
+- `requiredGrade(base, scenario, slot, target, step)` sucht die kleinste Note auf dem Raster `min, min+step, …` (Standard 0,0001) für **eine** gewählte Bewertung. Dabei muss der angezeigte, also **gerundete** Durchschnitt das Ziel erreichen. Alle anderen hypothetischen Noten des Szenarios bleiben fest. Mögliche Ergebnisse:
+  - `reached`: schon mit der Mindestnote erreicht,
+  - `required`: nötige Note, zusammen mit der nächstkleineren Note, die nicht reicht,
+  - `impossible`: nicht erreichbar, mit dem besten erreichbaren Wert,
+  - `unavailable`: kein Durchschnitt möglich,
+  - `invalid`: ungültige Eingabe.
+
+  Aktueller Durchschnitt und Szenario-Durchschnitt (gesuchte Bewertung noch offen) werden mitgeliefert.
+
+**Warum die Suche korrekt ist.** Hält man alle anderen Einträge fest und gibt der gesuchten Bewertung eine Note *x* (Gewicht > 0), dann bleibt Folgendes konstant:
+- das Gewicht ihrer Gruppe,
+- der einbezogene Anteil,
+- der Zustand.
+
+Der ungerundete Durchschnitt ist dann affin in *x* mit der Steigung `p·w / (V·I)` ≥ 0. Die Rundung „half away from zero“ ist monoton. Also ist der angezeigte Durchschnitt eine monoton nicht fallende Treppenfunktion. Deshalb findet eine binäre Suche, die für jeden Kandidaten die Engine aufruft, die kleinste ausreichende Note.
+
+Der Übergang von einer offenen zu einer bewerteten Leistung gehört nicht zu dieser Geraden. Bei einer leeren Kategorie springt dabei der einbezogene Anteil, und aus `provisional` kann `complete` werden. Deshalb wird der Szenario-Durchschnitt getrennt ausgewiesen.
+
+Grenzfälle:
+- Eine Kategorie mit 0 % ergibt nur „erreicht“ oder „unmöglich“.
+- Ohne `allowProvisional` müssen erst die anderen offenen Leistungen hypothetisch gefüllt werden.
+
+`simulation.test.ts` vergleicht die Suche mit einer vollständigen Brute-Force-Suche über generierte Profile. Für jede gefundene Note prüft es: Sie reicht, und die nächstkleinere reicht nicht.

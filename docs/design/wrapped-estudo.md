@@ -60,11 +60,30 @@ Para um MVP agora: os cartões 1, 2, 3, 4, 5 e 7, mais um cartão de abertura e 
 - **Reduced-motion:** com `prefers-reduced-motion`, os cartões trocam sem animação, os números aparecem prontos (sem contagem animada) e nada passa sozinho. O app já usa `motion-reduce:` do Tailwind (veja `ProvasFeitas.tsx`). Os cartões devem passar com toque e com as setas do teclado, cada cartão é uma região com título lido pelo leitor de tela, e o botão de pular fica sempre visível.
 - **Demo:** o `demoData` já tem tudo o que os cartões 1 a 5 precisam, com 1º semestre oficial em Matemática e Física, notas do 2º semestre e recuperação em História. Dá para mostrar o Wrapped no `/demo` sem dado real.
 
-## 4. Próximos passos sugeridos
+## 4. O que os outros Wrappeds fazem (dezembro de 2026)
+
+| Serviço | O que vale copiar | O que não serve para nós |
+|---|---|---|
+| **Spotify Wrapped** | Formato de stories (barrinhas no topo, toque para passar), um número gigante por tela, lista "top 5" e cartões finais feitos para os stories do Instagram | "Audio Twin" e comparações com outras pessoas: isso pede dados de outros alunos |
+| **Strava Year in Sport** | Começa com cartões "colecionáveis" e soma totais da vida toda | Mapas e cidades: dado de localização, nunca para menores |
+| **Duolingo Year in Review** | Totais de XP, minutos e lições, e a sequência de dias como estrela da história | Bônus por compartilhar: não queremos empurrar o aluno a postar |
+| **Apple Music Replay** | Comparar com o período anterior ("voltou a ouvir", "subiu") cansa menos que só totais | — |
+| **Guias de UX** ([uxdesign.cc](https://uxdesign.cc/before-you-ship-your-wrapped-this-year-a0a47ee191f8)) | Antes de lançar, conferir o que cada cartão revela; deixar editar o que se compartilha; testar o fluxo de compartilhar (o do Strava já abriu tela branca) | — |
+
+O que o Lernpilot copia: stories com barra de progresso, um número grande por tela, uma lista curta de "mais fortes", um cartão de "estilo" com regra fixa (no lugar da "personalidade" do Spotify), a comparação entre semestres (como no Apple) e um resumo final para compartilhar. O que fica de fora: ranking, comparação com colegas, localização e prêmio por postar.
+
+## 5. Protótipo (só no `/demo`)
+
+No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão laranja "Ver seu ano letivo (prévia)" na Central da demo. Fora da demo, a tela volta para a Central.
+
+- `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, média do ano 6,6, Física subiu 9,0 → 9,2, Física e Matemática como as mais fortes, 9 provas, 93% de presença, estilo "Virada do ano" e o resumo.
+- `pages/Wrapped.tsx`: os cartões passam sozinhos a cada 7 segundos, e também com toque nas laterais, setas, botões Voltar e Próximo, Esc para fechar e um botão de pausa. Com reduced-motion, a tela já abre pausada e sem animação.
+- Resumo: as notas vêm **desligadas**. "Compartilhar" manda só texto, sem nome e sem escola, pelo `navigator.share` ou pela área de transferência. A imagem fica para depois.
+- Teste novo em `scripts/selftest-study.ts`.
+
+## 6. Próximos passos sugeridos
 
 1. Começar já a gravar `study.log` e `deliveredAt`/contador (seção 1, itens 1 e 2). É uma mudança pequena e permite ter o ano inteiro no fim de 2027.
-2. Criar `lib/wrapped.ts` com uma função `wrappedCards(data, today)` que devolve só os cartões que têm dado, e um teste com o `demoData`.
-3. Fazer uma página `/wrapped` que mostra um cartão por vez, aberta por um banner em dezembro.
-4. Por último, o compartilhamento como imagem, com o seletor de cartões e as notas desligadas.
-
-Não fiz protótipo: os cartões do MVP saem de funções que já existem, e o estudo basta para decidir.
+2. Testar o protótipo com alunos de verdade e ajustar os textos.
+3. Compartilhar como imagem (canvas no aparelho), com seletor de cartões.
+4. Mostrar o botão para todos em dezembro, não só na demo.

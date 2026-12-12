@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulação de notas · proposta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: proposta para o JP aprovar, no estilo do design da main.
+   IDEA: a própria aba Notas da demo (app azul-marinho, papel claro, laranja de destaque) com o cartão novo encaixado.
+   PICTURE: telas de celular e computador com dados fictícios.
+   COLOUR: tokens da main (--lp-navy, --lp-paper, --lp-line, --lp-mute, --lp-flame); "simulado" = laranja com borda tracejada.
+   TYPE: Schibsted Grotesk nos títulos e Public Sans no texto, como a main. LAYOUT: telas primeiro, respostas depois. */
+:root{--ink:#020a1c;--navy:#04102b;--paper:#f4f7fc;--line:#dfe6f2;--mute:#5b6b88;--flame:#f26b1d;--flame-ink:#b43f00;--flame-bg:#fff3ea;--ok:#1f7a4f;--bad:#b42318;--warn:#8a5a00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Public Sans",sans-serif;font-weight:700;line-height:1.1;margin:0}
+.band{padding:clamp(22px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1200px;margin:auto}
+.topo{background:var(--navy);color:#fff}
+.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px)}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}.logo{width:30px;height:30px;flex:none}
+
+.topo small{color:#dbe7ff}
+h1.titulo{font-size:clamp(28px,4vw,42px);margin-bottom:8px}
+.lead{color:var(--mute);max-width:70ch;margin:0}
+.telas{display:grid;grid-template-columns:390px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+@media(max-width:1000px){.telas{grid-template-columns:minmax(0,1fr)}}
+.rot{font-size:15px;color:var(--mute);margin:0 0 8px}
+/* moldura do app */
+.app{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 20px 50px -30px #04102b55}
+.app.cel{width:min(390px,100%);margin:auto}
+.appbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:700}
+.appbar .marca{font-size:17px}.appbar .logo{width:26px;height:26px}
+.demo{background:#ffe7d6;color:var(--ink);font-size:14px;text-align:center;padding:7px 10px}
+.demo u{color:var(--flame-ink)}
+.miolo{padding:16px}
+.abas{display:flex;gap:6px;margin-bottom:12px}
+.aba{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;font-weight:600}
+.aba.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.per{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.per span{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+.per span.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{font-size:18px}
+.sub{color:var(--mute);font-size:15px}
+.linha{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.linha small{color:var(--mute);font-size:15px}
+.real{font-weight:600}
+.pend-r{color:var(--mute)}
+.media-real{display:flex;align-items:baseline;gap:10px;margin:10px 0 4px}
+.media-real b{font-size:22px;font-weight:700}
+/* simulação */
+.sim{margin-top:12px;background:#fff;border:1.5px dashed var(--flame);border-radius:12px}
+.sim-topo{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;background:none;border:0;color:var(--ink);font:inherit;text-align:left}
+.sim-topo .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--flame-bg);color:var(--flame-ink);font-weight:700;flex:none}
+.sim-topo strong{font-size:18px}
+.sim-topo .seta{margin-left:auto;color:var(--mute)}
+.sim-corpo{padding:0 16px 16px}
+.aviso{display:flex;gap:8px;font-size:15px;color:#4a3a2e;background:var(--flame-bg);border-radius:8px;padding:9px 11px;margin-bottom:12px}
+.bloco{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.bloco h4{font-size:16px;margin-bottom:8px}
+.pend{display:grid;grid-template-columns:minmax(0,1fr) 72px 48px;gap:8px;align-items:center;padding:5px 0}
+.pend small{display:block;color:var(--mute);font-size:14px}
+.campo{height:44px;border:1.5px dashed var(--flame);background:var(--flame-bg);color:var(--flame-ink);border-radius:9px;font:600 17px "Public Sans";text-align:center;width:100%}
+.campo.vazio{color:var(--mute);font-weight:400}
+.alvo{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;font-size:13px;color:var(--mute)}
+.alvo.on{border-color:var(--navy);background:var(--navy);color:#fff;font-weight:700}
+.add{min-height:44px;border:1px dashed var(--line);border-radius:9px;background:none;color:#1d4ed8;font:600 15px "Public Sans";width:100%;margin-top:6px}
+.medias{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.media{border-radius:10px;padding:10px 12px}
+.media.atual{border:1px solid var(--line)}
+.media.simul{border:1.5px dashed var(--flame);background:var(--flame-bg)}
+.media .t{font-size:14px;color:var(--mute)}
+.media .v{font-size:22px;font-weight:700;line-height:1.2}
+.media.simul .v{color:var(--flame-ink)}
+.media .d{font-size:14px;color:var(--mute)}
+.delta{color:var(--ok);font-weight:700}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:16px}
+.meta .campo{width:74px}
+.sel{height:44px;border:1px solid var(--line);border-radius:9px;padding:0 12px;display:flex;align-items:center;font-size:16px;background:#fff}
+.resposta{margin-top:10px;background:var(--paper);border-radius:10px;padding:12px 14px;font-size:17px}
+.resposta b{color:var(--flame-ink)}
+.passo{font-size:14px;color:var(--mute);margin-top:6px}
+.passo u{color:#1d4ed8}
+.limpar{display:flex;justify-content:flex-end;margin-top:12px}
+.limpar button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:15px system-ui,sans-serif;padding:0 16px}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#fff;font-size:13px;text-align:center;color:var(--mute)}
+.nav span{padding:9px 0}.nav span.on{color:var(--navy);font-weight:700;box-shadow:inset 0 2px 0 var(--flame)}
+.desk .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+@media(max-width:760px){.desk .grid{grid-template-columns:minmax(0,1fr)}}
+.desk .sim{margin-top:0}
+.leg{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin-top:14px;color:var(--mute)}
+.am{display:inline-block;width:42px;height:22px;border-radius:6px;vertical-align:-6px;margin-right:6px}
+.am.r{border:1px solid var(--line);background:#fff}.am.s{border:1.5px dashed var(--flame);background:var(--flame-bg)}
+/* respostas e estados */
+h2{font-size:24px;margin-bottom:12px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.resp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.resp .n{font-size:15px;color:var(--flame-ink);font-weight:700}
+.resp h3{font-size:18px;margin:4px 0 6px}
+.resp p{margin:0;font-size:16px;color:#24324d}
+.estado .nome{font-size:14px;color:var(--mute);font-family:ui-monospace,monospace}
+.estado p{margin:6px 0 0;font-size:16px}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.nota{font-size:15px;color:var(--mute);margin-top:14px}
+.metas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.mchip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;min-height:44px;display:inline-flex;align-items:center}
+.mchip.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.regua{margin-top:14px}
+.trilho{position:relative;height:12px;border-radius:999px;background:var(--line);margin:8px 0 30px}
+.enchido{position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:999px;background:linear-gradient(90deg,#1d4ed8,var(--flame));transform-origin:left;animation:encher 1.2s cubic-bezier(.22,.7,.2,1) both}
+.pino{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff;box-shadow:0 1px 4px #04102b55}
+.pino.atual{background:var(--mute)}.pino.simul{background:var(--flame)}
+.marco{position:absolute;top:16px;transform:translateX(-50%);font-size:14px;color:var(--mute);white-space:nowrap}
+.marco i{position:absolute;left:50%;top:-16px;width:2px;height:12px;background:#fff}
+.marco.ouro{color:var(--flame-ink);font-weight:700}.marco.ouro i{background:var(--flame)}
+.falta{margin:0;font-size:16px}.falta b{color:var(--flame-ink)}
+@keyframes encher{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.rev{will-change:opacity,transform}
+@media (prefers-reduced-motion:reduce){.enchido{animation:none}.rev{opacity:1!important;transform:none!important}}
+.entrada{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 110%,#1d4ed8 0%,#0b2a63 35%,#020a1c 70%) #020a1c;color:#fff;transition:opacity .5s}
+.entrada.fora{opacity:0;pointer-events:none}
+.entrada-box{text-align:center;display:grid;justify-items:center;gap:10px;padding:24px}
+.entrada-box .logo{width:64px;height:64px}
+.entrada-box h2{font-size:clamp(28px,6vw,44px);margin:6px 0 0}
+.entrada-box p{margin:0;color:#dbe7ff}
+#entrar{margin-top:14px;min-height:48px;padding:0 32px;border:0;border-radius:10px;background:#f26b1d;color:#fff;font:700 18px "Public Sans";cursor:pointer}
+#entrar:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+body:not(.play) :is(.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado){opacity:0}
+body.play :is(.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado){animation:surgir .7s cubic-bezier(.22,.7,.2,1) var(--d,0ms) both}
+body:not(.play) .enchido{animation:none;transform:scaleX(0)}
+body.play .enchido{animation:encher 1.2s cubic-bezier(.22,.7,.2,1) 1.5s both}
+@keyframes surgir{from{opacity:0;transform:translateY(40px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body.play *{animation:none!important}body:not(.play) *{opacity:1}}
+</style>
+</head>
+<body>
+<div class="topo"><div class="wrap"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a1)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b1)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><small>Proposta para o JP · simulação de notas</small></div></div>
+
+<section class="band">
+<div class="wrap">
+<h1 class="titulo">Simulação de notas, no estilo da main</h1>
+<p class="lead">Mesmo visual da demo atual: barra azul-marinho, papel claro, cartões brancos e o laranja da marca. A meta já começa no <b>bom desempenho (8,0)</b>, não no 6 para passar. O laranja tracejado marca tudo que é <b>simulado</b>. Valores fictícios.</p>
+
+<div class="telas">
+<div>
+<p class="rot">Celular · aba Notas · simulação aberta</p>
+<div class="app cel">
+<div class="appbar"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a2" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b2" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a2)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b2)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+<div class="demo">Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
+<div class="miolo">
+<div class="abas"><span class="aba on">Boletim</span><span class="aba">Estatísticas</span></div>
+<div class="per"><span>1º semestre</span><span class="on">2º semestre</span><span>Ano</span></div>
+<div class="card">
+<h3>Matemática</h3>
+<div class="media-real"><b>7,20</b><span class="sub">média provisória · 80% das notas</span></div>
+<div class="linha"><span>Prova A <small>· Provas</small></span><span class="real">7,0</span></div>
+<div class="linha"><span>Prova B <small>· Provas</small></span><span class="real">7,5</span></div>
+<div class="linha"><span>Trabalho 1 <small>· Trabalhos</small></span><span class="real">7,0</span></div>
+<div class="linha"><span>Prova C <small>· pendente</small></span><span class="pend-r">—</span></div>
+</div>
+<div class="sim">
+<button class="sim-topo" aria-expanded="true"><span class="ic" aria-hidden="true">≈</span><strong>Simular notas</strong><span class="seta" aria-hidden="true">▴</span></button>
+<div class="sim-corpo">
+<div class="aviso" role="note"><span aria-hidden="true">ⓘ</span><span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
+<h4>Avaliações pendentes</h4>
+<div class="pend"><span>Prova C<small>Provas · 50%</small></span><input class="campo" value="8" aria-label="Nota simulada da Prova C"><span class="alvo on">alvo</span></div>
+<div class="pend"><span>Trabalho 2<small>Trabalhos · 20%</small></span><input class="campo vazio" placeholder="—" aria-label="Nota simulada do Trabalho 2"><span class="alvo">alvo</span></div>
+<button class="add">+ Avaliação imaginária</button>
+<div class="bloco"><div class="medias" aria-live="polite">
+<div class="media atual"><div class="t">Média atual</div><div class="v">7,20</div><div class="d">provisória · 80%</div></div>
+<div class="media simul"><div class="t">Média simulada</div><div class="v">7,60</div><div class="d"><span class="delta">▲ +0,40</span></div></div>
+</div><div class="regua" aria-label="Média atual 7,20 e simulada 7,60, numa escala de 0 a 10"><div class="trilho"><span class="enchido" style="--v:76%"></span><span class="pino atual" style="left:72%" title="atual 7,20"></span><span class="pino simul" style="left:76%" title="simulada 7,60"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" style="left:80%"><i></i>8 ★</span></div><p class="falta">Faltam <b>0,40</b> para o <b>bom desempenho</b> ★</p></div></div>
+<div class="bloco"><h4>Quanto preciso?</h4>
+<div class="metas" role="group" aria-label="Escolher a meta"><span class="mchip on">★ Bom desempenho · 8,0</span><span class="mchip">Passar · 6,0</span><span class="mchip">Outra</span></div><div class="meta">Meta <input class="campo" value="8" aria-label="Meta de média"> em <span class="sel">Prova C ▾</span></div>
+<div class="resposta" aria-live="polite">Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.<div class="passo">Contando as outras notas simuladas · passos de 0,0001 · <u>Por que essas casas?</u></div></div>
+</div>
+<div class="limpar"><button>Limpar simulação</button></div>
+</div>
+</div>
+</div>
+<div class="nav"><span>Início</span><span>Lições</span><span>Provas</span><span class="on">Notas</span><span>Avisos</span></div>
+</div>
+</div>
+
+<div>
+<p class="rot">Computador · notas à esquerda, simulação à direita</p>
+<div class="app desk" data-i="1">
+<div class="appbar"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a3" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b3" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a3)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b3)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+<div class="demo">Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
+<div class="miolo">
+<div class="abas"><span class="aba on">Boletim</span><span class="aba">Estatísticas</span></div>
+<div class="per"><span>1º semestre</span><span class="on">2º semestre</span><span>Ano</span></div>
+<div class="grid">
+<div class="card">
+<h3>Matemática</h3>
+<div class="media-real"><b>7,20</b><span class="sub">média provisória · 80% das notas</span></div>
+<div class="linha"><span>Prova A <small>· Provas · 50%</small></span><span class="real">7,0</span></div>
+<div class="linha"><span>Prova B <small>· Provas · 50%</small></span><span class="real">7,5</span></div>
+<div class="linha"><span>Trabalho 1 <small>· Trabalhos · 20%</small></span><span class="real">7,0</span></div>
+<div class="linha"><span>Prova C <small>· pendente</small></span><span class="pend-r">—</span></div>
+<div class="linha"><span>Trabalho 2 <small>· pendente</small></span><span class="pend-r">—</span></div>
+</div>
+<div class="sim">
+<button class="sim-topo" aria-expanded="true"><span class="ic" aria-hidden="true">≈</span><strong>Simular notas</strong><span class="seta" aria-hidden="true">▴</span></button>
+<div class="sim-corpo">
+<div class="aviso" role="note"><span aria-hidden="true">ⓘ</span><span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
+<div class="medias">
+<div class="media atual"><div class="t">Média atual</div><div class="v">7,20</div><div class="d">provisória · 80%</div></div>
+<div class="media simul"><div class="t">Média simulada</div><div class="v">7,60</div><div class="d"><span class="delta">▲ +0,40</span></div></div>
+</div><div class="regua" aria-label="Média atual 7,20 e simulada 7,60, numa escala de 0 a 10"><div class="trilho"><span class="enchido" style="--v:76%"></span><span class="pino atual" style="left:72%" title="atual 7,20"></span><span class="pino simul" style="left:76%" title="simulada 7,60"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" style="left:80%"><i></i>8 ★</span></div><p class="falta">Faltam <b>0,40</b> para o <b>bom desempenho</b> ★</p></div>
+<div class="bloco"><h4>Avaliações pendentes</h4>
+<div class="pend"><span>Prova C<small>Provas · 50%</small></span><input class="campo" value="8" aria-label="Nota simulada da Prova C"><span class="alvo on">alvo</span></div>
+<div class="pend"><span>Trabalho 2<small>Trabalhos · 20%</small></span><input class="campo vazio" placeholder="—" aria-label="Nota simulada do Trabalho 2"><span class="alvo">alvo</span></div>
+<button class="add">+ Avaliação imaginária</button>
+</div>
+<div class="bloco"><h4>Quanto preciso?</h4>
+<div class="metas" role="group" aria-label="Escolher a meta"><span class="mchip on">★ Bom desempenho · 8,0</span><span class="mchip">Passar · 6,0</span><span class="mchip">Outra</span></div><div class="meta">Meta <input class="campo" value="8" aria-label="Meta de média"> em <span class="sel">Prova C ▾</span></div>
+<div class="resposta">Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.<div class="passo">Contando as outras notas simuladas · passos de 0,0001 · <u>Por que essas casas?</u></div></div>
+</div>
+<div class="limpar"><button>Limpar simulação</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="leg"><span><span class="am r"></span>nota real (como já é)</span><span><span class="am s"></span>valor simulado (laranja tracejado)</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>O que o aluno vê em cada caso</h2>
+<div class="grade">
+<div class="resp estado"><div class="nome">required</div><p><span class="pt" style="background:var(--flame)"></span>Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.</p></div>
+<div class="resp estado"><div class="nome">reached</div><p><span class="pt" style="background:var(--ok)"></span>✓ Bom desempenho garantido: mesmo com a nota mínima na Prova C, a média fica em 8,0 ou mais.</p></div>
+<div class="resp estado"><div class="nome">impossible</div><p><span class="pt" style="background:var(--bad)"></span>✕ Com a Prova C não dá para chegar a 8,0. O máximo possível, tirando 10, é 7,85. Ainda dá para passar.</p></div>
+<div class="resp estado"><div class="nome">unavailable · other_pending</div><p><span class="pt" style="background:var(--warn)"></span>Primeiro simule uma nota para o Trabalho 2. Depois calculamos quanto falta na Prova C.</p></div>
+<div class="resp estado"><div class="nome">unavailable (outros)</div><p><span class="pt" style="background:var(--mute)"></span>Não dá para calcular nesta matéria: as regras de média dela ainda não permitem.</p></div>
+<div class="resp estado"><div class="nome">invalid</div><p><span class="pt" style="background:var(--bad)"></span>Digite uma nota entre 0 e 10, com até 4 casas depois da vírgula. (embaixo do campo)</p></div>
+</div>
+<p class="nota">Cada estado tem símbolo (✓ ✕ ▲) além da cor e é anunciado ao leitor de tela. Nada é salvo nem enviado; tudo zera ao limpar, trocar matéria ou período, ou recarregar.</p>
+</div>
+</section>
+<div class="entrada" id="entrada"><div class="entrada-box"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a1)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b1)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg><h2>Simulação de notas</h2><p>Rascunho do design · valores fictícios</p><button id="entrar" type="button">Entrar</button></div></div>
+<script>
+{
+  // Entrada: ao clicar em Entrar, cada parte de cada tela aparece uma depois da outra (sobe e cresce, como o ScrollIn
+  // da main), a régua enche e a média simulada conta de 7,20 até 7,60. Com "reduzir movimento", tudo aparece direto.
+  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const partes = '.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado'
+  document.querySelectorAll('.app').forEach((app) => app.querySelectorAll(partes).forEach((p, i) => p.style.setProperty('--d', i * 70 + 'ms')))
+  document.querySelectorAll('.titulo,.lead,.rot,.leg').forEach((p, i) => p.style.setProperty('--d', i * 90 + 'ms'))
+  document.querySelectorAll('.estado').forEach((p, i) => p.style.setProperty('--d', 1400 + i * 90 + 'ms'))
+  const contar = () => document.querySelectorAll('.media.simul .v').forEach((v) => {
+    const t0 = performance.now(), de = 7.2, ate = 7.6, dur = 900, atraso = 1500
+    const passo = (t) => {
+      const u = Math.min(1, Math.max(0, (t - t0 - atraso) / dur))
+      v.textContent = (de + (ate - de) * (1 - (1 - u) ** 3)).toFixed(2).replace('.', ',')
+      if (u < 1) requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+  })
+  document.getElementById('entrar').addEventListener('click', () => {
+    document.getElementById('entrada').classList.add('fora')
+    document.body.classList.add('play')
+    if (!parado) contar()
+    setTimeout(() => document.getElementById('entrada').remove(), 600)
+  })
+}
+</script>
+</body>
+</html>

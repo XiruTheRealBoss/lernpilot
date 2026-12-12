@@ -1,34 +1,59 @@
-# LernPilot
+# Lernpilot
 
-Stand: 27. November 2026. Phase 2 ist lokal technisch abgeschlossen; keine Produktionsfreigabe. React/Vite/TypeScript bleiben erhalten. Das neueste Home-Dashboard aus GitHub-main 39e690f und der getrennte Account-Bereich sind integriert und geprüft.
+Atualizado em 12 de dezembro de 2026. A versão comum do app está no `main` desde o PR #11 (consolidação: Learning Analytics LA1 e LA2.1, gestão de notas NC1, design unificado, correção de sessão Q3 e o menu novo). Ainda não é uma versão de produção: use só dados inventados.
 
-## Öffnen
+## Como abrir
 
-Auf dem lokalen Branch `feat/unified-design-integration` öffnet `/` Kitadays Landingpage. `/demo` startet die Offline-Demo, `/login` das lokale Account-Frontend. Der bisherige Einstieg `/?demo` bleibt erreichbar. [Integrationsbericht](docs/UNIFIED_DESIGN_REPORT.md)
-
-Die ausführliche [Schritt-für-Schritt-Anleitung](docs/START_HERE.md) erklärt Docker/Supabase, API, Frontend, Demo und Beenden. Eine für echte Schuldaten freigegebene App existiert noch nicht.
-
-Nur Home-Offline-Demo: PowerShell öffnen:
+Precisa de Node 24 e npm 11. Na primeira vez:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+git clone https://github.com/XiruTheRealBoss/lernpilot.git
+cd lernpilot
+npm ci
+```
+
+Para abrir só a demonstração, sem conta:
+
+```powershell
 npm run dev
 ```
 
-http://127.0.0.1:5174/?demo öffnen. Beenden: Strg+C. Für Benutzerkonten die zwei Server und den lokalen Stack gemäß Startanleitung starten; Einstieg http://127.0.0.1:5174/account. Vorhandene Installationen/Images nicht wiederholen. Keine echten Daten verwenden.
+Abra http://127.0.0.1:5174/. A página inicial é a landing do Kitaday. A demonstração offline abre em http://127.0.0.1:5174/demo (o endereço antigo `/?demo` ainda funciona). Para fechar, aperte Ctrl+C no terminal.
 
-## Tatsächliche Prüfungen
+O passo a passo completo, com Docker, Supabase, API, contas de teste e como desligar tudo, está no [guia de início](docs/START_HERE.md). A configuração de uma cópia nova para o time está em [desenvolvimento em equipe](docs/TEAM_DEVELOPMENT.md).
 
-110 Frontend-/Fachtests (99 bisherige + elf neue Home-Fälle), 26 HTTP-Regressionen, zehn Demo-/Home-Browserprüfungen, zwei echte Desktop-/Mobil-Accountabläufe und 14 Infrastrukturtests bestanden. Echter Datenbank-/API-Lauf: 24 Untertests plus zwei Elterntests, insgesamt 26/26. Reale Authentifizierung, Registrierung, Refresh, Logout, Tokenablauf, RLS auf acht Tabellen, Constraints und getrennte Benutzerzugriffe bestätigt. Lint, Typprüfung, beide Builds, SQL-Lint und Datenbank-Sicherheitsprüfung erfolgreich. npm audit: keine bekannten Befunde.
+## Testes
 
-[Finaler Integrationsbericht](docs/FINAL_INTEGRATION_REPORT.md), [Phase-2-Bericht](docs/PHASE2_REPORT.md), [Prüfprotokoll](docs/VALIDATION.md), [Sicherheit](docs/SECURITY.md), [Architektur](docs/ARCHITECTURE.md), [Schema](docs/DATABASE_SCHEMA.md), [Infrastruktur](docs/LOCAL_INFRASTRUCTURE_SETUP.md).
+```powershell
+npm run check
+```
 
-## Git und Team
+Esse comando roda lint, typecheck, os testes de unidade e os dois builds. Os testes do servidor, da infraestrutura, do banco local e do navegador têm comandos próprios em `package.json`. O GitHub Actions roda as verificações em cada pull request e no `main`.
 
-Lokaler Branch feat/integration-core-infrastructure. Kein Commit, Push oder Merge ausgeführt. Vor Commit und Push jeweils ausdrückliche Zustimmung. Originalcheckout lernpilot-app bleibt unverändert erhalten. GitHub-main 39e690f wurde erneut geprüft: keine neueren Commits. Das Home-Design ist mit Kalender, Filtern, Notizen und vorhandener Fachlogik tatsächlich integriert; siehe [Remote-Abgleich](docs/PHASE2_REMOTE_REVIEW.md) und [Commit-Vorbereitung](docs/PHASE2_COMMIT_PLAN.md).
+No PR #11 passaram 176 testes de unidade, 33 do servidor, 14 de infraestrutura e 17 de navegador (desktop e celular). Os relatórios estão em [validação](docs/VALIDATION.md), [segurança](docs/SECURITY.md), [arquitetura](docs/ARCHITECTURE.md) e [esquema do banco](docs/DATABASE_SCHEMA.md).
 
-Projektinitiator: Noten/Lyceum/PDF/Prüfungsgenerator. Icaro: School Hub/Google/Apple/Tutor. Kitaday: UI/Design. Analytics: Projektinitiator und Icaro. Gemeinsame Auth-, API- und RLS-Verträge gemeinsam abstimmen. Menschliches Review dieser kombinierten Änderung steht aus.
+## Time
 
-Liveintegrationen, KI, PDF und produktiver Betrieb sind nicht Bestandteil dieser Phase. Gmail bleibt ausgeschlossen. Schulgebundene Notenformeln sind unbestätigte Demo-Regeln.
+| Quem | Área |
+| --- | --- |
+| Iniciador do projeto | Notas, Lyceum, PDF, gerador de provas |
+| Icaro | School Hub, Google, Apple, tutor |
+| Kitaday | UI e design |
+| Iniciador + Icaro | Learning Analytics |
+| Todos | Contratos, servidor, banco (RLS) e segurança: revisão em dupla |
 
-Für neue Arbeitskopien: [Team-Einrichtung](docs/TEAM_DEVELOPMENT.md). Erst nach genehmigtem Commit/Push abrufbar.
+Regras do repositório:
+- Mudanças entram por pull request, com revisão de outra pessoa do time.
+- Ninguém faz push direto no `main`.
+
+## Fora desta fase
+
+Ainda não fazem parte do app:
+- Integrações reais com Lyceum, Google e Apple;
+- IA;
+- PDF;
+- Operação em produção.
+
+O Gmail fica de fora. As fórmulas de nota de cada escola ainda são regras de demonstração, sem confirmação.
+
+A documentação em `docs/` ainda está em alemão.

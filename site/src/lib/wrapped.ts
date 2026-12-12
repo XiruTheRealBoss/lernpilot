@@ -11,7 +11,7 @@ export type WrappedCard =
   | { kind: 'average'; value: number }
   | { kind: 'climb'; subject: string; from: number; to: number }
   | { kind: 'top'; subjects: { name: string; avg: number }[] }
-  | { kind: 'exams'; count: number; best: number; bestSubject: string }
+  | { kind: 'exams'; count: number; best: number; bestSubject: string; stamps: { subject: string; code: string }[] }
   | { kind: 'presence'; value: number }
   | { kind: 'delivered'; count: number }
   | { kind: 'style'; title: string; why: string }
@@ -38,10 +38,10 @@ export function wrappedCards(d: StudentData): WrappedCard[] {
   const strong = years.filter((x) => x.avg >= goal).sort((a, b) => b.avg - a.avg)
   if (strong.length) cards.push({ kind: 'top', subjects: strong.slice(0, 3) })
 
-  const exams = discs.flatMap((x) => x.provas.filter((p) => /^P\d+_/.test(p.code) && p.grade !== null).map((p) => ({ grade: p.grade!, subject: x.name })))
+  const exams = discs.flatMap((x) => x.provas.filter((p) => /^P\d+_/.test(p.code) && p.grade !== null).map((p) => ({ grade: p.grade!, subject: x.name, code: p.code })))
   if (exams.length) {
     const best = exams.reduce((a, b) => (b.grade > a.grade ? b : a))
-    cards.push({ kind: 'exams', count: exams.length, best: best.grade, bestSubject: best.subject })
+    cards.push({ kind: 'exams', count: exams.length, best: best.grade, bestSubject: best.subject, stamps: exams.map(({ subject, code }) => ({ subject, code })) })
   }
 
   const presences = discs.map((x) => x.attendance?.presence).filter((p): p is number => typeof p === 'number')

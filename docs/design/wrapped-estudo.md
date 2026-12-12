@@ -77,7 +77,21 @@ O que o Lernpilot copia: stories com barra de progresso, um número grande por t
 No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão laranja "Ver seu ano letivo (prévia)" na Central da demo. Fora da demo, a tela volta para a Central.
 
 - `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, média do ano 6,6, Física subiu 9,0 → 9,2, Física e Matemática como as mais fortes, 9 provas, 93% de presença, estilo "Virada do ano" e o resumo.
-- `pages/Wrapped.tsx`: os cartões passam sozinhos a cada 7 segundos, e também com toque nas laterais, setas, botões Voltar e Próximo, Esc para fechar e um botão de pausa. Com reduced-motion, a tela já abre pausada e sem animação.
+- **Identidade "diário de bordo":** o ano contado como um voo, no mundo da marca: o avião do logo, o céu noturno e a linha laranja da intro. Cada cartão é uma peça de aviação, com o seu próprio fundo e a sua própria animação.
+
+  | Cartão | Peça | Animação |
+  |---|---|---|
+  | Abertura | Céu estrelado e o avião do logo | O avião chega de longe e a linha laranja é desenhada |
+  | Média | Altímetro (a meta é a marca laranja) | O ponteiro sobe enquanto o número conta |
+  | Mais subiu | Rota de decolagem entre nuvens | A rota é desenhada e o avião aparece no 2º semestre |
+  | Mais fortes | Painel de partidas | Letras giram e param uma a uma |
+  | Provas | Passaporte | Um carimbo por prova, caindo um depois do outro |
+  | Presença | Janela do avião | Nuvens passando e a porcentagem contando |
+  | Estilo | Broche de asas de piloto (brevê) | O broche gira até ficar de frente |
+  | Resumo | Cartão de embarque (FEV → DEZ) | O cartão entra na tela |
+
+  O progresso no topo é uma rota tracejada, com o avião no cartão atual.
+- `pages/Wrapped.tsx`: os cartões passam sozinhos a cada 7,5 segundos, e também com toque nas laterais, setas, botões Voltar e Próximo, Esc para fechar e um botão de pausa. Com reduced-motion, a tela já abre pausada e sem animação.
 - Resumo: as notas vêm **desligadas**. "Compartilhar" manda só texto, sem nome e sem escola, pelo `navigator.share` ou pela área de transferência. A imagem fica para depois.
 - Teste novo em `scripts/selftest-study.ts`.
 

@@ -84,12 +84,16 @@ export function demoOverview(subject: LegacySubject, semester: Semester | 'ano',
     periodRange: null, createdOn: today(now), fictional: true,
     average: {
       label: average === null ? 'Média indisponível' : pending || annual?.complete === false ? 'Média parcial do exemplo' : 'Média do exemplo', value: display(average),
-      details: pending ? [`${pending} avaliação(ões) pendente(s).`] : [],
+      details: [
+        ...(average === null ? [] : [current?.origin === 'imported' ? 'Valor importado de exemplo (fictício).' : 'Valor calculado.']),
+        ...(pending ? [`${pending} avaliação(ões) pendente(s).`] : []),
+      ],
     },
     groups: [],
-    rows: assessments.map(({ nomeProva, nota }) => {
+    rows: assessments.map(({ nomeProva, nota, periodo }) => {
       const value = num(nota);
-      return { name: nomeProva ?? 'Avaliação', date: null, category: null, weight: null, notes: [],
+      return { name: nomeProva ?? 'Avaliação', date: null, category: null, weight: null,
+        notes: semester === 'ano' && periodo?.subPeriodo?.codSubPeriodo ? [`${periodo.subPeriodo.codSubPeriodo}º semestre`] : [],
         grade: value === null ? 'Pendente' : `${display(value)} (0 a 10)` };
     }),
     totals: [],

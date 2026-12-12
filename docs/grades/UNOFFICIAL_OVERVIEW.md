@@ -17,3 +17,5 @@ Eine Übersicht enthält genau ein Fach und einen Zeitraum. Die Demo bildet die 
 Eine gespeicherte Datei liegt außerhalb der App. Abmelden und Löschen entfernen sie nicht; der Text am Knopf weist darauf hin. Ein PDF ist nachträglich veränderbar, der Hinweis schützt deshalb vor Verwechslung, nicht vor Fälschung.
 
 Die Druckansicht wird nur während des Druckens eingefügt. Sperrt sich die Sitzung, verschwindet auch sie. Automatisch geprüft ist nur Chromium/Edge; Firefox, Safari und der Druckdialog auf Android sind nicht geprüft.
+
+Druckt jemand das Noten-Center direkt mit Strg+P, entsteht ein Ausdruck der normalen Seite ohne diesen Hinweis und mit der angezeigten E-Mail. Das war schon vorher so; ob auch dieser Weg eine Kennzeichnung braucht, ist noch nicht entschieden.

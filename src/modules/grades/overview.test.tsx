@@ -79,6 +79,21 @@ it('leaves out simulated and calculated rows and keeps an imported total apart',
   expect(JSON.stringify(overview)).not.toContain('00000000-');
 });
 
+it('keeps a profile conflict visible and shows no category in direct mode', () => {
+  const grade = record(1, { category_id: null });
+  const data: GradingResult = {
+    profiles: [], entries: [grade], portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: true,
+    calculation: { profileId: uuid(4), origin: 'personal', state: 'complete', average: 7.5, includedWeightPercent: 100, problems: [],
+      parts: [{ id: null, name: null, percent: 100, mean: 7.5, contribution: 7.5, graded: 1, pending: 0, entries: 1 }] },
+  };
+  const overview = accountOverview({ subject, period, data, rules: { ...rules, mode: 'direct', categories: [] }, entries: [{
+    grade, editable: true, value: 7.5, weight: 2, personallyEdited: false, origin: 'Registro manual', conflicted: false,
+  }] }, now);
+  expect(overview.average.details).toContain('O perfil importado mudou depois do perfil pessoal.');
+  expect(overview.rows[0].category).toBe('—');
+  expect(overview.groups[0].name).toBe('Pesos diretos');
+});
+
 it('never shifts a calendar date to another day', () => {
   expect(calendarDate('2026-01-01')).toBe('01/01/2026');
 });
@@ -94,7 +109,12 @@ it('maps the fictional demo without passing a pending grade off as complete', ()
   expect(overview.fictional).toBe(true);
   expect(overview.average.label).toBe('Média parcial do exemplo');
   expect(overview.rows.map(row => row.grade)).toEqual(['4 (0 a 10)', 'Pendente', '6 (0 a 10)']);
-  expect(demoOverview(demo, 'ano', 6, now).average.label).toBe('Média parcial do exemplo');
+  expect(overview.average.details).toEqual(['Valor calculado.', '1 avaliação(ões) pendente(s).']);
+  const annual = demoOverview(demo, 'ano', 6, now);
+  expect(annual.average.label).toBe('Média parcial do exemplo');
+  expect(annual.rows[0].notes).toEqual(['2º semestre']);
+  const imported = demoOverview({ ...demo, mediaSubperiodos: [{ nota: 7, periodo: half('2') }] }, '2', 6, now);
+  expect(imported.average.details).toContain('Valor importado de exemplo (fictício).');
 });
 
 it('prints one sheet with the notice, then restores the page without storing or sending anything', () => {

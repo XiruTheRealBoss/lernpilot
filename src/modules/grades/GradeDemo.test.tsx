@@ -5,8 +5,8 @@ import { GradeDemo } from './GradeDemo';
 describe('isolierte Notenoberfläche', () => {
   it('zeigt Herkunft und wechselt zwischen Halbjahr und Jahr ohne Netzwerk', () => {
     render(<GradeDemo />);
-    expect(screen.getByText(/Valor calculado · meta escolhida/)).toBeInTheDocument();
-    expect(screen.getByText(/Simulação:/)).toBeInTheDocument();
+    expect(screen.getByText('Valor calculado')).toBeInTheDocument();
+    expect(screen.getByText(/^Precisa de/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '1º semestre' }));
     expect(screen.getByText(/Valor importado de exemplo \(fictício\)/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ano' }));
@@ -16,14 +16,13 @@ describe('isolierte Notenoberfläche', () => {
 
   it('verarbeitet das Ziel Null und lehnt ungültige Ziele sichtbar ab', () => {
     render(<GradeDemo />);
-    const input = screen.getByRole('textbox', { name: 'Meta da simulação' });
+    const input = screen.getByRole('textbox', { name: 'Meta do ano' });
     fireEvent.change(input, { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar meta' }));
-    expect(screen.getByText(/meta escolhida: 0,00/)).toBeInTheDocument();
+    expect(screen.getByText('Meta já garantida')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'Infinity' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar meta' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Meta inválida');
-    expect(screen.getByText(/meta escolhida: 0,00/)).toBeInTheDocument();
+    fireEvent.blur(input);
+    expect(screen.getByRole('alert')).toHaveTextContent('Digite um número de 0 a 10.');
+    expect(screen.getByText('Escolha sua meta')).toBeInTheDocument();
   });
 
   it('übernimmt ausschließlich gültige fiktive Nachtragsnoten und speichert nichts', () => {

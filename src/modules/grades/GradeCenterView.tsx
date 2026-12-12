@@ -2,6 +2,8 @@ import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
 import { CatalogEditor, GradeEditor, ProfileEditor, card, field, primary, secondary } from './GradeCenterForms';
+import { display, problemLabels } from './gradeText';
+import { AccountTarget } from './GradeTarget';
 
 interface GradeEntryView {
   grade: GradeRecord;
@@ -27,6 +29,9 @@ export interface GradeCenterViewProps {
   revision: number;
   scopeKey: string;
   data?: GradingResult;
+  /** undefined while loading; null when the student has not chosen one. */
+  target?: number | null;
+  targetError?: string;
   rules: GradingRules | null;
   profileId: string | null;
   editedGrade?: GradeRecord;
@@ -39,6 +44,7 @@ export interface GradeCenterViewProps {
     selectPeriod: (id: string) => void;
     saveSubject: ComponentProps<typeof CatalogEditor>['onSubject'];
     savePeriod: ComponentProps<typeof CatalogEditor>['onPeriod'];
+    saveTarget: (target: number | null) => Promise<boolean>;
     saveProfile: ComponentProps<typeof ProfileEditor>['onSave'];
     createGrade: ComponentProps<typeof GradeEditor>['onCreate'];
     updateGrade: ComponentProps<typeof GradeEditor>['onEdit'];
@@ -51,28 +57,18 @@ export interface GradeCenterViewProps {
   };
 }
 
-const locale = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
-const display = (value: number | null) => value === null ? '—' : locale.format(value);
-const problemLabels: Record<string, string> = {
-  invalid_profile: 'As regras do perfil são inválidas.',
-  incomplete_profile: 'Informe o modo, a escala e o arredondamento.',
-  unknown_category_weight: 'Informe os pesos das categorias.',
-  invalid_category_weight_sum: 'Os pesos das categorias devem somar 100%.',
-  unassigned_grade: 'Vincule as avaliações às categorias do perfil atual.',
-  unexpected_category: 'No modo direto, edite as avaliações para retirar as categorias.',
-  incompatible_scale: 'Confira as escalas das avaliações e do perfil.',
-  invalid_item_weight: 'Confira os pesos individuais.',
-  unknown_item_weight: 'Informe os pesos individuais ou permita peso 1 no perfil.',
-  invalid_grade: 'Confira as notas informadas.',
-  duplicate_grade: 'Há avaliações duplicadas.',
-};
-function Calculation({ data }: { data: GradingResult }) {
+function Calculation({ data, target, targetError, archived, onTarget }: {
+  data: GradingResult; target?: number | null; targetError?: string; archived: boolean; onTarget: (target: number | null) => Promise<boolean>;
+}) {
   const result = data.calculation;
-  return <section aria-label="Resultado da média" className={card} aria-live="polite">
+  const average = result && <p aria-live="polite" className="min-h-11 content-center font-display text-2xl font-semibold tabular-nums">{result.average === null ? 'Média indisponível'
+    : `${result.state === 'provisional' ? 'Média provisória' : 'Média calculada'}: ${display(result.average)}`}</p>;
+  return <section aria-label="Resultado da média" className={card}>
     <h2 className="font-semibold">Média calculada</h2>
     {!result ? <p>Salve um perfil para calcular a média.</p> : <>
-      <p className="font-display text-2xl font-semibold tabular-nums">{result.average === null ? 'Média indisponível'
-        : `${result.state === 'provisional' ? 'Média provisória' : 'Média calculada'}: ${display(result.average)}`}</p>
+      {target === undefined ? average
+        : <AccountTarget data={data} average={average} saved={target} disabled={archived} onSave={onTarget} />}
+      {targetError && <p role="alert">{targetError}</p>}
       <p>Peso coberto: {display(result.includedWeightPercent)}%. {result.state === 'complete' ? 'Resultados disponíveis.' : 'Confira a configuração e as avaliações pendentes.'}</p>
       <ul className="space-y-1">{result.problems.map(problem => <li key={problem}>{problemLabels[problem] ?? problemLabels.invalid_profile}</li>)}</ul>
       <ul className="divide-y divide-borda">{result.parts.map(part => <li key={part.id ?? 'direct'} className="break-words py-2 first:pt-0 last:pb-0">
@@ -86,7 +82,7 @@ function Calculation({ data }: { data: GradingResult }) {
 }
 
 export function GradeCenterView({
-  email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, rules,
+  email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, target, targetError, rules,
   profileId, editedGrade, deleting, editor, entries, actions,
 }: GradeCenterViewProps) {
   return <div className="lp-core-pages mx-auto max-w-5xl space-y-5 text-texto">
@@ -113,7 +109,7 @@ export function GradeCenterView({
         ? <p role="alert">{loadError}</p> : <p role="status">Carregando notas…</p>)}
       {data && <>
         {archived && <p role="status">Seleção arquivada. Restaure a disciplina ou o período para editar.</p>}
-        <Calculation data={data} />
+        <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
         {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
         {!archived && <div ref={editor} tabIndex={-1}>
           <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}

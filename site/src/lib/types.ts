@@ -1,4 +1,4 @@
-export type Source = 'classroom' | 'lyceum' | 'agenda' | 'drive'
+export type Source = 'classroom' | 'lyceum' | 'agenda' | 'drive' | 'classapp'
 export type TaskKind = 'licao' | 'prova' | 'trabalho'
 
 export type Task = {
@@ -165,6 +165,7 @@ export const sourceLabel: Record<Source, string> = {
   lyceum: 'Lyceum',
   agenda: 'Google Agenda',
   drive: 'Google Drive',
+  classapp: 'ClassApp',
 }
 
 export const kindLabel: Record<TaskKind, string> = { licao: 'Lição', prova: 'Prova', trabalho: 'Trabalho' }

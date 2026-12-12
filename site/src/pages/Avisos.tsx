@@ -11,7 +11,7 @@ export default function Avisos() {
   const { data } = useStore()
   const [src, setSrc] = useState<Source | ''>('')
   useEffect(() => {
-    document.title = 'Mural de avisos — Lernpilot'
+    document.title = 'Avisos — Lernpilot'
   }, [])
   const sources = [...new Set(data.notices.map((n) => n.source))]
   const list = data.notices

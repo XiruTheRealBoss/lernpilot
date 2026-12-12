@@ -29,7 +29,7 @@ export default function Materiais() {
   const [subject, setSubject] = useState('')
   const [kind, setKind] = useState<'' | 'doc' | 'slides'>('')
   useEffect(() => {
-    document.title = 'Docs & Slides — Lernpilot'
+    document.title = 'Materiais — Lernpilot'
   }, [])
   const subjects = useMemo(() => [...new Set(data.materials.map((m) => m.subject))].sort(), [data.materials])
   const list = data.materials

@@ -109,12 +109,12 @@ export function AppShell() {
       </nav>
 
       {demo && (
-        <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-flame-500/40 bg-flame-100 px-4 py-2 text-center text-[13.5px] text-navy-950">
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 border-b border-flame-500/40 bg-flame-100 px-4 py-0.5 text-center text-[13.5px] text-navy-950">
           <span>
-            <b>Demonstração.</b> Aluno, professores e notas daqui são fictícios; nada vem de uma conta de verdade.
+            <b>Demonstração</b> com dados fictícios.
           </span>
-          <button onClick={leave} className="min-h-9 font-semibold text-flame-600 underline underline-offset-4">
-            Sair da demonstração
+          <button onClick={leave} aria-label="Sair da demonstração" className="min-h-11 font-semibold text-flame-600 underline underline-offset-4">
+            Sair
           </button>
         </div>
       )}

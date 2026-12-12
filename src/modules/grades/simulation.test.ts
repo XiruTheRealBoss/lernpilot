@@ -152,7 +152,7 @@ describe('requiredGrade', () => {
   });
   it('needs the other open assessments filled when the profile is not provisional', () => {
     const b = base(rules(null), [grade('a', null, 6), grade('slot', null, null), grade('other', null, null)]);
-    expect(requiredGrade(b, emptyScenario, slot, 7)).toMatchObject({ status: 'unavailable', currentAverage: null });
+    expect(requiredGrade(b, emptyScenario, slot, 7)).toMatchObject({ status: 'unavailable', problems: ['other_pending'], currentAverage: null });
     expect(requiredGrade(b, scenario({ other: 7 }), slot, 7)).toMatchObject({ status: 'required', grade: 7.985, belowAverage: 6.99, provisional: false });
     const unknownWeight = base(rules(null, 2, { missingWeight: 'unknown' }), [grade('a', null, 6, 1)]);
     expect(requiredGrade(unknownWeight, scenario({}, [extra('slot', null, null)]), { kind: 'extra', id: 'slot' }, 7))
@@ -160,6 +160,9 @@ describe('requiredGrade', () => {
   });
   it('rejects invalid targets, steps and slots', () => {
     const b = direct(2);
+    const wide = base(rules(null), [grade('a', null, 6), { ...grade('slot', null, null), scale: { min: 0, max: 100 } }]);
+    expect(requiredGrade(wide, emptyScenario, slot, 50)).toMatchObject({ status: 'invalid', problems: ['invalid_target'] });
+    expect(requiredGrade(wide, emptyScenario, slot, 5)).toMatchObject({ status: 'unavailable', problems: ['incompatible_scale'] });
     expect(requiredGrade(b, emptyScenario, slot, 11)).toMatchObject({ status: 'invalid', problems: ['invalid_target'] });
     expect(requiredGrade(b, emptyScenario, slot, 7.12345)).toMatchObject({ status: 'invalid', problems: ['invalid_target'] });
     for (const step of [0, -1, 0.00005, Number.NaN]) {
@@ -182,9 +185,10 @@ describe('requiredGrade', () => {
         const raw: number[] = Array.from({ length: categories }, (): number => pick([0, 5, 10, 20, 25, 40]));
         if (!raw.some(p => p > 0)) raw[0] = 10;
         const sum = raw.reduce((a, p) => a + p, 0);
-        const scaled = raw.map(p => Math.floor(p * 10_000 / sum) / 100);
-        scaled[scaled.findIndex(p => p > 0)] += Math.round((100 - scaled.reduce((a, p) => a + p, 0)) * 100) / 100;
-        return scaled.map(p => Math.round(p * 100) / 100);
+        const scaled = raw.map(p => Math.floor(p * 100 / sum));
+        scaled[scaled.findIndex(p => p > 0)] += 100 - scaled.reduce((a, p) => a + p, 0);
+        expect(scaled.reduce((a, p) => a + p, 0)).toBe(100);
+        return scaled;
       })();
       const r = rules(percents, pick([0, 1, 2, 3, 4]), { allowProvisional: random() < 0.5 });
       const group = () => percents ? Math.floor(random() * percents.length) : null;
@@ -215,13 +219,16 @@ describe('requiredGrade', () => {
 
   it('proves minimality at the finest allowed precision (0.0001) for many targets', () => {
     const b = base(rules([60, 40], 2, { allowProvisional: true }), [grade('a', 0, 5.5, 2), grade('b', 0, 7.25, 1), grade('c', 1, 8), grade('slot', 1, null, 1.5)]);
-    for (let t = 0; t <= 1000; t += 37) {
+    let checked = 0;
+    for (let t = 0; t <= 1000; t += 7) {
       const target = t / 100;
       const result = requiredGrade(b, emptyScenario, slot, target);
       if (result.status !== 'required') continue;
       expect(averageWith(b, emptyScenario, slot, result.grade)!).toBeGreaterThanOrEqual(target);
       expect(averageWith(b, emptyScenario, slot, Math.round((result.grade - 0.0001) * 10_000) / 10_000)!).toBeLessThan(target);
+      checked++;
     }
+    expect(checked).toBeGreaterThan(20);
   });
 });
 
@@ -238,7 +245,7 @@ describe('privacy: simulations stay in memory', () => {
     const cookie = document.cookie;
     const b = base(rules([50, 50], 2, { allowProvisional: true }), [grade('a', 0, 6), grade('slot', 1, null)]);
     simulateGrading(b, scenario({ slot: 9 }, [extra('x', 0, 7)]));
-    requiredGrade(b, scenario({}, [extra('x', 0, 7)]), slot('slot'), 8);
+    requiredGrade(b, scenario({}, [extra('x', 0, 7)]), pendingSlot('slot'), 8);
     expect(fetch).not.toHaveBeenCalled();
     expect(beacon).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
@@ -253,4 +260,4 @@ describe('privacy: simulations stay in memory', () => {
   });
 });
 
-function slot(id: string): Slot { return { kind: 'pending', id }; }
+function pendingSlot(id: string): Slot { return { kind: 'pending', id }; }

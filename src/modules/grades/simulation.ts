@@ -112,10 +112,11 @@ export function simulateGrading(base: SimulationBase, scenario: Scenario): Simul
 export type Slot = { kind: 'pending'; id: string } | { kind: 'extra'; id: string };
 
 export type RequirementProblem = ScenarioProblem | 'unknown_slot' | 'invalid_target' | 'invalid_step';
+/** other_pending: without allowProvisional, other open or empty parts block the average until they are filled hypothetically. */
 
 export type Requirement =
   | { status: 'invalid'; problems: RequirementProblem[] }
-  | { status: 'unavailable'; problems: string[]; currentAverage: number | null; scenarioAverage: number | null }
+  | { status: 'unavailable'; problems: (string | 'other_pending')[]; currentAverage: number | null; scenarioAverage: number | null }
   | { status: 'reached'; grade: number; average: number; provisional: boolean; currentAverage: number | null; scenarioAverage: number | null }
   | { status: 'required'; grade: number; average: number; belowGrade: number; belowAverage: number; provisional: boolean; currentAverage: number | null; scenarioAverage: number | null }
   | { status: 'impossible'; bestGrade: number; bestAverage: number; provisional: boolean; currentAverage: number | null; scenarioAverage: number | null };
@@ -130,9 +131,11 @@ export function requiredGrade(base: SimulationBase, scenario: Scenario, slot: Sl
   const pendingEntry = slot.kind === 'pending' ? base.entries.find(entry => entry.id === slot.id && entry.value === null) : undefined;
   const extra = slot.kind === 'extra' ? scenario.extra.find(grade => grade.id === slot.id) : undefined;
   const scale = pendingEntry?.scale ?? (extra ? base.rules.scale : null);
+  // The average is on the profile scale; the slot scale only bounds the candidate grades.
+  const targetScale = base.rules.scale ?? scale;
   if (!pendingEntry && !extra) problems.push('unknown_slot');
   if (slot.kind === 'extra' && extra && !base.rules.scale) problems.push('no_scale');
-  if (!(decimal.safeParse(target).success && (!scale || (target >= scale.min && target <= scale.max)))) problems.push('invalid_target');
+  if (!(decimal.safeParse(target).success && (!targetScale || (target >= targetScale.min && target <= targetScale.max)))) problems.push('invalid_target');
   const stepUnits = Math.round(step * UNITS);
   if (!(Number.isFinite(step) && step > 0 && stepUnits >= 1 && Math.abs(step * UNITS - stepUnits) < 1e-9)) problems.push('invalid_step');
   if (problems.length || !scale) return { status: 'invalid', problems: problems.length ? problems : ['unknown_slot'] };
@@ -152,7 +155,7 @@ export function requiredGrade(base: SimulationBase, scenario: Scenario, slot: Sl
   const evaluate = (k: number) => calculate(base, scenarioInputs(base, withSlot(gradeAt(k))).inputs);
 
   const top = evaluate(count);
-  if (top.average === null) return { status: 'unavailable', problems: top.problems.length ? top.problems : ['no_average'], currentAverage: current, scenarioAverage };
+  if (top.average === null) return { status: 'unavailable', problems: top.problems.length ? top.problems : ['other_pending'], currentAverage: current, scenarioAverage };
   const provisional = top.state === 'provisional';
   const bottom = evaluate(0);
   if (bottom.average !== null && bottom.average >= target) {

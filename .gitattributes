@@ -1,6 +1,8 @@
-# Line endings: the repository stores text with LF. Checkouts get LF on
-# every system, independent of the local core.autocrlf setting, so that
-# builds and file hashes match between Windows, macOS and Linux.
+# Line endings: the repository stores text with LF. Files that Git checks
+# out get LF on every system, independent of the local core.autocrlf setting,
+# so that builds and file hashes match between Windows, macOS and Linux.
+# Clones made before this file existed keep their CRLF files until they are
+# checked out again (see docs/TEAM_DEVELOPMENT.md).
 * text=auto eol=lf
 
 # Windows batch files need CRLF in the working tree to run reliably.

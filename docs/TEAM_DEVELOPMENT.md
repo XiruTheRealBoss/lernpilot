@@ -25,11 +25,13 @@ Diese Schritte sind eine Anleitung für Icaro/Kitaday, keine bereits ausgeführt
 
 ```powershell
 cd "$env:USERPROFILE\Documents"
-git -c core.autocrlf=false clone https://github.com/XiruTheRealBoss/lernpilot.git lernpilot
+git clone https://github.com/XiruTheRealBoss/lernpilot.git lernpilot
 cd lernpilot
 node --version
 npm --version
 ```
+
+   Zeilenenden regelt `.gitattributes`: Textdateien kommen auf jedem System mit LF an, unabhängig von `core.autocrlf`. **Bestehender Klon von vor dem 11. Dezember 2026:** Er behält alte CRLF-Dateien, bis sie neu ausgecheckt werden. Einmalig, nachdem eigene Änderungen committet sind, im Clone-Ordner ausführen: `git rm -r --cached -q .` und danach `git reset --hard`. Alternativ neu klonen.
 
 3. Nur nach eigener Installationsfreigabe npm ci ausführen. Dadurch werden die festgelegten Projektpakete installiert. Keine Abhängigkeiten spontan aktualisieren.
 4. Docker Desktop öffnen und Engine-Bereitschaft abwarten. Installationspfad auswählen:

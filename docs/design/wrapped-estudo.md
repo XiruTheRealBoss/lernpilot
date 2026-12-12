@@ -4,7 +4,7 @@ Base: `origin/design-site` em 12/12/2026 (commit b4c9739). A cópia local `lernp
 
 ## Resposta curta
 
-**Dá para fazer.** Cerca de metade dos cartões sai dos dados que o aparelho já guarda. O Lyceum é a melhor fonte, porque o boletim traz as médias dos dois semestres. Os outros cartões precisam que o app comece a guardar algumas datas, e esses dados só existirão a partir do dia em que a mudança for lançada. Por isso, se for para ter um Wrapped completo no fim de 2027, é bom começar a guardar logo.
+**Dá para fazer.** 6 dos 10 cartões saem dos dados que o aparelho já guarda, quase todos do boletim do Lyceum, que traz as médias dos dois semestres. Os outros precisam que o app comece a guardar algumas datas, e esses dados só existem a partir do dia em que a mudança for lançada. Por isso, eu começaria a guardar já: quem esperar até novembro de 2027 terá um Wrapped de um mês só.
 
 ## 1. O que o aparelho já guarda (`StudentData` em `lib/types.ts`)
 
@@ -36,20 +36,20 @@ Todos esses dados ficam em `study`, que já é só local e que `applySync` não 
 
 | # | Cartão | De onde sai | Dá hoje? |
 |---|---|---|---|
-| 1 | **"Seu ano em um número"**: média geral do ano | `boletim` → `subjectsFromBoletim` + `overallAverage` | ✅ Sim |
-| 2 | **Média que mais subiu**: a matéria com o maior aumento do 1º para o 2º semestre | `boletim[].official['1']` comparado com o parcial do 2º (`boletim.ts`) | ✅ Sim, com Lyceum |
-| 3 | **Matéria favorita**: a de maior média (o "top 1" do Wrapped) | `subjectRows`, a última da lista ordenada | ✅ Sim |
-| 4 | **Provas feitas**: total de P1, P2… com nota, e a maior nota | `boletim[].provas` com códigos `P\d+_` e `grade !== null` | ✅ Sim |
-| 5 | **Presença**: "você foi a 96% das aulas" | `attendance.presence` | ✅ Sim |
-| 6 | **Lições entregues** | `tasks` com `delivered` | ⚠️ Parcial: só as que o Classroom ainda mostra. Precisa do item 2 |
-| 7 | **Estudo por conta própria**: provas planejadas, temas marcados e treinos | `study.exams`, `study.evidence` | ✅ Sim, mas fica zerado para quem não usou |
-| 8 | **Sequência de dias** usando o app | `study.log` | ❌ Precisa do item 1 |
-| 9 | **Avisos lidos** | `study.noticesRead` | ❌ Precisa do item 3 |
-| 10 | **Mês mais forte**: o mês com a maior média | `gradeTimeline` | ⚠️ Parcial: só com as notas do Classroom que ainda aparecem |
+| 1 | **Média do ano**: a média de todas as matérias | `yearAverage` de cada matéria (`boletim.ts`) | Sim |
+| 2 | **Média que mais subiu**: a matéria com o maior aumento do 1º para o 2º semestre | `semesterStatus` do semestre 1 comparado com o do 2 | Sim, com Lyceum |
+| 3 | **Matérias mais fortes**: até 3, só as que estão na meta ou acima | `yearAverage` de cada matéria | Sim |
+| 4 | **Provas feitas**: total de P1, P2… com nota, e a maior nota | `boletim[].provas` com códigos `P\d+_` e `grade !== null` | Sim |
+| 5 | **Presença**: "você foi a 96% das aulas" | `attendance.presence` | Sim |
+| 6 | **Lições entregues** | `tasks` com `delivered` | Em parte: só as que o Classroom ainda mostra. Precisa do item 2 |
+| 7 | **Estudo por conta própria**: provas planejadas, temas marcados e treinos | `study.exams`, `study.evidence` | Sim, mas não aparece para quem não usou |
+| 8 | **Sequência de dias** usando o app | `study.log` | Não. Precisa do item 1 |
+| 9 | **Avisos lidos** | `study.noticesRead` | Não. Precisa do item 3 |
+| 10 | **Mês mais forte**: o mês com a maior média | `gradeTimeline` | Em parte: só com as notas do Classroom que ainda aparecem |
 
 Para um MVP agora: os cartões 1, 2, 3, 4, 5 e 7, mais um cartão de abertura e um de encerramento. Os cartões 6, 8 e 9 entram depois que o app começar a guardar os dados novos.
 
-**Regra para cartões sem dado:** se faltar dado, o cartão não aparece. Nada de "0 dias seguidos" nem de "matéria que mais caiu". O tom deve ser sempre positivo.
+Se faltar dado, o cartão não aparece. Nunca mostrar "0 dias seguidos" nem "a matéria que mais caiu": o Wrapped celebra o que deu certo, e o boletim já mostra o resto.
 
 ## 3. Cuidados
 
@@ -67,16 +67,16 @@ Para um MVP agora: os cartões 1, 2, 3, 4, 5 e 7, mais um cartão de abertura e 
 | **Spotify Wrapped** | Formato de stories (barrinhas no topo, toque para passar), um número gigante por tela, lista "top 5" e cartões finais feitos para os stories do Instagram | "Audio Twin" e comparações com outras pessoas: isso pede dados de outros alunos |
 | **Strava Year in Sport** | Começa com cartões "colecionáveis" e soma totais da vida toda | Mapas e cidades: dado de localização, nunca para menores |
 | **Duolingo Year in Review** | Totais de XP, minutos e lições, e a sequência de dias como estrela da história | Bônus por compartilhar: não queremos empurrar o aluno a postar |
-| **Apple Music Replay** | Comparar com o período anterior ("voltou a ouvir", "subiu") cansa menos que só totais | — |
-| **Guias de UX** ([uxdesign.cc](https://uxdesign.cc/before-you-ship-your-wrapped-this-year-a0a47ee191f8)) | Antes de lançar, conferir o que cada cartão revela; deixar editar o que se compartilha; testar o fluxo de compartilhar (o do Strava já abriu tela branca) | — |
+| **Apple Music Replay** | Comparar com o período anterior ("voltou a ouvir", "subiu") cansa menos que só totais | Nada |
+| **Guias de UX** ([uxdesign.cc](https://uxdesign.cc/before-you-ship-your-wrapped-this-year-a0a47ee191f8)) | Antes de lançar, conferir o que cada cartão revela; deixar editar o que se compartilha; testar o fluxo de compartilhar (o do Strava já abriu tela branca) | Nada |
 
-O que o Lernpilot copia: stories com barra de progresso, um número grande por tela, uma lista curta de "mais fortes", um cartão de "estilo" com regra fixa (no lugar da "personalidade" do Spotify), a comparação entre semestres (como no Apple) e um resumo final para compartilhar. O que fica de fora: ranking, comparação com colegas, localização e prêmio por postar.
+Uma troca que não está na tabela: no lugar da "personalidade" do Spotify, o Lernpilot usa um cartão de "estilo" escolhido por uma regra fixa.
 
 ## 5. Protótipo (só no `/demo`)
 
 No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão laranja "Ver seu ano letivo (prévia)" na Central da demo. Fora da demo, a tela volta para a Central.
 
-- `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, média do ano 6,6, Física subiu 9,0 → 9,2, Física e Matemática como as mais fortes, 9 provas, 93% de presença, estilo "Virada do ano" e o resumo.
+- `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, média do ano 6,6, Física subiu 9,0 → 9,2, Física e Matemática como as mais fortes, 9 provas, 93% de presença, estilo "Virada do ano" e o resumo. O cartão 7 (estudo por conta própria) ainda não entrou.
 - **Identidade "diário de bordo":** o ano contado como um voo, no mundo da marca: o avião do logo, o céu noturno e a linha laranja da intro. Cada cartão é uma peça de aviação, com o seu próprio fundo e a sua própria animação.
 
   | Cartão | Peça | Animação |

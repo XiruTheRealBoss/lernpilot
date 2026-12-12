@@ -136,7 +136,7 @@ function Average({ value, goal }: { value: number; goal: number }) {
       <div>
         <p className="font-display text-[88px] leading-none font-bold tracking-tighter text-navy-950">{fmt1(v)}</p>
         <p className="mt-3 text-[17px] text-navy-800">
-          {value >= goal ? `Acima da meta de ${goal}. Voo estável o ano todo.` : `A meta é ${goal}. O boletim mostra onde dá para ganhar altura.`}
+          {value >= goal ? `Acima da meta de ${goal}, com ${fmt1(value - goal)} de folga.` : `A meta é ${goal}. O boletim mostra onde dá para ganhar altura.`}
         </p>
       </div>
     </>
@@ -238,7 +238,7 @@ function Top({ subjects }: { subjects: { name: string; avg: number }[] }) {
           ))}
         </ol>
       </div>
-      <p className="text-[17px] text-white/80">{subjects[0].name} lidera o painel. Embarque no horário.</p>
+      <p className="text-[17px] text-white/80">{subjects.length > 1 ? `${subjects[0].name} lidera o painel.` : `${subjects[0].name} ficou acima da meta.`}</p>
     </>
   )
 }
@@ -298,7 +298,7 @@ function Presence({ value }: { value: number }) {
           </div>
         </div>
       </div>
-      <p className="text-[20px] leading-snug font-medium text-navy-950">Você esteve em {Math.round(value)}% das aulas do ano. Quase nunca perdeu o voo.</p>
+      <p className="text-[20px] leading-snug font-medium text-navy-950">Você esteve em {Math.round(value)}% das aulas do ano.{value >= 90 ? ' Quase nunca perdeu o voo.' : ''}</p>
     </>
   )
 }

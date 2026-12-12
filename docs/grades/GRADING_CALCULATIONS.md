@@ -41,4 +41,6 @@ Grenzfälle:
 - Eine Kategorie mit 0 % ergibt nur „erreicht“ oder „unmöglich“.
 - Ohne `allowProvisional` müssen erst die anderen offenen Leistungen hypothetisch gefüllt werden.
 
+Ausführlicher Nachweis: `docs/grades/SIMULATION_MATH.md`. Übergabe für die Oberfläche: `docs/grades/SIMULATION_HANDOVER.md`.
+
 `simulation.test.ts` vergleicht die Suche mit einer vollständigen Brute-Force-Suche über generierte Profile. Für jede gefundene Note prüft es: Sie reicht, und die nächstkleinere reicht nicht.

@@ -65,3 +65,14 @@ export function tasksInNotice(text: string, today: string): { title: string; des
   }
   return out
 }
+
+// Alex's sorting: school marketing goes to its own folded list so it never buries what needs action.
+// Tested on accent-free lowercase text. Something the student must act on always wins over a sales word.
+const MUST_SEE = /\bprova|avaliac|autoriza|reuniao|urgente|atencao|cancelad|suspens|sem aula|feriado|horario|boleto|pagamento|vacina|uniforme obrigatorio/
+const PROMO = /inscricoes abertas|matriculas abertas|venha conhecer|\bdescont|promoc|colonia de ferias|curso de ferias|open (house|school)|vagas limitadas|garanta (ja|sua)|indique um amigo|siga (a gente|nosso|nossa)|instagram|parceri|patrocin|\bloja\b|a venda\b|concurso de bolsas|evento aberto|palestra gratuita/
+
+/** True for school marketing (open enrolments, summer camps, discounts) that is not something the student must act on. */
+export const isPromo = (n: { title: string; body: string }) => {
+  const t = norm(`${n.title} ${n.body}`)
+  return PROMO.test(t) && !MUST_SEE.test(t)
+}

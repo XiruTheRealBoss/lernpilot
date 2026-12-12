@@ -10,6 +10,7 @@ import { BOOKS, bookSlots, closest, reach } from '../src/lib/book-layout.ts'
 import { addDays, nextWeekday, utcDueToLocalDay } from '../src/lib/dates.ts'
 import { fit, folders, ownerKeys, titleFromFile, type ExamPhoto } from '../src/lib/exam-photos.ts'
 import { deliveries, examsPerWeek, overallAverage, subjectRows, upcomingExams } from '../src/lib/stats.ts'
+import { isPromo } from '../src/lib/notice-tasks.ts'
 import { findSubject } from '../src/lib/subjects.ts'
 import { EXAM_RE, emptyData, type StudentData } from '../src/lib/types.ts'
 
@@ -124,5 +125,14 @@ assert.deepEqual(ownerKeys({ name: 'Ana' }, { lyceum: { login: ' RA123 ' } }), [
 assert.deepEqual(ownerKeys({ name: 'Ana G.', email: 'a@x.org' }, { lyceum: { login: 'RA123' }, google: { email: 'A@x.org' } }), ['lyceum:ra123', 'google:a@x.org'])
 assert.deepEqual(ownerKeys({ name: ' Ana ' }, {}), ['name:ana'])
 assert.deepEqual(ownerKeys({ name: 'Ana' }, { lyceum: { login: 'RA123' } }, true), ['demo']) // the demonstration never mixes with a real account
+
+// Alex separates school marketing from notices that need action
+const promo = (title: string, body = '') => isPromo({ title, body })
+assert.equal(promo('Colônia de férias', 'Inscrições abertas com 10% de desconto!'), true)
+assert.equal(promo('Venha conhecer o novo laboratório', 'Siga nosso Instagram'), true)
+assert.equal(promo('Reunião de pais', 'Atenção, famílias: reunião às 19h'), false)
+assert.equal(promo('Saída de estudo', 'Envie a autorização assinada até terça'), false)
+assert.equal(promo('Inscrições abertas para a recuperação', 'A prova será sexta'), false) // an exam always wins over a sales word
+assert.equal(promo('Cardápio da cantina', 'O cardápio do mês já está na secretaria.'), false)
 
 console.log('selftest: ok')

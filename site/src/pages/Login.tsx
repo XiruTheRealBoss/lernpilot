@@ -50,7 +50,7 @@ const SOURCES = [
     on: googleConfigured,
     state: googleConfigured ? 'Funciona' : 'Falta ativar',
   },
-  { name: 'ClassApp', what: 'comunicados', on: false, state: 'Ainda não conecta' },
+  { name: 'ClassApp', what: 'comunicados', on: false, state: 'Em breve' },
 ]
 
 // First visit on this browser: an adult confirms, or a guardian authorises the student (brought over from Ícaro's ConsentGate).

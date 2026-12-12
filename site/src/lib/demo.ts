@@ -3,7 +3,7 @@
  * in memory only. Dates are relative to `today` so it always looks current.
  */
 import { subjectsFromBoletim } from './boletim.ts'
-import { addDays } from './dates.ts'
+import { addDays, longDate } from './dates.ts'
 import { tasksInNotice } from './notice-tasks.ts'
 import { emptyStudy, type BoletimDisc, type BoletimProva, type Notice, type StudentData, type Task } from './types.ts'
 
@@ -79,6 +79,14 @@ export function demoData(today: string): StudentData {
       tasks.push(task(`nt-${n.id}-${i}`, t, x.title, x.due, { description: x.description, fromNotice: n.id, delivered: undefined })),
     )
 
+  // School-wide comunicados as ClassApp sends them: from the school, not from one teacher or subject
+  const schoolNotices: Notice[] = [
+    { id: 'demo-ca1', title: 'Reunião de pais do trimestre', body: `Atenção, famílias: a reunião de pais será em ${longDate(d(9))}, às 19h, no auditório.\nOs professores atendem por ordem de chegada.`, date: d(-2), important: true, source: 'classapp' },
+    { id: 'demo-ca2', title: 'Saída de estudo ao museu', body: 'A turma visita o museu na próxima quinta-feira. Envie a autorização assinada até terça.\nSaída às 8h, retorno às 12h30.', date: d(-4), important: false, source: 'classapp' },
+    { id: 'demo-ca4', title: 'Colônia de férias: inscrições abertas', body: 'Garanta sua vaga na colônia de férias de janeiro! Irmãos têm 10% de desconto. Vagas limitadas.', date: d(-1), important: false, source: 'classapp' },
+    { id: 'demo-ca3', title: 'Cardápio da cantina', body: 'O cardápio do mês já está na secretaria e no mural da entrada.', date: d(-8), important: false, source: 'classapp' },
+  ]
+
   const open2 = [p('D2_2', 'Diversificada 2', null), p('D3_2', 'Diversificada 3', null), p('SM1_2', 'Mitarbeit 1', null), p('SM2_2', 'Mitarbeit 2', null)]
   const boletim: BoletimDisc[] = [
     {
@@ -126,7 +134,7 @@ export function demoData(today: string): StudentData {
 
   return {
     tasks,
-    notices: notices.map((x) => x.n),
+    notices: [...notices.map((x) => x.n), ...schoolNotices],
     boletim,
     subjects: subjectsFromBoletim(boletim),
     grades: boletim.flatMap((b) =>

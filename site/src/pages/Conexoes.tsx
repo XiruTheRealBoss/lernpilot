@@ -251,7 +251,7 @@ export default function Conexoes() {
         <Panel icon={<MessagesSquare className="h-6 w-6 text-blue-500" />} title="ClassApp" sub="Comunicados da escola" status="na">
           <p className="flex items-start gap-2.5 text-[14px] text-mute">
             <CircleSlash className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            Ainda não conecta. Por enquanto, confira os comunicados direto no ClassApp.
+            Ainda não conecta: o ClassApp só libera os comunicados para a escola, que precisa pedir o acesso. Até lá, confira direto no ClassApp. Na demonstração, os comunicados de exemplo aparecem em Avisos.
           </p>
         </Panel>
       </div>

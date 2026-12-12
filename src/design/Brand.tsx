@@ -34,6 +34,36 @@ function Plane() {
   );
 }
 
+// BLADES turned by 60 degrees about the hub, as in Plane.
+const TURNED_BLADES = 'M22.582 13.8C20.091 17.086 17.839 18.386 16 17.6C16.239 15.614 18.491 14.314 22.582 13.8zM9.418 21.4C13.509 20.886 15.761 19.586 16 17.6C14.161 16.814 11.909 18.114 9.418 21.4z';
+
+/**
+ * The same tile for print. Chromium drops or distorts masks and transforms inside a table header repeated on every page,
+ * so the gaps are painted in the tile colour and all coordinates are final. The view box places the plane like BrandMark.
+ */
+export function PrintBrandMark() {
+  const tile = '#1d4ed8';
+  return (
+    <svg viewBox="-6.25 -5.833 44.444 44.444" width="32" height="32" fill="#fff" aria-hidden="true">
+      <rect x="-6.25" y="-5.833" width="44.444" height="44.444" rx="9.722" fill={tile} />
+      <path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z" />
+      <path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z" />
+      <rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15" />
+      <rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15" />
+      <circle cx="16" cy="17.6" r="4.8" fill="none" stroke="#fff" strokeWidth="2" />
+      <path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="11.5" cy="28" r="1.6" />
+      <circle cx="20.5" cy="28" r="1.6" />
+      <path d={TURNED_BLADES} fill={tile} stroke={tile} strokeWidth="2.2" />
+      <circle cx="16" cy="17.6" r="2.6" fill={tile} />
+      <path d={TURNED_BLADES} />
+      <circle cx="16" cy="17.6" r="2.4" fill={tile} />
+      <circle cx="16" cy="17.6" r="1.5" />
+      <path d="M22.6 6.3v3.3" stroke="#fff" strokeWidth=".9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Lernpilot's original white airplane on the approved flat blue tile. */
 export function BrandMark({ className }: { className?: string }) {
   return (

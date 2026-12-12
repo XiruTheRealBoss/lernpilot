@@ -2,8 +2,10 @@ import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
 import { CatalogEditor, GradeEditor, ProfileEditor, card, field, primary, secondary } from './GradeCenterForms';
+import { GradeOverviewButton } from './GradeOverviewPrint';
 import { display, problemLabels } from './gradeText';
 import { AccountTarget } from './GradeTarget';
+import { accountOverview } from './overview';
 
 interface GradeEntryView {
   grade: GradeRecord;
@@ -110,6 +112,7 @@ export function GradeCenterView({
       {data && <>
         {archived && <p role="status">Seleção arquivada. Restaure a disciplina ou o período para editar.</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
+        {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
         {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
         {!archived && <div ref={editor} tabIndex={-1}>
           <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}

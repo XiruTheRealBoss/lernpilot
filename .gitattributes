@@ -1,0 +1,25 @@
+# Line endings: the repository stores text with LF. Checkouts get LF on
+# every system, independent of the local core.autocrlf setting, so that
+# builds and file hashes match between Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Windows batch files need CRLF in the working tree to run reliably.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never convert, never diff as text.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
+*.glb   binary
+*.bin   binary
+*.ktx2  binary
+*.pdf   binary
+*.zip   binary

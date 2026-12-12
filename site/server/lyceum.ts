@@ -249,6 +249,10 @@ const sessionOf = (req: IncomingMessage) => {
 async function handle(req: IncomingMessage, res: ServerResponse) {
   const url = (req.url ?? '/').split('?')[0]
   try {
+    // JSON only: another site can send a plain form or text POST without asking the browser first, but not JSON
+    if (req.method === 'POST' && !String(req.headers['content-type'] ?? '').startsWith('application/json'))
+      throw new RelayError(415, 'Pedido inválido.')
+    for (const [id, s] of sessions) if (Date.now() - s.at > TTL) sessions.delete(id) // expired portal sessions leave memory
     if (req.method === 'POST' && url === '/login') {
       const b = await readBody(req)
       const username = String(b.username ?? '').trim()

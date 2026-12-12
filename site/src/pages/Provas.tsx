@@ -79,7 +79,7 @@ function ExamCard({ exam, today, onEdit }: { exam: Exam; today: string; onEdit: 
             <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {exam.topics.map((t, i) => (
                 <li key={i}>
-                  <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-[14px] text-navy-950">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[14px] text-navy-950">
                     <input type="checkbox" checked={t.done} onChange={() => toggleTopic(exam.id, i)} className="h-4 w-4 accent-blue-600" />
                     <span className={cn(t.done && 'text-mute line-through')}>{t.text}</span>
                   </label>

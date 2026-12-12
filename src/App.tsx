@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useTasksStore } from './hooks/useTasks';
-import { mockAnnouncements, mockTasks } from './data/mockTasks';
+import { mockAnnouncements, mockSchoolNotices, mockTasks } from './data/mockTasks';
+import { splitPromos } from './modules/school-hub/notices';
 import { extractAllTasksFromAnnouncements } from './utils/announcementParser';
 import { FilterBar } from './components/Filters/FilterBar';
 import { Home } from './components/Home/Home';
@@ -54,6 +55,7 @@ export default function App() {
   }, [setTab]);
   const displayedTasks = [...mockTasks, ...extractAllTasksFromAnnouncements(mockAnnouncements, mockCourses)];
   const profiles = buildTeacherProfiles(displayedTasks, mockAnnouncements, extraTeachers);
+  const notices = splitPromos([...mockAnnouncements, ...mockSchoolNotices]);
   const lateCount = displayedTasks.filter((task) => task.status !== 'entregue' && task.urgency === 'overdue').length;
   const link = (id: AppTab, label: string) => ({ id, label, href: demoPaths[id] + window.location.search, onSelect: () => setTab(id) });
   const sections: DesignSection[] = SECTIONS.map(({ id, label, pages: [first, ...rest] }) => ({
@@ -87,14 +89,14 @@ export default function App() {
                 <FilterBar courses={mockCourses} />
                 <Home tasks={displayedTasks} loading={false} />
               </div>
-              {tab === 'central' && <div className="min-w-0"><AnnouncementsList announcements={mockAnnouncements} /></div>}
+              {tab === 'central' && <div className="min-w-0"><AnnouncementsList announcements={notices.important} /></div>}
             </div>
           )}
           {tab === 'avisos' && (
             <article>
               <DesignPageHead title="O que a escola mandou" />
-              {mockAnnouncements.length
-                ? <AnnouncementsList announcements={mockAnnouncements} heading={false} />
+              {notices.important.length + notices.promos.length
+                ? <AnnouncementsList announcements={notices.important} promos={notices.promos} heading={false} />
                 : <DesignCard title="Nenhum aviso"><p className="text-sm">As conexões com o Lyceum e o Google estão desativadas nesta versão.</p></DesignCard>}
             </article>
           )}

@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { calculateGrading, type GradingInput } from '../../src/modules/grades/engine.ts';
-import { gradeCatalog, gradeRecord, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
+import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
   type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput,
-  type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
+  type SaveGradeTarget, type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
 import type { ProviderSession } from '../types.ts';
 import { ApiError, unavailable } from '../errors.ts';
 
@@ -40,6 +40,13 @@ async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_perio
     if (!data.length) break;
   }
   throw unavailable();
+}
+
+async function readTarget(db: SupabaseClient, owner: string, scope: GradeScope) {
+  const { data, error } = await db.from('grade_targets').select('target')
+    .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId).maybeSingle();
+  if (error) dbError(error);
+  return gradeTarget.parse(data ?? { target: null });
 }
 
 export function createGradingGateway(client: (session: ProviderSession) => SupabaseClient) {
@@ -104,6 +111,34 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       }).select(profileColumns).single();
       if (error) dbError(error);
       return gradingProfileRecord.parse(data);
+    },
+    async target(session: ProviderSession, scope: GradeScope) {
+      return readTarget(client(session), session.user.id, scope);
+    },
+    async saveTarget(session: ProviderSession, { target, ...scope }: SaveGradeTarget) {
+      const db = client(session);
+      const owner = session.user.id;
+      if (target === null) {
+        const { error } = await db.from('grade_targets').delete()
+          .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId);
+        if (error) dbError(error);
+        const remaining = await readTarget(db, owner, scope);
+        // RLS silently keeps the target of an archived scope.
+        if (remaining.target !== null) throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Archivierte Ziele sind nur lesbar.');
+        return remaining;
+      }
+      // Scope columns are not updatable, so this is an update followed by an insert instead of an upsert.
+      const update = () => db.from('grade_targets').update({ target })
+        .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId)
+        .select('target').maybeSingle();
+      let saved = await update();
+      if (!saved.error && !saved.data) {
+        saved = await db.from('grade_targets').insert({ owner_id: owner, subject_id: scope.subjectId, period_id: scope.periodId, target })
+          .select('target').maybeSingle();
+        if (saved.error?.code === '23505') saved = await update(); // Another tab created it in between.
+      }
+      if (saved.error) dbError(saved.error);
+      return gradeTarget.parse(saved.data);
     },
     async saveGrade(session: ProviderSession, input: NewGrade) {
       const { data, error } = await client(session).from('grade_entries').insert({

@@ -2,6 +2,9 @@ import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
 import { CatalogEditor, GradeEditor, ProfileEditor, card, field, primary, secondary } from './GradeCenterForms';
+import { GradeOverviewButton } from './GradeOverviewPrint';
+import { display, problemLabels } from './gradeText';
+import { accountOverview } from './overview';
 
 interface GradeEntryView {
   grade: GradeRecord;
@@ -51,21 +54,6 @@ export interface GradeCenterViewProps {
   };
 }
 
-const locale = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
-const display = (value: number | null) => value === null ? '—' : locale.format(value);
-const problemLabels: Record<string, string> = {
-  invalid_profile: 'As regras do perfil são inválidas.',
-  incomplete_profile: 'Informe o modo, a escala e o arredondamento.',
-  unknown_category_weight: 'Informe os pesos das categorias.',
-  invalid_category_weight_sum: 'Os pesos das categorias devem somar 100%.',
-  unassigned_grade: 'Vincule as avaliações às categorias do perfil atual.',
-  unexpected_category: 'No modo direto, edite as avaliações para retirar as categorias.',
-  incompatible_scale: 'Confira as escalas das avaliações e do perfil.',
-  invalid_item_weight: 'Confira os pesos individuais.',
-  unknown_item_weight: 'Informe os pesos individuais ou permita peso 1 no perfil.',
-  invalid_grade: 'Confira as notas informadas.',
-  duplicate_grade: 'Há avaliações duplicadas.',
-};
 function Calculation({ data }: { data: GradingResult }) {
   const result = data.calculation;
   return <section aria-label="Resultado da média" className={card} aria-live="polite">
@@ -114,6 +102,7 @@ export function GradeCenterView({
       {data && <>
         {archived && <p role="status">Seleção arquivada. Restaure a disciplina ou o período para editar.</p>}
         <Calculation data={data} />
+        {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
         {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
         {!archived && <div ref={editor} tabIndex={-1}>
           <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}

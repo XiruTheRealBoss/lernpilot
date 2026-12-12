@@ -1,36 +1,64 @@
 .lp-overview-print { display: none; }
 
+@page lp-overview { margin: 14mm; }
+
+/* Fonts and colours follow src/design/design.css; the sheet sits outside the shell, so its tokens are repeated here. */
 @media print {
   body:has(> .lp-overview-print) { background: #fff !important; }
   body:has(> .lp-overview-print) > :not(.lp-overview-print) { display: none !important; }
 
   .lp-overview-print {
+    page: lp-overview;
     display: table;
     width: 100%;
     table-layout: fixed;
-    color: #000;
+    color: #020a1c;
     background: #fff;
-    font-size: 10pt;
-    line-height: 1.4;
+    font: 9.5pt/1.45 'Public Sans', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
+  /* Repeated on every page */
   .lp-overview-print > thead { display: table-header-group; }
-  .lp-overview-print > thead th { border: 1.5pt solid #000; padding: 6pt; font-size: 11pt; font-weight: 700; text-align: center; }
-  .lp-overview-print > tbody > tr > td { padding-top: 10pt; }
-  .lp-overview-print h1 { font-size: 16pt; font-weight: 700; overflow-wrap: anywhere; }
-  .lp-overview-print h2 { font-size: 12pt; font-weight: 700; }
-  .lp-overview-print p, .lp-overview-print section { margin-bottom: 8pt; }
-  .lp-overview-print section p { margin-bottom: 2pt; }
+  .lp-overview-print > thead th { padding-bottom: 14pt; font-weight: 400; text-align: left; }
+  .lp-overview-head { display: flex; align-items: center; justify-content: space-between; color: #5b6b88; }
+  .lp-overview-brand { display: flex; align-items: center; gap: 7pt; color: #020a1c; font: 700 17pt/1 'Schibsted Grotesk', 'Public Sans', sans-serif; letter-spacing: -.02em; }
+  .lp-overview-brand svg { width: 25pt; height: 25pt; }
+  .lp-overview-notice { margin-top: 9pt; border: 1pt solid #f26b1d; border-left-width: 5pt; border-radius: 4pt; padding: 6pt 9pt; background: #fff6f0; font-weight: 700; }
 
-  .lp-overview-print table { width: 100%; margin-bottom: 10pt; border-collapse: collapse; }
-  .lp-overview-print caption { text-align: left; font-size: 12pt; font-weight: 700; }
-  .lp-overview-print table th, .lp-overview-print table td { border-bottom: .5pt solid #777; padding: 3pt 6pt 3pt 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  .lp-overview-print .lp-overview-detailed { table-layout: fixed; }
-  .lp-overview-detailed th:nth-child(1) { width: 34%; }
-  .lp-overview-detailed th:nth-child(2) { width: 15%; }
-  .lp-overview-detailed th:nth-child(3) { width: 19%; }
-  .lp-overview-detailed th:nth-child(4) { width: 18%; }
-  .lp-overview-detailed th:nth-child(5) { width: 14%; }
+  .lp-overview-hero { display: flex; align-items: stretch; justify-content: space-between; gap: 18pt; margin-bottom: 18pt; break-inside: avoid; }
+  .lp-overview-hero > div { flex: 1; min-width: 0; align-self: center; }
+  .lp-overview-print h1 { font: 700 25pt/1.1 'Schibsted Grotesk', 'Public Sans', sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .lp-overview-period { margin-top: 5pt; font-size: 12pt; font-weight: 600; overflow-wrap: anywhere; }
+  .lp-overview-soft { color: #5b6b88; font-size: 8.5pt; }
+  .lp-overview-average { width: 42%; border: 1pt solid #dfe6f2; border-radius: 9pt; padding: 11pt 14pt; background: #f4f7fc; }
+  .lp-overview-print .lp-overview-average h2 { margin: 0; font-size: 9.5pt; }
+  .lp-overview-number { color: #1d4ed8; font: 700 33pt/1.15 'Schibsted Grotesk', 'Public Sans', sans-serif; letter-spacing: -.02em; }
+
+  .lp-overview-print section { margin-bottom: 16pt; }
+  .lp-overview-hero section { margin-bottom: 0; }
+  .lp-overview-print h2 { margin-bottom: 4pt; font: 700 12.5pt/1.3 'Schibsted Grotesk', 'Public Sans', sans-serif; break-after: avoid; }
+
+  .lp-overview-print table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .lp-overview-print table th { border-bottom: 1pt solid #020a1c; padding: 3pt 8pt 4pt 0; color: #5b6b88; font-size: 8pt; font-weight: 600; text-align: left; }
+  .lp-overview-print table td { border-bottom: .5pt solid #dfe6f2; padding: 5pt 8pt 5pt 0; vertical-align: top; overflow-wrap: anywhere; }
   .lp-overview-print table tr { break-inside: avoid; }
-  .lp-overview-print small { display: block; font-size: 8pt; }
+  .lp-overview-print table .lp-overview-value { padding-right: 0; text-align: right; }
+  .lp-overview-detailed th:nth-child(1) { width: 31%; }
+  .lp-overview-detailed th:nth-child(2) { width: 14%; }
+  .lp-overview-detailed th:nth-child(3) { width: 17%; }
+  .lp-overview-detailed th:nth-child(4) { width: 21%; }
+  .lp-overview-detailed th:nth-child(5) { width: 17%; }
+  .lp-overview-simple th:last-child { width: 25%; }
+  .lp-overview-print strong { font-weight: 700; }
+  .lp-overview-value strong { font-size: 11pt; line-height: 1.2; }
+  .lp-overview-value small { margin-left: 2pt; white-space: nowrap; }
+  .lp-overview-print small { color: #5b6b88; font-size: 7.5pt; }
+  .lp-overview-print table td:first-child small { display: block; }
+  .lp-overview-bar { display: block; width: 100%; height: 3pt; margin-top: 3pt; }
+  .lp-overview-pending { border: .75pt dashed #5b6b88; border-radius: 9pt; padding: 1pt 7pt; color: #5b6b88; font-size: 8.5pt; }
+  .lp-overview-basis { margin: -10pt 0 16pt; color: #5b6b88; font-size: 8pt; }
+  .lp-overview-hero + .lp-overview-basis { margin-top: -8pt; }
 }

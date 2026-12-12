@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import { PrintBrandMark } from '../../design/Brand';
 import { secondary } from './GradeCenterForms';
 import type { GradeOverview } from './overview';
 import './overview-print.css';
@@ -7,37 +8,65 @@ import './overview-print.css';
 /** Required on every page (docs/CONSTITUTION.md): the overview must never pass for a school document. */
 export const unofficialNotice = 'Visão geral não oficial das notas. Não é um boletim nem um documento da escola.';
 
+function Bar({ share }: { share: number }) {
+  // SVG shapes are printed even when the browser leaves out background colours.
+  return <svg className="lp-overview-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="100" height="4" fill="#dfe6f2" /><rect width={share * 100} height="4" fill="#1d4ed8" />
+  </svg>;
+}
+
 function Sheet({ overview }: { overview: GradeOverview }) {
   const { average, groups, rows, totals } = overview;
   const detailed = rows.some(row => row.date !== null);
-  // Browsers repeat a table header on every printed page, so the notice cannot be separated from the content.
+  // Browsers repeat a table header on every printed page, so logo and notice cannot be separated from the content.
   return <table className="lp-overview-print" lang="pt-BR">
-    <thead><tr><th scope="col">{unofficialNotice}{overview.fictional && ' Dados fictícios.'}</th></tr></thead>
+    <thead><tr><th scope="col">
+      <div className="lp-overview-head">
+        <span className="lp-overview-brand"><PrintBrandMark /> Lernpilot</span>
+        <span>Visão geral das notas</span>
+      </div>
+      <p className="lp-overview-notice">{unofficialNotice}{overview.fictional && ' Dados fictícios.'}</p>
+    </th></tr></thead>
     <tbody><tr><td>
-      <h1>{overview.subject}</h1>
-      <p>{overview.period}{overview.periodRange && ` · ${overview.periodRange}`}<br />Criado em {overview.createdOn}</p>
+      <div className="lp-overview-hero">
+        <div>
+          <h1>{overview.subject}</h1>
+          <p className="lp-overview-period">{overview.period}</p>
+          <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}Criado em {overview.createdOn}</p>
+        </div>
+        <section className="lp-overview-average">
+          <h2>{average.label}</h2>
+          <p className="lp-overview-number">{average.value}</p>
+          {average.details.map(detail => <p key={detail} className="lp-overview-soft">{detail}</p>)}
+        </section>
+      </div>
+      {groups.length > 0 && <section>
+        <h2>Composição da média</h2>
+        <table>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Peso</th><th scope="col">Avaliadas</th><th scope="col" className="lp-overview-value">Média</th></tr></thead>
+          <tbody>{groups.map((group, index) => <tr key={index}>
+            <td><strong>{group.name}</strong></td><td>{group.weight}<Bar share={group.percent / 100} /></td><td>{group.graded}</td>
+            <td className="lp-overview-value"><strong>{group.mean}</strong></td>
+          </tr>)}</tbody>
+        </table>
+      </section>}
+      <p className="lp-overview-basis">{overview.basis}</p>
       <section>
-        <h2>{average.label}{average.value !== '—' && `: ${average.value}`}</h2>
-        {average.details.map(detail => <p key={detail}>{detail}</p>)}
+        <h2>Avaliações</h2>
+        {rows.length === 0 ? <p>Nenhuma avaliação registrada neste período.</p> : <table className={detailed ? 'lp-overview-detailed' : 'lp-overview-simple'}>
+          <thead><tr><th scope="col">Nome</th>{detailed && <><th scope="col">Data</th><th scope="col">Categoria</th><th scope="col">Peso</th></>}<th scope="col" className="lp-overview-value">Nota</th></tr></thead>
+          <tbody>{rows.map((row, index) => <tr key={index}>
+            <td><strong>{row.name}</strong>{row.notes.map(note => <small key={note}>{note}</small>)}</td>
+            {detailed && <><td>{row.date}</td><td>{row.category}</td><td>{row.weight}</td></>}
+            <td className="lp-overview-value">{row.position === null ? <span className="lp-overview-pending">{row.grade}</span>
+              : <><strong>{row.grade}</strong> <small>{row.scale}</small><Bar share={row.position} /></>}</td>
+          </tr>)}</tbody>
+        </table>}
       </section>
-      {groups.length > 0 && <table>
-        <caption>Composição da média</caption>
-        <thead><tr><th scope="col">Nome</th><th scope="col">Peso</th><th scope="col">Média</th><th scope="col">Avaliadas</th></tr></thead>
-        <tbody>{groups.map((group, index) => <tr key={index}><td>{group.name}</td><td>{group.weight}</td><td>{group.mean}</td><td>{group.graded}</td></tr>)}</tbody>
-      </table>}
-      {rows.length === 0 ? <p>Nenhuma avaliação registrada neste período.</p> : <table className={detailed ? 'lp-overview-detailed' : undefined}>
-        <caption>Avaliações</caption>
-        <thead><tr><th scope="col">Nome</th>{detailed && <><th scope="col">Data</th><th scope="col">Categoria</th></>}<th scope="col">Nota</th>{detailed && <th scope="col">Peso</th>}</tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={index}>
-          <td>{row.name}{row.notes.map(note => <small key={note}>{note}</small>)}</td>
-          {detailed && <><td>{row.date}</td><td>{row.category}</td></>}<td>{row.grade}</td>{detailed && <td>{row.weight}</td>}
-        </tr>)}</tbody>
-      </table>}
       {totals.length > 0 && <section>
         <h2>Nota total importada, fora do cálculo</h2>
         {totals.map((total, index) => <p key={index}>{total.name}: {total.grade}</p>)}
       </section>}
-      <p>{overview.basis}</p>
     </td></tr></tbody>
   </table>;
 }

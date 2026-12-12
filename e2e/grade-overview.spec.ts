@@ -23,10 +23,10 @@ test('demo overview prints only the labelled fictional sheet', async ({ page }, 
   await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes');
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('.lp-overview-print');
-  await expect(sheet.locator('thead').first()).toHaveText(`${notice} Dados fictícios.`);
+  await expect(sheet.locator('> thead .lp-overview-notice')).toHaveText(`${notice} Dados fictícios.`);
   await expect(sheet).not.toContainText('Simulação');
   await expect(page.locator('#root')).toBeHidden();
-  const pdf = await page.pdf({ path: `artifacts/overview-demo-${testInfo.project.name}.pdf`, format: 'A4', printBackground: false });
+  const pdf = await page.pdf({ path: `artifacts/overview-demo-${testInfo.project.name}.pdf`, format: 'A4', preferCSSPageSize: true });
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   await page.emulateMedia({ media: null });
   await finishPrint(page);
@@ -63,13 +63,13 @@ test('account overview spans pages, omits the e-mail and disappears when the ses
   await page.getByRole('button', { name: 'Salvar visão geral em PDF' }).click();
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
   const sheet = page.locator('.lp-overview-print');
-  await expect(sheet.locator('thead').first()).toHaveText(notice);
-  await expect(sheet).toContainText('Média provisória: 7,1234');
+  await expect(sheet.locator('> thead .lp-overview-notice')).toHaveText(notice);
+  await expect(sheet).toContainText(/Média provisória\s*7,1234/);
   await expect(sheet).toContainText('Avaliação 69');
   await expect(sheet).not.toContainText('Avaliação 70');
   await expect(sheet).not.toContainText(email);
   expect(await sheet.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-  const pdf = await page.pdf({ path: `artifacts/overview-account-${testInfo.project.name}.pdf`, format: 'A4' });
+  const pdf = await page.pdf({ path: `artifacts/overview-account-${testInfo.project.name}.pdf`, format: 'A4', preferCSSPageSize: true });
   expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBeGreaterThan(1);
   // The session lock still removes every grade, including an open print sheet.
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));

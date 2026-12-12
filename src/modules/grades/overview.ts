@@ -12,6 +12,9 @@ export interface OverviewRow {
   date: string | null;
   category: string | null;
   grade: string;
+  scale: string | null;
+  /** Position of the grade on its own scale, 0 to 1. Only drawn as a bar, never shown as a number. */
+  position: number | null;
   weight: string | null;
   notes: string[];
 }
@@ -23,7 +26,7 @@ export interface GradeOverview {
   createdOn: string;
   fictional: boolean;
   average: { label: string; value: string; details: string[] };
-  groups: { name: string; weight: string; mean: string; graded: string }[];
+  groups: { name: string; weight: string; percent: number; mean: string; graded: string }[];
   rows: OverviewRow[];
   /** Totals stored by an import. Shown apart because they are never part of the calculation. */
   totals: { name: string; grade: string }[];
@@ -33,6 +36,11 @@ export interface GradeOverview {
 const today = (date: Date) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 /** Reformats a calendar date as text, so no time zone can move it to another day. */
 export const calendarDate = (value: string) => value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
+
+function onScale(value: number | null, min: number, max: number) {
+  if (value === null) return { grade: 'Pendente', scale: null, position: null };
+  return { grade: display(value), scale: `${display(min)} a ${display(max)}`, position: Math.min(1, Math.max(0, (value - min) / (max - min))) };
+}
 
 type AccountInput = Required<Pick<GradeCenterViewProps, 'subject' | 'period' | 'data' | 'entries'>> & Pick<GradeCenterViewProps, 'rules'>;
 
@@ -56,11 +64,11 @@ export function accountOverview({ subject, period, data, rules, entries }: Accou
     },
     groups: (result?.parts ?? []).map(part => ({
       name: part.name ?? 'Pesos diretos', weight: part.percent === null ? 'Desconhecido' : `${display(part.percent)}%`,
-      mean: display(part.mean), graded: `${part.graded} de ${part.entries}`,
+      percent: part.percent ?? 0, mean: display(part.mean), graded: `${part.graded} de ${part.entries}`,
     })),
     rows: real.filter(({ grade }) => grade.grade_kind === 'assessment').map(({ grade, categoryName, value, weight, personallyEdited, origin, conflicted }) => ({
       name: grade.label.trim() || 'Avaliação sem nome', date: calendarDate(grade.recorded_on), category: categoryName ?? (rules?.mode === 'direct' ? '—' : 'Sem categoria'),
-      grade: withScale(value, grade),
+      ...onScale(value, grade.scale_min, grade.scale_max),
       weight: weight === null && rules?.missingWeight === 'equal' ? '1 (padrão do perfil)' : display(weight),
       notes: [origin,
         ...(personallyEdited ? [`Ajuste pessoal. Original: ${display(grade.value)}, peso ${display(grade.weight)}`] : []),
@@ -86,7 +94,7 @@ export function demoOverview(subject: LegacySubject, semester: Semester | 'ano',
       label: average === null ? 'Média indisponível' : pending || annual?.complete === false ? 'Média parcial do exemplo' : 'Média do exemplo', value: display(average),
       details: [
         ...(average === null ? [] : [current?.origin === 'imported' ? 'Valor importado de exemplo (fictício).' : 'Valor calculado.']),
-        ...(pending ? [`${pending} avaliação(ões) pendente(s).`] : []),
+        ...(pending ? [pending === 1 ? '1 avaliação pendente.' : `${pending} avaliações pendentes.`] : []),
       ],
     },
     groups: [],
@@ -94,7 +102,7 @@ export function demoOverview(subject: LegacySubject, semester: Semester | 'ano',
       const value = num(nota);
       return { name: nomeProva ?? 'Avaliação', date: null, category: null, weight: null,
         notes: semester === 'ano' && periodo?.subPeriodo?.codSubPeriodo ? [`${periodo.subPeriodo.codSubPeriodo}º semestre`] : [],
-        grade: value === null ? 'Pendente' : `${display(value)} (0 a 10)` };
+        ...onScale(value, 0, 10) };
     }),
     totals: [],
     basis: 'Exemplo fictício com as regras do protótipo. Não são regras confirmadas de uma escola.',

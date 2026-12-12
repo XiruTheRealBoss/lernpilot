@@ -43,7 +43,7 @@ function build(records: GradeRecord[], calculation: Partial<Calculation> | null 
 it('takes the average over unchanged, even when it does not match the listed grades', () => {
   const overview = build([record(1)]);
   expect(overview.average).toEqual({ label: 'Média calculada', value: '7,1234', details: ['Peso coberto: 100%.'] });
-  expect(overview.groups).toEqual([{ name: 'Provas', weight: '100%', mean: '7,1234', graded: '1 de 1' }]);
+  expect(overview.groups).toEqual([{ name: 'Provas', weight: '100%', percent: 100, mean: '7,1234', graded: '1 de 1' }]);
   expect(overview).toMatchObject({ createdOn: '12/12/2026', periodRange: '01/08/2026 a 01/12/2026', fictional: false });
 });
 
@@ -63,7 +63,9 @@ it('lists zero, pending, adjusted and conflicted grades without hiding the origi
     record(1, { value: 0 }), record(2, { value: null, weight: null }),
     record(3, { source: 'imported', personal_value: 9.1234 }), record(4, { label: ' ' }),
   ], {}, [uuid(103)]);
-  expect(overview.rows.map(row => row.grade)).toEqual(['0 (0 a 10)', 'Pendente', '9,1234 (0 a 10)', '7,5 (0 a 10)']);
+  expect(overview.rows.map(row => row.grade)).toEqual(['0', 'Pendente', '9,1234', '7,5']);
+  expect(overview.rows.map(row => row.position)).toEqual([0, null, 0.91234, 0.75]);
+  expect(overview.rows[0].scale).toBe('0 a 10');
   expect(overview.rows[1].weight).toBe('1 (padrão do perfil)');
   expect(overview.rows[2].notes).toEqual(['Registro manual', 'Ajuste pessoal. Original: 7,5, peso 2', 'O original mudou depois do ajuste']);
   expect(overview.rows[3].name).toBe('Avaliação sem nome');
@@ -108,8 +110,8 @@ it('maps the fictional demo without passing a pending grade off as complete', ()
   const overview = demoOverview(demo, '2', 6, now);
   expect(overview.fictional).toBe(true);
   expect(overview.average.label).toBe('Média parcial do exemplo');
-  expect(overview.rows.map(row => row.grade)).toEqual(['4 (0 a 10)', 'Pendente', '6 (0 a 10)']);
-  expect(overview.average.details).toEqual(['Valor calculado.', '1 avaliação(ões) pendente(s).']);
+  expect(overview.rows.map(row => row.grade)).toEqual(['4', 'Pendente', '6']);
+  expect(overview.average.details).toEqual(['Valor calculado.', '1 avaliação pendente.']);
   const annual = demoOverview(demo, 'ano', 6, now);
   expect(annual.average.label).toBe('Média parcial do exemplo');
   expect(annual.rows[0].notes).toEqual(['2º semestre']);

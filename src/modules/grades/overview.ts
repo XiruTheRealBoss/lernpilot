@@ -43,7 +43,7 @@ export function accountOverview({ subject, period, data, rules, entries }: Accou
     value === null ? 'Pendente' : `${display(value)} (${display(grade.scale_min)} a ${display(grade.scale_max)})`;
   const details = !result ? ['Nenhum perfil de cálculo foi salvo.'] : [
     `Peso coberto: ${display(result.includedWeightPercent)}%.`,
-    ...result.problems.map(problem => problemLabels[problem] ?? problemLabels.invalid_profile),
+    ...new Set(result.problems.map(problem => problemLabels[problem] ?? problemLabels.invalid_profile)),
     ...(data.profileConflict ? ['O perfil importado mudou depois do perfil pessoal.'] : []),
     ...(result.state !== 'complete' && !result.problems.length ? ['Há avaliações pendentes ou categorias sem nota.'] : []),
   ];
@@ -59,7 +59,7 @@ export function accountOverview({ subject, period, data, rules, entries }: Accou
       mean: display(part.mean), graded: `${part.graded} de ${part.entries}`,
     })),
     rows: real.filter(({ grade }) => grade.grade_kind === 'assessment').map(({ grade, categoryName, value, weight, personallyEdited, origin, conflicted }) => ({
-      name: grade.label.trim() || 'Avaliação sem nome', date: calendarDate(grade.recorded_on), category: categoryName ?? 'Sem categoria',
+      name: grade.label.trim() || 'Avaliação sem nome', date: calendarDate(grade.recorded_on), category: categoryName ?? (rules?.mode === 'direct' ? '—' : 'Sem categoria'),
       grade: withScale(value, grade),
       weight: weight === null && rules?.missingWeight === 'equal' ? '1 (padrão do perfil)' : display(weight),
       notes: [origin,

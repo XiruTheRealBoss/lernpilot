@@ -21,7 +21,7 @@ function Sheet({ overview }: { overview: GradeOverview }) {
         {average.details.map(detail => <p key={detail}>{detail}</p>)}
       </section>
       {groups.length > 0 && <table>
-        <caption>Categorias</caption>
+        <caption>Composição da média</caption>
         <thead><tr><th scope="col">Nome</th><th scope="col">Peso</th><th scope="col">Média</th><th scope="col">Avaliadas</th></tr></thead>
         <tbody>{groups.map((group, index) => <tr key={index}><td>{group.name}</td><td>{group.weight}</td><td>{group.mean}</td><td>{group.graded}</td></tr>)}</tbody>
       </table>}

@@ -98,6 +98,20 @@ it('reports a failed save and sends the same target again on the next attempt', 
   expect(region.queryByText('Sua meta não foi salva. Tente de novo.')).not.toBeInTheDocument();
 });
 
+it('sends a target again after two failed saves in a row', async () => {
+  const { field, save, onError } = await open([8, null], null);
+  save.mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline')).mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline'));
+  for (const value of ['7', '8']) {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  }
+  await waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+  fireEvent.change(field, { target: { value: '7' } });
+  fireEvent.blur(field);
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(3));
+  expect(save).toHaveBeenLastCalledWith(user.id, { ...scope, target: 7 });
+});
+
 it('loads the target only after a pending save has reached the server', async () => {
   const { field, read, save } = await open([8, null], null);
   let finish = () => {};

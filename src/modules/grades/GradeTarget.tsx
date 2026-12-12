@@ -71,14 +71,13 @@ export function AccountTarget({ data, average, saved, disabled, onSave }: {
   onSave: (target: number | null) => Promise<boolean>;
 }) {
   const [target, setTarget] = useState(saved);
-  const sent = useRef(saved);
+  const sent = useRef<number | null | undefined>(saved); // undefined: unknown after a failed save, so the next commit is sent
   const base = neededBase(data);
   if (!base?.rules.scale) return <GradeTargetRow average={average} />;
   const commit = (value: number | null) => {
     if (value === sent.current) return;
-    const previous = sent.current;
     sent.current = value;
-    void onSave(value).then(ok => { if (!ok && sent.current === value) sent.current = previous; });
+    void onSave(value).then(ok => { if (!ok) sent.current = undefined; });
   };
   // A saved target can fall outside the scale after the profile changed.
   const result = target === null || !isTarget(target, base.rules.scale) ? null : neededGrade(base, target);

@@ -9,6 +9,7 @@ import { demoData } from '../src/lib/demo.ts'
 import { tasksInNotice } from '../src/lib/notice-tasks.ts'
 import { bucketize, buildTeacherProfiles, examFromTask, examProgress, examSuggestions, filterTasks, topicsFromText } from '../src/lib/study.ts'
 import type { BoletimDisc, Task } from '../src/lib/types.ts'
+import { wrappedCards } from '../src/lib/wrapped.ts'
 
 process.env.TZ = 'America/Sao_Paulo'
 const today = '2026-11-24' // Tuesday
@@ -226,5 +227,12 @@ assert.equal(g.localStorage.getItem('sb:v2'), before) // real account untouched 
 assert.equal((await import('../src/lib/store.ts?demo-reload')).getState().demo, true) // demo survives a reload of the tab
 store.signOut() // leaving the demo returns to the real account instead of wiping it
 assert.deepEqual([store.getState().demo, store.getState().profile?.name, saved().data.study.goal], [false, 'Teste', 7])
+
+// ---------- Wrapped ("Seu ano"): only cards with data, never a low grade in the top list ----------
+const wr = wrappedCards(demoData(today))
+assert.deepEqual(wr.map((c) => c.kind), ['intro', 'average', 'climb', 'top', 'exams', 'presence', 'style', 'summary'])
+assert.deepEqual(wr.find((c) => c.kind === 'top'), { kind: 'top', subjects: [{ name: 'Física', avg: 9.0875 }, { name: 'Matemática', avg: 6.5 }] })
+assert.deepEqual(wr[2], { kind: 'climb', subject: 'Física', from: 9, to: 9.175 })
+assert.deepEqual(wrappedCards({ ...demo, boletim: [], tasks: [] }), [{ kind: 'intro' }]) // no data, no story
 
 console.log('selftest-study: ok')

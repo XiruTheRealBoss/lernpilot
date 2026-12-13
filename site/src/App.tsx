@@ -18,6 +18,7 @@ const Materiais = lazy(() => import('@/pages/Materiais'))
 const Avisos = lazy(() => import('@/pages/Avisos'))
 const Conexoes = lazy(() => import('@/pages/Conexoes'))
 const Perfil = lazy(() => import('@/pages/Perfil'))
+const Wrapped = lazy(() => import('@/pages/Wrapped'))
 
 const Loading = () => (
   <div className="grid min-h-[60vh] place-items-center" role="status" aria-label="Carregando">
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Navigate to="/login" replace />} />
           <Route path="/demo" element={<Demo />} />
+          <Route path="/wrapped" element={<Wrapped />} />
           <Route element={<AppShell />}>
             <Route path="/central" element={<Central />} />
             <Route path="/tarefas" element={<Tarefas />} />

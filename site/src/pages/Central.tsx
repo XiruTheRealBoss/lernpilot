@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 const QUICK = ['O que tem para amanhã?', 'Quando são minhas provas?', 'Como estão minhas notas?', 'Quantas faltas eu tenho?']
 
 export default function Central() {
-  const { profile, data } = useStore()
+  const { profile, data, demo } = useStore()
   const today = todayIso()
   const tomorrow = addDays(today, 1)
   const [q, setQ] = useState('')
@@ -63,6 +63,11 @@ export default function Central() {
                     ? `Nada para amanhã. ${exams14.length} ${exams14.length === 1 ? 'prova' : 'provas'} nas próximas duas semanas.`
                     : 'Nada para amanhã e nenhuma prova nas próximas duas semanas.'}
             </p>
+            {demo && (
+              <Link to="/wrapped" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-flame-500 px-4 text-sm font-semibold text-white hover:bg-flame-600">
+                Ver seu ano letivo (prévia)
+              </Link>
+            )}
             {(lyceum || google) && (
               <p className="mt-2 text-[13px] text-mute">
                 Atualizado: {[lyceum && `Lyceum ${timeAgo(lyceum.syncedAt)}`, google && `Google ${timeAgo(google.syncedAt)}`].filter(Boolean).join(' · ')}

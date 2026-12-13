@@ -30,6 +30,8 @@ if (new URLSearchParams(window.location.search).has('demo')) {
   enterDemo()
   window.history.replaceState(null, '', '/central')
 }
+const Privacidade = lazy(() => import('@/pages/Privacidade'))
+
 function Demo() {
   const { demo } = useStore()
   useEffect(() => {
@@ -47,6 +49,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Navigate to="/login" replace />} />
           <Route path="/demo" element={<Demo />} />
+          <Route path="/privacidade" element={<Privacidade />} />
           <Route element={<AppShell />}>
             <Route path="/central" element={<Central />} />
             <Route path="/tarefas" element={<Tarefas />} />

@@ -1,6 +1,6 @@
 import { Check, ShieldCheck, Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Card, PageHead } from '@/components/ui-bits'
 import { deleteAllPhotos, ownerKeys } from '@/lib/exam-photos'
 import { setRemember, signOut, useStore } from '@/lib/store'
@@ -76,6 +76,7 @@ export default function Perfil() {
             <li>As fotos das provas feitas também ficam só neste navegador. Sair da conta não apaga as fotos; o botão de apagar tudo, sim.</li>
             <li>Nada é publicado, entregue ou apagado no Lyceum, no Classroom ou no Drive.</li>
           </ul>
+          <Link to="/privacidade" className="mt-4 inline-flex min-h-11 items-center text-[14px] font-semibold text-blue-600 underline-offset-4 hover:underline">Política de privacidade e termos de uso</Link>
         </Card>
       </div>
     </div>

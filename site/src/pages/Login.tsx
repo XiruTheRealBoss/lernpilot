@@ -5,7 +5,7 @@ import { Brand, BrandMark } from '@/components/brand'
 import { Spinner } from '@/components/ui-bits'
 import { preloadGoogle } from '@/lib/google'
 import { signOut, useStore } from '@/lib/store'
-import { forgetGoogleToken, googleConfigured, googleSignIn, lyceumSignIn, lyceumSignOut } from '@/lib/sync'
+import { forgetGoogleToken, googleConfigured, googleSignIn, LYCEUM_OFF, lyceumHere, lyceumSignIn, lyceumSignOut } from '@/lib/sync'
 import { cn } from '@/lib/utils'
 
 export const LYCEUM_RESET_URL = 'https://colegiohumboldt.lyceum.com.br/aluno/#/resetsenha'
@@ -43,7 +43,7 @@ const Aurora = () => (
 
 // The real state of each school source on this site — never claim one works when it doesn't.
 const SOURCES = [
-  { name: 'Lyceum (Aluno Online)', what: 'boletim, médias, faltas e avisos', on: true, state: 'Funciona' },
+  { name: 'Lyceum (Aluno Online)', what: 'boletim, médias, faltas e avisos', on: lyceumHere, state: lyceumHere ? 'Funciona' : 'Só no computador' },
   {
     name: 'Google Classroom, Agenda e Drive',
     what: 'tarefas, notas de atividades, provas, Docs e Slides',
@@ -77,6 +77,7 @@ function Consent({ onGive }: { onGive: (who: 'responsavel' | 'adulto') => void }
       </label>
       <details className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-1 text-[13px] text-slate-400">
         <summary className="flex min-h-10 cursor-pointer items-center font-medium text-blue-300 hover:text-white">Política de privacidade</summary>
+        <p className="mb-2"><Link to="/privacidade" className="text-blue-300 underline underline-offset-4 hover:text-white">Ler a política completa</Link></p>
         <ul className="mb-3 list-disc space-y-1.5 pl-4 leading-relaxed">
           <li>Notas, lições, avisos e fotos de provas ficam só neste navegador. Não existe servidor do Lernpilot com os seus dados.</li>
           <li>A senha do Lyceum passa pelo servidor do Lernpilot neste computador só para entrar no portal da escola, e não é gravada.</li>
@@ -171,7 +172,7 @@ export default function Login() {
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex" aria-label="Site">
             <Link to="/#recursos" className="hover:text-white">Recursos</Link>
             <Link to="/#como" className="hover:text-white">Como funciona</Link>
-            <Link to="/#privacidade" className="hover:text-white">Privacidade</Link>
+            <Link to="/privacidade" className="hover:text-white">Privacidade</Link>
           </nav>
           <Link to="/" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-semibold text-navy-950 transition hover:-translate-y-px hover:bg-blue-50 active:translate-y-0">
             Página inicial
@@ -206,7 +207,7 @@ export default function Login() {
             <div className="absolute -bottom-12 -left-10 -z-10 h-44 w-44 rounded-full bg-blue-500/40 blur-3xl" aria-hidden="true" />
             <div className="glass rounded-[26px] p-7 sm:p-9">
               <h2 id="entrar" className="font-display text-2xl font-semibold text-white">Entrar</h2>
-              <p className="mt-1.5 text-sm text-slate-400">Use o mesmo usuário e senha do Aluno Online.</p>
+              {lyceumHere && <p className="mt-1.5 text-sm text-slate-400">Use o mesmo usuário e senha do Aluno Online.</p>}
               {profile && (
                 <p className="mt-4 rounded-xl border border-blue-300/20 bg-blue-400/10 px-3 py-2 text-[13px] text-blue-100">
                   Você já está conectado como {profile.name}.{' '}
@@ -230,6 +231,7 @@ export default function Login() {
                 <Consent onGive={give} />
               ) : (
               <>
+              {lyceumHere ? (
               <form onSubmit={submit} noValidate className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="user" className="mb-1.5 block text-[13px] font-medium text-slate-300">Usuário do Aluno Online</label>
@@ -298,11 +300,14 @@ export default function Login() {
                   )}
                 </button>
               </form>
+              ) : (
+                <p role="note" className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[14px] leading-relaxed text-slate-300">{LYCEUM_OFF}</p>
+              )}
               {/* Matches server/lyceum.ts: the browser sends the password to the Lernpilot server on this
                   computer, which forwards it once to the Lyceum and keeps no copy (not in files, not in logs). */}
-              <p className="mt-4 text-[12.5px] leading-relaxed text-slate-400">
+              {lyceumHere && <p className="mt-4 text-[12.5px] leading-relaxed text-slate-400">
                 A senha passa pelo servidor do Lernpilot neste computador, segue para o Lyceum e não é gravada.
-              </p>
+              </p>}
 
               <div className="mt-6 border-t border-white/10 pt-5">
                 {googleConfigured ? (
@@ -367,7 +372,7 @@ export default function Login() {
             <BrandMark className="h-5 w-5" /> Lernpilot · © 2026 · não é um app oficial da escola
           </span>
           <nav className="flex gap-5" aria-label="Rodapé">
-            <Link to="/#privacidade" className="inline-flex min-h-11 items-center hover:text-white">Privacidade</Link>
+            <Link to="/privacidade" className="inline-flex min-h-11 items-center hover:text-white">Privacidade</Link>
             <Link to="/" className="inline-flex min-h-11 items-center hover:text-white">Página inicial</Link>
           </nav>
         </div>

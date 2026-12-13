@@ -5,7 +5,7 @@ import { timeAgo } from '@/components/sync-button'
 import { PageHead, Spinner } from '@/components/ui-bits'
 import { preloadGoogle } from '@/lib/google'
 import { disconnect, getState, useStore } from '@/lib/store'
-import { forgetGoogleToken, googleConfigured, googleResync, googleSignIn, lyceumResync, lyceumSignIn, lyceumSignOut, SessionExpired } from '@/lib/sync'
+import { forgetGoogleToken, googleConfigured, googleResync, googleSignIn, lyceumResync, lyceumSignIn, lyceumSignOut, SessionExpired, LYCEUM_OFF, lyceumHere } from '@/lib/sync'
 import { cn } from '@/lib/utils'
 import { GoogleG, LYCEUM_RESET_URL } from './Login'
 
@@ -138,6 +138,8 @@ export default function Conexoes() {
                 </Btn>
               </div>
             </>
+          ) : !lyceumHere ? (
+            <p role="note" className="text-[14px] text-mute">{LYCEUM_OFF}</p>
           ) : (
             <form onSubmit={connectLyceum} className="space-y-3" noValidate>
               <p className="text-[14px] text-mute">Use o mesmo usuário e senha do Aluno Online. A senha vai direto para o Lyceum e não fica salva.</p>

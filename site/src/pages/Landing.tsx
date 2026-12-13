@@ -236,6 +236,7 @@ export default function Landing() {
               <Brand className="mr-3 inline-flex align-middle" />
               Não é um app oficial da escola. © {YEAR}
             </p>
+            <Link to="/privacidade" className="inline-flex min-h-11 items-center hover:text-white">Privacidade e termos</Link>
           </footer>
         </section>
       </div>

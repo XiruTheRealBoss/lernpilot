@@ -5,12 +5,17 @@ import { applySync, getState, signIn, signOut } from './store.ts'
 
 export class SessionExpired extends Error {}
 
+/** The Lyceum relay runs inside the Vite server on the student's own computer; the published static site has none. */
+export const lyceumHere = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+export const LYCEUM_OFF = `Por enquanto o Lyceum só conecta com o Lernpilot rodando no computador. Aqui no site, ${googleConfigured ? 'entre com o Google ou ' : ''}veja a demonstração.`
+
 const noDemo = () => {
   if (getState().demo) throw new Error('Você está na demonstração. Saia dela para conectar uma conta de verdade.')
 }
 
 const post = async <T,>(path: string, body?: unknown): Promise<T> => {
   noDemo()
+  if (!lyceumHere) throw new Error(LYCEUM_OFF) // never send the school password to a host without the relay
   let r: Response
   try {
     r = await fetch(`/api/lyceum/${path}`, {

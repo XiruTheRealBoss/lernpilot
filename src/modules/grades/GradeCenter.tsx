@@ -16,11 +16,14 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
   const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState<{ key: string; result: GradingResult }>();
   const [loadError, setLoadError] = useState<{ key: string; message: string }>();
+  const [targetSnapshot, setTargetSnapshot] = useState<{ key: string; value: number | null }>();
+  const [targetError, setTargetError] = useState<{ key: string; message: string }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [deleting, setDeleting] = useState<string>();
   const running = useRef(false);
+  const targetSaving = useRef<Promise<unknown>>(Promise.resolve());
   const mounted = useRef(false);
   const editor = useRef<HTMLDivElement>(null);
   const key = `${subjectId}/${periodId}/${revision}`;
@@ -50,6 +53,18 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     });
     return () => { active = false; };
   }, [owner, onError, subjectId, periodId, key]);
+  useEffect(() => {
+    if (!subjectId || !periodId) return;
+    let active = true;
+    // A target typed just before this reload must reach the server first.
+    void targetSaving.current.then(() => gradingClient.target(owner, { subjectId, periodId })).then(result => {
+      if (active) { setTargetSnapshot({ key, value: result.target }); setTargetError(undefined); }
+    }).catch((failure: unknown) => {
+      if (active) { setTargetError({ key, message: 'Não foi possível carregar sua meta.' }); onError(failure); }
+    });
+    // Coming back to this scope must wait for the current target instead of showing the old one.
+    return () => { active = false; setTargetSnapshot(undefined); };
+  }, [owner, onError, subjectId, periodId, key]);
 
   function message(failure: unknown) {
     if (failure instanceof ApiError && failure.code === 'GRADE_CONFLICT') return 'O perfil mudou em outra aba. Atualize a lista antes de editar.';
@@ -68,6 +83,19 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
       running.current = false;
       if (mounted.current) setBusy(false);
     });
+  }
+
+  function saveTarget(target: number | null): Promise<boolean> {
+    setTargetError(undefined);
+    // One after another, so the last typed target always wins.
+    const saving = targetSaving.current.then(() => gradingClient.saveTarget(owner, { subjectId, periodId, target }))
+      .then(() => { if (mounted.current) setTargetError(undefined); return true; })
+      .catch((failure: unknown) => {
+        if (mounted.current) { setTargetError({ key, message: 'Sua meta não foi salva. Tente de novo.' }); onError(failure); }
+        return false;
+      });
+    targetSaving.current = saving;
+    return saving;
   }
 
   const subject = catalog?.subjects.find(row => row.id === subjectId);
@@ -94,7 +122,9 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     <View
       email={user.email} catalog={catalog} scope={scope} subject={subject} period={period}
       archived={archived} busy={busy} error={error} loadError={loadError?.key === key ? loadError.message : undefined}
-      revision={revision} scopeKey={key} data={data} rules={rules} profileId={currentProfile?.id ?? null}
+      revision={revision} scopeKey={key} data={data}
+      target={targetSnapshot?.key === key ? targetSnapshot.value : undefined}
+      targetError={targetError?.key === key ? targetError.message : undefined} rules={rules} profileId={currentProfile?.id ?? null}
       editedGrade={editedGrade} deleting={deleting} editor={editor} entries={entries}
       actions={{
         logout: onLogout,
@@ -108,6 +138,7 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
           const saved = await gradingClient.period(owner, input, id);
           if (mounted.current) setPeriodId(saved.id);
         }),
+        saveTarget,
         saveProfile: newRules => perform(async () => {
           await gradingClient.profile(owner, { ...scope, rules: newRules, basedOn: manual?.id ?? null });
         }),

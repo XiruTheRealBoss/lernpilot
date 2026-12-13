@@ -175,6 +175,59 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       const catalogA = await result(await request(grades + '/catalog', 'GET', sessionA), 200);
       assert.equal(catalogA.subjects.length, 102);
     });
+    await t.test('grade targets: per scope, own account only, read-only when archived', async () => {
+      const path = '/api/v1/grades/target';
+      const subject = (await a.client.from('subjects').insert({ owner_id: a.id, name: 'Zielfach' }).select('id').single()).data!.id as string;
+      const [first, second] = (await a.client.from('school_periods').insert(['Ziel 1', 'Ziel 2'].map(name =>
+        ({ owner_id: a.id, name, starts_on: '2026-01-01', ends_on: '2026-06-30' }))).select('id')).data!.map(row => row.id as string);
+      const foreignSubject = (await b.client.from('subjects').insert({ owner_id: b.id, name: 'Fremdes Zielfach' }).select('id').single()).data!.id as string;
+      const read = async (session: BrowserSession, periodId = first) => {
+        const response = await request(path + '?' + new URLSearchParams({ subjectId: subject, periodId }), 'GET', session);
+        assert.equal(response.status, 200);
+        return (await response.json()).data.target;
+      };
+      const save = async (session: BrowserSession, target: number | null, subjectId = subject) =>
+        (await request(path, 'POST', session, { subjectId, periodId: first, target })).status;
+      assert.equal((await request(path + '?' + new URLSearchParams({ subjectId: subject, periodId: first }))).status, 401);
+      assert.equal(await read(sessionA), null);
+      assert.equal(await save(sessionA, 7), 200);
+      assert.equal(await save(sessionA, 7.25), 200);
+      assert.equal(await read(sessionA), 7.25);
+      assert.equal(await read(sessionA, second), null);
+      // Simultaneous first saves from two tabs must not fail.
+      assert.equal(await save(sessionA, null), 200);
+      assert.deepEqual(await Promise.all([save(sessionA, 6), save(sessionA, 6)]), [200, 200]);
+
+      assert.equal(await read(sessionB), null);
+      assert.equal(await save(sessionB, 1), 400);
+      assert.equal(await save(sessionB, null), 200);
+      assert.equal(await save(sessionA, 1, foreignSubject), 400);
+      const table = () => b.client.from('grade_targets');
+      assert.deepEqual((await table().select('target').eq('owner_id', a.id)).data, []);
+      assert.deepEqual((await table().update({ target: 1 }).eq('owner_id', a.id).select('target')).data, []);
+      assert.deepEqual((await table().delete().eq('owner_id', a.id).select('target')).data, []);
+      assert.equal((await table().insert({ owner_id: a.id, subject_id: subject, period_id: second, target: 1 })).error?.code, '42501');
+      const anonymous = databaseClient(database).from('grade_targets');
+      assert.equal((await anonymous.select('target')).error?.code, '42501');
+      assert.equal((await fixtureAdmin(database).from('grade_targets').select('target')).error?.code, '42501');
+      const own = () => a.client.from('grade_targets');
+      assert.equal((await own().update({ owner_id: b.id }).eq('subject_id', subject)).error?.code, '42501');
+      for (const target of ['NaN', 'Infinity', 1.00001, 1e7]) {
+        assert.equal((await own().update({ target }).eq('subject_id', subject)).error?.code, '23514');
+      }
+      assert.equal(await read(sessionA), 6);
+
+      for (const [name, id] of [['subjects', subject], ['school_periods', first]]) {
+        assert.equal((await a.client.from(name).update({ archived: true }).eq('id', id)).error, null);
+        assert.equal(await save(sessionA, 5), 400);
+        assert.equal(await save(sessionA, null), 400);
+        assert.equal(await read(sessionA), 6);
+        assert.equal((await a.client.from(name).update({ archived: false }).eq('id', id)).error, null);
+      }
+      assert.equal(await save(sessionA, null), 200);
+      assert.equal(await read(sessionA), null);
+      assert.equal(await save(sessionA, 6), 200); // Left for the account deletion at the end of this suite.
+    });
     await t.test('LA2.1 shared grades: revision history, scope, originals, overrides and LA1 links', async () => {
       const basePath = '/api/v1/grades';
       const evidence = '/api/v1/analytics/evidence';

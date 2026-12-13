@@ -106,6 +106,20 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       await add('Prova ponderada fictícia', 'Provas', '8', '3');
       await add('Teste fictício', 'Testes', '10');
       await expect(result.getByText('Média indisponível')).toBeVisible();
+      step = 'target saved in the account';
+      const target = result.getByRole('textbox', { name: 'Meta' });
+      await target.fill('7');
+      // 0,6·(24 + x)/4 + 4 = 7 is already reached with zero; 0,6·(24 + x)/4 + 4 = 8 needs 2,7.
+      await expect(result.getByText('Meta já garantida')).toBeVisible();
+      await target.fill('8');
+      await expect(result.getByText('Precisa de 2,7')).toBeVisible();
+      const targetSaved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/grades/target' && response.request().method() === 'POST');
+      await target.press('Enter');
+      assert.equal((await targetSaved).status(), 200);
+      await page.reload();
+      await expect(result.getByRole('textbox', { name: 'Meta' })).toHaveValue('8');
+      await expect(result.getByText('Precisa de 2,7')).toBeVisible();
+      step = 'grade correction';
       await button('Editar ' + gradeTitle).click();
       const form = page.getByRole('form', { name: 'Editar avaliação' });
       await form.getByLabel('Nome da avaliação (opcional)').fill(changedTitle);

@@ -41,7 +41,7 @@ Alte Dashboard-Komponenten bleiben für bestehende Regressionen erhalten. Haupta
 
 ## Datenmodell
 
-Dreizehn private Tabellen. Kern: profiles, subjects, school_periods, grade_entries, tasks, calendar_events, exams, user_settings. Learning Analytics: learning_topics, topic_dependencies, learning_evidence. Notenverwaltung: grading_profiles, assessment_items. Migrationen in `supabase/migrations/`. Keine Schul-/Mandantenverwaltung ohne aktuellen Bedarf. Eigentümerpaar-Fremdschlüssel verhindern Verweise auf fremde Fächer/Zeiträume. Profile benötigen keine Klasse oder Schuladresse.
+Vierzehn private Tabellen. Kern: profiles, subjects, school_periods, grade_entries, tasks, calendar_events, exams, user_settings. Learning Analytics: learning_topics, topic_dependencies, learning_evidence. Notenverwaltung: grading_profiles, grade_targets, assessment_items. Migrationen in `supabase/migrations/`. Keine Schul-/Mandantenverwaltung ohne aktuellen Bedarf. Eigentümerpaar-Fremdschlüssel verhindern Verweise auf fremde Fächer/Zeiträume. Profile benötigen keine Klasse oder Schuladresse.
 
 Reine Schul-/Noten-/Prüfungstage verwenden date, Aufgabenfristen/Kalenderzeitpunkte timestamptz, Zeitzonen sind explizit. Notenherkunft unterscheidet manuell/importiert/berechnet/simuliert. Das Schema bestätigt keine Schulformel. [Details](DATABASE_SCHEMA.md).
 

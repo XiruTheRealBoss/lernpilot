@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { mediaAnual, num, parseTarget, statusSemestre, type LegacySubject, type Semester } from './engine';
+import { mediaAnual, num, parseTarget, statusSemestre, type LegacySubject, type Semester, type SemesterStatus } from './engine';
 import { GradeOverviewButton } from './GradeOverviewPrint';
+import { GradeTargetRow, TargetField } from './GradeTarget';
+import { display } from './gradeText';
 import { demoOverview } from './overview';
 
 const makeDemoSubjects = (): LegacySubject[] => [{
@@ -16,22 +18,26 @@ const makeDemoSubjects = (): LegacySubject[] => [{
 }];
 
 const format = (value: number | null): string => value == null ? 'Sem nota' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const demoScale = { min: 0, max: 10 };
 const originLabel = { imported: 'Valor importado de exemplo (fictício)', calculated: 'Valor calculado', simulated: 'Simulação' };
+
+/** The preserved prototype search already assumes the same grade in every open assessment; shown rounded up to 0.1. */
+function demoNeeded(status: SemesterStatus, target: number | null): string {
+  if (target === null) return 'Escolha sua meta';
+  if (status.estado === 'precisa' && status.precisa !== undefined) return `Precisa de ${display(Math.ceil(status.precisa * 10 - 1e-6) / 10)}`;
+  if (status.estado === 'garantido') return 'Meta já garantida';
+  if (status.estado === 'impossivel') return 'Meta fora de alcance';
+  return status.estado === 'andamento' ? 'Sem cálculo disponível' : 'Sem provas pendentes';
+}
 
 /** No network or browser persistence: only synthetic examples, reset on remount. */
 export function GradeDemo() {
   const [subjects, setSubjects] = useState(makeDemoSubjects);
   const [semester, setSemester] = useState<Semester | 'ano'>('2');
-  const [target, setTarget] = useState(6);
-  const [targetDraft, setTargetDraft] = useState('6');
+  const [chosenTarget, setTarget] = useState<number | null>(6);
+  const target = chosenTarget ?? 0; // Only the needed grade depends on it, and that is hidden without a target.
   const [error, setError] = useState<string | null>(null);
   const [manualDraft, setManualDraft] = useState('');
-
-  const saveTarget = (event: FormEvent) => {
-    event.preventDefault();
-    try { setTarget(parseTarget(targetDraft)); setError(null); }
-    catch { setError('Meta inválida: digite um número entre 0 e 10.'); }
-  };
 
   const saveManualDemoGrade = (event: FormEvent) => {
     event.preventDefault();
@@ -61,12 +67,6 @@ export function GradeDemo() {
             </button>
           ))}
         </div>
-        <form onSubmit={saveTarget} className="flex items-end gap-2">
-          <label className="text-sm text-texto">Meta da simulação (0–10)
-            <input aria-label="Meta da simulação" inputMode="decimal" value={targetDraft} onChange={(event) => setTargetDraft(event.target.value)} className="block w-28 rounded-lg border border-borda bg-card px-3 py-2" />
-          </label>
-          <button className="rounded-lg bg-primaria text-white px-3 py-2 text-sm" type="submit">Aplicar meta</button>
-        </form>
       </div>
 
       {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
@@ -79,9 +79,10 @@ export function GradeDemo() {
             <h2 className="font-bold text-texto">{subject.nomeDisciplina}</h2>
             {current ? (
               <>
-                <p className="text-xl font-semibold text-texto">{format(current.media)}</p>
-                <p className="text-sm text-texto-suave">{originLabel[current.origin]} · meta escolhida: {format(target)}</p>
-                {current.projectionOrigin && <p className="text-sm text-texto">Simulação: {current.estado === 'precisa' ? `a mesma nota ${format(current.precisa ?? null)} em cada avaliação pendente atingiria a meta.` : current.estado === 'garantido' ? 'a meta é atingida mesmo com zero nas avaliações pendentes.' : 'a meta não é atingida pelo cenário máximo deste exemplo.'}</p>}
+                <GradeTargetRow needed={demoNeeded(current, chosenTarget)}
+                  average={<p className="min-h-11 content-center text-2xl font-semibold tabular-nums text-texto">Média: {format(current.media)}</p>}
+                  target={<TargetField label={current.mira === 'ano' ? 'Meta do ano' : 'Meta'} initial={chosenTarget} scale={demoScale} onChange={setTarget} />} />
+                <p className="text-sm text-texto-suave">{originLabel[current.origin]}</p>
                 <ul className="space-y-1 text-sm text-texto">
                   {subject.provas?.filter((assessment) => assessment.periodo?.subPeriodo?.codSubPeriodo === semester).map((assessment) => <li key={assessment.codigoProva}>{assessment.nomeProva}: {format(num(assessment.nota))}</li>)}
                 </ul>
@@ -105,7 +106,7 @@ export function GradeDemo() {
           <input aria-label="Nota fictícia da Prova C" inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
         </label>
         <button type="submit" className="rounded-lg bg-primaria text-white px-3 py-2 text-sm">Aplicar exemplo</button>
-        <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; os resultados derivados continuam identificados como calculados ou simulados. Nenhum valor é enviado ou salvo.</p>
+        <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; média e nota necessária são calculadas só como exemplo. Nenhum valor é enviado ou salvo.</p>
       </form>
     </section>
   );

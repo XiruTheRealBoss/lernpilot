@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { userSchema as user, taskSchema as task, sessionResponseSchema } from '../../shared/contracts/api';
-import { gradeCatalog, gradeRecord, gradingProfileRecord, gradingResult, periodRecord, subjectRecord,
-  type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradingProfile,
+import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingResult, periodRecord, subjectRecord,
+  type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradeTarget, type SaveGradingProfile,
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 
 const session = sessionResponseSchema.shape.data;
@@ -66,6 +66,8 @@ export const gradingClient = {
   period: (owner: string, input: PeriodInput | PeriodEdit, id?: string) =>
     request(id ? `/grades/periods/${id}` : '/grades/periods', periodRecord, id ? 'PATCH' : 'POST', input, owner),
   profile: (owner: string, input: SaveGradingProfile) => request('/grades/profiles', gradingProfileRecord, 'POST', input, owner),
+  target: (owner: string, scope: GradeScope) => request('/grades/target?' + new URLSearchParams(scope), gradeTarget, 'GET', undefined, owner),
+  saveTarget: (owner: string, input: SaveGradeTarget) => request('/grades/target', gradeTarget, 'POST', input, owner),
   create: (owner: string, input: NewGrade) => request('/grades', gradeRecord, 'POST', input, owner),
   edit: (owner: string, id: string, input: EditGrade) => request(`/grades/${id}`, gradeRecord, 'PATCH', input, owner),
   remove: (owner: string, id: string) => request(`/grades/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner),

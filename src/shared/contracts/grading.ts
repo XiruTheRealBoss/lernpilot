@@ -23,6 +23,9 @@ export const decimal = z.number().min(-1_000_000).max(1_000_000)
 export const gradeWeight = decimal.gt(0);
 export const gradeScale = z.strictObject({ min: decimal, max: decimal }).refine(s => s.min < s.max);
 export const gradeScope = z.strictObject({ subjectId: id, periodId: id });
+/** The student's own target average for one subject and period; null removes it. */
+export const gradeTarget = z.strictObject({ target: decimal.nullable() });
+export const saveGradeTarget = gradeScope.extend({ target: decimal.nullable() });
 export const gradingRead = gradeScope.extend({ profileId: id.optional() });
 const category = z.strictObject({
   id: storedId, name: label, percent: z.number().min(0).max(100).nullable(),
@@ -93,6 +96,7 @@ export type GradingResult = z.infer<typeof gradingResult>;
 export type GradeRecord = z.infer<typeof gradeRecord>;
 export type GradeScope = z.infer<typeof gradeScope>;
 export type SaveGradingProfile = z.infer<typeof saveGradingProfile>;
+export type SaveGradeTarget = z.infer<typeof saveGradeTarget>;
 export type NewGrade = z.infer<typeof newGrade>;
 export type GradeOverride = z.infer<typeof gradeOverride>;
 export type EditGrade = z.infer<typeof editGrade>;

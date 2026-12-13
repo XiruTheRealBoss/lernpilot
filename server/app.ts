@@ -9,8 +9,8 @@ import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './s
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import type { AnalyticsGateway } from './analytics/evidence.ts';
 import { createEvidenceSchema, evidenceListQuerySchema } from '../src/shared/contracts/analytics.ts';
-import { editGrade, gradingRead, newGrade, periodEdit, periodInput,
-  saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
+import { editGrade, gradeScope, gradingRead, newGrade, periodEdit, periodInput,
+  saveGradeTarget, saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
 import type { GradingGateway } from './grading/gateway.ts';
 
 const MAX_BODY = 20 * 1024;
@@ -68,7 +68,7 @@ function send(res: ServerResponse, status: number, data: unknown): void {
 function routePattern(path: string): string {
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
-  if (path === `${gradingPath}/profiles`) return path;
+  if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
     '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
@@ -259,6 +259,19 @@ export function createApiServer(options: ApiOptions) {
           if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
           send(res, 200, { data });
           return;
+        }
+        if (path === `${gradingPath}/target`) {
+          if (method === 'GET') {
+            const keys = [...url.searchParams.keys()];
+            if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+            send(res, 200, { data: await grading.target(provider, gradeScope.parse(Object.fromEntries(url.searchParams))) });
+            return;
+          }
+          if (method === 'POST' && !url.search) {
+            send(res, 200, { data: await grading.saveTarget(provider, saveGradeTarget.parse(await readJson(req))) });
+            return;
+          }
+          throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
         }
         if (!url.search && method === 'POST' && path === `${gradingPath}/profiles`) {
           send(res, 201, { data: await grading.saveProfile(provider, saveGradingProfile.parse(await readJson(req))) });

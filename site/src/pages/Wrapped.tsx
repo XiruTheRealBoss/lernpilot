@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, Pause, Play, Share2, X } from 'lucide-react'
 import { animate, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { BrandMark, LogoMark } from '@/components/brand'
 import { todayIso } from '@/lib/dates'
+import { bars, passImage } from '@/lib/passImage'
 import { fmt1 } from '@/lib/stats'
 import { useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -358,13 +359,10 @@ function Delivered({ count }: { count: number }) {
   )
 }
 
-// deterministic barcode from the pass's text
-const bars = (s: string) => Array.from({ length: 34 }, (_, i) => 1 + ((s.charCodeAt(i % s.length) * (i + 3)) % 4))
-
 /** Boarding pass: the shareable summary. Grades stay off until the student turns them on. */
 function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showGrades: boolean; setShowGrades: (v: boolean) => void }) {
   const still = useReducedMotion()
-  const [copied, setCopied] = useState(false)
+  const [done, setDone] = useState('')
   const year = todayIso().slice(0, 4)
   const fields: [string, string][] = []
   for (const c of all) {
@@ -375,13 +373,40 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
     if (c.kind === 'presence') fields.push(['Presença', `${Math.round(c.value)}%`])
   }
   const style = all.find((c) => c.kind === 'style')
+  const badge = style?.kind === 'style' ? style.title : 'Piloto'
+  const card = useRef<HTMLElement>(null)
+  // Drawn ahead of the tap: iOS only opens the share sheet if share() runs right after the tap.
+  const key = fields.join() + badge
+  const [drawn, setDrawn] = useState<{ key: string; file: File } | null>(null)
+  // a picture drawn before the student changed the grades toggle is never shared
+  const image = drawn?.key === key ? drawn.file : null
+  useEffect(() => {
+    let live = true
+    passImage({ year, fields, badge, logo: card.current?.querySelector('header svg') }).then(
+      (b) => live && setDrawn({ key, file: new File([b], `lernpilot-${year}.png`, { type: 'image/png' }) }),
+      () => live && setDrawn(null),
+    )
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fields is rebuilt each render; key holds its content
+  }, [key, year])
   const share = async () => {
-    const text = `Meu ano letivo ${year} no Lernpilot\n${fields.map(([k, v]) => `${k}: ${v}`).join('\n')}${style?.kind === 'style' ? `\nBrevê: ${style.title}` : ''}`
+    const text = `Meu ano letivo ${year} no Lernpilot\n${fields.map(([k, v]) => `${k}: ${v}`).join('\n')}\nBrevê: ${badge}`
     try {
-      if (navigator.share) await navigator.share({ text })
+      if (image && navigator.canShare?.({ files: [image] })) await navigator.share({ files: [image], title: `Meu ano letivo ${year}` })
+      else if (image) {
+        // no file sharing here (most desktops): save the picture instead
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(image)
+        a.download = image.name
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+        setDone('Imagem salva')
+      } else if (navigator.share) await navigator.share({ text })
       else {
         await navigator.clipboard.writeText(text)
-        setCopied(true)
+        setDone('Copiado')
       }
     } catch {
       /* the student closed the share sheet */
@@ -391,6 +416,7 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
     <>
       <Stars />
       <motion.article
+        ref={card}
         className="relative z-20 overflow-hidden rounded-[18px] bg-white text-navy-950 shadow-[0_30px_70px_-25px_#000]"
         initial={still ? false : { y: 60, rotate: -4, opacity: 0 }}
         animate={{ y: 0, rotate: 0, opacity: 1 }}
@@ -436,7 +462,7 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
         <div className="flex items-center justify-between gap-4 px-5 py-4">
           <div>
             <p className="text-[12px] text-mute">Brevê</p>
-            <p className="font-display text-[20px] font-bold text-flame-600">{style?.kind === 'style' ? style.title : 'Piloto'}</p>
+            <p className="font-display text-[20px] font-bold text-flame-600">{badge}</p>
           </div>
           <svg viewBox="0 0 120 40" className="h-10 w-28" aria-hidden>
             {bars(fields.join()).reduce<{ x: number; el: ReactNode[] }>(
@@ -452,7 +478,7 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
           Mostrar minhas notas no cartão
         </label>
         <button type="button" onClick={share} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-flame-500 px-5 font-semibold text-white hover:bg-flame-600">
-          <Share2 className="h-5 w-5" aria-hidden /> {copied ? 'Copiado' : 'Compartilhar'}
+          <Share2 className="h-5 w-5" aria-hidden /> {done || 'Compartilhar'}
         </button>
         <p className="text-sm text-white/65">Sem seu nome e sem a escola. Nada sai do aparelho até você compartilhar.</p>
       </div>

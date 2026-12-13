@@ -36,4 +36,4 @@ bezeichnet. Die Demo zeigt nur synthetisch nachgebildete Importwerte.
 
 `GradeDemo.tsx` verwendet React-Textausgabe, keine HTML-Senken, keinen Netzwerkzugriff
 und keine Persistenz. Eingaben werden beim Remount/Neuladen verworfen. Das ist noch
-kein eigenständiges dauerhaftes Noten-Center und kein PDF-Export.
+kein eigenständiges dauerhaftes Noten-Center. Die druckbare Übersicht beschreibt `docs/grades/UNOFFICIAL_OVERVIEW.md`.

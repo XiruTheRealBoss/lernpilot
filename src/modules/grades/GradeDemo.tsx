@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { mediaAnual, num, parseTarget, statusSemestre, type LegacySubject, type Semester } from './engine';
+import { GradeOverviewButton } from './GradeOverviewPrint';
+import { demoOverview } from './overview';
 
 const makeDemoSubjects = (): LegacySubject[] => [{
   nomeDisciplina: 'Matemática · exemplo fictício',
@@ -93,6 +95,7 @@ export function GradeDemo() {
                 </ul>
               </>
             )}
+            <GradeOverviewButton overview={demoOverview(subject, semester, target)} />
           </article>
         );
       })}

@@ -155,3 +155,43 @@ export const mockAnnouncements: NormalizedAnnouncement[] = [
     highlighted: false,
   },
 ];
+
+/** Comunicados fictícios da escola como chegariam pelo ClassApp (sem integração real; o ClassApp só libera acesso para a escola). */
+export const mockSchoolNotices: NormalizedAnnouncement[] = [
+  {
+    id: 'mock-classapp-1',
+    type: 'anuncio',
+    text: 'Reunião de pais do trimestre na quinta-feira, às 19h, no auditório. Contamos com a presença de todos.',
+    courseId: 'escola',
+    courseName: 'Escola',
+    teacherName: 'Coordenação (ClassApp)',
+    creationTime: daysFromNow(-1),
+    alternateLink: '#demo',
+    materials: [],
+    highlighted: true,
+  },
+  {
+    id: 'mock-classapp-2',
+    type: 'anuncio',
+    text: 'Saída de estudo ao museu na próxima terça. Tragam a autorização assinada até sexta.',
+    courseId: 'escola',
+    courseName: 'Escola',
+    teacherName: 'Coordenação (ClassApp)',
+    creationTime: daysFromNow(-2),
+    alternateLink: '#demo',
+    materials: [],
+    highlighted: false,
+  },
+  {
+    id: 'mock-classapp-3',
+    type: 'anuncio',
+    text: 'Colônia de férias: inscrições abertas! Desconto para irmãos e vagas limitadas.',
+    courseId: 'escola',
+    courseName: 'Escola',
+    teacherName: 'Coordenação (ClassApp)',
+    creationTime: daysFromNow(-2),
+    alternateLink: '#demo',
+    materials: [],
+    highlighted: false,
+  },
+];

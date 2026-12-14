@@ -10,7 +10,6 @@ interface AnnouncementsListProps {
   promos?: NormalizedAnnouncement[];
 }
 
-/** Formata a data de criação de um anúncio em pt-BR. */
 const byNewest = (a: NormalizedAnnouncement, b: NormalizedAnnouncement) =>
   (b.creationTime?.getTime() ?? 0) - (a.creationTime?.getTime() ?? 0);
 
@@ -27,6 +26,7 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
   );
 }
 
+/** Formata a data de criação de um anúncio em pt-BR. */
 function formatAnnouncementDate(date: Date | null): string {
   if (!date) return '—';
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);

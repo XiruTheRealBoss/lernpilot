@@ -16,6 +16,21 @@ describe('promo separation', () => {
     expect(isPromo(n('Cardápio da cantina da semana.'))).toBe(false);
   });
 
+  it('never hides homework, deadlines or changes because of a broad word', () => {
+    for (const text of [
+      'Façam o trabalho em parceria com um colega e entreguem na sexta.',
+      'Trabalho de matemática: montem uma loja e calculem o troco. Entrega segunda.',
+      'Para a redação, analisem uma publicação do Instagram.',
+      'Rematrícula: matrículas abertas só até sexta. Quem não fizer perde a vaga.',
+      'Recuperação: inscrições abertas até amanhã.',
+      'Saída de estudo com vagas limitadas. Confirmem até sexta.',
+      'Entreguem a lista de exercícios sobre descontos e juros.',
+      'O passeio foi adiado. Acompanhem no Instagram da escola.',
+      'Lembrete: lição sobre a venda de escravizados no Brasil colonial.',
+      'Lições sobre promoção da saúde.',
+    ]) expect(isPromo(n(text)), text).toBe(false);
+  });
+
   it('puts every notice in exactly one group', () => {
     const all = [n('Reunião de pais'), n('Colônia de férias com desconto'), n('Cardápio')];
     const { important, promos } = splitPromos(all);

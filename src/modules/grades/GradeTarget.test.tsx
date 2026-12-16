@@ -67,7 +67,9 @@ it.each([
   [[8, null, null], 7, 'Precisa de 6,5 em cada'],
   [[10, null], 5, 'Meta já garantida'],
   [[2, null], 7, 'Máximo possível: 6'],
-  [[8, 9], 7, 'Adicione a próxima prova'],
+  [[8, 9], 7, 'Meta já atingida'],
+  [[8, 9], 7, 'Conta só as provas cadastradas.'],
+  [[5, 6], 7, 'Adicione a próxima prova'],
   [[8, null], 12, 'Escolha sua meta'],
 ])('%j with target %s: %s', async (values, target, text) => {
   const { region } = await open(values, target);

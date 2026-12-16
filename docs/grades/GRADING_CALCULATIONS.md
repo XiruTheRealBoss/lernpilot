@@ -17,5 +17,6 @@ Neben dem Durchschnitt steht, welche Note der Schüler für sein selbst gewählt
 - Gesucht wird in Schritten von 0,1 (`GRADE_STEP`), aufgerundet. Die erlaubten Notenschritte der Schule sind nicht bestätigt.
 - Reicht die kleinste Note der Skala, gilt das Ziel als gesichert. Reicht die größte nicht, erscheint der höchste noch mögliche Durchschnitt.
 - Hat eine Kategorie noch keine Prüfung, gilt die Aussage nur für die eingetragenen Prüfungen und ist so gekennzeichnet. Ohne offene Prüfung oder bei fehlenden Angaben erscheint keine Zahl.
+- Erreicht der aktuelle Durchschnitt das Ziel schon und ist keine Prüfung offen, erscheint „Meta já atingida“ mit dem Hinweis, dass nur die eingetragenen Prüfungen zählen.
 
 Das Ziel liegt je Konto, Fach und Zeitraum in `grade_targets`, mit denselben Zugriffsregeln wie die Noten. Bei archiviertem Fach oder Zeitraum ist es nur lesbar. Die nötige Note wird nie gespeichert. Die Demo nutzt weiterhin die alte Zielsuche und speichert nichts.

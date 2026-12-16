@@ -37,10 +37,12 @@ export const isTarget = (value: number, scale: GradingRules['scale']): boolean =
   scale !== null && decimal.safeParse(value).success && value >= scale.min && value <= scale.max;
 
 export type NeededGrade =
-  /** No open assessment, or a category still has none and the profile forbids provisional averages. */
+  /** No open assessment and the target not reached, or a category still has none and the profile forbids provisional averages. */
   | { status: 'missing_assessment' }
   /** The profile or an assessment is incomplete; the engine names the reasons. */
   | { status: 'incomplete'; problems: string[] }
+  /** No open assessment, but the current average already reaches the target. Later assessments can still change it. */
+  | { status: 'reached'; partial: true }
   /** partial: a category without any assessment is left out, so later assessments can still change the answer. */
   | { status: 'guaranteed'; open: number; partial: boolean }
   | { status: 'needed'; grade: number; open: number; partial: boolean }
@@ -50,7 +52,10 @@ export function neededGrade({ rules, entries }: NeededBase, target: number, step
   const { scale } = rules;
   if (!scale || !isTarget(target, scale)) return { status: 'incomplete', problems: ['incomplete_profile'] };
   const open = entries.filter(entry => entry.value === null).length;
-  if (!open) return { status: 'missing_assessment' };
+  if (!open) {
+    const { average } = calculateGrading(rules, entries);
+    return average !== null && average >= target ? { status: 'reached', partial: true } : { status: 'missing_assessment' };
+  }
 
   const evaluate = (value: number) =>
     calculateGrading(rules, entries.map(entry => entry.value === null ? { ...entry, value } : entry));

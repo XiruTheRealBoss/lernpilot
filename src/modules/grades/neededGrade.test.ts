@@ -65,9 +65,18 @@ describe('nötige Note', () => {
 
   it('verlangt eine eingetragene offene Prüfung', () => {
     expect(neededGrade(base(direct), 7)).toEqual({ status: 'missing_assessment' });
-    expect(neededGrade(base(direct, grade('a', 8)), 7)).toEqual({ status: 'missing_assessment' });
+    expect(neededGrade(base(direct, grade('a', 6)), 7)).toEqual({ status: 'missing_assessment' });
     // Kategorie ohne Prüfung und kein vorläufiger Durchschnitt erlaubt
     expect(neededGrade(base({ ...categories, allowProvisional: false }, grade('a', null, 1, exams)), 7))
+      .toEqual({ status: 'missing_assessment' });
+  });
+
+  it('meldet ein erreichtes Ziel auch ohne offene Prüfung', () => {
+    expect(neededGrade(base(direct, grade('a', 8)), 7)).toEqual({ status: 'reached', partial: true });
+    expect(neededGrade(base(direct, grade('a', 7)), 7)).toEqual({ status: 'reached', partial: true });
+    expect(neededGrade(base(categories, grade('a', 8, 1, exams)), 7)).toEqual({ status: 'reached', partial: true });
+    // Ohne vorläufigen Durchschnitt gibt es keinen Wert zum Vergleichen
+    expect(neededGrade(base({ ...categories, allowProvisional: false }, grade('a', 8, 1, exams)), 7))
       .toEqual({ status: 'missing_assessment' });
   });
 

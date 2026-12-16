@@ -10,6 +10,7 @@ export function neededText(result: NeededGrade): string {
   switch (result.status) {
     case 'needed': return `Precisa de ${display(result.grade)}${result.open > 1 ? ' em cada' : ''}`;
     case 'guaranteed': return result.partial ? 'Meta atingida por enquanto' : 'Meta já garantida';
+    case 'reached': return 'Meta já atingida';
     case 'impossible': return `Máximo possível: ${display(result.bestAverage)}`;
     case 'missing_assessment': return 'Adicione a próxima prova';
     case 'incomplete': return result.problems.some(problem => profileProblems.has(problem))

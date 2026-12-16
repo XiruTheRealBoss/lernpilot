@@ -3,274 +3,572 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulação de notas · proposta</title>
+<title>School Hub · Notas e Provas · rascunho</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: proposta para o JP aprovar, no estilo do design da main.
-   IDEA: a própria aba Notas da demo (app azul-marinho, papel claro, laranja de destaque) com o cartão novo encaixado.
-   PICTURE: telas de celular e computador com dados fictícios.
-   COLOUR: tokens da main (--lp-navy, --lp-paper, --lp-line, --lp-mute, --lp-flame); "simulado" = laranja com borda tracejada.
-   TYPE: Schibsted Grotesk nos títulos e Public Sans no texto, como a main. LAYOUT: telas primeiro, respostas depois. */
-:root{--ink:#020a1c;--navy:#04102b;--paper:#f4f7fc;--line:#dfe6f2;--mute:#5b6b88;--flame:#f26b1d;--flame-ink:#b43f00;--flame-bg:#fff3ea;--ok:#1f7a4f;--bad:#b42318;--warn:#8a5a00;color-scheme:light}
+/* Rascunho do design: simulador de notas dentro do School Hub (alas Notas e Provas), não uma aba nova.
+   Visual da main: barra azul-marinho, papel claro, cartões brancos, laranja da marca. Laranja tracejado = simulado.
+   Valores fictícios no formato do Lyceum. Nada é salvo nem enviado. */
+:root{--ink:#020a1c;--navy:#04102b;--blue:#1d4ed8;--paper:#f4f7fc;--line:#dfe6f2;--mute:#5b6b88;--flame:#f26b1d;--flame-ink:#b43f00;--flame-bg:#fff3ea;--ok:#1f7a4f;--ok-bg:#e8f5ee;--bad:#b42318;--bad-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff6dd;--ease:cubic-bezier(.22,.7,.2,1);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,h4{font-family:"Public Sans",sans-serif;font-weight:700;line-height:1.1;margin:0}
-.band{padding:clamp(22px,4vw,48px) max(4vw,16px)}
-.wrap{max-width:1200px;margin:auto}
-.topo{background:var(--navy);color:#fff}
-.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px)}
-.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}.logo{width:30px;height:30px;flex:none}
+h1,h2,h3,h4{font-weight:700;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
+.logo{width:30px;height:30px;flex:none}
 
-.topo small{color:#dbe7ff}
-h1.titulo{font-size:clamp(28px,4vw,42px);margin-bottom:8px}
-.lead{color:var(--mute);max-width:70ch;margin:0}
-.telas{display:grid;grid-template-columns:390px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
-@media(max-width:1000px){.telas{grid-template-columns:minmax(0,1fr)}}
-.rot{font-size:15px;color:var(--mute);margin:0 0 8px}
-/* moldura do app */
-.app{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 20px 50px -30px #04102b55}
-.app.cel{width:min(390px,100%);margin:auto}
+/* ---------- entrada ---------- */
+.entrada{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 110%,#1d4ed8 0%,#0b2a63 35%,#020a1c 70%) #020a1c;color:#fff;transition:opacity .5s var(--ease)}
+.entrada.fora{opacity:0;pointer-events:none}
+.entrada-box{text-align:center;display:grid;justify-items:center;gap:10px;padding:24px}
+.entrada-box .logo{width:64px;height:64px}
+.entrada-box .kicker{margin:8px 0 0;color:#9fb7e8;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.entrada-box h1{font-size:clamp(30px,6vw,46px)}
+.entrada-box p{margin:0;color:#dbe7ff}
+.escolha{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.escolha button{min-height:50px;padding:0 28px;border-radius:10px;font-weight:700;font-size:17px;transition:transform .2s var(--ease),box-shadow .2s}
+.escolha button:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px #000}
+.b-cel{background:var(--flame);color:#fff;border:0}
+.b-desk{background:#fff;color:var(--navy);border:0}
+
+/* ---------- palco ---------- */
+.palco{padding:28px max(3vw,12px) 96px}
+.app{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:clip;box-shadow:0 24px 60px -34px #04102b66;margin:auto}
+.app.cel{width:min(390px,100%)}
+.app.desk{max-width:1200px}
+.voltar{position:fixed;left:16px;bottom:16px;z-index:40;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px;box-shadow:0 8px 20px -12px #04102b88;transition:transform .2s var(--ease)}
+.voltar:hover{transform:translateX(-2px)}
+@media (max-width:560px){.palco{padding-top:12px}.voltar{position:static;display:block;margin:0 0 12px;box-shadow:none}}
+
 .appbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:700}
-.appbar .marca{font-size:17px}.appbar .logo{width:26px;height:26px}
-.demo{background:#ffe7d6;color:var(--ink);font-size:14px;text-align:center;padding:7px 10px}
+.marca{display:flex;align-items:center;gap:10px;font-size:17px}
+.appbar .logo{width:26px;height:26px}
+.demo{background:#ffe7d6;font-size:14px;text-align:center;padding:7px 10px}
 .demo u{color:var(--flame-ink)}
-.miolo{padding:16px}
-.abas{display:flex;gap:6px;margin-bottom:12px}
-.aba{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;font-weight:600}
-.aba.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.per{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.per span{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
-.per span.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+
+/* alas: embaixo no celular, embaixo da barra azul no computador */
+.alas{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;font-size:13px;text-align:center;position:relative}
+.cel .alas{border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}
+.desk .alas{border-bottom:1px solid var(--line);font-size:15px;max-width:620px}
+.desk .alas-wrap{background:#fff;border-bottom:1px solid var(--line)}
+.desk .alas{border:0}
+.alas button{background:none;border:0;padding:11px 0;color:var(--mute);min-height:44px}
+.alas button[aria-current]{color:var(--navy);font-weight:700}
+.alas .ind{position:absolute;top:0;height:2px;background:var(--flame);transition:left .4s var(--ease),width .4s var(--ease)}
+.desk .alas .ind{top:auto;bottom:0;height:3px}
+
+.miolo{padding:16px;position:relative}
+.desk .miolo{padding:22px 24px}
+
+/* controles segmentados com marca que desliza */
+.seg{position:relative;display:inline-flex;gap:4px;margin-bottom:12px;isolation:isolate}
+.seg button{position:relative;z-index:1;background:none;border:1px solid var(--line);font-size:15px;font-weight:600;min-height:40px;transition:color .35s var(--ease),border-color .35s}
+.seg .ind{position:absolute;top:0;bottom:0;z-index:0;transition:left .4s var(--ease),width .4s var(--ease)}
+.abas button{border-radius:999px;padding:0 16px;background:#fff}
+.abas .ind{background:var(--navy);border-radius:999px}
+.abas button[aria-selected=true]{color:#fff;border-color:transparent;background:transparent}
+.per{display:flex;flex-wrap:wrap}
+.per button{border-radius:8px;padding:0 14px;background:#fff;font-weight:400}
+.per .ind{background:var(--blue);border-radius:8px}
+.per button[aria-pressed=true]{color:#fff;border-color:transparent;background:transparent}
+.controles{display:flex;flex-direction:column;align-items:flex-start}
+.desk .controles{flex-direction:row;gap:16px;align-items:center;flex-wrap:wrap}
+
+/* troca de conteúdo: o antigo sai para um lado, o novo entra pelo outro */
+.troca{position:relative}
+.vista{display:grid;gap:12px}
+.vista.sai{position:absolute;inset:0 0 auto 0;pointer-events:none;animation:sair .28s var(--ease) both}
+.vista.entra>*{animation:entrar .45s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms + 60ms)}
+@keyframes sair{to{opacity:0;transform:translateX(calc(var(--dx,1) * -28px))}}
+@keyframes entrar{from{opacity:0;transform:translateX(calc(var(--dx,1) * 28px))}to{opacity:1;transform:none}}
+
+/* cartões */
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
 .card h3{font-size:18px}
 .sub{color:var(--mute);font-size:15px}
 .linha{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
-.linha small{color:var(--mute);font-size:15px}
-.real{font-weight:600}
-.pend-r{color:var(--mute)}
-.media-real{display:flex;align-items:baseline;gap:10px;margin:10px 0 4px}
-.media-real b{font-size:22px;font-weight:700}
+.linha small{color:var(--mute);font-size:14px}
+.linha .pend-r{color:var(--mute)}
+.grupo{margin-top:10px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.media-real{display:flex;align-items:baseline;gap:10px;margin:8px 0 4px;flex-wrap:wrap}
+.media-real b{font-size:24px}
+.selo{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.s-bom{background:var(--flame-bg);color:var(--flame-ink)}
+.s-ok{background:var(--ok-bg);color:var(--ok)}
+.s-rec{background:var(--bad-bg);color:var(--bad)}
+.s-recd{background:#eef2ff;color:#3730a3}
+.s-pre,.s-risco{background:var(--warn-bg);color:var(--warn)}
+.desk .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.desk .grid>.col{display:grid;gap:12px}
+.cel .grid,.cel .grid>.col{display:grid;gap:12px}
+
 /* simulação */
-.sim{margin-top:12px;background:#fff;border:1.5px dashed var(--flame);border-radius:12px}
-.sim-topo{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;background:none;border:0;color:var(--ink);font:inherit;text-align:left}
+.sim{background:#fff;border:1.5px dashed var(--flame);border-radius:12px}
+.sim-topo{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;background:none;border:0;text-align:left}
 .sim-topo .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--flame-bg);color:var(--flame-ink);font-weight:700;flex:none}
 .sim-topo strong{font-size:18px}
-.sim-topo .seta{margin-left:auto;color:var(--mute)}
-.sim-corpo{padding:0 16px 16px}
-.aviso{display:flex;gap:8px;font-size:15px;color:#4a3a2e;background:var(--flame-bg);border-radius:8px;padding:9px 11px;margin-bottom:12px}
+.sim-topo .seta{margin-left:auto;color:var(--mute);transition:transform .35s var(--ease)}
+.sim[data-aberto=false] .seta{transform:rotate(180deg)}
+.sim-corpo{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s var(--ease)}
+.sim[data-aberto=false] .sim-corpo{grid-template-rows:0fr}
+.sim-corpo>div{overflow:hidden;padding:0 16px}
+.sim[data-aberto=true] .sim-corpo>div{padding-bottom:16px}
+.aviso{display:flex;gap:8px;font-size:15px;color:#4a3a2e;background:var(--flame-bg);border-radius:8px;padding:9px 11px;margin-bottom:4px}
 .bloco{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .bloco h4{font-size:16px;margin-bottom:8px}
-.pend{display:grid;grid-template-columns:minmax(0,1fr) 72px 48px;gap:8px;align-items:center;padding:5px 0}
+.pend{display:grid;grid-template-columns:minmax(0,1fr) 76px 56px;gap:8px;align-items:center;padding:5px 0}
 .pend small{display:block;color:var(--mute);font-size:14px}
-.campo{height:44px;border:1.5px dashed var(--flame);background:var(--flame-bg);color:var(--flame-ink);border-radius:9px;font:600 17px "Public Sans";text-align:center;width:100%}
-.campo.vazio{color:var(--mute);font-weight:400}
-.alvo{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;font-size:13px;color:var(--mute)}
-.alvo.on{border-color:var(--navy);background:var(--navy);color:#fff;font-weight:700}
-.add{min-height:44px;border:1px dashed var(--line);border-radius:9px;background:none;color:#1d4ed8;font:600 15px "Public Sans";width:100%;margin-top:6px}
+.campo{height:44px;border:1.5px dashed var(--flame);background:var(--flame-bg);color:var(--flame-ink);border-radius:9px;font:600 17px "Public Sans",system-ui;text-align:center;width:100%}
+.campo::placeholder{color:var(--mute);font-weight:400}
+.campo[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.alvo{height:44px;border:1px solid var(--line);border-radius:9px;font-size:13px;color:var(--mute);background:#fff;transition:background .3s,color .3s}
+.alvo[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff;font-weight:700}
+.erro{grid-column:1/-1;font-size:14px;color:var(--bad);margin:-2px 0 2px}
 .medias{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .media{border-radius:10px;padding:10px 12px}
 .media.atual{border:1px solid var(--line)}
 .media.simul{border:1.5px dashed var(--flame);background:var(--flame-bg)}
 .media .t{font-size:14px;color:var(--mute)}
-.media .v{font-size:22px;font-weight:700;line-height:1.2}
+.media .v{font-size:24px;font-weight:700;line-height:1.2}
 .media.simul .v{color:var(--flame-ink)}
 .media .d{font-size:14px;color:var(--mute)}
-.delta{color:var(--ok);font-weight:700}
-.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:16px}
-.meta .campo{width:74px}
-.sel{height:44px;border:1px solid var(--line);border-radius:9px;padding:0 12px;display:flex;align-items:center;font-size:16px;background:#fff}
-.resposta{margin-top:10px;background:var(--paper);border-radius:10px;padding:12px 14px;font-size:17px}
-.resposta b{color:var(--flame-ink)}
-.passo{font-size:14px;color:var(--mute);margin-top:6px}
-.passo u{color:#1d4ed8}
-.limpar{display:flex;justify-content:flex-end;margin-top:12px}
-.limpar button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:15px system-ui,sans-serif;padding:0 16px}
-.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#fff;font-size:13px;text-align:center;color:var(--mute)}
-.nav span{padding:9px 0}.nav span.on{color:var(--navy);font-weight:700;box-shadow:inset 0 2px 0 var(--flame)}
-.desk .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
-@media(max-width:760px){.desk .grid{grid-template-columns:minmax(0,1fr)}}
-.desk .sim{margin-top:0}
-.leg{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin-top:14px;color:var(--mute)}
-.am{display:inline-block;width:42px;height:22px;border-radius:6px;vertical-align:-6px;margin-right:6px}
-.am.r{border:1px solid var(--line);background:#fff}.am.s{border:1.5px dashed var(--flame);background:var(--flame-bg)}
-/* respostas e estados */
-h2{font-size:24px;margin-bottom:12px}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.resp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
-.resp .n{font-size:15px;color:var(--flame-ink);font-weight:700}
-.resp h3{font-size:18px;margin:4px 0 6px}
-.resp p{margin:0;font-size:16px;color:#24324d}
-.estado .nome{font-size:14px;color:var(--mute);font-family:ui-monospace,monospace}
-.estado p{margin:6px 0 0;font-size:16px}
-.pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.nota{font-size:15px;color:var(--mute);margin-top:14px}
-.metas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.mchip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;min-height:44px;display:inline-flex;align-items:center}
-.mchip.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.delta.up{color:var(--ok);font-weight:700}.delta.down{color:var(--bad);font-weight:700}
 .regua{margin-top:14px}
 .trilho{position:relative;height:12px;border-radius:999px;background:var(--line);margin:8px 0 30px}
-.enchido{position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:999px;background:linear-gradient(90deg,#1d4ed8,var(--flame));transform-origin:left;animation:encher 1.2s cubic-bezier(.22,.7,.2,1) both}
-.pino{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff;box-shadow:0 1px 4px #04102b55}
+.enchido{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--flame));transition:width .9s var(--ease)}
+.pino{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff;box-shadow:0 1px 4px #04102b55;transition:left .9s var(--ease)}
 .pino.atual{background:var(--mute)}.pino.simul{background:var(--flame)}
 .marco{position:absolute;top:16px;transform:translateX(-50%);font-size:14px;color:var(--mute);white-space:nowrap}
 .marco i{position:absolute;left:50%;top:-16px;width:2px;height:12px;background:#fff}
 .marco.ouro{color:var(--flame-ink);font-weight:700}.marco.ouro i{background:var(--flame)}
 .falta{margin:0;font-size:16px}.falta b{color:var(--flame-ink)}
-@keyframes encher{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.rev{will-change:opacity,transform}
-@media (prefers-reduced-motion:reduce){.enchido{animation:none}.rev{opacity:1!important;transform:none!important}}
-.entrada{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 110%,#1d4ed8 0%,#0b2a63 35%,#020a1c 70%) #020a1c;color:#fff;transition:opacity .5s}
-.entrada.fora{opacity:0;pointer-events:none}
-.entrada-box{text-align:center;display:grid;justify-items:center;gap:10px;padding:24px}
-.entrada-box .logo{width:64px;height:64px}
-.entrada-box h2{font-size:clamp(28px,6vw,44px);margin:6px 0 0}
-.entrada-box p{margin:0;color:#dbe7ff}
-#entrar{margin-top:14px;min-height:48px;padding:0 32px;border:0;border-radius:10px;background:#f26b1d;color:#fff;font:700 18px "Public Sans";cursor:pointer}
-#entrar:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
-body:not(.play) :is(.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado){opacity:0}
-body.play :is(.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado){animation:surgir .7s cubic-bezier(.22,.7,.2,1) var(--d,0ms) both}
-body:not(.play) .enchido{animation:none;transform:scaleX(0)}
-body.play .enchido{animation:encher 1.2s cubic-bezier(.22,.7,.2,1) 1.5s both}
-@keyframes surgir{from{opacity:0;transform:translateY(40px) scale(.94)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){body.play *{animation:none!important}body:not(.play) *{opacity:1}}
+.metas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.mchip{border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:15px;background:#fff;min-height:44px;transition:background .3s,color .3s}
+.mchip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.meta-outra{width:80px}
+.resposta{margin-top:6px;background:var(--paper);border-radius:10px;padding:12px 14px;font-size:17px;border-left:4px solid var(--flame)}
+.resposta.ok{border-left-color:var(--ok)}.resposta.bad{border-left-color:var(--bad)}.resposta.warn{border-left-color:var(--warn)}
+.resposta b{color:var(--flame-ink)}
+.passo{font-size:14px;color:var(--mute);margin-top:6px}
+.limpar{display:flex;justify-content:flex-end;margin-top:12px}
+.limpar button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 16px;font-size:15px}
+
+/* outras matérias */
+.mais{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.mais .seta{transition:transform .35s var(--ease);color:var(--mute)}
+.mais[aria-expanded=true] .seta{transform:rotate(180deg)}
+.lista{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.lista.aberta{grid-template-rows:1fr}
+.lista>div{overflow:hidden}
+.mat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.mat .nome{font-weight:600;font-size:15px}
+.mat .dir{display:flex;align-items:center;gap:10px}
+.mat .val{font-weight:700;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.lista.aberta .mat{animation:entrar .4s var(--ease) both;animation-delay:calc(var(--i,0) * 30ms)}
+
+/* ano */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tri>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tri .t{font-size:14px;color:var(--mute)}
+.tri .v{font-size:22px;font-weight:700}
+.tri .ano{border:1.5px solid var(--navy)}
+
+/* provas */
+.prova{display:grid;gap:8px}
+.prova .topo-p{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.prova .data{font-size:14px;color:var(--mute)}
+.precisa{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.precisa>div{border-radius:10px;padding:8px 12px;border:1px solid var(--line)}
+.precisa .bom{border:1.5px dashed var(--flame);background:var(--flame-bg)}
+.precisa .t{font-size:13px;color:var(--mute)}
+.precisa .v{font-weight:700;font-size:19px}
+.precisa .bom .v{color:var(--flame-ink)}
+.ir{justify-self:start;min-height:44px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-weight:600;font-size:15px;padding:0 16px}
+.nota-p{font-size:14px;color:var(--mute);margin:0}
+.desk .provas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cel .provas{display:grid;gap:12px}
+.vazio{text-align:center;padding:36px 18px;color:var(--mute)}
+.vazio h3{color:var(--ink);margin-bottom:6px}
+
+/* entrada grande, só na primeira vez depois de escolher */
+.app.play [data-in]{animation:surgir .65s var(--ease) both;animation-delay:var(--d,0ms)}
+@keyframes surgir{from{opacity:0;transform:translateY(32px) scale(.95)}to{opacity:1;transform:none}}
+.palco.some{animation:sumir .3s var(--ease) both}
+@keyframes sumir{to{opacity:0;transform:scale(.98)}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="topo"><div class="wrap"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a1)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b1)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><small>Proposta para o JP · simulação de notas</small></div></div>
 
-<section class="band">
-<div class="wrap">
-<h1 class="titulo">Simulação de notas, no estilo da main</h1>
-<p class="lead">Mesmo visual da demo atual: barra azul-marinho, papel claro, cartões brancos e o laranja da marca. A meta já começa no <b>bom desempenho (8,0)</b>, não no 6 para passar. O laranja tracejado marca tudo que é <b>simulado</b>. Valores fictícios.</p>
-
-<div class="telas">
-<div>
-<p class="rot">Celular · aba Notas · simulação aberta</p>
-<div class="app cel">
-<div class="appbar"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a2" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b2" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a2)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b2)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
-<div class="demo">Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
-<div class="miolo">
-<div class="abas"><span class="aba on">Boletim</span><span class="aba">Estatísticas</span></div>
-<div class="per"><span>1º semestre</span><span class="on">2º semestre</span><span>Ano</span></div>
-<div class="card">
-<h3>Matemática</h3>
-<div class="media-real"><b>7,20</b><span class="sub">média provisória · 80% das notas</span></div>
-<div class="linha"><span>Prova A <small>· Provas</small></span><span class="real">7,0</span></div>
-<div class="linha"><span>Prova B <small>· Provas</small></span><span class="real">7,5</span></div>
-<div class="linha"><span>Trabalho 1 <small>· Trabalhos</small></span><span class="real">7,0</span></div>
-<div class="linha"><span>Prova C <small>· pendente</small></span><span class="pend-r">—</span></div>
-</div>
-<div class="sim">
-<button class="sim-topo" aria-expanded="true"><span class="ic" aria-hidden="true">≈</span><strong>Simular notas</strong><span class="seta" aria-hidden="true">▴</span></button>
-<div class="sim-corpo">
-<div class="aviso" role="note"><span aria-hidden="true">ⓘ</span><span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
-<h4>Avaliações pendentes</h4>
-<div class="pend"><span>Prova C<small>Provas · 50%</small></span><input class="campo" value="8" aria-label="Nota simulada da Prova C"><span class="alvo on">alvo</span></div>
-<div class="pend"><span>Trabalho 2<small>Trabalhos · 20%</small></span><input class="campo vazio" placeholder="—" aria-label="Nota simulada do Trabalho 2"><span class="alvo">alvo</span></div>
-<button class="add">+ Avaliação imaginária</button>
-<div class="bloco"><div class="medias" aria-live="polite">
-<div class="media atual"><div class="t">Média atual</div><div class="v">7,20</div><div class="d">provisória · 80%</div></div>
-<div class="media simul"><div class="t">Média simulada</div><div class="v">7,60</div><div class="d"><span class="delta">▲ +0,40</span></div></div>
-</div><div class="regua" aria-label="Média atual 7,20 e simulada 7,60, numa escala de 0 a 10"><div class="trilho"><span class="enchido" style="--v:76%"></span><span class="pino atual" style="left:72%" title="atual 7,20"></span><span class="pino simul" style="left:76%" title="simulada 7,60"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" style="left:80%"><i></i>8 ★</span></div><p class="falta">Faltam <b>0,40</b> para o <b>bom desempenho</b> ★</p></div></div>
-<div class="bloco"><h4>Quanto preciso?</h4>
-<div class="metas" role="group" aria-label="Escolher a meta"><span class="mchip on">★ Bom desempenho · 8,0</span><span class="mchip">Passar · 6,0</span><span class="mchip">Outra</span></div><div class="meta">Meta <input class="campo" value="8" aria-label="Meta de média"> em <span class="sel">Prova C ▾</span></div>
-<div class="resposta" aria-live="polite">Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.<div class="passo">Contando as outras notas simuladas · passos de 0,0001 · <u>Por que essas casas?</u></div></div>
-</div>
-<div class="limpar"><button>Limpar simulação</button></div>
-</div>
-</div>
-</div>
-<div class="nav"><span>Início</span><span>Lições</span><span>Provas</span><span class="on">Notas</span><span>Avisos</span></div>
-</div>
+<div class="entrada" id="entrada">
+  <div class="entrada-box">
+    <span id="logo-entrada"></span>
+    <p class="kicker">School Hub</p>
+    <h1>Notas e Provas</h1>
+    <p>Rascunho do design do simulador · valores fictícios</p>
+    <div class="escolha">
+      <button class="b-cel" type="button" data-modo="cel">Ver no celular</button>
+      <button class="b-desk" type="button" data-modo="desk">Ver no computador</button>
+    </div>
+  </div>
 </div>
 
-<div>
-<p class="rot">Computador · notas à esquerda, simulação à direita</p>
-<div class="app desk" data-i="1">
-<div class="appbar"><span class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a3" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b3" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a3)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b3)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>Lernpilot</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
-<div class="demo">Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
-<div class="miolo">
-<div class="abas"><span class="aba on">Boletim</span><span class="aba">Estatísticas</span></div>
-<div class="per"><span>1º semestre</span><span class="on">2º semestre</span><span>Ano</span></div>
-<div class="grid">
-<div class="card">
-<h3>Matemática</h3>
-<div class="media-real"><b>7,20</b><span class="sub">média provisória · 80% das notas</span></div>
-<div class="linha"><span>Prova A <small>· Provas · 50%</small></span><span class="real">7,0</span></div>
-<div class="linha"><span>Prova B <small>· Provas · 50%</small></span><span class="real">7,5</span></div>
-<div class="linha"><span>Trabalho 1 <small>· Trabalhos · 20%</small></span><span class="real">7,0</span></div>
-<div class="linha"><span>Prova C <small>· pendente</small></span><span class="pend-r">—</span></div>
-<div class="linha"><span>Trabalho 2 <small>· pendente</small></span><span class="pend-r">—</span></div>
-</div>
-<div class="sim">
-<button class="sim-topo" aria-expanded="true"><span class="ic" aria-hidden="true">≈</span><strong>Simular notas</strong><span class="seta" aria-hidden="true">▴</span></button>
-<div class="sim-corpo">
-<div class="aviso" role="note"><span aria-hidden="true">ⓘ</span><span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
-<div class="medias">
-<div class="media atual"><div class="t">Média atual</div><div class="v">7,20</div><div class="d">provisória · 80%</div></div>
-<div class="media simul"><div class="t">Média simulada</div><div class="v">7,60</div><div class="d"><span class="delta">▲ +0,40</span></div></div>
-</div><div class="regua" aria-label="Média atual 7,20 e simulada 7,60, numa escala de 0 a 10"><div class="trilho"><span class="enchido" style="--v:76%"></span><span class="pino atual" style="left:72%" title="atual 7,20"></span><span class="pino simul" style="left:76%" title="simulada 7,60"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" style="left:80%"><i></i>8 ★</span></div><p class="falta">Faltam <b>0,40</b> para o <b>bom desempenho</b> ★</p></div>
-<div class="bloco"><h4>Avaliações pendentes</h4>
-<div class="pend"><span>Prova C<small>Provas · 50%</small></span><input class="campo" value="8" aria-label="Nota simulada da Prova C"><span class="alvo on">alvo</span></div>
-<div class="pend"><span>Trabalho 2<small>Trabalhos · 20%</small></span><input class="campo vazio" placeholder="—" aria-label="Nota simulada do Trabalho 2"><span class="alvo">alvo</span></div>
-<button class="add">+ Avaliação imaginária</button>
-</div>
-<div class="bloco"><h4>Quanto preciso?</h4>
-<div class="metas" role="group" aria-label="Escolher a meta"><span class="mchip on">★ Bom desempenho · 8,0</span><span class="mchip">Passar · 6,0</span><span class="mchip">Outra</span></div><div class="meta">Meta <input class="campo" value="8" aria-label="Meta de média"> em <span class="sel">Prova C ▾</span></div>
-<div class="resposta">Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.<div class="passo">Contando as outras notas simuladas · passos de 0,0001 · <u>Por que essas casas?</u></div></div>
-</div>
-<div class="limpar"><button>Limpar simulação</button></div>
-</div>
-</div>
-</div>
-</div>
-</div>
-<div class="leg"><span><span class="am r"></span>nota real (como já é)</span><span><span class="am s"></span>valor simulado (laranja tracejado)</span></div>
-</div>
-</div>
-</div>
-</section>
+<main id="raiz"></main>
 
-<section class="band" style="padding-top:0">
-<div class="wrap">
-<h2>O que o aluno vê em cada caso</h2>
-<div class="grade">
-<div class="resp estado"><div class="nome">required</div><p><span class="pt" style="background:var(--flame)"></span>Para o <b>bom desempenho</b>, você precisa de <b>8,85</b> na Prova C. Com 8,8499 a média ficaria 7,99.</p></div>
-<div class="resp estado"><div class="nome">reached</div><p><span class="pt" style="background:var(--ok)"></span>✓ Bom desempenho garantido: mesmo com a nota mínima na Prova C, a média fica em 8,0 ou mais.</p></div>
-<div class="resp estado"><div class="nome">impossible</div><p><span class="pt" style="background:var(--bad)"></span>✕ Com a Prova C não dá para chegar a 8,0. O máximo possível, tirando 10, é 7,85. Ainda dá para passar.</p></div>
-<div class="resp estado"><div class="nome">unavailable · other_pending</div><p><span class="pt" style="background:var(--warn)"></span>Primeiro simule uma nota para o Trabalho 2. Depois calculamos quanto falta na Prova C.</p></div>
-<div class="resp estado"><div class="nome">unavailable (outros)</div><p><span class="pt" style="background:var(--mute)"></span>Não dá para calcular nesta matéria: as regras de média dela ainda não permitem.</p></div>
-<div class="resp estado"><div class="nome">invalid</div><p><span class="pt" style="background:var(--bad)"></span>Digite uma nota entre 0 e 10, com até 4 casas depois da vírgula. (embaixo do campo)</p></div>
-</div>
-<p class="nota">Cada estado tem símbolo (✓ ✕ ▲) além da cor e é anunciado ao leitor de tela. Nada é salvo nem enviado; tudo zera ao limpar, trocar matéria ou período, ou recarregar.</p>
-</div>
-</section>
-<div class="entrada" id="entrada"><div class="entrada-box"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="a1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="b1" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#a1)" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#b1)"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg><h2>Simulação de notas</h2><p>Rascunho do design · valores fictícios</p><button id="entrar" type="button">Entrar</button></div></div>
 <script>
 {
-  // Entrada: ao clicar em Entrar, cada parte de cada tela aparece uma depois da outra (sobe e cresce, como o ScrollIn
-  // da main), a régua enche e a média simulada conta de 7,20 até 7,60. Com "reduzir movimento", tudo aparece direto.
-  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const partes = '.titulo,.lead,.rot,.appbar,.demo,.abas,.per,.card,.sim-topo,.aviso,.sim-corpo>*,.medias>*,.regua,.leg,.estado'
-  document.querySelectorAll('.app').forEach((app) => app.querySelectorAll(partes).forEach((p, i) => p.style.setProperty('--d', i * 70 + 'ms')))
-  document.querySelectorAll('.titulo,.lead,.rot,.leg').forEach((p, i) => p.style.setProperty('--d', i * 90 + 'ms'))
-  document.querySelectorAll('.estado').forEach((p, i) => p.style.setProperty('--d', 1400 + i * 90 + 'ms'))
-  const contar = () => document.querySelectorAll('.media.simul .v').forEach((v) => {
-    const t0 = performance.now(), de = 7.2, ate = 7.6, dur = 900, atraso = 1500
-    const passo = (t) => {
-      const u = Math.min(1, Math.max(0, (t - t0 - atraso) / dur))
-      v.textContent = (de + (ate - de) * (1 - (1 - u) ** 3)).toFixed(2).replace('.', ',')
-      if (u < 1) requestAnimationFrame(passo)
-    }
-    requestAnimationFrame(passo)
-  })
-  document.getElementById('entrar').addEventListener('click', () => {
-    document.getElementById('entrada').classList.add('fora')
-    document.body.classList.add('play')
-    if (!parado) contar()
-    setTimeout(() => document.getElementById('entrada').remove(), 600)
-  })
+'use strict'
+const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
+const $ = (s, el = document) => el.querySelector(s)
+const $$ = (s, el = document) => [...el.querySelectorAll(s)]
+const fmt = (n, c = 2) => n.toFixed(c).replace('.', ',')
+const lerNota = (t) => {
+  const s = String(t).trim().replace(',', '.')
+  if (s === '') return null
+  if (!/^\d{1,2}(\.\d{1,4})?$/.test(s)) return NaN
+  const n = Number(s)
+  return n >= 0 && n <= 10 ? n : NaN
+}
+
+let nLogo = 0
+const logo = () => { const k = ++nLogo; return `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><g transform="translate(4.5 4.2) scale(.72)" color="#fff"><mask id="la${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="#000" stroke="#000" stroke-width="2.2"/><circle cx="16" cy="17.6" r="2.6" fill="#000"/></mask><mask id="lb${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="17.6" r="2.4" fill="#000"/></mask><g mask="url(#la${k})" fill="currentColor"><path d="M16 3.4l6.6 2.9L16 9.2 9.4 6.3z"/><path d="M12.9 7.8v3.6c1-.4 2-.6 3.1-.6s2.1.2 3.1.6V7.8L16 9.2z"/><rect x="1.5" y="16.45" width="9.3" height="2.3" rx="1.15"/><rect x="21.2" y="16.45" width="9.3" height="2.3" rx="1.15"/><circle cx="16" cy="17.6" r="4.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13.3 22l-1.5 3.6M18.7 22l1.5 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.5" cy="28" r="1.6"/><circle cx="20.5" cy="28" r="1.6"/></g><path d="M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z" transform="rotate(60 16 17.6)" fill="currentColor" mask="url(#lb${k})"/><circle cx="16" cy="17.6" r="1.5" fill="currentColor"/><path d="M22.6 6.3v3.3" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></g></svg>` }
+$('#logo-entrada').outerHTML = logo()
+
+// ---------- dados fictícios (formato do Lyceum) ----------
+// Matemática, 2º semestre: pesos somam 100. Já lançado: 60% das notas.
+const MAT2 = [
+  { id: 'A', nome: 'Prova A', tipo: 'Provas', peso: 20, nota: 7.0 },
+  { id: 'B', nome: 'Prova B', tipo: 'Provas', peso: 20, nota: 7.6 },
+  { id: 'T1', nome: 'Trabalho 1', tipo: 'Trabalhos', peso: 20, nota: 7.0 },
+  { id: 'C', nome: 'Prova C', tipo: 'Provas', peso: 30, nota: null, data: 'qui, 18/12' },
+  { id: 'T2', nome: 'Trabalho 2', tipo: 'Trabalhos', peso: 10, nota: null, data: 'sáb, 20/12' },
+]
+// Matemática, 1º semestre (fechado): grupos do Lyceum com peso do grupo.
+const MAT1 = [
+  { grupo: 'Diversificadas', peso: 30, itens: [['Lista de exercícios', 8.0], ['Seminário', 8.5]] },
+  { grupo: 'Provas', peso: 50, itens: [['Prova 1', 7.5], ['Prova 2', 7.8]] },
+  { grupo: 'Sonstige Mitarbeit', peso: 20, itens: [['Participação', 8.0]] },
+]
+const media1 = MAT1.reduce((s, g) => s + g.peso * g.itens.reduce((a, i) => a + i[1], 0) / g.itens.length, 0) / 100
+// Outras matérias: [média, situação] por período. Situação: bom | ok | rec | recd | pre:x | risco
+const OUTRAS = [
+  ['Alemão', [8.4, 'bom'], [8.1, 'bom'], [8.25, 'bom']],
+  ['Artes', [9.0, 'bom'], [8.8, 'bom'], [8.9, 'bom']],
+  ['Biologia', [6.8, 'ok'], [7.0, 'ok'], [6.9, 'ok']],
+  ['Educação Física', [9.2, 'bom'], [7.6, 'pre:5,40'], [8.4, 'ok']],
+  ['Filosofia', [7.5, 'ok'], [7.2, 'ok'], [7.35, 'ok']],
+  ['Física', [6.0, 'recd'], [5.6, 'pre:6,40'], [5.8, 'risco']],
+  ['Geografia', [7.9, 'ok'], [8.3, 'bom'], [8.1, 'bom']],
+  ['História', [8.0, 'bom'], [6.9, 'ok'], [7.45, 'ok']],
+  ['Inglês', [9.4, 'bom'], [9.1, 'bom'], [9.25, 'bom']],
+  ['Língua Portuguesa', [6.3, 'ok'], [5.8, 'pre:6,10'], [6.05, 'risco']],
+  ['Química', [5.4, 'rec'], [6.2, 'ok'], [5.8, 'rec']],
+  ['Sociologia', [7.1, 'ok'], [7.7, 'ok'], [7.4, 'ok']],
+]
+const selo = (s) => {
+  if (s === 'bom') return '<span class="selo s-bom">★ bom desempenho</span>'
+  if (s === 'ok') return '<span class="selo s-ok">aprovado</span>'
+  if (s === 'rec') return '<span class="selo s-rec">recuperação</span>'
+  if (s === 'recd') return '<span class="selo s-recd">recuperado</span>'
+  if (s === 'risco') return '<span class="selo s-risco">não garantido</span>'
+  return `<span class="selo s-pre">precisa ${s.slice(4)}</span>`
+}
+const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
+
+// ---------- estado ----------
+const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', aberto: true, todas: false }
+const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
+const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
+
+// ---------- contas (só para a demonstração; no app quem calcula é a engine do JP) ----------
+function contas() {
+  let S = 0, W = 0, Ss = 0, Ws = 0
+  for (const a of MAT2) {
+    const v = a.nota ?? lerNota(E.sim[a.id] ?? '')
+    if (a.nota != null) { S += a.peso * a.nota; W += a.peso }
+    if (v != null && !Number.isNaN(v)) { Ss += a.peso * v; Ws += a.peso }
+  }
+  return { atual: S / W, pctAtual: W, simul: Ss / Ws, pctSimul: Ws }
+}
+function metaValor() {
+  if (E.meta === 'bom') return 8
+  if (E.meta === 'passar') return 6
+  return lerNota(E.outra)
+}
+function quantoPreciso() {
+  const T = metaValor()
+  const nomeMeta = E.meta === 'bom' ? 'o <b>bom desempenho</b>' : E.meta === 'passar' ? '<b>passar</b>' : `a média <b>${T != null && !Number.isNaN(T) ? fmt(T, 1) : '?'}</b>`
+  if (T == null || Number.isNaN(T)) return { cls: 'bad', html: 'Digite uma meta entre 0 e 10.' }
+  const alvo = MAT2.find((a) => a.id === E.alvo)
+  let S = 0, W = 0, faltando = []
+  for (const a of MAT2) {
+    if (a.id === alvo.id) continue
+    const v = a.nota ?? lerNota(E.sim[a.id] ?? '')
+    if (v != null && !Number.isNaN(v)) { S += a.peso * v; W += a.peso } else if (a.nota == null) faltando.push(a.nome)
+  }
+  const x = (T * (W + alvo.peso) - S) / alvo.peso
+  const obs = faltando.length ? `Sem contar ${faltando.join(', ')}, que ainda não tem nota simulada.` : 'Contando as outras notas simuladas.'
+  if (x <= 0) return { cls: 'ok', html: `✓ ${cap(nomeMeta)} já está garantido: qualquer nota na ${alvo.nome} serve.`, obs }
+  if (x > 10) {
+    const max = (S + 10 * alvo.peso) / (W + alvo.peso)
+    return { cls: 'bad', html: `✕ Com a ${alvo.nome} não dá para chegar a ${fmt(T, 1)}. Tirando 10, a média vai até <b>${fmt(max)}</b>.`, obs }
+  }
+  const r = Math.ceil(x * 100 - 1e-9) / 100
+  return { cls: '', html: `Para ${nomeMeta}, você precisa de <b>${fmt(r)}</b> na ${alvo.nome}.`, obs }
+}
+const cap = (s) => s.replace(/^(o |a )?/, (m) => m ? m[0].toUpperCase() + m.slice(1) : m)
+function precisaPara(T) {
+  const alvo = MAT2.find((a) => a.id === 'C')
+  let S = 0, W = 0
+  for (const a of MAT2) if (a.nota != null) { S += a.peso * a.nota; W += a.peso }
+  const x = (T * (W + alvo.peso) - S) / alvo.peso
+  return x <= 0 ? 'garantido' : x > 10 ? 'não dá' : fmt(Math.ceil(x * 100 - 1e-9) / 100)
+}
+
+// ---------- montagem ----------
+const raiz = $('#raiz')
+function montarApp() {
+  nLogo = 1
+  raiz.innerHTML = `
+  <div class="palco">
+    <button class="voltar" type="button" id="voltar">← Voltar</button>
+    <div class="app ${E.modo} play" id="app">
+      <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+      <div class="demo" data-in>Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
+      ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
+      <div class="miolo"><div class="troca" id="troca"></div></div>
+      ${E.modo === 'cel' ? `<div data-in style="position:sticky;bottom:0;z-index:5">${alasHtml()}</div>` : ''}
+    </div>
+  </div>`
+  const v = vista(); v.classList.remove('entra'); $('#troca').append(v)
+  ligarVista(v)
+  // entrada grande: cada parte sobe e cresce, uma depois da outra
+  const partes = [...$$('#app > [data-in]').slice(0, 3), ...$$('[data-in]', $('#troca')), ...$$('#app > [data-in]').slice(3)]
+  partes.forEach((p, i) => p.style.setProperty('--d', 80 + i * 70 + 'ms'))
+  posicionarMarcas(false)
+  $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
+  $('#voltar').addEventListener('click', voltar)
+  setTimeout(() => { $('#app')?.classList.remove('play'); atualizarSim(true) }, parado ? 0 : 80 + partes.length * 70 + 300)
+}
+function alasHtml() {
+  return `<nav class="alas" aria-label="School Hub"><span class="ind"></span>${ALAS.map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`
+}
+
+function vista() {
+  const v = document.createElement('div')
+  v.className = 'vista entra'
+  let html = ''
+  if (E.ala === 'notas') html = notasHtml()
+  else if (E.ala === 'provas') html = provasHtml()
+  else html = `<div class="card vazio" data-in><h3>${ALAS.find((a) => a[0] === E.ala)[1]}</h3><p>Essa parte continua como já é no School Hub. O simulador não mexe nela.</p></div>`
+  v.innerHTML = html
+  ;[...v.children].forEach((c, i) => c.style.setProperty('--i', i))
+  return v
+}
+
+function controlesHtml() {
+  return `<div class="controles" data-in>
+    <div class="seg abas" role="tablist" aria-label="Notas"><span class="ind"></span>
+      <button type="button" role="tab" data-aba="boletim" aria-selected="${E.aba === 'boletim'}">Boletim</button>
+      <button type="button" role="tab" data-aba="estat" aria-selected="${E.aba === 'estat'}">Estatísticas</button>
+    </div>
+    ${E.aba === 'boletim' ? `<div class="seg per" role="group" aria-label="Período"><span class="ind"></span>${PERS.map(([id, t]) => `<button type="button" data-per="${id}" aria-pressed="${E.per === id}">${t}</button>`).join('')}</div>` : ''}
+  </div>`
+}
+
+function notasHtml() {
+  if (E.aba === 'estat') return controlesHtml() + `<div class="card vazio" data-in><h3>Estatísticas</h3><p>Rascunho: os gráficos dessa aba ainda não foram desenhados.</p></div>`
+  let esquerda = '', direita = ''
+  if (E.per === 's2') {
+    const c = contas()
+    esquerda = `<div class="card" data-in><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Matemática</h3>${selo('pre:' + precisaPara(6))}</div>
+      <div class="media-real"><b>${fmt(c.atual)}</b><span class="sub">média provisória · ${c.pctAtual}% das notas</span></div>
+      ${MAT2.map((a) => `<div class="linha"><span>${a.nome} <small>· ${a.nota == null ? 'pendente · ' + a.data : a.tipo + ' · ' + a.peso + '%'}</small></span><span class="${a.nota == null ? 'pend-r' : ''}">${a.nota == null ? '—' : fmt(a.nota, 1)}</span></div>`).join('')}
+    </div>`
+    direita = simHtml()
+  } else if (E.per === 's1') {
+    esquerda = `<div class="card" data-in><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Matemática</h3>${selo(situ(media1))}</div>
+      <div class="media-real"><b>${fmt(media1)}</b><span class="sub">média final · semestre fechado</span></div>
+      ${MAT1.map((g) => `<div class="grupo">${g.grupo} · ${g.peso}%</div>${g.itens.map((i) => `<div class="linha"><span>${i[0]}</span><span>${fmt(i[1], 1)}</span></div>`).join('')}`).join('')}
+    </div>`
+    direita = `<div class="card" data-in><h3 style="font-size:16px">Nada para simular</h3><p class="sub" style="margin:6px 0 0">O 1º semestre já fechou. Para simular, vá para o 2º semestre ou para o Ano.</p></div>`
+  } else {
+    const c = contas()
+    const ano = (media1 + c.atual) / 2
+    const precisa = Math.ceil((8 * 2 - media1) * 100 - 1e-9) / 100
+    esquerda = `<div class="card" data-in><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Matemática</h3>${selo('risco')}</div>
+      <div class="tri"><div style="--i:0"><div class="t">1º semestre</div><div class="v">${fmt(media1)}</div></div><div><div class="t">2º semestre</div><div class="v">${fmt(c.atual)}</div></div><div class="ano"><div class="t">Ano</div><div class="v">${fmt(ano)}</div></div></div>
+      <p class="sub" style="margin:10px 0 0">Média do ano = média do 1º e do 2º semestre. O 2º ainda é provisório.</p>
+    </div>`
+    direita = `<div class="card" data-in style="border:1.5px dashed var(--flame);background:var(--flame-bg)"><h3 style="font-size:16px">Para fechar o ano com 8,0 ★</h3><p style="margin:6px 0 10px">O 2º semestre precisa fechar em <b style="color:var(--flame-ink)">${fmt(precisa)}</b>.</p><button class="ir" type="button" data-ir="s2">Simular o 2º semestre</button></div>`
+  }
+  const lista = `<div data-in><button class="mais" type="button" aria-expanded="${E.todas}" id="mais">Ver todas as matérias (${OUTRAS.length})<span class="seta" aria-hidden="true">▾</span></button>
+    <div class="lista ${E.todas ? 'aberta' : ''}" id="lista"><div>${OUTRAS.map((m, i) => {
+      const [v, s] = m[{ s1: 1, s2: 2, ano: 3 }[E.per]]
+      return `<div class="mat" style="--i:${i}"><span class="nome">${m[0]}</span><span class="dir">${selo(s)}<span class="val">${fmt(v)}</span></span></div>`
+    }).join('')}</div></div></div>`
+  return controlesHtml() + `<div class="grid" data-in style="display:grid"><div class="col">${esquerda}${lista}</div><div class="col">${direita}</div></div>`
+}
+
+function simHtml() {
+  const pend = MAT2.filter((a) => a.nota == null)
+  return `<div class="sim" id="sim" data-aberto="${E.aberto}">
+    <button class="sim-topo" type="button" aria-expanded="${E.aberto}" id="sim-topo"><span class="ic" aria-hidden="true">≈</span><strong>Simular notas</strong><span class="seta" aria-hidden="true">▴</span></button>
+    <div class="sim-corpo"><div>
+      <div class="aviso" role="note"><span aria-hidden="true">ⓘ</span><span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
+      <div class="bloco"><div class="medias" aria-live="polite">
+        <div class="media atual"><div class="t">Média atual</div><div class="v" id="m-atual">—</div><div class="d" id="m-atual-d"></div></div>
+        <div class="media simul"><div class="t">Média simulada</div><div class="v" id="m-simul">—</div><div class="d" id="m-simul-d"></div></div>
+      </div>
+      <div class="regua" id="regua"><div class="trilho"><span class="enchido" id="enchido"></span><span class="pino atual" id="p-atual" style="left:0"></span><span class="pino simul" id="p-simul" style="left:0"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" style="left:80%"><i></i>8 ★</span></div><p class="falta" id="falta"></p></div></div>
+      <div class="bloco"><h4>Avaliações pendentes</h4>
+        ${pend.map((a) => `<div class="pend"><span>${a.nome}<small>${a.tipo} · ${a.peso}% · ${a.data}</small></span><input class="campo" inputmode="decimal" data-sim="${a.id}" value="${E.sim[a.id]}" placeholder="—" aria-label="Nota simulada: ${a.nome}"><button type="button" class="alvo" data-alvo="${a.id}" aria-pressed="${E.alvo === a.id}" aria-label="Usar ${a.nome} como alvo">alvo</button><p class="erro" id="erro-${a.id}" hidden>Digite uma nota de 0 a 10.</p></div>`).join('')}
+      </div>
+      <div class="bloco"><h4>Quanto preciso?</h4>
+        <div class="metas" role="group" aria-label="Meta">
+          <button type="button" class="mchip" data-meta="bom" aria-pressed="${E.meta === 'bom'}">★ Bom desempenho · 8,0</button>
+          <button type="button" class="mchip" data-meta="passar" aria-pressed="${E.meta === 'passar'}">Passar · 6,0</button>
+          <button type="button" class="mchip" data-meta="outra" aria-pressed="${E.meta === 'outra'}">Outra</button>
+          <input class="campo meta-outra" inputmode="decimal" id="outra" value="${E.outra}" aria-label="Outra meta" ${E.meta === 'outra' ? '' : 'hidden'}>
+        </div>
+        <div class="resposta" id="resposta" aria-live="polite"></div>
+      </div>
+      <div class="limpar"><button type="button" id="limpar">Limpar simulação</button></div>
+    </div></div>
+  </div>`
+}
+
+function provasHtml() {
+  const outras = [
+    ['Física', 'Prova 3', 'sex, 19/12', 'não dá', '6,40'],
+    ['Língua Portuguesa', 'Prova 2', 'seg, 22/12', '9,30', '6,10'],
+  ]
+  return `<h2 data-in style="font-size:20px">Próximas provas</h2><div class="provas" data-in>
+    <div class="card prova"><div class="topo-p"><h3>Matemática · Prova C</h3><span class="data">qui, 18/12</span></div>
+      <div class="precisa"><div class="bom"><div class="t">Para 8,0 ★</div><div class="v">${precisaPara(8)}</div></div><div><div class="t">Para passar</div><div class="v">${precisaPara(6)}</div></div></div>
+      <button class="ir" type="button" data-ir="sim">Simular essa nota</button></div>
+    ${outras.map((p) => `<div class="card prova"><div class="topo-p"><h3>${p[0]} · ${p[1]}</h3><span class="data">${p[2]}</span></div>
+      <div class="precisa"><div class="bom"><div class="t">Para 8,0 ★</div><div class="v">${p[3]}</div></div><div><div class="t">Para passar</div><div class="v">${p[4]}</div></div></div>
+      <p class="nota-p">Neste rascunho, só Matemática abre a simulação.</p></div>`).join('')}
+  </div>`
+}
+
+// ---------- interação ----------
+function ligarVista(v) {
+  $$('[data-aba]', v).forEach((b) => b.addEventListener('click', () => { if (E.aba !== b.dataset.aba) { const d = b.dataset.aba === 'estat' ? 1 : -1; E.aba = b.dataset.aba; trocar(d) } }))
+  $$('[data-per]', v).forEach((b) => b.addEventListener('click', () => {
+    if (E.per === b.dataset.per) return
+    const ordem = PERS.map((p) => p[0]); const d = ordem.indexOf(b.dataset.per) > ordem.indexOf(E.per) ? 1 : -1
+    E.per = b.dataset.per; trocar(d)
+  }))
+  $$('[data-ir]', v).forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.ir === 's2') { E.per = 's2'; trocar(-1) }
+    else { E.aba = 'boletim'; E.per = 's2'; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
+  }))
+  const mais = $('#mais', v)
+  if (mais) mais.addEventListener('click', () => { E.todas = !E.todas; mais.setAttribute('aria-expanded', E.todas); $('#lista', v).classList.toggle('aberta', E.todas) })
+  const sim = $('#sim', v)
+  if (!sim) return
+  $('#sim-topo', v).addEventListener('click', () => { E.aberto = !E.aberto; sim.dataset.aberto = E.aberto; $('#sim-topo', v).setAttribute('aria-expanded', E.aberto) })
+  $$('[data-sim]', v).forEach((i) => i.addEventListener('input', () => { E.sim[i.dataset.sim] = i.value; atualizarSim() }))
+  $$('[data-alvo]', v).forEach((b) => b.addEventListener('click', () => { E.alvo = b.dataset.alvo; $$('[data-alvo]', v).forEach((x) => x.setAttribute('aria-pressed', x === b)); atualizarSim() }))
+  $$('[data-meta]', v).forEach((b) => b.addEventListener('click', () => {
+    E.meta = b.dataset.meta; $$('[data-meta]', v).forEach((x) => x.setAttribute('aria-pressed', x === b))
+    $('#outra', v).hidden = E.meta !== 'outra'; if (E.meta === 'outra') $('#outra', v).focus(); atualizarSim()
+  }))
+  $('#outra', v).addEventListener('input', (e) => { E.outra = e.target.value; atualizarSim() })
+  $('#limpar', v).addEventListener('click', () => { E.sim = { C: '', T2: '' }; $$('[data-sim]', v).forEach((i) => { i.value = '' }); atualizarSim() })
+}
+
+let ultimoSimul = null
+function atualizarSim(primeira = false) {
+  if (!$('#sim')) return
+  for (const a of MAT2.filter((x) => x.nota == null)) {
+    const n = lerNota(E.sim[a.id]); const ruim = Number.isNaN(n)
+    $(`[data-sim="${a.id}"]`).setAttribute('aria-invalid', ruim); $(`#erro-${a.id}`).hidden = !ruim
+  }
+  const c = contas()
+  $('#m-atual').textContent = fmt(c.atual); $('#m-atual-d').textContent = `provisória · ${c.pctAtual}%`
+  const dif = c.simul - c.atual
+  $('#m-simul-d').innerHTML = Math.abs(dif) < 0.005 ? 'igual à atual' : `<span class="delta ${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '▲ +' : '▼ '}${fmt(dif)}</span> · ${c.pctSimul}% das notas`
+  contar($('#m-simul'), primeira ? c.atual : (ultimoSimul ?? c.simul), c.simul); ultimoSimul = c.simul
+  $('#enchido').style.width = c.simul * 10 + '%'
+  $('#p-atual').style.left = c.atual * 10 + '%'; $('#p-simul').style.left = c.simul * 10 + '%'
+  $('#falta').innerHTML = c.simul >= 8 ? '✓ Com essas notas, você fica no <b>bom desempenho</b> ★' : `Faltam <b>${fmt(8 - c.simul)}</b> para o <b>bom desempenho</b> ★`
+  const r = quantoPreciso(); const el = $('#resposta')
+  el.className = 'resposta ' + r.cls; el.innerHTML = r.html + (r.obs ? `<div class="passo">${r.obs}</div>` : '')
+}
+function contar(el, de, ate) {
+  if (parado || Math.abs(ate - de) < 0.001) { el.textContent = fmt(ate); return }
+  const t0 = performance.now(), dur = 600
+  const passo = (t) => { const u = Math.min(1, (t - t0) / dur); el.textContent = fmt(de + (ate - de) * (1 - (1 - u) ** 3)); if (u < 1 && el.isConnected) requestAnimationFrame(passo) }
+  requestAnimationFrame(passo)
+}
+
+// troca suave: o conteúdo antigo sai para um lado e o novo entra pelo outro
+function trocar(dir, rolar = false) {
+  const troca = $('#troca'); if (!troca) return
+  $$('.vista.sai', troca).forEach((x) => x.remove())
+  const velho = $('.vista', troca)
+  const altura = velho ? velho.offsetHeight : 0
+  const novo = vista(); novo.style.setProperty('--dx', dir)
+  if (velho) { velho.style.setProperty('--dx', dir); velho.classList.add('sai'); setTimeout(() => velho.remove(), 300) }
+  troca.style.minHeight = altura + 'px'
+  troca.append(novo); ligarVista(novo); ultimoSimul = null; atualizarSim(true)
+  posicionarMarcas(true)
+  setTimeout(() => { troca.style.minHeight = '' }, 320)
+  if (rolar) { const s = $('#sim'); if (s) setTimeout(() => s.scrollIntoView({ behavior: parado ? 'auto' : 'smooth', block: 'start' }), 200) }
+}
+function irAla(id, rolar = false) {
+  if (E.ala === id && !rolar) return
+  const ordem = ALAS.map((a) => a[0]); const d = ordem.indexOf(id) >= ordem.indexOf(E.ala) ? 1 : -1
+  E.ala = id
+  $$('.alas button').forEach((b) => { if (b.dataset.ala === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') })
+  trocar(d, rolar)
+  if (!rolar) scrollTo({ top: 0, behavior: parado ? 'auto' : 'smooth' })
+}
+
+// marcas que deslizam até o botão escolhido
+function posicionarMarcas(animar) {
+  const pares = [['.alas', '[aria-current]'], ['.abas', '[aria-selected=true]'], ['.per', '[aria-pressed=true]']]
+  for (const [g, s] of pares) for (const grupo of $$(g)) {
+    if (grupo.closest('.vista.sai')) continue
+    const ind = $('.ind', grupo), b = $(s, grupo); if (!ind || !b) continue
+    if (!animar) ind.style.transition = 'none'
+    ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px'
+    if (!animar) { ind.offsetWidth; ind.style.transition = '' }
+  }
+  // as abas e períodos são recriados a cada troca: a marca nasce na posição antiga e desliza para a nova
+  if (animar && marcaAnterior) for (const [g, s] of pares.slice(1)) {
+    const grupo = $$(g).find((x) => !x.closest('.vista.sai')); const ant = marcaAnterior[g]; if (!grupo || !ant) continue
+    const ind = $('.ind', grupo), b = $(s, grupo)
+    ind.style.transition = 'none'; ind.style.left = ant.left + 'px'; ind.style.width = ant.width + 'px'; ind.offsetWidth
+    ind.style.transition = ''; ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px'
+  }
+  guardarMarcas()
+}
+let marcaAnterior = null
+function guardarMarcas() {
+  marcaAnterior = {}
+  for (const g of ['.abas', '.per']) { const grupo = $$(g).find((x) => !x.closest('.vista.sai')); const b = grupo && $('[aria-selected=true],[aria-pressed=true]', grupo); if (b) marcaAnterior[g] = { left: b.offsetLeft, width: b.offsetWidth } }
+}
+addEventListener('resize', () => posicionarMarcas(false))
+
+// ---------- entrar e voltar ----------
+$$('[data-modo]').forEach((b) => b.addEventListener('click', () => {
+  E.modo = b.dataset.modo; E.ala = 'notas'; E.aba = 'boletim'; E.per = 's2'
+  scrollTo(0, 0)
+  montarApp()
+  $('#entrada').classList.add('fora')
+}))
+function voltar() {
+  const palco = $('.palco')
+  const fim = () => { raiz.innerHTML = ''; scrollTo(0, 0); $('#entrada').classList.remove('fora'); $('[data-modo]').focus() }
+  if (parado || !palco) return fim()
+  palco.classList.add('some'); setTimeout(fim, 280)
+}
 }
 </script>
 </body>

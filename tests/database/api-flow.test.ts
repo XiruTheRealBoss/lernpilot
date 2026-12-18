@@ -58,7 +58,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     completedRealRefreshes++;
     return refreshed;
   };
-  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading,
+  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams,
     frontendOrigin, now: () => Date.now() + serverClockOffset });
   const accounts: TestAccount[] = [];
   const registrationEmail = `lernpilot-api-register-${randomUUID()}@example.test`;
@@ -499,6 +499,30 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     let aTaskId = '';
     let bTaskId = '';
 
+    await t.test('exams: own CRUD through the API, foreign subjects and accounts rejected', async () => {
+      const path = '/api/v1/exams';
+      const subject = (await a.client.from('subjects').insert({ owner_id: a.id, name: 'Prüfungsfach' }).select('id').single()).data!.id as string;
+      const foreignSubject = (await b.client.from('subjects').insert({ owner_id: b.id, name: 'Fremdes Prüfungsfach' }).select('id').single()).data!.id as string;
+      assert.equal((await request(path)).status, 401);
+      const created = await request(path, 'POST', sessionA, { title: 'Fiktive Prova', scheduledOn: '2027-03-15', subjectId: subject });
+      assert.equal(created.status, 201);
+      const exam = (await created.json()).data.exam;
+      assert.deepEqual([exam.title, exam.scheduledOn, exam.subjectId, exam.periodId], ['Fiktive Prova', '2027-03-15', subject, null]);
+      const row = await a.client.from('exams').select('owner_id,scheduled_on').eq('id', exam.id).single();
+      assert.deepEqual(row.data, { owner_id: a.id, scheduled_on: '2027-03-15' });
+      assert.equal((await request(path, 'POST', sessionA, { title: 'Fremdes Fach', scheduledOn: '2027-03-16', subjectId: foreignSubject })).status, 400);
+      assert.deepEqual((await (await request(path, 'GET', sessionB)).json()).data.exams, []);
+      assert.equal((await request(`${path}/${exam.id}`, 'PATCH', sessionB, { title: 'Fremd' })).status, 404);
+      assert.equal((await request(`${path}/${exam.id}`, 'DELETE', sessionB)).status, 404);
+      const changed = await request(`${path}/${exam.id}`, 'PATCH', sessionA, { scheduledOn: '2027-03-22', subjectId: null });
+      assert.equal(changed.status, 200);
+      assert.deepEqual([(await changed.json()).data.exam.scheduledOn, (await a.client.from('exams').select('subject_id').eq('id', exam.id).single()).data?.subject_id],
+        ['2027-03-22', null]);
+      assert.equal((await request(`${path}/${exam.id}`, 'PATCH', sessionA, { subjectId: foreignSubject })).status, 400);
+      assert.deepEqual((await (await request(path, 'GET', sessionA)).json()).data.exams.map((item: { id: string }) => item.id), [exam.id]);
+      assert.equal((await request(`${path}/${exam.id}`, 'DELETE', sessionA)).status, 200);
+      assert.deepEqual((await a.client.from('exams').select('id').eq('id', exam.id)).data, []);
+    });
     await t.test('authenticated task creation reaches the database with the ordinary owner identity', async () => {
       for (const [session, owner, title] of [
         [sessionA, a, 'Synthetic HTTP task A'], [sessionB, b, 'Synthetic HTTP task B'],

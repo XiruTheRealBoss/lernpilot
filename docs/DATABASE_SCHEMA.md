@@ -19,6 +19,8 @@ Die Migration wurde mit CLI 3.4.0 versioniert erzeugt. Kein Cloudprojekt, keine 
 
 Später ergänzt (Migration 20261212150000): `grade_targets` mit Eigentümer, Fach und Zeitraum als Schlüssel und dem selbst gewählten Notenziel. RLS wie bei den Noten, bei archiviertem Fach oder Zeitraum nur lesbar. Die Zahlen und Nachweise in diesem Dokument beziehen sich auf die acht Kerntabellen.
 
+API für `exams` (Learning Analytics Schritt B1, ohne Migration): `GET/POST /api/v1/exams` und `PATCH/DELETE /api/v1/exams/:id`, aufgebaut wie `/api/v1/tasks`. Felder `title` (1–200 Zeichen), `scheduledOn` (reines Datum 2000-01-01 bis 2100-12-31), optional `subjectId` und `periodId`. Die Liste blättert stabil nach ID (`limit` 1–100, `after`); nach Datum sortiert die Oberfläche. Eigentümer setzt der Server, fremde Fächer oder Zeiträume ergeben 400, fremde Prüfungen 404. Vertrag: `src/shared/contracts/exams.ts`, Tests: `tests/server/exams.test.ts` und `tests/database/api-flow.test.ts`.
+
 Fachtabellen referenzieren profiles mit ON DELETE CASCADE. Owner-Paar-FKs verhindern fremde Fach-/Zeitraumverweise auch mit eigener Owner-ID. Referenzierte Fächer/Zeiträume sind nicht still löschbar (aufschiebbares NO ACTION). Kontoentfernung löscht eigene Daten; andere Konten bleiben erhalten.
 
 Begrenzte Texte, NOT NULL, gültige Zeiträume und endliche Audit-/Fachzeitpunkte. PostgreSQL-NaN und infinity/-infinity ausdrücklich berücksichtigt. Noten verwenden exakte Dezimalzahlen innerhalb expliziter Skala und optional positive Gewichte. Keine erfundene Schulskala, Semesteranzahl oder Rundung. Herkunft manual/imported/calculated/simulated ist keine amtliche Bestätigung oder tatsächliche Providerintegration.

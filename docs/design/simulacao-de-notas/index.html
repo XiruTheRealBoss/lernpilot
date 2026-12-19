@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>School Hub · Notas e Provas · rascunho</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#020a1c}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;color-scheme:dark}
+</style>
+</head>
+<body>
+<!-- Entrada do rascunho. Esta página é só uma moldura: abre por dentro o reconhecer.html (que escolhe o modelo
+     pelo aparelho), o celular.html ou o computador.html.
+
+     Por que a moldura: alguns navegadores de celular (o da Samsung, por exemplo) escurecem qualquer site quando o
+     aparelho está em modo escuro e ignoram o pedido de "só claro" (color-scheme: only light) de uma página aberta
+     direto. Dentro de uma moldura que se declara escura, esse pedido da página de dentro volta a valer, e ela
+     aparece com as cores certas. Nos outros navegadores a moldura não muda nada.
+
+     index.html            reconhece o aparelho
+     index.html#celular    abre direto o modelo de celular
+     index.html#computador abre direto o modelo de computador -->
+<iframe name="lp-claro" title="Lernpilot: Notas e Provas"></iframe>
+<noscript>Este rascunho precisa de JavaScript ligado.</noscript>
+<script>
+const paginas = { reconhecer: 1, celular: 1, computador: 1 }
+const pedida = location.hash.slice(1)
+document.querySelector('iframe').src = (paginas[pedida] ? pedida : 'reconhecer') + '.html'
+</script>
+</body>
+</html>

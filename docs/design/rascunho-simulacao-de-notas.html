@@ -100,7 +100,6 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .materia select:hover{border-color:#b9c8e4}.materia select:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
 .cel .materia select{flex:1}
 .desk .materia{margin-left:auto}
-.dica-swipe{font-size:13px;color:var(--mute);margin:-6px 0 10px}
 
 /* troca de conteúdo: básica. O antigo apaga, depois o novo aparece, tudo junto e sem se mexer de lado
    (um por cima do outro, andando, dava cara de borrão). A altura acompanha, para a tela não dar um salto.
@@ -275,7 +274,6 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
     <span id="logo-entrada"></span>
     <p class="kicker">School Hub</p>
     <h1>Notas e Provas</h1>
-    <p>Rascunho do simulador · valores fictícios</p>
     <div class="escolha">
       <button class="b-cel" type="button" data-modo="cel">Ver no celular</button>
       <button class="b-desk" type="button" data-modo="desk">Ver no computador</button>
@@ -391,7 +389,7 @@ function quantoPreciso() {
     if (v != null && !Number.isNaN(v)) { S += a.peso * v; W += a.peso } else if (a.nota == null) faltando.push(a.nome)
   }
   const x = (T * (W + alvo.peso) - S) / alvo.peso
-  const obs = faltando.length ? `Sem contar ${faltando.join(', ')}.` : 'Contando as outras notas simuladas.'
+  const obs = faltando.length ? `Sem contar ${faltando.join(', ')}.` : ''
   if (x <= 0) return { cls: 'ok', num: ic('ok') + 'Garantido', txt: `Qualquer nota na ${alvo.nome} serve para ${nomeMeta}.`, obs }
   if (x > 10) {
     const max = (S + 10 * alvo.peso) / (W + alvo.peso)
@@ -416,7 +414,7 @@ function montarApp() {
     <button class="voltar" type="button" id="voltar" aria-label="Voltar">${ic('voltar')}<span>Voltar</span></button>
     <div class="app ${E.modo} play" id="app">
       <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span>${ic('pessoa')}</div>
-      <div class="demo" data-in>Demonstração. Somente dados fictícios. <u>Sair da demonstração</u></div>
+      <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
       ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
       <div class="miolo"><div class="troca" id="troca"></div></div>
       ${E.modo === 'cel' ? `<div data-in style="position:sticky;bottom:0;z-index:5">${alasHtml()}</div>` : ''}
@@ -488,7 +486,7 @@ function notasHtml() {
     const precisa = Math.ceil((8 * 2 - media1) * 100 - 1e-9) / 100
     esquerda = `<div class="card" data-in><div class="cab"><h3>Matemática</h3>${selo('risco')}</div>
       <div class="tri"><div><div class="t">1º sem.</div><div class="v">${fmt(media1)}</div></div><div><div class="t">2º sem.</div><div class="v">${fmt(c.atual)}</div></div><div class="ano"><div class="t">Ano</div><div class="v">${fmt(ano)}</div></div></div>
-      <p class="sub" style="margin:12px 0 0">Média dos dois semestres. O 2º ainda é provisório.</p>
+      <p class="sub" style="margin:12px 0 0">O 2º semestre ainda é provisório.</p>
     </div>`
     direita = `<div class="card meta-ano" data-in><div class="sub">Para fechar o ano com 8,0 ${STAR}, o 2º semestre precisa de</div><div class="num">${fmt(precisa)}</div><button class="ir" type="button" data-ir="s2" style="margin-top:12px">Simular o 2º semestre</button></div>`
   }
@@ -496,16 +494,14 @@ function notasHtml() {
     const m = OUTRAS[E.materia]; const [v, st] = m[{ s1: 1, s2: 2, ano: 3 }[E.per]]
     const rot = { s1: 'final · semestre fechado', s2: 'média provisória', ano: 'média do ano · 2º ainda provisório' }[E.per]
     esquerda = `<div class="card" data-in><div class="cab"><h3>${m[0]}</h3>${selo(st)}</div>
-      <div class="media-real"><b>${fmt(v)}</b><span class="sub">${rot}</span></div>
-      <p class="sub" style="margin:8px 0 0">Neste rascunho, só Matemática tem as notas detalhadas.</p></div>`
-    direita = `<div class="card" data-in><h3 style="font-size:16px">Nada para simular</h3><p class="sub" style="margin:6px 0 0">Neste rascunho, só Matemática abre a simulação.</p></div>`
+      <div class="media-real"><b>${fmt(v)}</b><span class="sub">${rot}</span></div></div>`
+    direita = `<div class="card" data-in><h3 style="font-size:16px">Nada para simular</h3><p class="sub" style="margin:6px 0 0">Só Matemática neste rascunho.</p></div>`
   }
   const lista = E.modo === 'cel'
     ? `<div data-in><button class="mais" type="button" aria-haspopup="dialog" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button></div>`
     : `<div data-in><button class="mais" type="button" aria-expanded="${E.todas}" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button>
       <div class="lista ${E.todas ? 'aberta' : ''}" id="lista"><div><div class="lista-corpo">${listaMaterias()}</div></div></div></div>`
-  return controlesHtml() + (E.modo === 'cel' ? '<p class="dica-swipe" data-in>Deslize para o lado para trocar o período.</p>' : '')
-    + `<div class="grid" data-in><div class="col">${esquerda}${lista}</div><div class="col">${direita}</div></div>`
+  return controlesHtml() + `<div class="grid" data-in><div class="col">${esquerda}${lista}</div><div class="col">${direita}</div></div>`
 }
 
 function simHtml() {
@@ -513,7 +509,7 @@ function simHtml() {
   return `<div class="sim" id="sim" data-aberto="${E.aberto}">
     <button class="sim-topo" type="button" aria-expanded="${E.aberto}" id="sim-topo"><span class="ic">${ic('calc')}</span><strong>Simular notas</strong>${ic('baixo', 'seta')}</button>
     <div class="sim-corpo"><div>
-      <div class="aviso" role="note">${ic('info')}<span>Simulação não oficial, com regras da escola ainda não confirmadas. Nada é salvo nem enviado.</span></div>
+      <div class="aviso" role="note">${ic('info')}<span>Simulação não oficial. Nada é salvo.</span></div>
       <div class="bloco"><div class="medias" aria-live="polite">
         <div class="media atual"><div class="t">Média atual</div><div class="v" id="m-atual">—</div><div class="d" id="m-atual-d"></div></div>
         <div class="media simul"><div class="t">Média simulada</div><div class="v" id="m-simul">—</div><div class="d" id="m-simul-d"></div></div>
@@ -544,8 +540,7 @@ function provasHtml() {
   return `<h2 data-in style="font-size:20px">Próximas provas</h2><div class="provas" data-in>
     <div class="card prova"><div class="cab"><h3>Matemática · Prova C</h3><span class="data">qui, 18/12</span></div>${bloco(precisaPara(8), precisaPara(6))}
       <button class="ir" type="button" data-ir="sim">Simular essa nota</button></div>
-    ${outras.map((p) => `<div class="card prova"><div class="cab"><h3>${p[0]} · ${p[1]}</h3><span class="data">${p[2]}</span></div>${bloco(p[3], p[4])}
-      <p class="nota-p">Só Matemática abre a simulação neste rascunho.</p></div>`).join('')}
+    ${outras.map((p) => `<div class="card prova"><div class="cab"><h3>${p[0]} · ${p[1]}</h3><span class="data">${p[2]}</span></div>${bloco(p[3], p[4])}</div>`).join('')}
   </div>`
 }
 

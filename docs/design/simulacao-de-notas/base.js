@@ -95,7 +95,7 @@ const selo = (s) => {
 const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
 
 // ---------- estado ----------
-const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, aberto: true, todas: false }
+const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: true, todas: false }
 const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
 const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
 
@@ -209,6 +209,54 @@ const listaMaterias = () => OUTRAS.map((m, i) => {
   return `<div class="mat" style="--i:${i}"><span class="nome">${m[0]}</span><span class="dir">${selo(s)}<span class="val">${fmt(v)}</span></span></div>`
 }).join('')
 
+// ---------- gráfico mês a mês ----------
+// Uma linha por matéria (ou a média de todas). Cada bolinha é um mês; tocar nela mostra a avaliação daquele mês
+// e quanto a média mudou. Os meses são inventados, mas terminam nas médias do Boletim (junho = 1º sem., novembro = 2º).
+const MESES = ['mar', 'abr', 'mai', 'jun', 'ago', 'set', 'out', 'nov']
+function serieDe(k) { // k: 0 = Matemática, 1.. = OUTRAS
+  if (k === 0) {
+    const ev = [['Lista de exercícios', 8.0, 8.0], ['Prova 1', 7.5, 7.75], ['Seminário', 8.5, 8.0], ['Prova 2', 7.8, media1],
+      ['Prova A', 7.0, 7.0], ['Prova B', 7.6, 7.3], ['Trabalho 1', 7.0, 7.2], [null, null, 7.2]]
+    return ev.map(([av, nota, media]) => ({ av, nota, media }))
+  }
+  const m = OUTRAS[k - 1], s1 = m[1][0], s2 = m[2][0], jeito = (k * 7) % 3
+  const desvios = [[-0.5, -0.1, 0.3, 0], [0.4, 0.1, -0.2, 0], [-0.2, 0.3, -0.3, 0]][jeito]
+  const nomes = ['Prova 1', 'Trabalho 1', 'Prova 2', 'Prova 3', 'Prova A', 'Trabalho 2', 'Prova B', 'Prova C']
+  const medias = [...desvios.map((d) => s1 + d), ...[...desvios].reverse().map((d, i) => s2 + (i === 3 ? 0 : -desvios[2 - i]))]
+  return medias.map((media, i) => {
+    const antes = i % 4 === 0 ? media : medias[i - 1]
+    return { av: nomes[i], nota: Math.max(0, Math.min(10, Math.round((media + (media - antes) * 2.5) * 10) / 10)), media }
+  })
+}
+function serieGeral() {
+  const todas = Array.from({ length: OUTRAS.length + 1 }, (_, k) => serieDe(k))
+  return MESES.map((_, i) => ({ av: null, nota: null, media: todas.reduce((s, x) => s + x[i].media, 0) / todas.length }))
+}
+function desenharGrafico() {
+  const corpo = $('.vista:not(.sai) #graf-corpo'); if (!corpo) return
+  const serie = E.gMat < 0 ? serieGeral() : serieDe(E.gMat)
+  const px = (i) => (i / (MESES.length - 1)) * 100, py = (v) => ((10 - v) / 5) * 100 // escala de 5 a 10
+  const caminho = serie.map((p, i) => `${i ? 'L' : 'M'}${px(i).toFixed(2)} ${py(p.media).toFixed(2)}`).join('')
+  corpo.innerHTML = `<div class="grafico">
+      <div class="g-area">
+        <span class="g-marca" style="top:${py(6)}%"><i>6</i></span><span class="g-marca ouro" style="top:${py(8)}%"><i>8 ${STAR}</i></span>
+        <div class="g-tela"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${caminho}"/></svg>
+          ${serie.map((p, i) => `<button type="button" class="g-ponto" data-ponto="${i}" style="left:${px(i)}%;top:${py(p.media)}%;--i:${i}" aria-pressed="${i === E.gPonto}" aria-label="${MESES[i]}: média ${fmt(p.media)}"></button>`).join('')}</div>
+      </div>
+      <div class="g-meses" aria-hidden="true">${MESES.map((m) => `<span>${m}</span>`).join('')}</div>
+      <div class="g-detalhe" id="graf-detalhe" aria-live="polite"></div>
+    </div>`
+  const detalhe = () => {
+    const p = serie[E.gPonto], ant = E.gPonto % 4 === 0 ? null : serie[E.gPonto - 1], d = ant ? p.media - ant.media : 0
+    const mud = !ant || Math.abs(d) < 0.005 ? '' : `<span class="delta ${d > 0 ? 'up' : 'down'}">${ic(d > 0 ? 'sobe' : 'desce', 'i-s')}${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`
+    $('#graf-detalhe', corpo).innerHTML = `<span class="g-mes">${MESES[E.gPonto]}</span><span class="g-media"><b>${fmt(p.media)}</b> ${mud}</span>`
+      + `<span class="sub">${p.av ? `${p.av}: nota ${fmt(p.nota, 1)}` : E.gMat < 0 ? 'Média de todas as matérias' : 'Sem nota nova neste mês'}</span>`
+    $$('.g-ponto', corpo).forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.ponto) === E.gPonto))
+  }
+  $$('.g-ponto', corpo).forEach((b) => b.addEventListener('click', () => { E.gPonto = Number(b.dataset.ponto); detalhe() }))
+  detalhe()
+}
+
 // Estatísticas: um exemplo com as mesmas notas fictícias do Boletim (ano inteiro, todas as matérias).
 // Três blocos: o número geral, a média de cada matéria contra as marcas do 6 e do 8, e o que mudou entre os semestres.
 function estatHtml() {
@@ -222,24 +270,13 @@ function estatHtml() {
   const sobem = mud.filter((m) => m.d > 0.005).slice(0, 3), descem = mud.filter((m) => m.d < -0.005).slice(-3).reverse()
   const delta = (d) => `<span class="delta ${d > 0 ? 'up' : 'down'}">${ic(d > 0 ? 'sobe' : 'desce', 'i-s')}${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`
   const lista = (ms) => ms.map((m) => `<div class="linha"><span>${m.nome}</span>${delta(m.d)}</div>`).join('')
-  // gráfico de linha: média geral mês a mês (fictícia), numa escala de 6 a 9, com as marcas do 6 e do 8
-  const MESES = [['mar', 7.3], ['abr', 7.5], ['mai', 7.7], ['jun', 7.8], ['ago', 7.5], ['set', 7.3], ['out', 7.2], ['nov', 7.4]]
-  const px = (i) => (i / (MESES.length - 1)) * 100, py = (v) => ((9 - v) / 3) * 100
-  const caminho = MESES.map(([, v], i) => `${i ? 'L' : 'M'}${px(i).toFixed(2)} ${py(v).toFixed(2)}`).join('')
-  const grafico = `<div class="card"><h3>Média geral mês a mês</h3>
-    <div class="grafico" role="img" aria-label="Média geral por mês: ${MESES.map(([m, v]) => `${m} ${fmt(v, 1)}`).join(', ')}.">
-      <div class="g-area">
-        <span class="g-marca" style="top:${py(6)}%"><i>6</i></span><span class="g-marca ouro" style="top:${py(8)}%"><i>8 ${STAR}</i></span>
-        <div class="g-tela"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${caminho}"/></svg>
-          ${MESES.map(([, v], i) => `<span class="g-ponto" style="left:${px(i)}%;top:${py(v)}%;--i:${i}">${i === MESES.length - 1 ? `<b>${fmt(v, 1)}</b>` : ''}</span>`).join('')}</div>
-      </div>
-      <div class="g-meses" aria-hidden="true">${MESES.map(([m]) => `<span>${m}</span>`).join('')}</div>
-    </div></div>`
   return `<div class="grid" data-in>
     <div class="col">
       <div class="card"><div class="sub">Média geral do ano</div><div class="num-g">${fmt(geral)}</div>
         <div class="fatos"><span><b>${bons}</b> com bom desempenho ${STAR}</span><span><b>${baixas}</b> abaixo de 6</span></div></div>
-      ${grafico}
+      <div class="card" id="graf"><div class="cab"><h3>Mês a mês</h3>
+        <select id="graf-mat" aria-label="Matéria do gráfico">${['Todas as matérias', 'Matemática', ...OUTRAS.map((m) => m[0])].map((n, i) => `<option value="${i - 1}" ${E.gMat === i - 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div id="graf-corpo"></div></div>
       <div class="card"><h3>Do 1º para o 2º semestre</h3>
         <div class="mud"><div><div class="grupo">Subiram</div>${lista(sobem)}</div><div><div class="grupo">Desceram</div>${lista(descem)}</div></div></div>
     </div>
@@ -342,6 +379,8 @@ function ligarVista(v) {
     if (b.dataset.ir === 's2') mudarPeriodo('s2')
     else { E.aba = 'boletim'; E.per = 's2'; E.materia = -1; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
   }))
+  const gm = $('#graf-mat', v)
+  if (gm) { gm.addEventListener('change', () => { E.gMat = Number(gm.value); desenharGrafico() }); desenharGrafico() }
   const mat = $('#materia', v)
   if (mat) mat.addEventListener('change', () => { E.materia = Number(mat.value); trocar(1); $('.vista:not(.sai) #materia')?.focus() })
   const mais = $('#mais', v)

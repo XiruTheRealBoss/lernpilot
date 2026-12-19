@@ -20,3 +20,41 @@ Neben dem Durchschnitt steht, welche Note der Schüler für sein selbst gewählt
 - Erreicht der aktuelle Durchschnitt das Ziel schon und ist keine Prüfung offen, erscheint „Meta já atingida“ mit dem Hinweis, dass nur die eingetragenen Prüfungen zählen.
 
 Das Ziel liegt je Konto, Fach und Zeitraum in `grade_targets`, mit denselben Zugriffsregeln wie die Noten. Bei archiviertem Fach oder Zeitraum ist es nur lesbar. Die nötige Note wird nie gespeichert. Die Demo nutzt weiterhin die alte Zielsuche und speichert nichts.
+## Simulation („E se…?“ und „Quanto preciso?“)
+
+`src/modules/grades/simulation.ts` ist eine unverbindliche Was-wäre-wenn-Rechnung. Sie baut auf der unveränderten Funktion `calculateGrading` auf. Sie rechnet nur im Speicher: Es gibt keinen Netzwerkzugriff, keine Speicherung und keine Änderung der Eingaben. Die Schulregeln, auf denen die Ergebnisse beruhen, sind noch nicht offiziell bestätigt.
+
+- `simulationBase(result)` baut die Eingabe so auf wie `server/grading/gateway.ts`. Das manuelle Profil mit Regeln hat Vorrang vor dem Portalprofil. Es zählen nur Bewertungen aus `manual` oder `imported`. Persönliche Korrekturen ersetzen Wert und Gewicht.
+- `simulateGrading(base, scenario)` liefert getrennt:
+  - den **aktuellen** Durchschnitt (nur echte Daten),
+  - den **simulierten** Durchschnitt (echte Daten plus alle hypothetischen Noten),
+  - die Differenz der beiden.
+
+  Hypothetisch sind Werte für offene Leistungen und zusätzliche, ausgedachte Bewertungen. Ungültige Szenarien werden abgelehnt und nicht berechnet.
+- `requiredGrade(base, scenario, slot, target, step)` sucht die kleinste Note auf dem Raster `min, min+step, …` (Standard 0,0001) für **eine** gewählte Bewertung. Dabei muss der angezeigte, also **gerundete** Durchschnitt das Ziel erreichen. Alle anderen hypothetischen Noten des Szenarios bleiben fest. Mögliche Ergebnisse:
+  - `reached`: schon mit der Mindestnote erreicht,
+  - `required`: nötige Note, zusammen mit der nächstkleineren Note, die nicht reicht,
+  - `impossible`: nicht erreichbar, mit dem besten erreichbaren Wert,
+  - `unavailable`: kein Durchschnitt möglich,
+  - `invalid`: ungültige Eingabe.
+
+  Aktueller Durchschnitt und Szenario-Durchschnitt (gesuchte Bewertung noch offen) werden mitgeliefert.
+
+**Warum die Suche korrekt ist.** Hält man alle anderen Einträge fest und gibt der gesuchten Bewertung eine Note *x* (Gewicht > 0), dann bleibt Folgendes konstant:
+- das Gewicht ihrer Gruppe,
+- der einbezogene Anteil,
+- der Zustand.
+
+Der ungerundete Durchschnitt ist dann affin in *x* mit der Steigung `p·w / (V·I)` ≥ 0. Die Rundung „half away from zero“ ist monoton. Also ist der angezeigte Durchschnitt eine monoton nicht fallende Treppenfunktion. Deshalb findet eine binäre Suche, die für jeden Kandidaten die Engine aufruft, die kleinste ausreichende Note.
+
+Der Übergang von einer offenen zu einer bewerteten Leistung gehört nicht zu dieser Geraden. Bei einer leeren Kategorie springt dabei der einbezogene Anteil, und aus `provisional` kann `complete` werden. Deshalb wird der Szenario-Durchschnitt getrennt ausgewiesen.
+
+Grenzfälle:
+- Eine Kategorie mit 0 % ergibt nur „erreicht“ oder „unmöglich“.
+- Ohne `allowProvisional` müssen erst die anderen offenen Leistungen hypothetisch gefüllt werden.
+
+Ausführlicher Nachweis: `docs/grades/SIMULATION_MATH.md`. Übergabe für die Oberfläche: `docs/grades/SIMULATION_HANDOVER.md`.
+
+**Abgrenzung zu „Nötige Note“.** `neededGrade` (Boletim, „Precisa de“) setzt dieselbe Note in **alle** offenen Prüfungen ein. `requiredGrade` fragt nach **einer** gewählten Prüfung, die anderen bleiben im Szenario fest. Bei genau einer offenen Prüfung und gleichem Schritt liefern beide dieselbe Antwort. Das prüft `needed-vs-simulation.test.ts`. Bei mehreren offenen Prüfungen sind verschiedene Zahlen richtig, weil die Fragen verschieden sind. Die Oberfläche muss dann sagen, welche Frage sie beantwortet. Die Simulation ist noch an keine Oberfläche angeschlossen.
+
+`simulation.test.ts` vergleicht die Suche mit einer vollständigen Brute-Force-Suche über generierte Profile. Für jede gefundene Note prüft es: Sie reicht, und die nächstkleinere reicht nicht.

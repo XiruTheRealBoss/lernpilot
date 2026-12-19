@@ -38,3 +38,5 @@ bezeichnet. Die Demo zeigt nur synthetisch nachgebildete Importwerte.
 `GradeDemo.tsx` verwendet React-Textausgabe, keine HTML-Senken, keinen Netzwerkzugriff
 und keine Persistenz. Eingaben werden beim Remount/Neuladen verworfen. Das ist noch
 kein eigenständiges dauerhaftes Noten-Center. Die druckbare Übersicht beschreibt `docs/grades/UNOFFICIAL_OVERVIEW.md`.
+
+`simulation.ts` ergänzt die konfigurierbare Engine um eine unverbindliche Simulation: Was-wäre-wenn und die nötige Note für eine gewählte Bewertung. Die Simulation rechnet nur im Speicher. Sie nutzt kein Netz, speichert nichts und ändert weder Engine noch API. Details stehen in `docs/grades/GRADING_CALCULATIONS.md`.

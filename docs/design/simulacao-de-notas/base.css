@@ -290,6 +290,11 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .seg-tema button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font-size:15px;display:inline-flex;align-items:center;gap:6px}
 .seg-tema button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
 
+/* troca de aparência: as cores mudam aos poucos (só enquanto a classe está no <html>, cerca de meio segundo).
+   O painel de configurações fica de fora para não perder o próprio movimento de abrir e fechar. */
+.trocando-tema,.trocando-tema *:not(.config):not(.config-fundo),.trocando-tema *::before,.trocando-tema *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
+.trocando-tema .config{transition:transform .3s var(--ease),opacity .25s,background-color .4s ease,color .4s ease,border-color .4s ease}
+
 /* ---------- aparência escura ----------
    Entra só quando a pessoa escolhe "Escura" em Configurações (classe .escuro no <html>).
    A paleta é a do site do Colégio Humboldt (humboldt.com.br, lida em 19/12/2026): azul-escuro #061d53 no fundo,

@@ -506,7 +506,12 @@ function ligarConfig() {
     if (e.shiftKey && document.activeElement === prim) { e.preventDefault(); ult.focus() }
     else if (!e.shiftKey && document.activeElement === ult) { e.preventDefault(); prim.focus() }
   })
-  $$('[data-tema]', painel).forEach((b) => b.addEventListener('click', () => { aplicarTema(b.dataset.tema, true); marcar() }))
+  $$('[data-tema]', painel).forEach((b) => b.addEventListener('click', () => {
+    // as cores passam de uma aparência para a outra aos poucos, em vez de trocar de uma vez
+    const raiz = document.documentElement
+    if (!parado && b.dataset.tema !== tema) { raiz.classList.add('trocando-tema'); clearTimeout(ligarConfig.t); ligarConfig.t = setTimeout(() => raiz.classList.remove('trocando-tema'), 500) }
+    aplicarTema(b.dataset.tema, true); marcar()
+  }))
 }
 
 // ---------- qual modelo abrir ----------

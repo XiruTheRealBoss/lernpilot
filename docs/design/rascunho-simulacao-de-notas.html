@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- esta página só tem versão clara: sem isto, o navegador do celular em modo escuro escurece tudo por conta própria -->
+<meta name="color-scheme" content="only light">
 <title>School Hub · Notas e Provas · rascunho</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -15,7 +17,7 @@
 :root{--ink:#020a1c;--navy:#04102b;--blue:#1d4ed8;--paper:#f4f7fc;--line:#dfe6f2;--mute:#5b6b88;--flame:#f26b1d;--flame-ink:#b43f00;--flame-bg:#fff3ea;--ok:#1f7a4f;--ok-bg:#e8f5ee;--bad:#b42318;--bad-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff6dd;
   --r-app:20px;--r-card:14px;--r-ctl:10px;--r-pill:999px;
   --ease:cubic-bezier(.22,.7,.2,1);--rapido:420ms;
-  --sombra:0 1px 0 #fff inset,0 1px 2px #04102b14,0 8px 24px -18px #04102b40;color-scheme:light}
+  --sombra:0 1px 0 #fff inset,0 1px 2px #04102b14,0 8px 24px -18px #04102b40;color-scheme:light;color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-weight:700;line-height:1.15;margin:0}
@@ -55,7 +57,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .marca{display:flex;align-items:center;gap:10px;font-size:17px}
 .appbar .logo{width:26px;height:26px}
 .demo{background:#ffe7d6;font-size:14px;text-align:center;padding:7px 10px}
-.demo u{color:var(--flame-ink)}
+.demo u{color:var(--flame-ink);white-space:nowrap}
 
 .alas{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;font-size:13px;text-align:center;position:relative}
 .cel .alas{border-top:1px solid var(--line)}
@@ -591,7 +593,7 @@ function atualizarSim(primeira = false, instante = false) {
   $('#m-atual').textContent = fmt(c.atual); $('#m-atual-d').textContent = `provisória · ${c.pctAtual}%`
   const dif = c.simul - c.atual
   const d = $('#m-simul-d')
-  d.innerHTML = Math.abs(dif) < 0.005 ? 'igual à atual' : `<span class="delta ${dif > 0 ? 'up' : 'down'}">${ic(dif > 0 ? 'sobe' : 'desce', 'i-s')}${dif > 0 ? '+' : ''}${fmt(dif)}</span> · ${c.pctSimul}% das notas`
+  d.innerHTML = Math.abs(dif) < 0.005 ? 'igual à atual' : `<span class="delta ${dif > 0 ? 'up' : 'down'}">${ic(dif > 0 ? 'sobe' : 'desce', 'i-s')}${dif > 0 ? '+' : ''}${fmt(dif)}</span> · ${c.pctSimul}%${E.modo === 'cel' ? '' : ' das notas'}`
   if (instante) { contagem++; $('#m-simul').textContent = fmt(c.simul) }
   else contar($('#m-simul'), primeira ? c.atual : (ultimoSimul ?? c.simul), c.simul)
   ultimoSimul = c.simul

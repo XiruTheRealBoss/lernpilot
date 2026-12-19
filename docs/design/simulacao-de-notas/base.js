@@ -1,289 +1,4 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- esta página só tem versão clara: sem isto, o navegador do celular em modo escuro escurece tudo por conta própria -->
-<meta name="color-scheme" content="only light">
-<title>School Hub · Notas e Provas · rascunho</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-/* Rascunho do design: simulador de notas dentro do School Hub (alas Notas e Provas), não uma aba nova.
-   Visual da main: barra azul-marinho, papel claro, cartões brancos, laranja da marca. Laranja tracejado = simulado.
-   Valores fictícios no formato do Lyceum. Nada é salvo nem enviado.
-   Regras aplicadas: cantos em escala única, sem cartão dentro de cartão, ícones de verdade, sem degradê,
-   transições calmas (sem pulo nem exagero), o resultado importante é o maior. */
-:root{--ink:#020a1c;--navy:#04102b;--blue:#1d4ed8;--paper:#f4f7fc;--line:#dfe6f2;--mute:#5b6b88;--flame:#f26b1d;--flame-ink:#b43f00;--flame-bg:#fff3ea;--ok:#1f7a4f;--ok-bg:#e8f5ee;--bad:#b42318;--bad-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff6dd;
-  --r-app:20px;--r-card:14px;--r-ctl:10px;--r-pill:999px;
-  --ease:cubic-bezier(.22,.7,.2,1);--rapido:420ms;
-  --sombra:0 1px 0 #fff inset,0 1px 2px #04102b14,0 8px 24px -18px #04102b40;color-scheme:light;color-scheme:only light}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,h4{font-weight:700;line-height:1.15;margin:0}
-button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
-.logo{width:30px;height:30px;flex:none;display:inline-grid;background:#1d4ed8;border-radius:22%;overflow:hidden}
-.logo svg{display:block;width:100%;height:100%}
-.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
-.i-s{width:15px;height:15px;vertical-align:-2px}
-.estrela{fill:currentColor;stroke:none}
-/* toque: a cor muda e o botão afunda bem de leve, sem pulo */
-button:not(:disabled){transition:transform .18s var(--ease),background-color .15s ease,color .15s ease,border-color .15s ease}
-button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
-
-/* ---------- entrada ---------- */
-.entrada{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 110%,#1d4ed8 0%,#0b2a63 35%,#020a1c 70%) #020a1c;color:#fff;transition:opacity .45s var(--ease)}
-.entrada.fora{opacity:0;pointer-events:none}
-.entrada-box{text-align:center;display:grid;justify-items:center;gap:10px;padding:24px}
-.entrada-box .logo{width:64px;height:64px}
-.entrada-box .kicker{margin:8px 0 0;color:#9fb7e8;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
-.entrada-box h1{font-size:clamp(30px,6vw,46px)}
-.entrada-box p{margin:0;color:#dbe7ff}
-.escolha{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:18px}
-.escolha button{min-height:52px;padding:0 28px;border-radius:var(--r-ctl);font-weight:700;font-size:17px;border:0}
-.b-cel{background:var(--flame);color:#fff;box-shadow:0 1px 0 #ffffff40 inset}
-.b-desk{background:#fff;color:var(--navy)}
-
-/* ---------- palco ---------- */
-.palco{padding:28px max(3vw,12px) 96px}
-.app{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-app);overflow:clip;box-shadow:0 24px 60px -34px #04102b66;margin:auto}
-.app.cel{width:min(390px,100%)}
-.app.desk{max-width:1200px}
-.voltar{position:fixed;left:16px;bottom:16px;z-index:40;min-height:44px;padding:0 18px 0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px;box-shadow:var(--sombra);display:inline-flex;align-items:center;gap:6px}
-/* celular: voltar vira um botão redondo só com a seta, como o do sistema */
-@media (max-width:560px){.palco{padding-top:12px}.voltar{position:static;margin:0 0 12px;box-shadow:none;width:44px;padding:0;justify-content:center}.voltar span{display:none}}
-
-.appbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:700}
-.marca{display:flex;align-items:center;gap:10px;font-size:17px}
-.appbar .logo{width:26px;height:26px}
-.demo{background:#ffe7d6;font-size:14px;text-align:center;padding:7px 10px}
-.demo u{color:var(--flame-ink);white-space:nowrap}
-
-.alas{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;font-size:13px;text-align:center;position:relative}
-.cel .alas{border-top:1px solid var(--line)}
-.desk .alas{font-size:15px;max-width:620px}
-.desk .alas-wrap{background:#fff;border-bottom:1px solid var(--line)}
-.alas button{background:none;border:0;padding:11px 0;color:var(--mute);min-height:48px}
-.alas button[aria-current]{color:var(--navy);font-weight:700}
-/* celular: barra de baixo como a do sistema, ícone em cima do nome */
-.cel .alas{font-size:12px}
-.cel .alas button{display:grid;justify-items:center;gap:2px;padding:8px 0 9px;min-height:56px}
-.cel .alas button .i{width:22px;height:22px;vertical-align:0}
-.cel .alas button[aria-current] .i{color:var(--flame);stroke-width:2.4}
-.alas .ind{position:absolute;top:0;height:2px;background:var(--flame);transition:left .42s var(--ease),width .42s var(--ease)}
-.desk .alas .ind{top:auto;bottom:0;height:3px}
-
-.miolo{padding:16px;position:relative}
-.desk .miolo{padding:22px 24px}
-
-/* controles com marca que desliza até o botão escolhido, sem passar do ponto */
-.seg{position:relative;display:inline-flex;gap:4px;margin-bottom:12px;isolation:isolate}
-.seg button{position:relative;z-index:1;background:none;border:1px solid var(--line);font-size:15px;font-weight:600;min-height:44px}
-.seg .ind{position:absolute;top:0;bottom:0;z-index:0;transition:left .42s var(--ease),width .42s var(--ease)}
-.abas button{border-radius:var(--r-pill);padding:0 16px;background:#fff}
-.abas .ind{background:var(--navy);border-radius:var(--r-pill)}
-.abas button[aria-selected=true]{color:#fff;border-color:transparent;background:transparent}
-.per{display:flex;flex-wrap:nowrap}
-.per button{white-space:nowrap}
-.cel .controles{align-items:stretch}
-.cel .abas{align-self:flex-start}
-.cel .per button{flex:1;padding:0 6px}
-.per button{border-radius:var(--r-ctl);padding:0 14px;background:#fff;font-weight:400}
-.per .ind{background:var(--blue);border-radius:var(--r-ctl)}
-.per button[aria-pressed=true]{color:#fff;border-color:transparent;background:transparent}
-.controles{display:flex;flex-direction:column;align-items:flex-start}
-.desk .controles{flex-direction:row;gap:16px;align-items:center;flex-wrap:wrap}
-/* escolher a matéria (ideia do Ícaro): fica junto dos outros controles */
-.materia{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
-.materia select{min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;color:var(--ink);font:600 15px "Public Sans",system-ui,sans-serif;padding:0 10px;cursor:pointer;transition:border-color .15s ease}
-.materia select:hover{border-color:#b9c8e4}.materia select:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
-.cel .materia select{flex:1}
-.desk .materia{margin-left:auto}
-
-/* troca de conteúdo: básica. O antigo apaga, depois o novo aparece, tudo junto e sem se mexer de lado
-   (um por cima do outro, andando, dava cara de borrão). A altura acompanha, para a tela não dar um salto.
-   Os botões de aba e de período que continuam na tela ficam parados; só a marca desliza. */
-.troca{position:relative;touch-action:pan-y;transition:height .46s var(--ease)}
-.vista{display:grid;gap:12px}
-.vista.sai{position:absolute;inset:0 0 auto 0;pointer-events:none;animation:sair .16s ease both}
-.vista.entra>*{animation:chegar .42s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms + 130ms)}
-@keyframes chegar{from{opacity:0;transform:translateX(calc(var(--dx,1) * 8px))}}
-@keyframes sair{to{opacity:0}}
-@keyframes entrar{from{opacity:0}}
-/* troca de período ou de aba (mesma ala): mais leve ainda. O antigo some na hora, sem ficar um por cima do outro,
-   e o novo chega com um deslize bem curto (8px) para o lado da troca, um bloco logo depois do outro (35ms).
-   O deslize curto veio do modelo do Ícaro; como o antigo já saiu, não vira borrão. */
-.vista.sai.fixa{display:none}
-.vista.entra.fixa>*{animation:chegar .42s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
-.vista.entra.fixa>.controles{animation:none}
-.vista.entra.fixa:not(.fixaper) :is(.per,.materia){animation:entrar .35s ease-out both}
-
-/* cartões: um nível só, sem cartão dentro de cartão */
-.card{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:16px;box-shadow:var(--sombra)}
-.card h3{font-size:18px}
-.sub{color:var(--mute);font-size:15px}
-.linha{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
-.linha small{color:var(--mute);font-size:14px}
-.linha .pend-r{color:var(--mute)}
-.grupo{margin-top:12px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-.media-real{display:flex;align-items:baseline;gap:10px;margin:8px 0 4px;flex-wrap:wrap}
-.media-real b{font-size:24px}
-.cab{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.selo{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:var(--r-pill);padding:3px 10px;white-space:nowrap}
-.s-bom{background:var(--flame-bg);color:var(--flame-ink)}
-.s-ok{background:var(--ok-bg);color:var(--ok)}
-.s-rec{background:var(--bad-bg);color:var(--bad)}
-.s-recd{background:#eef2ff;color:#3730a3}
-.s-pre,.s-risco{background:var(--warn-bg);color:var(--warn)}
-.desk .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
-.grid>.col{display:grid;gap:12px}
-.cel .grid{display:grid;gap:12px}
-
-/* simulação */
-.sim{background:#fff;border:1.5px dashed var(--flame);border-radius:var(--r-card);box-shadow:var(--sombra)}
-.sim-topo{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 16px;background:none;border:0;text-align:left;border-radius:var(--r-card)}
-.sim-topo .ic{width:34px;height:34px;border-radius:var(--r-ctl);display:grid;place-items:center;background:var(--flame-bg);color:var(--flame-ink);flex:none}
-.sim-topo strong{font-size:18px}
-.sim-topo .seta{margin-left:auto;color:var(--mute);transition:transform .28s var(--ease)}
-.sim[data-aberto=false] .seta{transform:rotate(-90deg)}
-/* abre a partir do cabeçalho em que você clicou */
-.sim-corpo{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s var(--ease)}
-.sim[data-aberto=false] .sim-corpo{grid-template-rows:0fr}
-.sim-corpo>div{overflow:hidden;padding:0 16px;transform-origin:top;transition:opacity .2s,transform .28s var(--ease)}
-.sim[data-aberto=false] .sim-corpo>div{opacity:0;transform:scaleY(.96)}
-.sim[data-aberto=true] .sim-corpo>div{padding-bottom:16px}
-.aviso{display:flex;gap:8px;font-size:15px;color:#4a3a2e;background:var(--flame-bg);border-radius:var(--r-ctl);padding:9px 11px;margin-bottom:4px}
-.aviso .i{margin-top:2px;color:var(--flame-ink)}
-.bloco{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
-.bloco-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.bloco h4{font-size:16px}
-.limpar{background:none;border:0;color:var(--blue);font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
-.pend{display:grid;grid-template-columns:minmax(0,1fr) 76px 56px;gap:8px;align-items:center;padding:5px 0}
-.pend small{display:block;color:var(--mute);font-size:12.5px;opacity:.85}
-.campo{height:48px;border:1.5px dashed var(--flame);background:var(--flame-bg);color:var(--flame-ink);border-radius:var(--r-ctl);font:600 17px "Public Sans",system-ui;text-align:center;width:100%}
-.campo::placeholder{color:var(--mute);font-weight:400}
-.campo[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
-.alvo{height:48px;border:1px solid var(--line);border-radius:var(--r-ctl);font-size:13px;color:var(--mute);background:#fff}
-.alvo[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff;font-weight:700}
-.erro{grid-column:1/-1;font-size:14px;color:var(--bad);margin:-2px 0 2px}
-/* médias em duas caixinhas: a real com borda lisa, a simulada em laranja tracejado */
-.medias{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.media{border-radius:var(--r-ctl);padding:10px 12px}
-.media.atual{border:1px solid var(--line)}
-.media.simul{border:1.5px dashed var(--flame);background:var(--flame-bg)}
-.media .t{font-size:14px;color:var(--mute)}
-.media .v{font-size:24px;font-weight:700;line-height:1.2}
-.media.simul .v{color:var(--flame-ink)}
-.media .d{font-size:14px;color:var(--mute)}
-.delta{display:inline-flex;align-items:center;gap:2px;font-weight:700}
-.delta.up{color:var(--ok)}.delta.down{color:var(--bad)}
-.regua{margin-top:14px}
-.trilho{position:relative;height:12px;border-radius:var(--r-pill);background:var(--line);margin:8px 0 30px}
-.enchido{position:absolute;inset:0 auto 0 0;width:0;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--blue),var(--flame));transition:width .65s var(--ease)}
-.pino{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff;box-shadow:0 1px 4px #04102b55;transition:left .65s var(--ease)}
-.regua.parada *{transition:none!important}
-.pino.atual{background:var(--mute)}.pino.simul{background:var(--flame)}
-.marco{position:absolute;top:16px;transform:translateX(-50%);font-size:14px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:2px}
-.marco i{position:absolute;left:50%;top:-16px;width:2px;height:12px;background:#fff}
-.marco.ouro{color:var(--flame-ink);font-weight:700}.marco.ouro i{background:var(--flame)}
-/* quando a média simulada chega no 8, a marca do 8 cresce bem de leve, uma vez só */
-.marco.ouro.pico{animation:pico .5s ease}
-@keyframes pico{50%{transform:translateX(-50%) scale(1.15)}}
-.falta{margin:0;font-size:16px}.falta b{color:var(--flame-ink)}
-.falta.ok,.falta.ok b{color:var(--ok)}
-.metas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-.mchip{border:1px solid var(--line);border-radius:var(--r-pill);padding:0 14px;font-size:15px;background:#fff;min-height:44px;display:inline-flex;align-items:center;gap:4px}
-.mchip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
-.meta-outra{width:80px;transform-origin:left center;animation:brotar .25s var(--ease)}
-@keyframes brotar{from{opacity:0;transform:scale(.92)}}
-/* a resposta fica na caixa de sempre, mas com o número grande: é o que o aluno veio ver */
-.resposta{display:grid;gap:2px;background:var(--paper);border-radius:var(--r-ctl);padding:12px 14px;border-left:4px solid var(--flame)}
-.resposta.ok{border-left-color:var(--ok)}.resposta.bad{border-left-color:var(--bad)}
-.resposta .num{font-size:36px;font-weight:700;line-height:1.1;color:var(--flame-ink);display:flex;align-items:center;gap:8px}
-.resposta.ok .num{color:var(--ok);font-size:28px}.resposta.bad .num{color:var(--bad);font-size:28px}
-.resposta .txt{font-size:16px}
-.resposta .passo{font-size:14px;color:var(--mute)}
-
-/* outras matérias */
-.mais{width:100%;min-height:52px;border:1px solid var(--line);border-radius:var(--r-card);background:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:var(--sombra)}
-.mais .seta{transition:transform .28s var(--ease);color:var(--mute)}
-.mais[aria-expanded=true] .seta{transform:rotate(180deg)}
-.lista{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
-.lista.aberta{grid-template-rows:1fr}
-.lista>div{overflow:hidden}
-.mat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
-.mat:last-child{border-bottom:0}
-.mat .nome{font-weight:600;font-size:15px}
-.mat .dir{display:flex;align-items:center;gap:10px}
-.mat .val{font-weight:700;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
-.lista-corpo{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:4px 14px;margin-top:8px}
-.lista.aberta .mat,.folha.aberta .mat{animation:entrar .35s ease-out both;animation-delay:calc(min(var(--i,0),8) * 35ms)}
-
-/* celular: a lista abre numa folha que sobe de baixo e dá para arrastar para fechar */
-.folha-fundo{position:fixed;inset:0;z-index:60;background:#020a1c66;opacity:0;pointer-events:none;transition:opacity .25s}
-.folha-fundo.aberta{opacity:1;pointer-events:auto}
-.folha{position:fixed;z-index:61;left:50%;bottom:0;width:min(390px,100%);max-height:78vh;display:flex;flex-direction:column;background:#fff;border-radius:var(--r-app) var(--r-app) 0 0;box-shadow:0 -12px 40px -16px #04102b80;transform:translate(-50%,105%);transition:transform .3s var(--ease)}
-.folha.aberta{transform:translate(-50%,var(--arrasto,0px))}
-.folha.arrastando{transition:none}
-.folha .pega{width:40px;height:5px;border-radius:var(--r-pill);background:var(--line);margin:10px auto 4px;flex:none}
-.folha header{display:flex;justify-content:space-between;align-items:center;padding:4px 12px 8px 18px;cursor:grab;touch-action:none}
-.folha header h3{font-size:17px}
-.folha header button{width:44px;height:44px;border:0;background:none;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--mute)}
-.folha .rolar{overflow:auto;padding:0 18px 20px}
-
-/* ano */
-.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.tri>div{border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px 12px}
-.tri .t{font-size:14px;color:var(--mute)}
-.tri .v{font-size:22px;font-weight:700}
-.tri .ano{border:1.5px solid var(--navy)}
-.meta-ano{border:1.5px dashed var(--flame);background:var(--flame-bg)}
-.meta-ano .num{font-size:40px;font-weight:700;color:var(--flame-ink);line-height:1.05}
-
-/* provas */
-.prova{display:grid;gap:10px}
-.prova .cab{align-items:baseline;flex-wrap:wrap}
-.prova .data{font-size:14px;color:var(--mute)}
-.precisa{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.precisa>div{border-radius:var(--r-ctl);padding:8px 12px;border:1px solid var(--line)}
-.precisa .bom{border:1.5px dashed var(--flame);background:var(--flame-bg)}
-.precisa .t{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:3px}
-.precisa .v{font-weight:700;font-size:22px}
-.precisa .bom .v{color:var(--flame-ink)}
-.ir{justify-self:start;min-height:48px;border:0;border-radius:var(--r-ctl);background:var(--navy);color:#fff;font-weight:600;font-size:15px;padding:0 18px;box-shadow:0 1px 0 #ffffff26 inset}
-.nota-p{font-size:14px;color:var(--mute);margin:0}
-.desk .provas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.cel .provas{display:grid;gap:12px}
-.vazio{text-align:center;padding:36px 18px;color:var(--mute)}
-.vazio h3{color:var(--ink);margin-bottom:6px}
-
-/* entrada grande: só na primeira vez (é rara, então pode ser o momento mais caprichado) */
-.app.play [data-in]{animation:surgir .6s var(--ease) both;animation-delay:var(--d,0ms)}
-@keyframes surgir{from{opacity:0;transform:translateY(28px) scale(.96)}to{opacity:1;transform:none}}
-.palco.some{animation:sumir .22s ease-in both}
-@keyframes sumir{to{opacity:0;transform:scale(.98)}}
-
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-
-<div class="entrada" id="entrada">
-  <div class="entrada-box">
-    <span id="logo-entrada"></span>
-    <p class="kicker">School Hub</p>
-    <h1>Notas e Provas</h1>
-    <div class="escolha">
-      <button class="b-cel" type="button" data-modo="cel">Ver no celular</button>
-      <button class="b-desk" type="button" data-modo="desk">Ver no computador</button>
-    </div>
-  </div>
-</div>
-
-<main id="raiz"></main>
-
-<script>
+// Código das três páginas desta pasta (celular.html, computador.html e reconhecer.html). Ver o começo do base.css.
 {
 'use strict'
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -303,7 +18,6 @@ const ICONES = {
   calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   baixo: '<path d="M6 9l6 6 6-6"/>',
-  voltar: '<path d="M15 18l-6-6 6-6"/>',
   fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
   sobe: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   desce: '<path d="M12 5v14M6 13l6 6 6-6"/>',
@@ -411,12 +125,11 @@ function montarApp() {
   nLogo = 1
   raiz.innerHTML = `
   <div class="palco">
-    <button class="voltar" type="button" id="voltar" aria-label="Voltar">${ic('voltar')}<span>Voltar</span></button>
     <div class="app ${E.modo} play" id="app">
       <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span>${ic('pessoa')}</div>
       <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
       ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
-      <div class="miolo"><div class="troca" id="troca"></div></div>
+      <div class="miolo"><div class="troca" id="troca"></div>${modeloHtml()}</div>
       ${E.modo === 'cel' ? `<div data-in style="position:sticky;bottom:0;z-index:5">${alasHtml()}</div>` : ''}
     </div>
   </div>
@@ -432,7 +145,6 @@ function montarApp() {
   partes.forEach((p, i) => p.style.setProperty('--d', 80 + i * 70 + 'ms'))
   posicionarMarcas(false)
   $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
-  $('#voltar').addEventListener('click', voltar)
   ligarFolha(); ligarSwipe()
   setTimeout(() => { $('#app')?.classList.remove('play'); reguaVista = false; atualizarSim(false, true); esperarRegua() }, parado ? 0 : 80 + partes.length * 70 + 300)
 }
@@ -741,20 +453,51 @@ function posicionarMarcas(animar) {
 }
 addEventListener('resize', () => posicionarMarcas(false))
 
-// ---------- entrar e voltar ----------
-$$('[data-modo]').forEach((b) => b.addEventListener('click', () => {
-  E.modo = b.dataset.modo; E.ala = 'notas'; E.aba = 'boletim'; E.per = 's2'
-  scrollTo(0, 0)
-  montarApp()
-  $('#entrada').classList.add('fora')
-}))
-function voltar() {
-  const palco = $('.palco')
-  const fim = () => { raiz.innerHTML = ''; scrollTo(0, 0); $('#entrada').classList.remove('fora'); $('[data-modo]').focus() }
-  if (parado || !palco) return fim()
-  palco.classList.add('some'); setTimeout(fim, 220)
+// ---------- qual modelo abrir ----------
+// celular.html e computador.html dizem qual é o modelo (data-modo no <html>).
+// O reconhecer.html não diz nada: aí a página reconhece o aparelho sozinha.
+// Tablet conta como celular; notebook, PC e Chromebook contam como computador.
+function reconhecerAparelho() {
+  const ua = navigator.userAgent
+  // 1) o próprio navegador avisa que é celular (Chrome e Edge no Android)
+  if (navigator.userAgentData?.mobile) return 'cel'
+  // 2) pelo nome do aparelho: celulares e tablets
+  if (/Android|iPhone|iPad|iPod|Windows Phone|Mobile|Tablet|Silk|Kindle|PlayBook/i.test(ua)) return 'cel'
+  // 3) o iPad se apresenta como Mac; o que entrega é a tela de toque
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'cel'
+  // 4) Chromebook é computador, mesmo os que têm tela de toque
+  if (/CrOS/.test(ua)) return 'desk'
+  // 5) só toque, sem mouse nem trackpad
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) return 'cel'
+  // notebook e PC caem aqui, inclusive notebook com tela de toque: têm teclado e trackpad
+  return 'desk'
 }
+const LARGURA_MIN_DESK = 760 // abaixo disso as duas colunas do modelo de computador não cabem
+const pedido = document.documentElement.dataset.modo // 'cel', 'desk' ou nada (reconhecer.html)
+const fixo = pedido === 'cel' || pedido === 'desk'
+const aparelho = reconhecerAparelho()
+const estreita = !fixo && aparelho === 'desk' && innerWidth < LARGURA_MIN_DESK
+E.modo = fixo ? pedido : estreita ? 'cel' : aparelho
+document.documentElement.classList.toggle('toque', aparelho === 'cel')
+
+function modeloHtml() {
+  const nome = { cel: 'celular', desk: 'computador' }
+  const outro = E.modo === 'cel' ? 'desk' : 'cel'
+  const arquivo = { cel: 'celular.html', desk: 'computador.html' }
+  return `<p class="modelo"><a href="${arquivo[outro]}">Ver o modelo de ${nome[outro]}</a>${fixo ? ' · <a href="reconhecer.html">Reconhecer meu aparelho</a>' : ''}${escurecido ? '<br>Seu navegador está escurecendo este site. As cores certas são as claras.' : ''}</p>`
 }
-</script>
-</body>
-</html>
+
+// ---------- abrir ----------
+// Estas páginas rodam sempre dentro da moldura do index.html (lá está explicado por quê).
+// Abertas por fora, elas mesmas vão para a moldura.
+const NA_MOLDURA = window.name === 'lp-claro'
+// Se mesmo assim o navegador ainda escurece a página, a cor de sistema "Canvas" vem escura. Só serve para avisar.
+const escurecido = (() => {
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;background-color:Canvas'
+  document.documentElement.append(d); const c = getComputedStyle(d).backgroundColor.match(/\d+(\.\d+)?/g); d.remove()
+  return !!c && (+c[0] + +c[1] + +c[2]) / 3 < 128
+})()
+if (!NA_MOLDURA) location.replace('index.html#' + (location.pathname.split('/').pop().replace(/\.html?$/, '') || 'reconhecer'))
+// a tela escura com o logo fica um instante e some enquanto o app entra
+else setTimeout(() => { montarApp(); $('#entrada').classList.add('fora') }, parado ? 0 : 400)
+}

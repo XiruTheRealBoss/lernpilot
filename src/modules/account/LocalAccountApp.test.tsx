@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
 import type { AccountAuthViewProps } from './AccountAuthView';
-import { accountClient, ApiError, gradingClient, type AccountTask } from './client';
+import { accountClient, ApiError, examClient, gradingClient, type AccountTask } from './client';
 
 const a = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test' };
 const b = { id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test' };
@@ -124,6 +124,23 @@ describe('separate local account surface', () => {
       render(<LocalAccountApp />);
       expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Meu progresso' })).not.toBeInTheDocument();
+    } finally { window.history.pushState({}, '', '/'); }
+  });
+  it('opens Provas as its own section and signs out on an ended session', async () => {
+    window.history.pushState({}, '', '/account/exams');
+    try {
+      vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
+      vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+      const view = render(<LocalAccountApp />);
+      expect(await screen.findByRole('heading', { name: 'Provas', level: 1 })).toBeInTheDocument();
+      expect(examClient.list).toHaveBeenCalledWith(a.id);
+      expect(within(screen.getByRole('navigation', { name: 'Seções' })).getByRole('link', { name: 'Provas' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
+      view.unmount();
+      vi.mocked(examClient.list).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+      render(<LocalAccountApp />);
+      expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Provas', level: 1 })).not.toBeInTheDocument();
     } finally { window.history.pushState({}, '', '/'); }
   });
 });

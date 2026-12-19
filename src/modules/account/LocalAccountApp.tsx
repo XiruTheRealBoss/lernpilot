@@ -5,6 +5,7 @@ import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
+import { ExamsPage } from '../exams/ExamsPage';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
 const accountNavigation: readonly DesignSection[] = [
@@ -13,11 +14,13 @@ const accountNavigation: readonly DesignSection[] = [
     { id: 'notas', label: 'Boletim', href: '/account/grades' },
     { id: 'progresso', label: 'Meu progresso', href: '/account/progress' },
   ] },
+  { id: 'provas', label: 'Provas', pages: [{ id: 'provas', label: 'Provas', href: '/account/exams' }] },
 ];
 const leaveAccountArea = { label: 'Página inicial', href: '/' };
 const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
 const progressPage = () => window.location.pathname.replace(/\/$/, '') === '/account/progress';
-const activePage = () => gradesPage() ? 'notas' : progressPage() ? 'progresso' : 'tasks';
+const examsPage = () => window.location.pathname.replace(/\/$/, '') === '/account/exams';
+const activePage = () => gradesPage() ? 'notas' : progressPage() ? 'progresso' : examsPage() ? 'provas' : 'tasks';
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
@@ -198,6 +201,11 @@ export default function LocalAccountApp({
     if (gradesPage()) return (
       <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
+      </DesignShell>
+    );
+    if (examsPage()) return (
+      <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
+        <ExamsPage key={user.id} user={user} onError={handleError} onLogout={logout} />
       </DesignShell>
     );
     if (progressPage()) return (

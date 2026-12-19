@@ -25,8 +25,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb27a;outline-offse
 .i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
 .i-s{width:15px;height:15px;vertical-align:-2px}
 .estrela{fill:currentColor;stroke:none}
-/* toque: afunda bem de leve ao apertar, sem pulo */
-button:not(:disabled){transition:transform .18s var(--ease),background-color .25s,color .25s,border-color .25s,box-shadow .25s}
+/* toque: a cor muda e o botão afunda bem de leve, sem pulo */
+button:not(:disabled){transition:transform .18s var(--ease),background-color .15s ease,color .15s ease,border-color .15s ease}
 button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 
 /* ---------- entrada ---------- */
@@ -91,16 +91,31 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .per button[aria-pressed=true]{color:#fff;border-color:transparent;background:transparent}
 .controles{display:flex;flex-direction:column;align-items:flex-start}
 .desk .controles{flex-direction:row;gap:16px;align-items:center;flex-wrap:wrap}
+/* escolher a matéria (ideia do Ícaro): fica junto dos outros controles */
+.materia{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
+.materia select{min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;color:var(--ink);font:600 15px "Public Sans",system-ui,sans-serif;padding:0 10px;cursor:pointer;transition:border-color .15s ease}
+.materia select:hover{border-color:#b9c8e4}.materia select:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
+.cel .materia select{flex:1}
+.desk .materia{margin-left:auto}
 .dica-swipe{font-size:13px;color:var(--mute);margin:-6px 0 10px}
 
-/* troca de conteúdo: calma. O antigo apaga, o novo aparece com um deslize curto, e a altura acompanha
-   (assim a tela não dá um salto quando uma ala tem muito conteúdo e a outra quase nada). */
+/* troca de conteúdo: básica. O antigo apaga, depois o novo aparece, tudo junto e sem se mexer de lado
+   (um por cima do outro, andando, dava cara de borrão). A altura acompanha, para a tela não dar um salto.
+   Os botões de aba e de período que continuam na tela ficam parados; só a marca desliza. */
 .troca{position:relative;touch-action:pan-y;transition:height .46s var(--ease)}
 .vista{display:grid;gap:12px}
-.vista.sai{position:absolute;inset:0 0 auto 0;pointer-events:none;animation:sair .26s ease both}
-.vista.entra>*{animation:entrar var(--rapido) var(--ease) both;animation-delay:calc(var(--i,0) * 35ms + 100ms)}
-@keyframes sair{to{opacity:0;transform:translateX(calc(var(--dx,1) * -10px))}}
-@keyframes entrar{from{opacity:0;transform:translateX(calc(var(--dx,1) * 12px))}to{opacity:1;transform:none}}
+.vista.sai{position:absolute;inset:0 0 auto 0;pointer-events:none;animation:sair .16s ease both}
+.vista.entra>*{animation:chegar .42s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms + 130ms)}
+@keyframes chegar{from{opacity:0;transform:translateX(calc(var(--dx,1) * 8px))}}
+@keyframes sair{to{opacity:0}}
+@keyframes entrar{from{opacity:0}}
+/* troca de período ou de aba (mesma ala): mais leve ainda. O antigo some na hora, sem ficar um por cima do outro,
+   e o novo chega com um deslize bem curto (8px) para o lado da troca, um bloco logo depois do outro (35ms).
+   O deslize curto veio do modelo do Ícaro; como o antigo já saiu, não vira borrão. */
+.vista.sai.fixa{display:none}
+.vista.entra.fixa>*{animation:chegar .42s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+.vista.entra.fixa>.controles{animation:none}
+.vista.entra.fixa:not(.fixaper) :is(.per,.materia){animation:entrar .35s ease-out both}
 
 /* cartões: um nível só, sem cartão dentro de cartão */
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:16px;box-shadow:var(--sombra)}
@@ -143,7 +158,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .bloco h4{font-size:16px}
 .limpar{background:none;border:0;color:var(--blue);font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
 .pend{display:grid;grid-template-columns:minmax(0,1fr) 76px 56px;gap:8px;align-items:center;padding:5px 0}
-.pend small{display:block;color:var(--mute);font-size:14px}
+.pend small{display:block;color:var(--mute);font-size:12.5px;opacity:.85}
 .campo{height:48px;border:1.5px dashed var(--flame);background:var(--flame-bg);color:var(--flame-ink);border-radius:var(--r-ctl);font:600 17px "Public Sans",system-ui;text-align:center;width:100%}
 .campo::placeholder{color:var(--mute);font-weight:400}
 .campo[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
@@ -201,7 +216,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .mat .dir{display:flex;align-items:center;gap:10px}
 .mat .val{font-weight:700;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
 .lista-corpo{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:4px 14px;margin-top:8px}
-.lista.aberta .mat,.folha.aberta .mat{animation:entrar .24s var(--ease) both;animation-delay:calc(var(--i,0) * 20ms)}
+.lista.aberta .mat,.folha.aberta .mat{animation:entrar .35s ease-out both;animation-delay:calc(min(var(--i,0),8) * 35ms)}
 
 /* celular: a lista abre numa folha que sobe de baixo e dá para arrastar para fechar */
 .folha-fundo{position:fixed;inset:0;z-index:60;background:#020a1c66;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -346,7 +361,7 @@ const selo = (s) => {
 const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
 
 // ---------- estado ----------
-const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', aberto: true, todas: false }
+const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, aberto: true, todas: false }
 const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
 const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
 
@@ -418,7 +433,7 @@ function montarApp() {
   $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
   $('#voltar').addEventListener('click', voltar)
   ligarFolha(); ligarSwipe()
-  setTimeout(() => { $('#app')?.classList.remove('play'); atualizarSim(true) }, parado ? 0 : 80 + partes.length * 70 + 300)
+  setTimeout(() => { $('#app')?.classList.remove('play'); reguaVista = false; atualizarSim(false, true); esperarRegua() }, parado ? 0 : 80 + partes.length * 70 + 300)
 }
 const alasHtml = () => `<nav class="alas" aria-label="School Hub"><span class="ind"></span>${ALAS.map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${E.modo === 'cel' ? ic(id) : ''}<span>${t}</span></button>`).join('')}</nav>`
 
@@ -438,7 +453,8 @@ function controlesHtml() {
       <button type="button" role="tab" data-aba="boletim" aria-selected="${E.aba === 'boletim'}">Boletim</button>
       <button type="button" role="tab" data-aba="estat" aria-selected="${E.aba === 'estat'}">Estatísticas</button>
     </div>
-    ${E.aba === 'boletim' ? `<div class="seg per" role="group" aria-label="Período"><span class="ind"></span>${PERS.map(([id, t]) => `<button type="button" data-per="${id}" aria-pressed="${E.per === id}" aria-label="${t}">${E.modo === 'cel' ? t.replace('semestre', 'sem.') : t}</button>`).join('')}</div>` : ''}
+    ${E.aba === 'boletim' ? `<div class="seg per" role="group" aria-label="Período"><span class="ind"></span>${PERS.map(([id, t]) => `<button type="button" data-per="${id}" aria-pressed="${E.per === id}" aria-label="${t}">${E.modo === 'cel' ? t.replace('semestre', 'sem.') : t}</button>`).join('')}</div>
+    <label class="materia">Matéria<select id="materia">${['Matemática', ...OUTRAS.map((m) => m[0])].map((n, i) => `<option value="${i - 1}" ${E.materia === i - 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
   </div>`
 }
 
@@ -454,7 +470,7 @@ function notasHtml() {
     const c = contas()
     esquerda = `<div class="card" data-in><div class="cab"><h3>Matemática</h3>${selo('pre:' + precisaPara(6))}</div>
       <div class="media-real"><b>${fmt(c.atual)}</b><span class="sub">média provisória · ${c.pctAtual}% das notas</span></div>
-      ${MAT2.map((a) => `<div class="linha"><span>${a.nome} <small>· ${a.nota == null ? a.data : a.tipo + ' · ' + a.peso + '%'}</small></span><span class="${a.nota == null ? 'pend-r' : ''}">${a.nota == null ? '—' : fmt(a.nota, 1)}</span></div>`).join('')}
+      ${MAT2.map((a) => `<div class="linha"><span>${a.nome} <small>· ${a.nota == null ? a.data : a.peso + '%'}</small></span><span class="${a.nota == null ? 'pend-r' : ''}">${a.nota == null ? '—' : fmt(a.nota, 1)}</span></div>`).join('')}
     </div>`
     direita = simHtml()
   } else if (E.per === 's1') {
@@ -472,6 +488,14 @@ function notasHtml() {
       <p class="sub" style="margin:12px 0 0">Média dos dois semestres. O 2º ainda é provisório.</p>
     </div>`
     direita = `<div class="card meta-ano" data-in><div class="sub">Para fechar o ano com 8,0 ${STAR}, o 2º semestre precisa de</div><div class="num">${fmt(precisa)}</div><button class="ir" type="button" data-ir="s2" style="margin-top:12px">Simular o 2º semestre</button></div>`
+  }
+  if (E.materia >= 0) {
+    const m = OUTRAS[E.materia]; const [v, st] = m[{ s1: 1, s2: 2, ano: 3 }[E.per]]
+    const rot = { s1: 'final · semestre fechado', s2: 'média provisória', ano: 'média do ano · 2º ainda provisório' }[E.per]
+    esquerda = `<div class="card" data-in><div class="cab"><h3>${m[0]}</h3>${selo(st)}</div>
+      <div class="media-real"><b>${fmt(v)}</b><span class="sub">${rot}</span></div>
+      <p class="sub" style="margin:8px 0 0">Neste rascunho, só Matemática tem as notas detalhadas.</p></div>`
+    direita = `<div class="card" data-in><h3 style="font-size:16px">Nada para simular</h3><p class="sub" style="margin:6px 0 0">Neste rascunho, só Matemática abre a simulação.</p></div>`
   }
   const lista = E.modo === 'cel'
     ? `<div data-in><button class="mais" type="button" aria-haspopup="dialog" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button></div>`
@@ -493,7 +517,7 @@ function simHtml() {
       </div>
       <div class="regua" id="regua"><div class="trilho"><span class="enchido" id="enchido"></span><span class="pino atual" id="p-atual" style="left:0"></span><span class="pino simul" id="p-simul" style="left:0"></span><span class="marco" style="left:60%"><i></i>6</span><span class="marco ouro" id="marco8" style="left:80%"><i></i>8 ${STAR}</span></div><p class="falta" id="falta"></p></div></div>
       <div class="bloco"><div class="bloco-cab"><h4>Avaliações pendentes</h4><button type="button" class="limpar" id="limpar">Limpar</button></div>
-        ${pend.map((a) => `<div class="pend"><span>${a.nome}<small>${a.tipo} · ${a.peso}% · ${a.data}</small></span><input class="campo" inputmode="decimal" enterkeyhint="done" data-sim="${a.id}" value="${E.sim[a.id]}" placeholder="—" aria-label="Nota simulada: ${a.nome}"><button type="button" class="alvo" data-alvo="${a.id}" aria-pressed="${E.alvo === a.id}" aria-label="Usar ${a.nome} como alvo">alvo</button><p class="erro" id="erro-${a.id}" hidden>Digite uma nota de 0 a 10.</p></div>`).join('')}
+        ${pend.map((a) => `<div class="pend"><span>${a.nome}<small>${a.peso}% · ${a.data}</small></span><input class="campo" inputmode="decimal" enterkeyhint="done" data-sim="${a.id}" value="${E.sim[a.id]}" placeholder="—" aria-label="Nota simulada: ${a.nome}"><button type="button" class="alvo" data-alvo="${a.id}" aria-pressed="${E.alvo === a.id}" aria-label="Usar ${a.nome} como alvo">alvo</button><p class="erro" id="erro-${a.id}" hidden>Digite uma nota de 0 a 10.</p></div>`).join('')}
       </div>
       <div class="bloco"><h4 style="margin-bottom:8px">Quanto preciso?</h4>
         <div class="metas" role="group" aria-label="Meta">
@@ -533,8 +557,10 @@ function ligarVista(v) {
   $$('[data-per]', v).forEach((b) => b.addEventListener('click', () => mudarPeriodo(b.dataset.per)))
   $$('[data-ir]', v).forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.ir === 's2') mudarPeriodo('s2')
-    else { E.aba = 'boletim'; E.per = 's2'; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
+    else { E.aba = 'boletim'; E.per = 's2'; E.materia = -1; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
   }))
+  const mat = $('#materia', v)
+  if (mat) mat.addEventListener('change', () => { E.materia = Number(mat.value); trocar(1); $('.vista:not(.sai) #materia')?.focus() })
   const mais = $('#mais', v)
   if (mais && E.modo === 'cel') mais.addEventListener('click', abrirFolha)
   else if (mais) mais.addEventListener('click', () => { E.todas = !E.todas; mais.setAttribute('aria-expanded', E.todas); $('#lista', v).classList.toggle('aberta', E.todas) })
@@ -569,10 +595,12 @@ function atualizarSim(primeira = false, instante = false) {
   if (instante) { contagem++; $('#m-simul').textContent = fmt(c.simul) }
   else contar($('#m-simul'), primeira ? c.atual : (ultimoSimul ?? c.simul), c.simul)
   ultimoSimul = c.simul
-  const regua = $('#regua'); if (instante) regua.classList.add('parada')
-  $('#enchido').style.width = c.simul * 10 + '%'
-  $('#p-atual').style.left = c.atual * 10 + '%'; $('#p-simul').style.left = c.simul * 10 + '%'
-  if (instante) { regua.offsetWidth; regua.classList.remove('parada') }
+  // enquanto a régua ainda não apareceu na tela, ela fica vazia, esperando (ver esperarRegua)
+  const regua = $('#regua'); const semMov = instante || !reguaVista; if (semMov) regua.classList.add('parada')
+  const k = reguaVista ? 10 : 0
+  $('#enchido').style.width = c.simul * k + '%'
+  $('#p-atual').style.left = c.atual * k + '%'; $('#p-simul').style.left = c.simul * k + '%'
+  if (semMov) { regua.offsetWidth; regua.classList.remove('parada') }
   const bom = c.simul >= 8
   const f = $('#falta'); f.classList.toggle('ok', bom)
   f.innerHTML = bom ? `${ic('ok', 'i-s')} Com essas notas, você fica no <b>bom desempenho</b> ${STAR}` : `Faltam <b>${fmt(8 - c.simul)}</b> para o <b>bom desempenho</b> ${STAR}`
@@ -582,6 +610,20 @@ function atualizarSim(primeira = false, instante = false) {
   const r = quantoPreciso(); const el = $('#resposta')
   el.className = 'resposta ' + r.cls
   el.innerHTML = `<div class="num">${r.num}</div><div class="txt">${r.txt}</div>${r.obs ? `<div class="passo">${r.obs}</div>` : ''}`
+}
+// a régua enche só quando aparece na tela: no celular ela fica lá embaixo, e sem isso a animação
+// acontecia antes de a pessoa rolar até ela. No computador ela já está à vista, então enche logo.
+let reguaVista = true, obsRegua = null
+function esperarRegua() {
+  obsRegua?.disconnect()
+  const r = $('.vista:not(.sai) #regua')
+  if (!r) return
+  if (parado || !('IntersectionObserver' in window)) { reguaVista = true; atualizarSim(false, true); return }
+  obsRegua = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return
+    obsRegua.disconnect(); reguaVista = true; atualizarSim(true)
+  }, { threshold: 0.6 })
+  obsRegua.observe(r)
 }
 function contar(el, de, ate) {
   const meu = ++contagem
@@ -601,8 +643,13 @@ function trocar(dir, rolar = false) {
   const velho = $('.vista', troca)
   const h0 = troca.offsetHeight // se outra troca ainda estava no meio, parte da altura em que ela está
   const novo = vista(); novo.style.setProperty('--dx', dir)
-  if (velho) { velho.style.setProperty('--dx', dir); velho.classList.add('sai'); setTimeout(() => velho.remove(), 280) }
-  troca.append(novo); ligarVista(novo); ultimoSimul = null; noBom = null; atualizarSim(false, true)
+  if (velho) {
+    // controles que existem antes e depois não piscam
+    if ($('.abas', velho) && $('.abas', novo)) { velho.classList.add('fixa'); novo.classList.add('fixa') }
+    if ($('.per', velho) && $('.per', novo)) { velho.classList.add('fixaper'); novo.classList.add('fixaper') }
+    velho.classList.add('sai'); setTimeout(() => velho.remove(), 200)
+  }
+  troca.append(novo); ligarVista(novo); ultimoSimul = null; noBom = null; atualizarSim(false, true); if (!reguaVista) esperarRegua()
   posicionarMarcas(true)
   // a altura vai da antiga para a nova aos poucos, em vez de pular
   clearTimeout(tAltura); troca.style.transition = 'none'; troca.style.height = ''
@@ -628,7 +675,7 @@ function irAla(id, rolar = false) {
 function ligarSwipe() {
   const troca = $('#troca'); if (!troca || E.modo !== 'cel') return
   let x0 = null, y0 = 0
-  troca.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || e.target.closest('input,button')) return; x0 = e.clientX; y0 = e.clientY })
+  troca.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || e.target.closest('input,button,select')) return; x0 = e.clientX; y0 = e.clientY })
   troca.addEventListener('pointerup', (e) => {
     if (x0 == null) return
     const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null

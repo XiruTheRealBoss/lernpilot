@@ -55,6 +55,11 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .modelo a:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
 
 .appbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:700}
+.appbar-dir{display:flex;align-items:center;gap:4px}
+/* engrenagem: discreta (um pouco mais apagada que o resto da barra), mas com área de toque inteira */
+.engrenagem{width:44px;height:44px;margin:-9px 0;display:grid;place-items:center;border:0;border-radius:var(--r-pill);background:none;color:#fff;opacity:.82}
+.engrenagem:hover,.engrenagem[aria-expanded=true]{background:#ffffff1f;opacity:1}
+.engrenagem:focus-visible{opacity:1}
 .marca{display:flex;align-items:center;gap:10px;font-size:17px}
 .appbar .logo{width:26px;height:26px}
 .demo{background:#ffe7d6;font-size:14px;text-align:center;padding:7px 10px}
@@ -261,5 +266,64 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 /* entrada grande: só ao abrir a página (é rara, então pode ser o momento mais caprichado) */
 .app.play [data-in]{animation:surgir .6s var(--ease) both;animation-delay:var(--d,0ms)}
 @keyframes surgir{from{opacity:0;transform:translateY(28px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- configurações ---------- */
+.config-fundo{position:fixed;inset:0;z-index:62;background:#020a1c66;opacity:0;pointer-events:none;transition:opacity .25s}
+.config-fundo.aberta{opacity:1;pointer-events:auto}
+.config{position:fixed;z-index:63;background:#fff;color:var(--ink);pointer-events:none;transition:transform .3s var(--ease),opacity .25s}
+.config.aberta{pointer-events:auto}
+/* celular: folha que sobe de baixo, como a das matérias */
+.config.cel{left:50%;bottom:0;width:min(390px,100%);border-radius:var(--r-app) var(--r-app) 0 0;box-shadow:0 -12px 40px -16px #04102b80;transform:translate(-50%,105%)}
+.toque .config.cel{width:min(640px,100%)}
+.config.cel.aberta{transform:translate(-50%,0)}
+.config .pega{width:40px;height:5px;border-radius:var(--r-pill);background:var(--line);margin:10px auto 0}
+/* computador: painel pequeno no canto de cima, logo abaixo da engrenagem */
+.config.desk{top:84px;right:max(calc((100vw - 1200px) / 2 + 8px),calc(max(3vw,12px) + 8px));width:340px;border:1px solid var(--line);border-radius:var(--r-card);box-shadow:0 18px 50px -20px #04102b66;opacity:0;transform:translateY(-6px)}
+.config.desk.aberta{opacity:1;transform:none}
+.config header{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 2px 18px}
+.config header h3{font-size:17px}
+.config header button{width:44px;height:44px;border:0;background:none;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--mute)}
+.config-corpo{padding:0 18px 20px}
+.config-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0 0;margin-top:6px;border-top:1px solid var(--line)}
+.config-item strong{font-size:16px}
+.seg-tema{display:inline-flex;gap:4px}
+.seg-tema button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.seg-tema button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+
+/* troca de aparência: as cores mudam aos poucos (só enquanto a classe está no <html>, cerca de meio segundo).
+   O painel de configurações fica de fora para não perder o próprio movimento de abrir e fechar. */
+.trocando-tema,.trocando-tema *:not(.config):not(.config-fundo),.trocando-tema *::before,.trocando-tema *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
+.trocando-tema .config{transition:transform .3s var(--ease),opacity .25s,background-color .4s ease,color .4s ease,border-color .4s ease}
+
+/* ---------- aparência escura ----------
+   Entra só quando a pessoa escolhe "Escura" em Configurações (classe .escuro no <html>).
+   A paleta é a do site do Colégio Humboldt (humboldt.com.br, lida em 19/12/2026): azul-escuro #061d53 no fundo,
+   azul #1f3771 nos cartões e barras, azul-claro #cfd9f2 no texto secundário e no que está marcado, laranja #d66c37
+   na ação principal e no que é simulado. Três tons são derivados dela, para dar contraste: a linha (#3f5a99),
+   o laranja de texto (#f6a57a) e o azul do começo da régua (#5b7bd0). As fontes do site da escola são pagas e
+   não foram copiadas. Verde, vermelho e amarelo de situação não existem na paleta da escola e continuam os nossos. */
+:root.escuro{color-scheme:dark;--ink:#fff;--paper:#061d53;--cartao:#1f3771;--navy:#1f3771;--line:#3f5a99;--mute:#cfd9f2;
+  --flame:#d66c37;--flame-ink:#f6a57a;--flame-bg:#24447a;--marcado:#cfd9f2;--marcado-txt:#061d53;--azul-txt:#cfd9f2;
+  --ok:#6ee7a8;--ok-bg:#12382b;--bad:#ff9b93;--bad-bg:#45201f;--warn:#f5c451;--warn-bg:#3d3113;--sombra:0 1px 2px #00000059}
+.escuro .card,.escuro .sim,.escuro .alas,.escuro .alas-wrap,.escuro .mais,.escuro .lista-corpo,.escuro .folha,.escuro .config,
+.escuro .materia select,.escuro .alvo,.escuro .mchip,.escuro .abas button:not([aria-selected=true]),.escuro .per button:not([aria-pressed=true]),.escuro .seg-tema button:not([aria-pressed=true]){background:var(--cartao)}
+/* o que está marcado: azul-claro com texto azul-escuro */
+.escuro .abas .ind,.escuro .per .ind{background:var(--marcado)}
+.escuro .abas button[aria-selected=true],.escuro .per button[aria-pressed=true]{color:var(--marcado-txt)}
+.escuro .alvo[aria-pressed=true],.escuro .mchip[aria-pressed=true],.escuro .seg-tema button[aria-pressed=true]{background:var(--marcado);border-color:var(--marcado);color:var(--marcado-txt)}
+/* ação principal: laranja com texto azul-escuro, como os botões do site da escola */
+.escuro .ir{background:var(--flame);color:#061d53;box-shadow:none}
+.escuro .alas button[aria-current]{color:var(--ink)}
+.escuro .tri .ano{border-color:var(--marcado)}
+.escuro .demo{background:#2c4683}
+.escuro .aviso{color:var(--ink)}
+.escuro .limpar,.escuro .modelo a{color:var(--azul-txt)}
+.escuro .s-recd{background:#2c4683;color:#cfd9f2}
+.escuro .app{box-shadow:none}
+.escuro .enchido{background:linear-gradient(90deg,#5b7bd0,var(--flame))}
+.escuro .pino{border-color:var(--cartao)}
+.escuro .marco i{background:var(--cartao)}
+.escuro .materia select:hover{border-color:#6f88c4}
+.escuro .config.desk{box-shadow:0 18px 50px -20px #000000b3}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

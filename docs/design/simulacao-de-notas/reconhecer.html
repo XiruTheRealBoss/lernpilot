@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- esta página só tem versão clara: sem isto, o navegador do celular em modo escuro escurece tudo por conta própria -->
+<meta name="color-scheme" content="only light">
+<title>School Hub · Notas e Provas · rascunho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<!-- Reconhece o aparelho: sem data-modo, o base.js abre o modelo de celular ou o de computador.
+     O visual está no base.css e o comportamento no base.js, iguais para as três páginas. -->
+
+<div class="entrada" id="entrada">
+  <div class="entrada-box">
+    <span id="logo-entrada"></span>
+    <p class="kicker">School Hub</p>
+    <h1>Notas e Provas</h1>
+    <noscript><p>Este rascunho precisa de JavaScript ligado.</p></noscript>
+  </div>
+</div>
+
+<main id="raiz"></main>
+
+<script src="base.js"></script>
+</body>
+</html>

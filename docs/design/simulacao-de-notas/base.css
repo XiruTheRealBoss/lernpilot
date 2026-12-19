@@ -55,6 +55,11 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .modelo a:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
 
 .appbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:700}
+.appbar-dir{display:flex;align-items:center;gap:4px}
+/* engrenagem: discreta (um pouco mais apagada que o resto da barra), mas com área de toque inteira */
+.engrenagem{width:44px;height:44px;margin:-9px 0;display:grid;place-items:center;border:0;border-radius:var(--r-pill);background:none;color:#fff;opacity:.82}
+.engrenagem:hover,.engrenagem[aria-expanded=true]{background:#ffffff1f;opacity:1}
+.engrenagem:focus-visible{opacity:1}
 .marca{display:flex;align-items:center;gap:10px;font-size:17px}
 .appbar .logo{width:26px;height:26px}
 .demo{background:#ffe7d6;font-size:14px;text-align:center;padding:7px 10px}
@@ -261,5 +266,51 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 /* entrada grande: só ao abrir a página (é rara, então pode ser o momento mais caprichado) */
 .app.play [data-in]{animation:surgir .6s var(--ease) both;animation-delay:var(--d,0ms)}
 @keyframes surgir{from{opacity:0;transform:translateY(28px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- configurações ---------- */
+.config-fundo{position:fixed;inset:0;z-index:62;background:#020a1c66;opacity:0;pointer-events:none;transition:opacity .25s}
+.config-fundo.aberta{opacity:1;pointer-events:auto}
+.config{position:fixed;z-index:63;background:#fff;color:var(--ink);pointer-events:none;transition:transform .3s var(--ease),opacity .25s}
+.config.aberta{pointer-events:auto}
+/* celular: folha que sobe de baixo, como a das matérias */
+.config.cel{left:50%;bottom:0;width:min(390px,100%);border-radius:var(--r-app) var(--r-app) 0 0;box-shadow:0 -12px 40px -16px #04102b80;transform:translate(-50%,105%)}
+.toque .config.cel{width:min(640px,100%)}
+.config.cel.aberta{transform:translate(-50%,0)}
+.config .pega{width:40px;height:5px;border-radius:var(--r-pill);background:var(--line);margin:10px auto 0}
+/* computador: painel pequeno no canto de cima, logo abaixo da engrenagem */
+.config.desk{top:84px;right:max(calc((100vw - 1200px) / 2 + 8px),calc(max(3vw,12px) + 8px));width:340px;border:1px solid var(--line);border-radius:var(--r-card);box-shadow:0 18px 50px -20px #04102b66;opacity:0;transform:translateY(-6px)}
+.config.desk.aberta{opacity:1;transform:none}
+.config header{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 2px 18px}
+.config header h3{font-size:17px}
+.config header button{width:44px;height:44px;border:0;background:none;border-radius:var(--r-pill);display:grid;place-items:center;color:var(--mute)}
+.config-corpo{padding:0 18px 20px}
+.config-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0 0;margin-top:6px;border-top:1px solid var(--line)}
+.config-item strong{font-size:16px}
+.seg-tema{display:inline-flex;gap:4px}
+.seg-tema button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.seg-tema button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+
+/* ---------- aparência escura ----------
+   Entra só quando a pessoa escolhe "Escura" em Configurações (classe .escuro no <html>). São as cores do modo
+   escuro do app. Não há nenhum fundo claro aqui, de propósito: assim, mesmo num navegador que escurece os sites
+   à força, as cores chegam como foram desenhadas. O que está marcado usa o azul da marca, porque o azul-marinho
+   sumiria no fundo escuro. */
+:root.escuro{color-scheme:dark;--ink:#f4f7fc;--paper:#101e39;--line:#35455d;--mute:#b0c0dc;--flame-ink:#ff9a57;--flame-bg:#3a2416;--ok:#6ee7a8;--ok-bg:#12382b;--bad:#ff9b93;--bad-bg:#45201f;--warn:#f5c451;--warn-bg:#3d3113;--sombra:0 1px 2px #00000059;--cartao:#172b4b;--azul-txt:#a9c7ff}
+.escuro .card,.escuro .sim,.escuro .alas,.escuro .alas-wrap,.escuro .mais,.escuro .lista-corpo,.escuro .folha,.escuro .config,
+.escuro .materia select,.escuro .alvo,.escuro .mchip,.escuro .abas button:not([aria-selected=true]),.escuro .per button:not([aria-pressed=true]),.escuro .seg-tema button:not([aria-pressed=true]){background:var(--cartao)}
+.escuro .abas .ind{background:var(--blue)}
+.escuro .alvo[aria-pressed=true],.escuro .mchip[aria-pressed=true],.escuro .seg-tema button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.escuro .ir{background:var(--blue)}
+.escuro .alas button[aria-current]{color:var(--ink)}
+.escuro .tri .ano{border-color:var(--ink)}
+.escuro .demo{background:#3a2416}
+.escuro .aviso{color:#f1d9c8}
+.escuro .limpar,.escuro .modelo a{color:var(--azul-txt)}
+.escuro .s-recd{background:#232a55;color:#c3c9ff}
+.escuro .app{box-shadow:none}
+.escuro .pino{border-color:var(--cartao)}
+.escuro .marco i{background:var(--cartao)}
+.escuro .materia select:hover{border-color:#5a6f92}
+.escuro .config.desk{box-shadow:0 18px 50px -20px #000000b3}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

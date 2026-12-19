@@ -2,6 +2,21 @@
 {
 'use strict'
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ---------- aparência: clara (padrão) ou escura ----------
+// A pessoa escolhe em Configurações (a engrenagem na barra de cima). A escolha fica guardada neste navegador;
+// onde não dá para guardar, vale só para a visita. A página nunca fica escura sozinha.
+const TEMA_CHAVE = 'lp-tema'
+let tema = 'claro'
+try { if (localStorage.getItem(TEMA_CHAVE) === 'escuro') tema = 'escuro' } catch { /* sem armazenamento */ }
+function aplicarTema(novo, guardar = false) {
+  tema = novo === 'escuro' ? 'escuro' : 'claro'
+  document.documentElement.classList.toggle('escuro', tema === 'escuro')
+  // diz ao navegador qual é a aparência, para ele não escurecer a página clara por conta própria
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', tema === 'escuro' ? 'dark' : 'only light')
+  if (guardar) { try { localStorage.setItem(TEMA_CHAVE, tema) } catch { /* sem armazenamento */ } }
+}
+aplicarTema(tema)
 const $ = (s, el = document) => el.querySelector(s)
 const $$ = (s, el = document) => [...el.querySelectorAll(s)]
 const fmt = (n, c = 2) => n.toFixed(c).replace('.', ',')
@@ -23,6 +38,9 @@ const ICONES = {
   desce: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   nao: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7"/>',
+  config: '<path d="M10.58 5.86L10.80 2.88L13.20 2.88L13.42 5.86A6.3 6.3 0 0 1 15.34 6.66L17.60 4.70L19.30 6.40L17.34 8.66A6.3 6.3 0 0 1 18.14 10.58L21.12 10.80L21.12 13.20L18.14 13.42A6.3 6.3 0 0 1 17.34 15.34L19.30 17.60L17.60 19.30L15.34 17.34A6.3 6.3 0 0 1 13.42 18.14L13.20 21.12L10.80 21.12L10.58 18.14A6.3 6.3 0 0 1 8.66 17.34L6.40 19.30L4.70 17.60L6.66 15.34A6.3 6.3 0 0 1 5.86 13.42L2.88 13.20L2.88 10.80L5.86 10.58A6.3 6.3 0 0 1 6.66 8.66L4.70 6.40L6.40 4.70L8.66 6.66A6.3 6.3 0 0 1 10.58 5.86z"/><circle cx="12" cy="12" r="2.7"/>',
+  sol: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4L7 7M17 17l1.6 1.6M5.4 18.6L7 17M17 7l1.6-1.6"/>',
+  lua: '<path d="M20.2 14.3A8.3 8.3 0 0 1 9.7 3.8a8.3 8.3 0 1 0 10.5 10.5z"/>',
   pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   inicio: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
   licoes: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
@@ -126,11 +144,24 @@ function montarApp() {
   raiz.innerHTML = `
   <div class="palco">
     <div class="app ${E.modo} play" id="app">
-      <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span>${ic('pessoa')}</div>
+      <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span><span class="appbar-dir"><button type="button" class="engrenagem" id="config-abrir" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false">${ic('config')}</button>${ic('pessoa')}</span></div>
       <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
       ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
       <div class="miolo"><div class="troca" id="troca"></div>${modeloHtml()}</div>
       ${E.modo === 'cel' ? `<div data-in style="position:sticky;bottom:0;z-index:5">${alasHtml()}</div>` : ''}
+    </div>
+  </div>
+  <div class="config-fundo" id="config-fundo"></div>
+  <div class="config ${E.modo}" id="config" role="dialog" aria-modal="true" aria-labelledby="config-t" aria-hidden="true" inert>
+    ${E.modo === 'cel' ? '<div class="pega" aria-hidden="true"></div>' : ''}
+    <header><h3 id="config-t">Configurações</h3><button type="button" id="config-x" aria-label="Fechar">${ic('fechar')}</button></header>
+    <div class="config-corpo">
+      <div class="config-item"><strong id="config-ap">Aparência</strong>
+        <div class="seg-tema" role="group" aria-labelledby="config-ap">
+          <button type="button" data-tema="claro" aria-pressed="${tema === 'claro'}">${ic('sol')}Clara</button>
+          <button type="button" data-tema="escuro" aria-pressed="${tema === 'escuro'}">${ic('lua')}Escura</button>
+        </div>
+      </div>
     </div>
   </div>
   ${E.modo === 'cel' ? `<div class="folha-fundo" id="folha-fundo"></div>
@@ -145,7 +176,7 @@ function montarApp() {
   partes.forEach((p, i) => p.style.setProperty('--d', 80 + i * 70 + 'ms'))
   posicionarMarcas(false)
   $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
-  ligarFolha(); ligarSwipe()
+  ligarFolha(); ligarSwipe(); ligarConfig()
   setTimeout(() => { $('#app')?.classList.remove('play'); reguaVista = false; atualizarSim(false, true); esperarRegua() }, parado ? 0 : 80 + partes.length * 70 + 300)
 }
 const alasHtml = () => `<nav class="alas" aria-label="School Hub"><span class="ind"></span>${ALAS.map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${E.modo === 'cel' ? ic(id) : ''}<span>${t}</span></button>`).join('')}</nav>`
@@ -452,6 +483,31 @@ function posicionarMarcas(animar) {
   for (const g of ['.abas', '.per']) { const grupo = $$(g).find((x) => !x.closest('.vista.sai')); const b = grupo && $('[aria-selected=true],[aria-pressed=true]', grupo); if (b) marcaAnterior[g] = { left: b.offsetLeft, width: b.offsetWidth } }
 }
 addEventListener('resize', () => posicionarMarcas(false))
+
+// ---------- configurações ----------
+// Por enquanto só a aparência. É aqui que entram as próximas opções de personalização.
+function ligarConfig() {
+  const painel = $('#config'), fundo = $('#config-fundo'), abrir = $('#config-abrir'); if (!painel || !abrir) return
+  const marcar = () => $$('[data-tema]', painel).forEach((b) => b.setAttribute('aria-pressed', b.dataset.tema === tema))
+  const fechar = () => {
+    if (!painel.classList.contains('aberta')) return
+    painel.classList.remove('aberta'); fundo.classList.remove('aberta'); painel.setAttribute('aria-hidden', 'true'); painel.inert = true
+    abrir.setAttribute('aria-expanded', 'false'); abrir.focus()
+  }
+  abrir.addEventListener('click', () => {
+    marcar(); painel.inert = false; painel.setAttribute('aria-hidden', 'false'); painel.classList.add('aberta'); fundo.classList.add('aberta')
+    abrir.setAttribute('aria-expanded', 'true'); setTimeout(() => $('[data-tema][aria-pressed=true]', painel)?.focus(), 50)
+  })
+  $('#config-x').addEventListener('click', fechar); fundo.addEventListener('click', fechar)
+  painel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { fechar(); return }
+    if (e.key !== 'Tab') return // o foco dá a volta dentro do painel
+    const botoes = $$('button', painel), prim = botoes[0], ult = botoes[botoes.length - 1]
+    if (e.shiftKey && document.activeElement === prim) { e.preventDefault(); ult.focus() }
+    else if (!e.shiftKey && document.activeElement === ult) { e.preventDefault(); prim.focus() }
+  })
+  $$('[data-tema]', painel).forEach((b) => b.addEventListener('click', () => { aplicarTema(b.dataset.tema, true); marcar() }))
+}
 
 // ---------- qual modelo abrir ----------
 // celular.html e computador.html dizem qual é o modelo (data-modo no <html>).

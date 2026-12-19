@@ -291,26 +291,34 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .seg-tema button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
 
 /* ---------- aparência escura ----------
-   Entra só quando a pessoa escolhe "Escura" em Configurações (classe .escuro no <html>). São as cores do modo
-   escuro do app. Não há nenhum fundo claro aqui, de propósito: assim, mesmo num navegador que escurece os sites
-   à força, as cores chegam como foram desenhadas. O que está marcado usa o azul da marca, porque o azul-marinho
-   sumiria no fundo escuro. */
-:root.escuro{color-scheme:dark;--ink:#f4f7fc;--paper:#101e39;--line:#35455d;--mute:#b0c0dc;--flame-ink:#ff9a57;--flame-bg:#3a2416;--ok:#6ee7a8;--ok-bg:#12382b;--bad:#ff9b93;--bad-bg:#45201f;--warn:#f5c451;--warn-bg:#3d3113;--sombra:0 1px 2px #00000059;--cartao:#172b4b;--azul-txt:#a9c7ff}
+   Entra só quando a pessoa escolhe "Escura" em Configurações (classe .escuro no <html>).
+   A paleta é a do site do Colégio Humboldt (humboldt.com.br, lida em 19/12/2026): azul-escuro #061d53 no fundo,
+   azul #1f3771 nos cartões e barras, azul-claro #cfd9f2 no texto secundário e no que está marcado, laranja #d66c37
+   na ação principal e no que é simulado. Três tons são derivados dela, para dar contraste: a linha (#3f5a99),
+   o laranja de texto (#f6a57a) e o azul do começo da régua (#5b7bd0). As fontes do site da escola são pagas e
+   não foram copiadas. Verde, vermelho e amarelo de situação não existem na paleta da escola e continuam os nossos. */
+:root.escuro{color-scheme:dark;--ink:#fff;--paper:#061d53;--cartao:#1f3771;--navy:#1f3771;--line:#3f5a99;--mute:#cfd9f2;
+  --flame:#d66c37;--flame-ink:#f6a57a;--flame-bg:#24447a;--marcado:#cfd9f2;--marcado-txt:#061d53;--azul-txt:#cfd9f2;
+  --ok:#6ee7a8;--ok-bg:#12382b;--bad:#ff9b93;--bad-bg:#45201f;--warn:#f5c451;--warn-bg:#3d3113;--sombra:0 1px 2px #00000059}
 .escuro .card,.escuro .sim,.escuro .alas,.escuro .alas-wrap,.escuro .mais,.escuro .lista-corpo,.escuro .folha,.escuro .config,
 .escuro .materia select,.escuro .alvo,.escuro .mchip,.escuro .abas button:not([aria-selected=true]),.escuro .per button:not([aria-pressed=true]),.escuro .seg-tema button:not([aria-pressed=true]){background:var(--cartao)}
-.escuro .abas .ind{background:var(--blue)}
-.escuro .alvo[aria-pressed=true],.escuro .mchip[aria-pressed=true],.escuro .seg-tema button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-.escuro .ir{background:var(--blue)}
+/* o que está marcado: azul-claro com texto azul-escuro */
+.escuro .abas .ind,.escuro .per .ind{background:var(--marcado)}
+.escuro .abas button[aria-selected=true],.escuro .per button[aria-pressed=true]{color:var(--marcado-txt)}
+.escuro .alvo[aria-pressed=true],.escuro .mchip[aria-pressed=true],.escuro .seg-tema button[aria-pressed=true]{background:var(--marcado);border-color:var(--marcado);color:var(--marcado-txt)}
+/* ação principal: laranja com texto azul-escuro, como os botões do site da escola */
+.escuro .ir{background:var(--flame);color:#061d53;box-shadow:none}
 .escuro .alas button[aria-current]{color:var(--ink)}
-.escuro .tri .ano{border-color:var(--ink)}
-.escuro .demo{background:#3a2416}
-.escuro .aviso{color:#f1d9c8}
+.escuro .tri .ano{border-color:var(--marcado)}
+.escuro .demo{background:#2c4683}
+.escuro .aviso{color:var(--ink)}
 .escuro .limpar,.escuro .modelo a{color:var(--azul-txt)}
-.escuro .s-recd{background:#232a55;color:#c3c9ff}
+.escuro .s-recd{background:#2c4683;color:#cfd9f2}
 .escuro .app{box-shadow:none}
+.escuro .enchido{background:linear-gradient(90deg,#5b7bd0,var(--flame))}
 .escuro .pino{border-color:var(--cartao)}
 .escuro .marco i{background:var(--cartao)}
-.escuro .materia select:hover{border-color:#5a6f92}
+.escuro .materia select:hover{border-color:#6f88c4}
 .escuro .config.desk{box-shadow:0 18px 50px -20px #000000b3}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

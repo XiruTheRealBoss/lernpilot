@@ -33,6 +33,7 @@ const ICONES = {
   calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   baixo: '<path d="M6 9l6 6 6-6"/>',
+  frente: '<path d="M9 6l6 6-6 6"/>',
   fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
   sobe: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   desce: '<path d="M12 5v14M6 13l6 6 6-6"/>',
@@ -144,7 +145,7 @@ function montarApp() {
   raiz.innerHTML = `
   <div class="palco">
     <div class="app ${E.modo} play" id="app">
-      <div class="appbar" data-in><span class="marca">${logo()}Lernpilot</span><span class="appbar-dir"><button type="button" class="engrenagem" id="config-abrir" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false">${ic('config')}</button>${ic('pessoa')}</span></div>
+      <div class="appbar" data-in><button type="button" class="marca" id="ir-comeco" aria-label="Lernpilot: voltar ao começo">${logo()}Lernpilot</button><span class="appbar-dir"><button type="button" class="engrenagem" id="config-abrir" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false">${ic('config')}</button>${ic('pessoa')}</span></div>
       <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
       ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
       <div class="miolo"><div class="troca" id="troca"></div>${modeloHtml()}</div>
@@ -177,6 +178,7 @@ function montarApp() {
   posicionarMarcas(false)
   $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
   ligarFolha(); ligarSwipe(); ligarConfig()
+  $('#ir-comeco').addEventListener('click', mostrarComeco)
   setTimeout(() => { $('#app')?.classList.remove('play'); reguaVista = false; atualizarSim(false, true); esperarRegua() }, parado ? 0 : 80 + partes.length * 70 + 300)
 }
 const alasHtml = () => `<nav class="alas" aria-label="School Hub"><span class="ind"></span>${ALAS.map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${E.modo === 'cel' ? ic(id) : ''}<span>${t}</span></button>`).join('')}</nav>`
@@ -560,5 +562,31 @@ const escurecido = (() => {
 })()
 if (!NA_MOLDURA) location.replace('index.html#' + (location.pathname.split('/').pop().replace(/\.html?$/, '') || 'reconhecer'))
 // a tela escura com o logo fica um instante e some enquanto o app entra
-else setTimeout(() => { montarApp(); $('#entrada').classList.add('fora') }, parado ? 0 : 400)
+
+// ---------- começo ----------
+// A primeira tela mostra as áreas do Lernpilot; a pessoa toca em uma para entrar. Não há login.
+// Por enquanto só existe o School Hub; as outras áreas entram nesta lista quando forem desenhadas.
+const AREAS = [{ id: 'hub', nome: 'School Hub', desc: 'Lições, provas, notas e avisos' }]
+const entrada = $('#entrada')
+let montado = false
+function entrar() {
+  try { sessionStorage.setItem('lp-entrou', '1') } catch { /* sem armazenamento */ }
+  if (!montado) { montarApp(); montado = true }
+  raiz.inert = false; entrada.inert = true; entrada.classList.add('fora')
+  if (montado && document.activeElement?.closest('#entrada')) $('#ir-comeco')?.focus()
+}
+// o nome "Lernpilot" na barra de cima volta para o começo
+function mostrarComeco() {
+  try { sessionStorage.removeItem('lp-entrou') } catch { /* sem armazenamento */ }
+  raiz.inert = true; entrada.inert = false; entrada.classList.remove('fora')
+  $('.area', entrada)?.focus()
+}
+if (NA_MOLDURA) {
+  $('#areas').innerHTML = AREAS.map((a) => `<button type="button" class="area" data-area="${a.id}"><span><strong>${a.nome}</strong><small>${a.desc}</small></span>${ic('frente')}</button>`).join('')
+  $$('.area', entrada).forEach((b) => b.addEventListener('click', entrar))
+  // quem já entrou nesta visita (e só trocou de modelo ou recarregou) não precisa tocar de novo
+  let jaEntrou = false
+  try { jaEntrou = sessionStorage.getItem('lp-entrou') === '1' } catch { /* sem armazenamento */ }
+  if (jaEntrou) setTimeout(entrar, parado ? 0 : 400)
+}
 }

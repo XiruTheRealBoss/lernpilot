@@ -283,6 +283,24 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .mud .grupo{margin:10px 0 6px}
 .mud .delta{white-space:nowrap}
 .cel .mud{grid-template-columns:1fr;gap:4px}
+/* gráfico de linha: a linha é desenhada em SVG esticado; pontos, marcas e meses são HTML por cima, para o texto não deformar */
+.grafico{margin-top:14px;--barra:var(--blue)}
+.g-area{position:relative;height:130px;margin:0 8px 0 0;padding-right:44px}
+.g-tela{position:relative;height:100%}
+.g-tela svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.g-tela path{fill:none;stroke:var(--barra);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.g-marca{position:absolute;left:0;right:0;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.g-marca i{position:absolute;right:0;top:-10px;font-style:normal;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.g-marca.ouro{border-top-color:var(--flame)}.g-marca.ouro i{color:var(--flame-ink);font-weight:700}
+.g-ponto{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--barra);box-shadow:0 0 0 2px var(--corte,#fff)}
+.g-ponto b{position:absolute;left:50%;top:13px;transform:translateX(-50%);font-size:14px}
+.g-meses{display:flex;justify-content:space-between;margin:10px 52px 0 0;font-size:13px;color:var(--mute)}
+.g-meses span{width:0;display:flex;justify-content:center}
+/* ao abrir, a linha aparece da esquerda para a direita e os pontos vêm logo depois */
+.vista.entra .g-tela svg{animation:revelar .9s var(--ease) .2s both}
+@keyframes revelar{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px -10px -10px -10px)}}
+.vista.entra .g-ponto{animation:entrar .3s ease-out both;animation-delay:calc(var(--i,0) * 90ms + 300ms)}
+
 /* barras: nome e nota em cima, barra embaixo; cada barra tem um corte no 6 e um traço laranja no 8 */
 .barras{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;--corte:#fff;--barra:var(--blue)}
 .barras li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
@@ -357,6 +375,6 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .escuro .marco i{background:var(--cartao)}
 .escuro .materia select:hover{border-color:#6f88c4}
 .escuro .config.desk{box-shadow:0 18px 50px -20px #000000b3}
-.escuro .barras{--corte:var(--cartao);--barra:#cfd9f2}
+.escuro .barras,.escuro .grafico{--corte:var(--cartao);--barra:#cfd9f2}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

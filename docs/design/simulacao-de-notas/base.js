@@ -222,10 +222,24 @@ function estatHtml() {
   const sobem = mud.filter((m) => m.d > 0.005).slice(0, 3), descem = mud.filter((m) => m.d < -0.005).slice(-3).reverse()
   const delta = (d) => `<span class="delta ${d > 0 ? 'up' : 'down'}">${ic(d > 0 ? 'sobe' : 'desce', 'i-s')}${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`
   const lista = (ms) => ms.map((m) => `<div class="linha"><span>${m.nome}</span>${delta(m.d)}</div>`).join('')
+  // gráfico de linha: média geral mês a mês (fictícia), numa escala de 6 a 9, com as marcas do 6 e do 8
+  const MESES = [['mar', 7.3], ['abr', 7.5], ['mai', 7.7], ['jun', 7.8], ['ago', 7.5], ['set', 7.3], ['out', 7.2], ['nov', 7.4]]
+  const px = (i) => (i / (MESES.length - 1)) * 100, py = (v) => ((9 - v) / 3) * 100
+  const caminho = MESES.map(([, v], i) => `${i ? 'L' : 'M'}${px(i).toFixed(2)} ${py(v).toFixed(2)}`).join('')
+  const grafico = `<div class="card"><h3>Média geral mês a mês</h3>
+    <div class="grafico" role="img" aria-label="Média geral por mês: ${MESES.map(([m, v]) => `${m} ${fmt(v, 1)}`).join(', ')}.">
+      <div class="g-area">
+        <span class="g-marca" style="top:${py(6)}%"><i>6</i></span><span class="g-marca ouro" style="top:${py(8)}%"><i>8 ${STAR}</i></span>
+        <div class="g-tela"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${caminho}"/></svg>
+          ${MESES.map(([, v], i) => `<span class="g-ponto" style="left:${px(i)}%;top:${py(v)}%;--i:${i}">${i === MESES.length - 1 ? `<b>${fmt(v, 1)}</b>` : ''}</span>`).join('')}</div>
+      </div>
+      <div class="g-meses" aria-hidden="true">${MESES.map(([m]) => `<span>${m}</span>`).join('')}</div>
+    </div></div>`
   return `<div class="grid" data-in>
     <div class="col">
       <div class="card"><div class="sub">Média geral do ano</div><div class="num-g">${fmt(geral)}</div>
         <div class="fatos"><span><b>${bons}</b> com bom desempenho ${STAR}</span><span><b>${baixas}</b> abaixo de 6</span></div></div>
+      ${grafico}
       <div class="card"><h3>Do 1º para o 2º semestre</h3>
         <div class="mud"><div><div class="grupo">Subiram</div>${lista(sobem)}</div><div><div class="grupo">Desceram</div>${lista(descem)}</div></div></div>
     </div>

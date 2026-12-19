@@ -209,8 +209,34 @@ const listaMaterias = () => OUTRAS.map((m, i) => {
   return `<div class="mat" style="--i:${i}"><span class="nome">${m[0]}</span><span class="dir">${selo(s)}<span class="val">${fmt(v)}</span></span></div>`
 }).join('')
 
+// Estatísticas: um exemplo com as mesmas notas fictícias do Boletim (ano inteiro, todas as matérias).
+// Três blocos: o número geral, a média de cada matéria contra as marcas do 6 e do 8, e o que mudou entre os semestres.
+function estatHtml() {
+  const c = contas()
+  const todas = [{ nome: 'Matemática', s1: media1, s2: c.atual, ano: (media1 + c.atual) / 2 },
+    ...OUTRAS.map((m) => ({ nome: m[0], s1: m[1][0], s2: m[2][0], ano: m[3][0] }))]
+  const geral = todas.reduce((s, m) => s + m.ano, 0) / todas.length
+  const bons = todas.filter((m) => m.ano >= 8).length, baixas = todas.filter((m) => m.ano < 6).length
+  const ordem = [...todas].sort((a, b) => b.ano - a.ano)
+  const mud = todas.map((m) => ({ nome: m.nome, d: m.s2 - m.s1 })).sort((a, b) => b.d - a.d)
+  const sobem = mud.filter((m) => m.d > 0.005).slice(0, 3), descem = mud.filter((m) => m.d < -0.005).slice(-3).reverse()
+  const delta = (d) => `<span class="delta ${d > 0 ? 'up' : 'down'}">${ic(d > 0 ? 'sobe' : 'desce', 'i-s')}${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`
+  const lista = (ms) => ms.map((m) => `<div class="linha"><span>${m.nome}</span>${delta(m.d)}</div>`).join('')
+  return `<div class="grid" data-in>
+    <div class="col">
+      <div class="card"><div class="sub">Média geral do ano</div><div class="num-g">${fmt(geral)}</div>
+        <div class="fatos"><span><b>${bons}</b> com bom desempenho ${STAR}</span><span><b>${baixas}</b> abaixo de 6</span></div></div>
+      <div class="card"><h3>Do 1º para o 2º semestre</h3>
+        <div class="mud"><div><div class="grupo">Subiram</div>${lista(sobem)}</div><div><div class="grupo">Desceram</div>${lista(descem)}</div></div></div>
+    </div>
+    <div class="col"><div class="card"><h3>Média por matéria</h3>
+      <ul class="barras">${ordem.map((m, i) => `<li style="--i:${i}"><span class="nome">${m.nome}</span><span class="val">${fmt(m.ano)}</span><span class="trilho-b" aria-hidden="true"><span class="barra" style="width:${m.ano * 10}%"></span></span></li>`).join('')}</ul>
+      <div class="escala" aria-hidden="true"><span style="left:60%">6</span><span class="ouro" style="left:80%">8 ${STAR}</span></div></div></div>
+  </div>`
+}
+
 function notasHtml() {
-  if (E.aba === 'estat') return controlesHtml() + `<div class="card vazio" data-in><h3>Estatísticas</h3><p>Ainda sem gráficos neste rascunho.</p></div>`
+  if (E.aba === 'estat') return controlesHtml() + estatHtml()
   let esquerda = '', direita = ''
   if (E.per === 's2') {
     const c = contas()

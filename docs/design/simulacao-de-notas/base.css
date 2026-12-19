@@ -275,6 +275,54 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .app.play [data-in]{animation:surgir .6s var(--ease) both;animation-delay:var(--d,0ms)}
 @keyframes surgir{from{opacity:0;transform:translateY(28px) scale(.96)}to{opacity:1;transform:none}}
 
+/* ---------- estatísticas ---------- */
+.num-g{font-size:44px;font-weight:700;line-height:1.1;margin-top:2px}
+.fatos{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:15px;color:var(--mute)}
+.fatos b{color:var(--ink);font-size:18px}
+.mud{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mud .grupo{margin:10px 0 6px}
+.mud .delta{white-space:nowrap}
+.cel .mud{grid-template-columns:1fr;gap:4px}
+/* gráfico de linha: a linha é desenhada em SVG esticado; pontos, marcas e meses são HTML por cima, para o texto não deformar */
+.grafico{margin-top:14px;--barra:var(--blue)}
+.g-area{position:relative;height:140px;margin:0 8px 0 0;padding-right:44px}
+.g-tela{position:relative;height:100%}
+.g-tela svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.g-tela path{fill:none;stroke:var(--barra);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.g-marca{position:absolute;left:0;right:0;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.g-marca i{position:absolute;right:0;top:-10px;font-style:normal;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.g-marca.ouro{border-top-color:var(--flame)}.g-marca.ouro i{color:var(--flame-ink);font-weight:700}
+.g-ponto{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;padding:0;border:0;border-radius:50%;background:var(--barra);box-shadow:0 0 0 2px var(--corte,#fff)}
+.g-ponto::before{content:"";position:absolute;inset:-14px}  /* área de toque maior que a bolinha */
+.g-ponto[aria-pressed=true]{background:var(--flame);box-shadow:0 0 0 2px var(--corte,#fff),0 0 0 4px var(--flame)}
+#graf select{min-height:40px;max-width:60%;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;color:var(--ink);font:600 14px "Public Sans",system-ui,sans-serif;padding:0 8px}
+.g-detalhe{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);min-height:62px}
+.g-mes{font-size:14px;color:var(--mute);text-transform:capitalize}
+.g-media b{font-size:22px}
+.g-detalhe .sub{grid-column:1/-1}
+.g-meses{display:flex;justify-content:space-between;margin:10px 52px 0 0;font-size:13px;color:var(--mute)}
+.g-meses span{width:0;display:flex;justify-content:center}
+/* ao abrir, a linha aparece da esquerda para a direita e os pontos vêm logo depois */
+.vista.entra .g-tela svg{animation:revelar .9s var(--ease) .2s both}
+@keyframes revelar{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px -10px -10px -10px)}}
+.vista.entra .g-ponto{animation:entrar .3s ease-out both;animation-delay:calc(var(--i,0) * 90ms + 300ms)}
+
+/* barras: nome e nota em cima, barra embaixo; cada barra tem um corte no 6 e um traço laranja no 8 */
+.barras{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;--corte:#fff;--barra:var(--blue)}
+.barras li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.barras .val{font-weight:700;font-variant-numeric:tabular-nums}
+.trilho-b{grid-column:1/-1;position:relative;height:8px;border-radius:var(--r-pill);background:var(--line)}
+.barra{display:block;height:100%;border-radius:var(--r-pill);background:var(--barra);transform-origin:left center}
+.trilho-b::before,.trilho-b::after{content:"";position:absolute;z-index:1;width:2px;margin-left:-1px}
+.trilho-b::before{left:60%;top:0;bottom:0;background:var(--corte)}
+.trilho-b::after{left:80%;top:-3px;bottom:-3px;background:var(--flame);border-radius:1px}
+.escala{position:relative;height:22px;margin-top:8px;font-size:14px;color:var(--mute)}
+.escala span{position:absolute;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:2px}
+.escala .ouro{color:var(--flame-ink);font-weight:700}
+/* ao abrir, cada barra cresce da esquerda, uma logo depois da outra */
+.vista.entra .barra{animation:crescer .6s var(--ease) both;animation-delay:calc(var(--i,0) * 25ms + 180ms)}
+@keyframes crescer{from{transform:scaleX(0)}}
+
 /* ---------- configurações ---------- */
 .config-fundo{position:fixed;inset:0;z-index:62;background:#020a1c66;opacity:0;pointer-events:none;transition:opacity .25s}
 .config-fundo.aberta{opacity:1;pointer-events:auto}
@@ -333,5 +381,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .escuro .marco i{background:var(--cartao)}
 .escuro .materia select:hover{border-color:#6f88c4}
 .escuro .config.desk{box-shadow:0 18px 50px -20px #000000b3}
+.escuro .barras,.escuro .grafico{--corte:var(--cartao);--barra:#cfd9f2}
+.escuro #graf select{background:var(--cartao)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

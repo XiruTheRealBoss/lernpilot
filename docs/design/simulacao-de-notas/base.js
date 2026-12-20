@@ -95,7 +95,7 @@ const selo = (s) => {
 const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
 
 // ---------- estado ----------
-const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: true, todas: false }
+const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: false, todas: false }
 const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
 const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
 
@@ -149,7 +149,7 @@ function montarApp() {
       <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
       ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
       <div class="miolo"><div class="troca" id="troca"></div>${modeloHtml()}</div>
-      ${E.modo === 'cel' ? `<div data-in style="position:sticky;bottom:0;z-index:5">${alasHtml()}</div>` : ''}
+      ${E.modo === 'cel' ? `<div class="barra-baixo" data-in>${alasHtml()}</div>` : ''}
     </div>
   </div>
   <div class="config-fundo" id="config-fundo"></div>
@@ -193,6 +193,12 @@ function vista() {
   return v
 }
 
+// nome e média de cada matéria no período escolhido (Matemática primeiro): é a lista do seletor de matéria
+function mediasDoPeriodo() {
+  const c = contas(), k = { s1: 1, s2: 2, ano: 3 }[E.per]
+  return [['Matemática', { s1: media1, s2: c.atual, ano: (media1 + c.atual) / 2 }[E.per]], ...OUTRAS.map((m) => [m[0], m[k][0]])]
+}
+
 function controlesHtml() {
   return `<div class="controles" data-in>
     <div class="seg abas" role="tablist" aria-label="Notas"><span class="ind"></span>
@@ -200,7 +206,7 @@ function controlesHtml() {
       <button type="button" role="tab" data-aba="estat" aria-selected="${E.aba === 'estat'}">Estatísticas</button>
     </div>
     ${E.aba === 'boletim' ? `<div class="seg per" role="group" aria-label="Período"><span class="ind"></span>${PERS.map(([id, t]) => `<button type="button" data-per="${id}" aria-pressed="${E.per === id}" aria-label="${t}">${E.modo === 'cel' ? t.replace('semestre', 'sem.') : t}</button>`).join('')}</div>
-    <label class="materia">Matéria<select id="materia">${['Matemática', ...OUTRAS.map((m) => m[0])].map((n, i) => `<option value="${i - 1}" ${E.materia === i - 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+    <label class="materia">Matéria<select id="materia">${mediasDoPeriodo().map(([n, v], i) => `<option value="${i - 1}" ${E.materia === i - 1 ? 'selected' : ''}>${n} · ${fmt(v)}</option>`).join('')}</select></label>` : ''}
   </div>`
 }
 
@@ -319,11 +325,7 @@ function notasHtml() {
       <div class="media-real"><b>${fmt(v)}</b><span class="sub">${rot}</span></div></div>`
     direita = `<div class="card" data-in><h3 style="font-size:16px">Nada para simular</h3><p class="sub" style="margin:6px 0 0">Só Matemática neste rascunho.</p></div>`
   }
-  const lista = E.modo === 'cel'
-    ? `<div data-in><button class="mais" type="button" aria-haspopup="dialog" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button></div>`
-    : `<div data-in><button class="mais" type="button" aria-expanded="${E.todas}" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button>
-      <div class="lista ${E.todas ? 'aberta' : ''}" id="lista"><div><div class="lista-corpo">${listaMaterias()}</div></div></div></div>`
-  return controlesHtml() + `<div class="grid" data-in><div class="col">${esquerda}${lista}</div><div class="col">${direita}</div></div>`
+  return controlesHtml() + `<div class="grid" data-in><div class="col">${esquerda}</div><div class="col">${direita}</div></div>`
 }
 
 function simHtml() {
@@ -376,7 +378,7 @@ function ligarVista(v) {
   $$('[data-aba]', v).forEach((b) => b.addEventListener('click', () => { if (E.aba !== b.dataset.aba) { const d = b.dataset.aba === 'estat' ? 1 : -1; E.aba = b.dataset.aba; trocar(d) } }))
   $$('[data-per]', v).forEach((b) => b.addEventListener('click', () => mudarPeriodo(b.dataset.per)))
   $$('[data-ir]', v).forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.ir === 's2') mudarPeriodo('s2')
+    if (b.dataset.ir === 's2') { E.aberto = true; mudarPeriodo('s2') }
     else { E.aba = 'boletim'; E.per = 's2'; E.materia = -1; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
   }))
   const gm = $('#graf-mat', v)

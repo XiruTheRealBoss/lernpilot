@@ -94,6 +94,11 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .cel .alas button .i{width:22px;height:22px;vertical-align:0}
 .cel .alas button[aria-current] .i{color:var(--flame);stroke-width:2.4}
 .alas .ind{position:absolute;top:0;height:2px;background:var(--flame);transition:left .42s var(--ease),width .42s var(--ease)}
+/* celular: a barra de baixo flutua, arredondada, e uma pílula desliza até a ala escolhida (pedido do time) */
+.barra-baixo{position:sticky;bottom:0;z-index:5;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.cel .barra-baixo .alas{pointer-events:auto;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 4px;box-shadow:0 10px 30px -12px #04102b59,0 2px 6px #04102b14;isolation:isolate}
+.cel .barra-baixo .alas button{position:relative;z-index:1;min-height:54px;border-radius:var(--r-pill)}
+.cel .barra-baixo .alas .ind{top:5px;bottom:5px;height:auto;z-index:0;border-radius:var(--r-pill);background:var(--flame-bg);transition:left .45s var(--ease),width .45s var(--ease)}
 .desk .alas .ind{top:auto;bottom:0;height:3px}
 
 .miolo{padding:16px;position:relative}

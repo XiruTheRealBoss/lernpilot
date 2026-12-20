@@ -545,9 +545,45 @@ function ligarFolha() {
   cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar)
 }
 
+// ---------- vidro da barra de baixo ----------
+// Refração nas bordas, como uma lente: um filtro SVG de deslocamento aplicado ao que passa por trás.
+// Só o Chromium (Chrome, Samsung Internet, Edge) aceita filtro SVG no fundo; nos outros fica o vidro fosco do CSS.
+const VIDRO = { forca: 22, borda: 18, fosco: 2.2, verde: 1.5, azul: 3 }
+let vidroPode = null, vidroTam = ''
+function ligarVidro() {
+  const barra = $('.cel .barra-baixo .alas'); if (!barra) return
+  if (vidroPode === null) {
+    const ua = navigator.userAgent, t = document.createElement('div')
+    t.style.backdropFilter = 'url(#x)'
+    vidroPode = !(/AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) && !/Firefox\//.test(ua) && t.style.backdropFilter !== ''
+  }
+  if (!vidroPode) return
+  const w = barra.offsetWidth, h = barra.offsetHeight; if (!w || !h) return
+  barra.classList.add('vidro')
+  if (vidroTam === w + 'x' + h && $('#lp-vidro')) return
+  vidroTam = w + 'x' + h
+  // mapa: no centro fica neutro (nada se mexe); perto da borda empurra a imagem para dentro, como uma lente
+  const r = h / 2, tela = document.createElement('canvas'); tela.width = w; tela.height = h
+  const ctx = tela.getContext('2d'), img = ctx.createImageData(w, h), d = img.data
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const cx = Math.min(Math.max(x + 0.5, r), w - r), vx = x + 0.5 - cx, vy = y + 0.5 - r, dist = Math.hypot(vx, vy) || 1
+    const k = Math.min(1, Math.max(0, 1 - (r - dist) / VIDRO.borda)), t = k * k * (3 - 2 * k), i = (y * w + x) * 4
+    d[i] = 127.5 - (vx / dist) * t * 127.5; d[i + 1] = 127.5 - (vy / dist) * t * 127.5; d[i + 2] = 128; d[i + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0)
+  const canal = (n, extra, m) => `<feDisplacementMap in="SourceGraphic" in2="mapa" scale="${VIDRO.forca + extra}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" type="matrix" values="${m}" result="c${n}"/>`
+  let svg = $('#lp-vidro-svg')
+  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'lp-vidro-svg'; svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none'; document.body.appendChild(svg) }
+  svg.innerHTML = `<defs><filter id="lp-vidro" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+    <feImage x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="mapa" href="${tela.toDataURL()}"/>
+    ${canal(1, 0, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2, VIDRO.verde, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3, VIDRO.azul, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+    <feBlend in="c1" in2="c2" mode="screen" result="rg"/><feBlend in="rg" in2="c3" mode="screen" result="tudo"/><feGaussianBlur in="tudo" stdDeviation="${VIDRO.fosco}"/></filter></defs>`
+}
+
 // marcas que deslizam até o botão escolhido
 let marcaAnterior = null
 function posicionarMarcas(animar) {
+  ligarVidro()
   const pares = [['.alas', '[aria-current]'], ['.abas', '[aria-selected=true]'], ['.per', '[aria-pressed=true]']]
   for (const [g, s] of pares) for (const grupo of $$(g)) {
     if (grupo.closest('.vista.sai')) continue

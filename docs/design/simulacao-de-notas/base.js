@@ -98,6 +98,19 @@ const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
 const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: false, todas: false }
 const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
 const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
+// Esta branch é só do Homework Hub: a tela de entrada tem um botão só, como a do School Hub tem na branch dele.
+// Para uma prévia com os dois juntos, basta pôr a outra área nesta lista:
+//   { id: 'escola', nome: 'School Hub', desc: 'Provas, notas e avisos', alas: ['inicio', 'provas', 'notas', 'avisos'], ala: 'notas' },
+// "ala" é a que abre ao entrar; depois, a última em que a pessoa esteve.
+const AREAS = [
+  { id: 'licoes', nome: 'Homework Hub', desc: 'Lições e tarefas', alas: ['licoes'], ala: 'licoes' },
+]
+let area = AREAS[0]
+const alasDaArea = () => ALAS.filter(([id]) => area.alas.includes(id))
+// Alas desenhadas em arquivo próprio (cada design no seu branch): o arquivo é carregado antes deste e se registra
+// em window.lpAlas, com html(ctx) e ligar(vista, ctx). Hoje: licoes.js. O ctx é o que este arquivo empresta a elas.
+const ALAS_FORA = window.lpAlas ?? {}
+const ctxAla = { $, $$, ic, E, parado, abrirFolha, fecharFolha }
 
 // ---------- contas (só para a demonstração; no app quem calcula é a engine do JP) ----------
 function contas() {
@@ -145,11 +158,11 @@ function montarApp() {
   raiz.innerHTML = `
   <div class="palco">
     <div class="app ${E.modo} play" id="app">
-      <div class="appbar" data-in><button type="button" class="marca" id="ir-comeco" aria-label="Lernpilot: voltar ao começo">${logo()}Lernpilot</button><span class="appbar-dir"><button type="button" class="engrenagem" id="config-abrir" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false">${ic('config')}</button>${ic('pessoa')}</span></div>
+      <div class="appbar" data-in><button type="button" class="marca" id="ir-comeco" aria-label="Lernpilot${area.id === 'licoes' ? ', ' + area.nome : ''}: voltar ao começo">${logo()}${area.id === 'licoes' ? `<span class="marca-area">Lernpilot<small>${area.nome}</small></span>` : 'Lernpilot'}</button><span class="appbar-dir"><button type="button" class="engrenagem" id="config-abrir" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false">${ic('config')}</button>${ic('pessoa')}</span></div>
       <div class="demo" data-in>Demonstração · dados fictícios · <u>Sair</u></div>
-      ${E.modo === 'desk' ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
+      ${E.modo === 'desk' && area.alas.length > 1 ? `<div class="alas-wrap" data-in>${alasHtml()}</div>` : ''}
       <div class="miolo"><div class="troca" id="troca"></div>${modeloHtml()}</div>
-      ${E.modo === 'cel' ? `<div class="barra-baixo" data-in>${alasHtml()}</div>` : ''}
+      ${E.modo === 'cel' && area.alas.length > 1 ? `<div class="barra-baixo" data-in>${alasHtml()}</div>` : ''}
     </div>
   </div>
   <div class="config-fundo" id="config-fundo"></div>
@@ -166,7 +179,7 @@ function montarApp() {
     </div>
   </div>
   ${E.modo === 'cel' ? `<div class="folha-fundo" id="folha-fundo"></div>
-  <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" aria-hidden="true">
+  <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" aria-hidden="true" inert>
     <div class="pega" aria-hidden="true"></div>
     <header id="folha-cab"><h3 id="folha-t">Todas as matérias</h3><button type="button" id="folha-x" aria-label="Fechar">${ic('fechar')}</button></header>
     <div class="rolar" id="folha-lista"></div>
@@ -179,15 +192,21 @@ function montarApp() {
   $$('.alas button').forEach((b) => b.addEventListener('click', () => irAla(b.dataset.ala)))
   ligarFolha(); ligarSwipe(); ligarConfig()
   $('#ir-comeco').addEventListener('click', mostrarComeco)
-  setTimeout(() => { $('#app')?.classList.remove('play'); reguaVista = false; atualizarSim(false, true); esperarRegua() }, parado ? 0 : 80 + partes.length * 70 + 300)
+  const app = $('#app')
+  setTimeout(() => {
+    // a classe sai quando o último cartão termina de subir, mesmo num aparelho lento
+    Promise.allSettled(app.getAnimations({ subtree: true }).filter((a) => a.animationName === 'surgir').map((a) => a.finished)).then(() => app.classList.remove('play'))
+    reguaVista = false; atualizarSim(false, true); esperarRegua() 
+  }, parado ? 0 : 80 + partes.length * 70 + 300)
 }
-const alasHtml = () => `<nav class="alas" aria-label="School Hub"><span class="ind"></span>${ALAS.map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${E.modo === 'cel' ? ic(id) : ''}<span>${t}</span></button>`).join('')}</nav>`
+const alasHtml = () => `<nav class="alas" aria-label="${area.nome}" style="grid-template-columns:repeat(${area.alas.length},1fr)"><span class="ind"></span>${alasDaArea().map(([id, t]) => `<button type="button" data-ala="${id}" ${E.ala === id ? 'aria-current="page"' : ''}>${E.modo === 'cel' ? ic(id) : ''}<span>${t}</span></button>`).join('')}</nav>`
 
 function vista() {
   const v = document.createElement('div')
   v.className = 'vista entra'
   if (E.ala === 'notas') v.innerHTML = notasHtml()
   else if (E.ala === 'provas') v.innerHTML = provasHtml()
+  else if (ALAS_FORA[E.ala]) v.innerHTML = ALAS_FORA[E.ala].html(ctxAla)
   else v.innerHTML = `<div class="card vazio" data-in><h3>${ALAS.find((a) => a[0] === E.ala)[1]}</h3><p>Continua como já é no School Hub.</p></div>`
   ;[...v.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 4)))
   return v
@@ -375,6 +394,7 @@ function mudarPeriodo(id) {
   E.per = id; trocar(d)
 }
 function ligarVista(v) {
+  ALAS_FORA[E.ala]?.ligar?.(v, ctxAla)
   $$('[data-aba]', v).forEach((b) => b.addEventListener('click', () => { if (E.aba !== b.dataset.aba) { const d = b.dataset.aba === 'estat' ? 1 : -1; E.aba = b.dataset.aba; trocar(d) } }))
   $$('[data-per]', v).forEach((b) => b.addEventListener('click', () => mudarPeriodo(b.dataset.per)))
   $$('[data-ir]', v).forEach((b) => b.addEventListener('click', () => {
@@ -489,7 +509,7 @@ let tAltura = 0
 function irAla(id, rolar = false) {
   if (E.ala === id && !rolar) return
   const ordem = ALAS.map((a) => a[0]); const d = ordem.indexOf(id) >= ordem.indexOf(E.ala) ? 1 : -1
-  E.ala = id
+  E.ala = id; area.ala = id
   $$('.alas button').forEach((b) => { if (b.dataset.ala === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') })
   trocar(d, rolar)
   if (!rolar) scrollTo({ top: 0, behavior: parado ? 'auto' : 'smooth' })
@@ -511,24 +531,36 @@ function ligarSwipe() {
 }
 
 // ---------- celular: folha que sobe de baixo e dá para arrastar para fechar ----------
-function abrirFolha() {
+// Sem nada, abre a lista de matérias (Notas). Uma ala de fora passa o título, o conteúdo e o botão que abriu.
+let folhaDono = null
+function abrirFolha(titulo, html, dono) {
   const f = $('#folha'); if (!f) return
-  $('#folha-t').textContent = `Todas as matérias · ${PERS.find((p) => p[0] === E.per)[1]}`
-  $('#folha-lista').innerHTML = listaMaterias()
+  const deFora = typeof titulo === 'string'
+  folhaDono = deFora ? dono : null
+  $('#folha-t').textContent = deFora ? titulo : `Todas as matérias · ${PERS.find((p) => p[0] === E.per)[1]}`
+  $('#folha-lista').innerHTML = deFora ? html : listaMaterias()
   f.style.setProperty('--arrasto', '0px')
+  f.inert = false; $('.palco').inert = true // com a folha aberta, o foco não vai para a página de trás
   f.classList.add('aberta'); f.setAttribute('aria-hidden', 'false'); $('#folha-fundo').classList.add('aberta')
   setTimeout(() => $('#folha-x').focus(), 50)
 }
 function fecharFolha() {
   const f = $('#folha'); if (!f) return
+  $('.palco').inert = false; f.inert = true // fechada, a folha só saiu da tela: sem isto o Tab ainda entrava nela
   f.classList.remove('aberta'); f.setAttribute('aria-hidden', 'true'); $('#folha-fundo').classList.remove('aberta')
-  $('#mais')?.focus()
+  ;(folhaDono?.isConnected ? folhaDono : $('#mais'))?.focus()
 }
 function ligarFolha() {
   const f = $('#folha'); if (!f) return
   $('#folha-x').addEventListener('click', fecharFolha)
   $('#folha-fundo').addEventListener('click', fecharFolha)
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && f.classList.contains('aberta')) fecharFolha() })
+  f.addEventListener('keydown', (e) => { // o foco dá a volta dentro da folha
+    if (e.key !== 'Tab') return
+    const alvos = $$('button,input,select,textarea', f).filter((x) => x.offsetWidth), prim = alvos[0], ult = alvos[alvos.length - 1]
+    if (e.shiftKey && document.activeElement === prim) { e.preventDefault(); ult.focus() }
+    else if (!e.shiftKey && document.activeElement === ult) { e.preventDefault(); prim.focus() }
+  })
   const cab = $('#folha-cab'); let y0 = null
   cab.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; f.classList.add('arrastando'); cab.setPointerCapture(e.pointerId) })
   cab.addEventListener('pointermove', (e) => {
@@ -656,13 +688,15 @@ if (!NA_MOLDURA) location.replace('index.html#' + (location.pathname.split('/').
 
 // ---------- começo ----------
 // A primeira tela mostra as áreas do Lernpilot; a pessoa toca em uma para entrar. Não há login.
-// Por enquanto só existe o School Hub; as outras áreas entram nesta lista quando forem desenhadas.
-const AREAS = [{ id: 'hub', nome: 'School Hub', desc: 'Lições, provas, notas e avisos' }]
+// As áreas ficam na lista AREAS, perto do começo deste arquivo; as outras entram lá quando forem desenhadas.
 const entrada = $('#entrada')
 let montado = false
-function entrar() {
-  try { sessionStorage.setItem('lp-entrou', '1') } catch { /* sem armazenamento */ }
-  if (!montado) { montarApp(); montado = true }
+function entrar(id) {
+  const nova = AREAS.find((a) => a.id === id) ?? AREAS[0]
+  try { sessionStorage.setItem('lp-entrou', nova.id) } catch { /* sem armazenamento */ }
+  // monta de novo a cada entrada: a animação dos cartões acontece sempre que a pessoa vem da tela de começo
+  area = nova; E.ala = nova.ala; montarApp(); montado = true; scrollTo(0, 0)
+  document.title = `${area.nome} · rascunho`
   raiz.inert = false; entrada.inert = true; entrada.classList.add('fora')
   if (montado && document.activeElement?.closest('#entrada')) $('#ir-comeco')?.focus()
 }
@@ -670,14 +704,14 @@ function entrar() {
 function mostrarComeco() {
   try { sessionStorage.removeItem('lp-entrou') } catch { /* sem armazenamento */ }
   raiz.inert = true; entrada.inert = false; entrada.classList.remove('fora')
-  $('.area', entrada)?.focus()
+  $(`.area[data-area="${area.id}"]`, entrada)?.focus()
 }
 if (NA_MOLDURA) {
   $('#areas').innerHTML = AREAS.map((a) => `<button type="button" class="area" data-area="${a.id}"><span><strong>${a.nome}</strong><small>${a.desc}</small></span>${ic('frente')}</button>`).join('')
-  $$('.area', entrada).forEach((b) => b.addEventListener('click', entrar))
+  $$('.area', entrada).forEach((b) => b.addEventListener('click', () => entrar(b.dataset.area)))
   // quem já entrou nesta visita (e só trocou de modelo ou recarregou) não precisa tocar de novo
-  let jaEntrou = false
-  try { jaEntrou = sessionStorage.getItem('lp-entrou') === '1' } catch { /* sem armazenamento */ }
-  if (jaEntrou) setTimeout(entrar, parado ? 0 : 400)
+  let jaEntrou = null
+  try { jaEntrou = sessionStorage.getItem('lp-entrou') } catch { /* sem armazenamento */ }
+  if (jaEntrou) setTimeout(() => entrar(jaEntrou), parado ? 0 : 400)
 }
 }

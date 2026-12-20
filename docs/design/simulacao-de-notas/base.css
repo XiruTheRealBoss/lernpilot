@@ -57,6 +57,15 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 }
 /* tablet (reconhecido como aparelho de toque): a mesma coluna, só mais larga */
 .toque .app.cel,.toque .folha{width:min(640px,100%)}
+/* quando o modelo é escolhido pela tela (sem modelo fixo), o de celular ocupa a largura toda também em telas
+   médias: dobrável aberto, tablet pequeno em pé, janela dividida. Sem a moldura de aparelho no meio da tela. */
+.auto .palco:has(>.app.cel){padding:0}
+.auto .app.cel{width:100%;min-height:100vh;min-height:100dvh;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column}
+.auto .app.cel .miolo{flex:1}
+.auto .app.cel .appbar{position:sticky;top:0;z-index:6}
+.auto .folha,.auto .config.cel{width:100%}
+/* em tela média, as provas do modelo de celular cabem em duas colunas */
+@media (min-width:600px){.auto .cel .provas{grid-template-columns:1fr 1fr}}
 /* linha discreta no fim do conteúdo: como ver o outro modelo */
 .modelo{margin:22px 0 4px;text-align:center;font-size:13px;color:var(--mute)}
 .modelo a{color:var(--blue);font-weight:600;text-underline-offset:3px;white-space:nowrap}
@@ -143,7 +152,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .media-real{display:flex;align-items:baseline;gap:10px;margin:8px 0 4px;flex-wrap:wrap}
 .media-real b{font-size:24px}
 .cab{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.selo{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:var(--r-pill);padding:3px 10px;white-space:nowrap}
+.selo{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:var(--r-pill);padding:3px 10px;white-space:nowrap}
 .s-bom{background:var(--flame-bg);color:var(--flame-ink)}
 .s-ok{background:var(--ok-bg);color:var(--ok)}
 .s-rec{background:var(--bad-bg);color:var(--bad)}
@@ -255,7 +264,7 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .meta-ano .num{font-size:40px;font-weight:700;color:var(--flame-ink);line-height:1.05}
 
 /* provas */
-.prova{display:grid;gap:10px}
+.prova{display:grid;gap:10px;align-content:start}
 .prova .cab{align-items:baseline;flex-wrap:wrap}
 .prova .data{font-size:14px;color:var(--mute)}
 .precisa{display:grid;grid-template-columns:1fr 1fr;gap:8px}

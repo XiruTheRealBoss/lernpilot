@@ -630,6 +630,7 @@ if (!fixo) addEventListener('resize', () => {
   E.modo = novo; montarApp(); $('#app')?.classList.remove('play')
 })
 document.documentElement.classList.toggle('toque', aparelho === 'cel')
+document.documentElement.classList.toggle('auto', !fixo) // sem modelo fixo: o modelo de celular ocupa a tela toda em qualquer largura
 
 function modeloHtml() {
   const nome = { cel: 'celular', desk: 'computador' }

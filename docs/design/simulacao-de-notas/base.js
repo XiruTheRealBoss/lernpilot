@@ -618,8 +618,17 @@ const LARGURA_MIN_DESK = 760 // abaixo disso as duas colunas do modelo de comput
 const pedido = document.documentElement.dataset.modo // 'cel', 'desk' ou nada (reconhecer.html)
 const fixo = pedido === 'cel' || pedido === 'desk'
 const aparelho = reconhecerAparelho()
-const estreita = !fixo && aparelho === 'desk' && innerWidth < LARGURA_MIN_DESK
-E.modo = fixo ? pedido : estreita ? 'cel' : aparelho
+// Sem modelo fixo, quem escolhe é o tamanho da tela (pedido do time: o site se ajusta sozinho).
+// O tipo de aparelho só serve para detalhes de toque (classe .toque), não para escolher o modelo.
+const modeloPelaTela = () => (innerWidth < LARGURA_MIN_DESK ? 'cel' : 'desk')
+E.modo = fixo ? pedido : modeloPelaTela()
+// se a janela muda de tamanho (ou o celular vira de lado) e passa da largura de corte, o modelo troca na hora,
+// guardando onde a pessoa estava (ala, período, matéria, notas simuladas)
+if (!fixo) addEventListener('resize', () => {
+  const novo = modeloPelaTela()
+  if (novo === E.modo || !$('#app')) return
+  E.modo = novo; montarApp(); $('#app')?.classList.remove('play')
+})
 document.documentElement.classList.toggle('toque', aparelho === 'cel')
 
 function modeloHtml() {

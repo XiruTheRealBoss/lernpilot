@@ -95,7 +95,7 @@ const selo = (s) => {
 const situ = (m) => m >= 8 ? 'bom' : m >= 6 ? 'ok' : 'rec'
 
 // ---------- estado ----------
-const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: true, todas: false }
+const E = { modo: 'cel', ala: 'notas', aba: 'boletim', per: 's2', sim: { C: '8', T2: '' }, alvo: 'C', meta: 'bom', outra: '7', materia: -1, gMat: -1, gPonto: 7, aberto: false, todas: false }
 const ALAS = [['inicio', 'Início'], ['licoes', 'Lições'], ['provas', 'Provas'], ['notas', 'Notas'], ['avisos', 'Avisos']]
 const PERS = [['s1', '1º semestre'], ['s2', '2º semestre'], ['ano', 'Ano']]
 
@@ -323,7 +323,7 @@ function notasHtml() {
     ? `<div data-in><button class="mais" type="button" aria-haspopup="dialog" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button></div>`
     : `<div data-in><button class="mais" type="button" aria-expanded="${E.todas}" id="mais">Ver todas as matérias (${OUTRAS.length})${ic('baixo', 'seta')}</button>
       <div class="lista ${E.todas ? 'aberta' : ''}" id="lista"><div><div class="lista-corpo">${listaMaterias()}</div></div></div></div>`
-  return controlesHtml() + `<div class="grid" data-in><div class="col">${esquerda}${lista}</div><div class="col">${direita}</div></div>`
+  return controlesHtml() + `<div class="grid" data-in><div class="col">${lista}${esquerda}</div><div class="col">${direita}</div></div>`
 }
 
 function simHtml() {
@@ -376,7 +376,7 @@ function ligarVista(v) {
   $$('[data-aba]', v).forEach((b) => b.addEventListener('click', () => { if (E.aba !== b.dataset.aba) { const d = b.dataset.aba === 'estat' ? 1 : -1; E.aba = b.dataset.aba; trocar(d) } }))
   $$('[data-per]', v).forEach((b) => b.addEventListener('click', () => mudarPeriodo(b.dataset.per)))
   $$('[data-ir]', v).forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.ir === 's2') mudarPeriodo('s2')
+    if (b.dataset.ir === 's2') { E.aberto = true; mudarPeriodo('s2') }
     else { E.aba = 'boletim'; E.per = 's2'; E.materia = -1; E.alvo = 'C'; E.aberto = true; irAla('notas', true) }
   }))
   const gm = $('#graf-mat', v)

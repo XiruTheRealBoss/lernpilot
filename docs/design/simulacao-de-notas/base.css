@@ -98,8 +98,10 @@ button:not(:disabled):active{transform:scale(.98);transition-duration:.08s}
 .barra-baixo{position:sticky;bottom:0;z-index:5;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
 .cel .barra-baixo .alas{pointer-events:auto;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 4px;box-shadow:0 10px 30px -12px #04102b59,0 2px 6px #04102b14;isolation:isolate}
 /* um pouco translúcida: o conteúdo passa por trás de leve, desfocado */
-.cel .barra-baixo .alas{background:#ffffffc4;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
-.escuro .cel .barra-baixo .alas{background:#1f3771c4}
+.cel .barra-baixo .alas{background:#ffffff73;border-color:#ffffffb3;-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffffcc,0 10px 30px -12px #04102b4d,0 2px 6px #04102b14}
+.cel .barra-baixo .alas .ind{background:#f26b1d26}
+.escuro .cel .barra-baixo .alas{background:#1f377166;border-color:#ffffff29;box-shadow:inset 0 1px 0 #ffffff26,0 10px 30px -12px #000000b3}
+.escuro .cel .barra-baixo .alas .ind{background:#ffffff24}
 .cel .barra-baixo .alas button{position:relative;z-index:1;min-height:54px;border-radius:var(--r-pill)}
 .cel .barra-baixo .alas .ind{top:5px;bottom:5px;height:auto;z-index:0;border-radius:var(--r-pill);background:var(--flame-bg);transition:left .45s var(--ease),width .45s var(--ease)}
 .desk .alas .ind{top:auto;bottom:0;height:3px}

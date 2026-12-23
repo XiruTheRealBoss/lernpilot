@@ -4,14 +4,20 @@ import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
+import { ProgressPage } from '../analytics/ProgressPage';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
 const accountNavigation: readonly DesignSection[] = [
   { id: 'tasks', label: 'Tarefas', pages: [{ id: 'tasks', label: 'Tarefas', href: '/account' }] },
-  { id: 'notas', label: 'Notas', pages: [{ id: 'notas', label: 'Notas', href: '/account/grades' }] },
+  { id: 'notas', label: 'Notas', pages: [
+    { id: 'notas', label: 'Boletim', href: '/account/grades' },
+    { id: 'progresso', label: 'Meu progresso', href: '/account/progress' },
+  ] },
 ];
 const leaveAccountArea = { label: 'Página inicial', href: '/' };
 const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
+const progressPage = () => window.location.pathname.replace(/\/$/, '') === '/account/progress';
+const activePage = () => gradesPage() ? 'notas' : progressPage() ? 'progresso' : 'tasks';
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
@@ -177,7 +183,7 @@ export default function LocalAccountApp({
     if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
   }
   if (user && !loading && locked) return (
-    <DesignShell active={gradesPage() ? 'notas' : 'tasks'} sections={accountNavigation} exit={leaveAccountArea} mode="account">
+    <DesignShell active={activePage()} sections={accountNavigation} exit={leaveAccountArea} mode="account">
       <section aria-label="Verificação de sessão" className="lp-protected-card space-y-4">
         <p role="status">Confirmando a sessão antes de mostrar dados protegidos…</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -192,6 +198,11 @@ export default function LocalAccountApp({
     if (gradesPage()) return (
       <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
+      </DesignShell>
+    );
+    if (progressPage()) return (
+      <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
+        <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={logout} />
       </DesignShell>
     );
     return (

@@ -1,0 +1,123 @@
+/* Homework Hub: a página de Lições (rascunho de design), área separada do School Hub. Comportamento no licoes.js.
+   Usa as cores, os cantos, os cartões, as pílulas e a folha do base.css; aqui só entra o que é desta ala.
+   Ordem no celular: título e botão Filtrar, a semana, Atrasadas, o dia escolhido, e os outros grupos fechados.
+   Os filtros não ficam na frente da lista: abrem numa folha (celular) ou num painel (computador). */
+
+/* barra de cima: o nome da área embaixo do Lernpilot. Com uma página só, a área não tem barra de alas */
+.marca-area{display:grid;text-align:left;line-height:1.15}
+.marca-area small{font-size:13px;font-weight:400;opacity:.82}
+
+/* topo: título e o botão de filtrar */
+.lic-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lic-topo h2{font-size:20px}
+.tarde{color:var(--bad);font-weight:600}
+.lic-filtrar{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;font-size:15px;font-weight:600}
+.lic-filtrar[data-ativo=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* a semana: um botão por dia, com um ponto quando há lição para fazer; a marca desliza até o dia escolhido */
+.lic-dias{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px;isolation:isolate}
+.lic-dias button{position:relative;z-index:1;display:grid;justify-items:center;gap:1px;min-height:64px;padding:8px 0 9px;border:0;border-radius:var(--r-ctl);background:none;color:var(--mute);font-size:13px}
+.lic-dias b{font-size:17px;line-height:1.2;color:var(--ink);transition:color .25s ease}
+.lic-dias button>i{width:6px;height:6px;margin-top:3px;border-radius:50%;background:var(--flame);opacity:0;transition:opacity .25s ease}
+.lic-dias button.tem>i{opacity:1}
+.lic-dias .ind{position:absolute;top:6px;bottom:6px;z-index:0;border-radius:var(--r-ctl);background:var(--navy);transition:left .42s var(--ease),width .42s var(--ease)}
+.lic-dias button[aria-pressed=true],.lic-dias button[aria-pressed=true] b{color:#fff}.desk .lic-dias{max-width:620px}
+.lic-dias[hidden]{display:none}
+/* segurar e arrastar pelos dias: a marca segue o ponteiro bem de perto; na vertical a página ainda rola */
+.lic-dias{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lic-dias.arrastando,.lic-dias.arrastando button{cursor:grabbing}
+.lic-dias{contain:layout style}
+.lic-dias .ind{will-change:transform}
+.lic-dias.arrastando .ind{transition:none}
+.lic-dias button:active{transform:none}
+.lic-dias.arrastando button:not(:disabled),.lic-dias.arrastando b{transition:none}
+
+/* lista de lições: uma linha por lição, sem cartão dentro de cartão */
+.lic-lista{list-style:none;margin:0;padding:0}
+.card>.lic-lista{margin-top:10px}
+.lic{display:grid;grid-template-columns:44px minmax(0,1fr);border-top:1px solid var(--line)}
+.lic-check{width:44px;min-height:56px;padding:0;border:0;background:none;display:grid;align-content:center;justify-items:start}
+.lic-check span{width:24px;height:24px;border-radius:50%;border:2px solid #9fb2d4;display:grid;place-items:center;color:transparent;transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+.lic-check .i{width:14px;height:14px;stroke-width:3;vertical-align:0}
+.lic-check[aria-checked=true] span{background:var(--ok);border-color:var(--ok);color:#fff}
+.lic-abre{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;min-height:56px;padding:9px 0;border:0;background:none;text-align:left}
+.lic-t{font-size:16px;font-weight:600;line-height:1.3;transition:color .2s ease}
+.lic-s{grid-column:1;font-size:14px;color:var(--mute)}
+.lic-abre .seta{grid-column:2;grid-row:1/3;color:var(--mute);transition:transform .42s var(--ease)}
+.lic-abre[aria-expanded=false] .seta,.lic-g[aria-expanded=false] .seta{transform:rotate(-90deg)}
+.lic.feita .lic-t{color:var(--mute);text-decoration:line-through}
+/* detalhes: abrem a partir da linha em que você tocou */
+.lic-det,.lic-dobra{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s var(--ease)}
+.lic-det.aberta,.lic-dobra.aberta{grid-template-rows:1fr}
+.lic-det{grid-column:2}
+.lic-det>div,.lic-dobra>ul{overflow:hidden}
+.lic-det p{margin:0 0 6px;font-size:15px}
+.lic-nota{display:block;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.lic-nota:focus-visible{outline:3px solid #ffb27a;outline-offset:-2px}
+/* na busca o contorno fica na caixa toda, por dentro, para a folha não cortar */
+.lic-busca:focus-within{outline:3px solid #ffb27a;outline-offset:-2px}
+.lic-busca input:focus-visible{outline:none}
+.lic-nota::placeholder,.lic-busca input::placeholder{color:var(--mute);opacity:1}
+.lic-atras h3{color:var(--bad)}
+.lic-vazio{margin:10px 0 0}
+/* ao trocar de dia, a lista antiga apaga por cima da nova (o movimento está no licoes.js) */
+.lic-dia{position:relative}
+.lic-fantasma{position:absolute;inset:16px 16px auto;pointer-events:none}
+.lic-fantasma>.lic-lista{margin-top:10px}
+/* abrir e fechar: o conteúdo clareia junto com a altura */
+.lic-det>div,.lic-dobra>ul{opacity:0;transition:opacity .3s ease}
+.lic-det.aberta>div,.lic-dobra.aberta>ul{opacity:1}
+.lic-dias button:not(:disabled){transition:transform .18s var(--ease),color .3s ease}
+.folha:has(.lic-filtro){transition-duration:.42s}
+
+/* outros grupos: um cartão só, cada grupo abre e fecha */
+.lic-grupos{padding:2px 16px}
+.lic-grupo+.lic-grupo{border-top:1px solid var(--line)}
+.lic-g{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0;border:0;background:none;text-align:left;font-size:16px;font-weight:600}
+.lic-g .n{margin-left:auto;color:var(--mute);font-size:15px;font-weight:400}
+.lic-g .seta{color:var(--mute);transition:transform .42s var(--ease)}
+
+/* filtros (dentro da folha no celular, num painel no computador) */
+.lic-filtro{display:grid}
+.lic-campo{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;margin-top:12px;font-size:15px;font-weight:600;color:var(--mute)}
+.lic-filtro .limpar{justify-self:start;margin-top:12px}
+.desk .lic-filtro{grid-template-columns:1.4fr 1fr 1fr;column-gap:14px;align-items:center}
+.desk .lic-campo{margin-top:0}
+.desk .lic-opcoes{order:1;grid-column:1/-1}
+.desk .lic-filtro .limpar{order:2}
+/* o campo fechado */
+.lic-valor{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:16px;font-weight:600;text-align:left}
+.lic-escolhido{flex:1}
+.lic-valor .seta{color:var(--mute);transition:transform .42s var(--ease)}
+.lic-valor[aria-expanded=true] .seta{transform:rotate(180deg)}
+/* as opções: uma superfície só, sem caixa em volta de cada uma; só a escolhida tem fundo */
+.lic-opcoes>div{overflow:hidden;opacity:0;transition:opacity .3s ease}
+.lic-opcoes.aberta>div{opacity:1}
+.lic-opcoes ul{list-style:none;margin:8px 0 0;padding:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:2px;border-radius:var(--r-card);background:var(--paper)}
+.folha .lic-opcoes li:first-child{grid-column:1/-1}
+.lic-opcoes li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:var(--r-ctl);font-size:15px;line-height:1.2;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease}
+.lic-opcoes li>span{flex:1}
+.lic-opcoes li:focus{outline:none}
+.lic-opcoes li:focus-visible{outline:3px solid #ffb27a;outline-offset:-3px}
+.lic-selo{width:19px;height:19px;stroke-width:1.7;color:var(--mute);vertical-align:0}
+.lic-opcoes li[aria-selected=true]{background:var(--navy);color:#fff;font-weight:600}
+.lic-opcoes li[aria-selected=true] .lic-selo{color:inherit}
+@media (hover:hover){.lic-opcoes li[aria-selected=false]:hover{background:var(--line)}}
+@media (max-width:350px){.lic-opcoes li{gap:8px;padding:4px 6px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.lic-opcoes>div{transition:none}}
+.lic-busca{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--mute)}
+.lic-busca input{flex:1;height:46px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px}
+.lic-nada,.lic-corrida{grid-column:1/-1}
+/* o título só recebe foco quando a lista dele esvazia; o contorno é o mesmo dos botões */
+[data-cab]:focus{outline:none}
+[data-cab]:focus-visible{outline:3px solid #ffb27a;outline-offset:2px}
+.lic-nada .limpar{margin-top:6px}
+
+/* aparência escura */
+.escuro .lic-filtrar{background:var(--cartao)}
+.escuro .lic-filtrar[data-ativo=true]{background:var(--marcado);border-color:var(--marcado);color:var(--marcado-txt)}
+.escuro .lic-dias .ind{background:var(--marcado)}
+.escuro .lic-dias button[aria-pressed=true],.escuro .lic-dias button[aria-pressed=true] b{color:var(--marcado-txt)}
+.escuro .lic-opcoes li[aria-selected=true]{background:var(--marcado);color:var(--marcado-txt)}
+@media (hover:hover){.escuro .lic-opcoes li[aria-selected=false]:hover{background:var(--cartao)}}
+.escuro .lic-check[aria-checked=true] span{color:#061d53}

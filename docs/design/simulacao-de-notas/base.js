@@ -114,7 +114,7 @@ function quantoPreciso() {
   const T = metaValor()
   const nomeMeta = E.meta === 'bom' ? 'o bom desempenho' : E.meta === 'passar' ? 'passar' : `média ${T != null && !Number.isNaN(T) ? fmt(T, 1) : '?'}`
   if (T == null || Number.isNaN(T)) return { cls: 'bad', num: ic('nao') + 'Meta inválida', txt: 'Digite uma meta entre 0 e 10.' }
-  const alvo = MAT2.find((a) => a.id === E.alvo)
+  const alvo = MAT2.find((a) => a.id === E.alvo), na = `${alvo.nome.startsWith('Prova') ? 'na' : 'no'} ${alvo.nome}`
   let S = 0, W = 0; const faltando = []
   for (const a of MAT2) {
     if (a.id === alvo.id) continue
@@ -123,12 +123,12 @@ function quantoPreciso() {
   }
   const x = (T * (W + alvo.peso) - S) / alvo.peso
   const obs = faltando.length ? `Sem contar ${faltando.join(', ')}.` : ''
-  if (x <= 0) return { cls: 'ok', num: ic('ok') + 'Garantido', txt: `Qualquer nota na ${alvo.nome} serve para ${nomeMeta}.`, obs }
+  if (x <= 0) return { cls: 'ok', num: ic('ok') + 'Garantido', txt: `Qualquer nota ${na} serve para ${nomeMeta}.`, obs }
   if (x > 10) {
     const max = (S + 10 * alvo.peso) / (W + alvo.peso)
-    return { cls: 'bad', num: ic('nao') + 'Não dá', txt: `Tirando 10 na ${alvo.nome}, a média vai até ${fmt(max)}.`, obs }
+    return { cls: 'bad', num: ic('nao') + 'Não dá', txt: `Tirando 10 ${na}, a média vai até ${fmt(max)}.`, obs }
   }
-  return { cls: '', num: fmt(Math.ceil(x * 100 - 1e-9) / 100), txt: `na ${alvo.nome} para ${nomeMeta}`, obs }
+  return { cls: '', num: fmt(Math.ceil(x * 100 - 1e-9) / 100), txt: `${na} para ${nomeMeta}`, obs }
 }
 function precisaPara(T) {
   const alvo = MAT2.find((a) => a.id === 'C')
@@ -166,7 +166,7 @@ function montarApp() {
     </div>
   </div>
   ${E.modo === 'cel' ? `<div class="folha-fundo" id="folha-fundo"></div>
-  <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" aria-hidden="true">
+  <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" aria-hidden="true" inert>
     <div class="pega" aria-hidden="true"></div>
     <header id="folha-cab"><h3 id="folha-t">Todas as matérias</h3><button type="button" id="folha-x" aria-label="Fechar">${ic('fechar')}</button></header>
     <div class="rolar" id="folha-lista"></div>
@@ -332,7 +332,7 @@ function simHtml() {
   const pend = MAT2.filter((a) => a.nota == null)
   return `<div class="sim" id="sim" data-aberto="${E.aberto}">
     <button class="sim-topo" type="button" aria-expanded="${E.aberto}" id="sim-topo"><span class="ic">${ic('calc')}</span><strong>Simular notas</strong>${ic('baixo', 'seta')}</button>
-    <div class="sim-corpo"><div>
+    <div class="sim-corpo" ${E.aberto ? '' : 'inert'}><div>
       <div class="aviso" role="note">${ic('info')}<span>Simulação não oficial. Nada é salvo.</span></div>
       <div class="bloco"><div class="medias" aria-live="polite">
         <div class="media atual"><div class="t">Média atual</div><div class="v" id="m-atual">—</div><div class="d" id="m-atual-d"></div></div>
@@ -390,7 +390,7 @@ function ligarVista(v) {
   else if (mais) mais.addEventListener('click', () => { E.todas = !E.todas; mais.setAttribute('aria-expanded', E.todas); $('#lista', v).classList.toggle('aberta', E.todas) })
   const sim = $('#sim', v)
   if (!sim) return
-  $('#sim-topo', v).addEventListener('click', () => { E.aberto = !E.aberto; sim.dataset.aberto = E.aberto; $('#sim-topo', v).setAttribute('aria-expanded', E.aberto) })
+  $('#sim-topo', v).addEventListener('click', () => { E.aberto = !E.aberto; sim.dataset.aberto = E.aberto; $('.sim-corpo', sim).inert = !E.aberto; $('#sim-topo', v).setAttribute('aria-expanded', E.aberto) })
   $$('[data-sim]', v).forEach((i) => i.addEventListener('input', () => { E.sim[i.dataset.sim] = i.value; atualizarSim() }))
   $$('[data-alvo]', v).forEach((b) => b.addEventListener('click', () => { E.alvo = b.dataset.alvo; $$('[data-alvo]', v).forEach((x) => x.setAttribute('aria-pressed', x === b)); atualizarSim() }))
   $$('[data-meta]', v).forEach((b) => b.addEventListener('click', () => {
@@ -427,7 +427,7 @@ function atualizarSim(primeira = false, instante = false) {
   if (semMov) { regua.offsetWidth; regua.classList.remove('parada') }
   const bom = c.simul >= 8
   const f = $('#falta'); f.classList.toggle('ok', bom)
-  f.innerHTML = bom ? `${ic('ok', 'i-s')} Com essas notas, você fica no <b>bom desempenho</b> ${STAR}` : `Faltam <b>${fmt(8 - c.simul)}</b> para o <b>bom desempenho</b> ${STAR}`
+  f.innerHTML = bom ? `${ic('ok', 'i-s')} Com essas notas, você fica no <b>bom</b> <span class="junto"><b>desempenho</b> ${STAR}</span>` : `Faltam <b>${fmt(8 - c.simul)}</b> para o <b>bom</b> <span class="junto"><b>desempenho</b> ${STAR}</span>`
   // pico: só no momento em que passa a chegar no 8
   if (bom && noBom === false && !parado) { const m = $('#marco8'); m.classList.remove('pico'); m.offsetWidth; m.classList.add('pico') }
   noBom = bom
@@ -461,10 +461,19 @@ function contar(el, de, ate) {
   requestAnimationFrame(passo)
 }
 
+// a tela é redesenhada ao trocar de aba ou período: o foco do teclado vai para o mesmo botão na tela nova,
+// e os atalhos "Simular..." levam para o simulador
+function seguirFoco(velho) {
+  const a = document.activeElement; if (!velho?.contains(a)) return null
+  if (a.dataset.aba) return `[data-aba="${a.dataset.aba}"]`
+  if (a.dataset.per) return `[data-per="${a.dataset.per}"]`
+  return a.dataset.ir ? '#sim-topo' : null
+}
 function trocar(dir, rolar = false) {
   const troca = $('#troca'); if (!troca) return
   $$('.vista.sai', troca).forEach((x) => x.remove())
   const velho = $('.vista', troca)
+  const foco = seguirFoco(velho)
   const h0 = troca.offsetHeight // se outra troca ainda estava no meio, parte da altura em que ela está
   const novo = vista(); novo.style.setProperty('--dx', dir)
   if (velho) {
@@ -475,6 +484,7 @@ function trocar(dir, rolar = false) {
   }
   troca.append(novo); ligarVista(novo); ultimoSimul = null; noBom = null; atualizarSim(false, true); if (!reguaVista) esperarRegua()
   posicionarMarcas(true)
+  if (foco) $(foco, novo)?.focus({ preventScroll: true })
   // a altura vai da antiga para a nova aos poucos, em vez de pular
   clearTimeout(tAltura); troca.style.transition = 'none'; troca.style.height = ''
   const h1 = troca.offsetHeight
@@ -516,12 +526,12 @@ function abrirFolha() {
   $('#folha-t').textContent = `Todas as matérias · ${PERS.find((p) => p[0] === E.per)[1]}`
   $('#folha-lista').innerHTML = listaMaterias()
   f.style.setProperty('--arrasto', '0px')
-  f.classList.add('aberta'); f.setAttribute('aria-hidden', 'false'); $('#folha-fundo').classList.add('aberta')
+  f.inert = false; f.classList.add('aberta'); f.setAttribute('aria-hidden', 'false'); $('#folha-fundo').classList.add('aberta')
   setTimeout(() => $('#folha-x').focus(), 50)
 }
 function fecharFolha() {
   const f = $('#folha'); if (!f) return
-  f.classList.remove('aberta'); f.setAttribute('aria-hidden', 'true'); $('#folha-fundo').classList.remove('aberta')
+  f.inert = true; f.classList.remove('aberta'); f.setAttribute('aria-hidden', 'true'); $('#folha-fundo').classList.remove('aberta')
   $('#mais')?.focus()
 }
 function ligarFolha() {
@@ -638,7 +648,7 @@ function modeloHtml() {
   const nome = { cel: 'celular', desk: 'computador' }
   const outro = E.modo === 'cel' ? 'desk' : 'cel'
   const arquivo = { cel: 'celular.html', desk: 'computador.html' }
-  return `<p class="modelo"><a href="${arquivo[outro]}">Ver o modelo de ${nome[outro]}</a>${fixo ? ' · <a href="reconhecer.html">Reconhecer meu aparelho</a>' : ''}${escurecido ? '<br>Seu navegador está escurecendo este site. As cores certas são as claras.' : ''}</p>`
+  return `<p class="modelo"><a href="${arquivo[outro]}">Ver o modelo de ${nome[outro]}</a>${fixo ? ' · <a href="reconhecer.html">Reconhecer meu aparelho</a>' : ''}${escurecido && tema === 'claro' ? '<br>Seu navegador está escurecendo este site. As cores certas são as claras.' : ''}</p>`
 }
 
 // ---------- abrir ----------
@@ -646,7 +656,8 @@ function modeloHtml() {
 // Abertas por fora, elas mesmas vão para a moldura.
 const NA_MOLDURA = window.name === 'lp-claro'
 // Se mesmo assim o navegador ainda escurece a página, a cor de sistema "Canvas" vem escura. Só serve para avisar.
-const escurecido = (() => {
+// Com a aparência escura escolhida, Canvas é escura de propósito: aí não há o que avisar.
+const escurecido = tema === 'claro' && (() => {
   const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;background-color:Canvas'
   document.documentElement.append(d); const c = getComputedStyle(d).backgroundColor.match(/\d+(\.\d+)?/g); d.remove()
   return !!c && (+c[0] + +c[1] + +c[2]) / 3 < 128

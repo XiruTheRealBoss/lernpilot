@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading';
 import { ApiError, gradingClient, type AccountUser } from '../account/client';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
+import { accountOverview, describeGrades } from './overview';
 
 export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterView }: {
   user: AccountUser;
@@ -103,20 +104,24 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
   const archived = Boolean(subject?.archived || period?.archived);
   const scope = { subjectId, periodId };
   const manual = data?.profiles.find(row => row.origin === 'manual');
-  const currentProfile = data?.profiles.find(row => row.id === data.calculation?.profileId);
-  const rules = currentProfile?.rules ?? null;
   const editedGrade = data?.entries.find(grade => grade.id === editing);
 
-  const entries = data?.entries.map(grade => ({
-    grade,
-    editable: !archived && grade.source === 'manual' && grade.fixture_external_id === null,
-    categoryName: rules?.categories.find(row => row.id === grade.category_id)?.name,
-    value: grade.personal_value ?? grade.value,
-    weight: grade.personal_weight ?? grade.weight,
-    personallyEdited: grade.personal_value !== null || grade.personal_weight !== null,
-    origin: grade.fixture_external_id ? 'Importação fictícia' : grade.source === 'manual' ? 'Registro manual' : 'Outro registro',
-    conflicted: data.conflictedGradeIds.includes(grade.id),
-  })) ?? [];
+  const { profile: currentProfile, rules = null, entries = [] } = data ? describeGrades(data, archived) : {};
+
+  /** Reads all subjects of the period. One failed subject stops the export, so the sheet never silently lacks one. */
+  async function loadOverviews() {
+    if (!catalog || !period) return [];
+    const subjects = catalog.subjects.filter(row => !row.archived || row.id === subjectId);
+    try {
+      return await Promise.all(subjects.map(async row => {
+        const result = await gradingClient.scope(owner, { subjectId: row.id, periodId: period.id });
+        return accountOverview({ subject: row, period, data: result, ...describeGrades(result, row.archived) });
+      }));
+    } catch (failure) {
+      if (mounted.current) onError(failure);
+      throw failure;
+    }
+  }
 
   return (
     <View
@@ -149,6 +154,7 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
         requestDelete: setDeleting,
         removeGrade: id => perform(async () => { await gradingClient.remove(owner, id); }),
         cancelDelete: () => setDeleting(undefined),
+        loadOverviews,
         refresh: () => { setError(''); setRevision(value => value + 1); },
       }}
     />

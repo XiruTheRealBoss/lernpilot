@@ -52,6 +52,13 @@
   .lp-overview-detailed th:nth-child(4) { width: 21%; }
   .lp-overview-detailed th:nth-child(5) { width: 17%; }
   .lp-overview-simple th:last-child { width: 25%; }
+  .lp-overview-summary th:nth-child(1) { width: 28%; }
+  .lp-overview-summary th:nth-child(3), .lp-overview-summary th:nth-child(4) { width: 15%; }
+  .lp-overview-summary small { display: block; }
+  .lp-overview-subject { margin-top: 20pt; break-inside: avoid; }
+  .lp-overview-subject-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12pt; margin-bottom: 8pt; border-bottom: 2pt solid #1d4ed8; padding-bottom: 4pt; break-after: avoid; }
+  .lp-overview-print .lp-overview-subject-head h1 { font-size: 16pt; }
+  .lp-overview-subject-head strong { color: #1d4ed8; font-size: 12pt; }
   .lp-overview-print strong { font-weight: 700; }
   .lp-overview-value strong { font-size: 11pt; line-height: 1.2; }
   .lp-overview-value small { margin-left: 2pt; white-space: nowrap; }

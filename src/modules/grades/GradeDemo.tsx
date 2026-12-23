@@ -17,6 +17,26 @@ const makeDemoSubjects = (): LegacySubject[] => [{
   mediaSubperiodos: [{ nota: 7, periodo: { subPeriodo: { codSubPeriodo: '1' } } }],
 }];
 
+/** Further fictional subjects, listed below the interactive example and included in the printed overview. */
+const demoSubject = (name: string, first: [number, number], second: [number | null, number | null]): LegacySubject => ({
+  nomeDisciplina: name,
+  provas: (['1', '2'] as const).flatMap((half, index) => {
+    const [test, activity] = [first, second][index];
+    const periodo = { subPeriodo: { codSubPeriodo: half } };
+    return [
+      { codigoProva: `P1_${half}`, nomeProva: `Prova do ${half}º semestre`, nota: test, periodo, formulaNota: `(PR${half}+DS${half})/2` },
+      { codigoProva: `D1_${half}`, nomeProva: `Atividade do ${half}º semestre`, nota: activity, periodo },
+    ];
+  }),
+});
+const otherDemoSubjects = [
+  demoSubject('Português', [7.5, 8], [8, 7]),
+  demoSubject('Química', [5.5, 7], [6, null]),
+  demoSubject('História', [8, 9], [8.5, 9]),
+  demoSubject('Inglês', [9, 8.5], [null, 9]),
+  demoSubject('Física', [6, 6.5], [null, null]),
+];
+
 const format = (value: number | null): string => value == null ? 'Sem nota' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const demoScale = { min: 0, max: 10 };
 const originLabel = { imported: 'Valor importado de exemplo (fictício)', calculated: 'Valor calculado', simulated: 'Simulação' };
@@ -96,10 +116,23 @@ export function GradeDemo() {
                 </ul>
               </>
             )}
-            <GradeOverviewButton overview={demoOverview(subject, semester, target)} />
           </article>
         );
       })}
+
+      <article className="bg-card rounded-card shadow-card p-5 space-y-3">
+        <h2 className="font-bold text-texto">Outras matérias · exemplo fictício</h2>
+        <ul className="divide-y divide-borda text-sm text-texto">
+          {otherDemoSubjects.map((subject) => (
+            <li key={subject.nomeDisciplina} className="flex justify-between gap-3 py-2">
+              <span>{subject.nomeDisciplina}</span>
+              <span className="tabular-nums">{format(semester === 'ano' ? mediaAnual(subject, target).media : statusSemestre(subject, semester, target).media)}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+
+      <GradeOverviewButton load={() => [...subjects, ...otherDemoSubjects].map((subject) => demoOverview(subject, semester, target))} />
 
       <form onSubmit={saveManualDemoGrade} className="bg-card rounded-card shadow-card p-5 flex flex-wrap gap-3 items-end">
         <label className="text-sm text-texto">Nota fictícia da Prova C (vazio remove)

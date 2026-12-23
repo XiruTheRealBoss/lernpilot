@@ -12,7 +12,7 @@ Der Knopf „Salvar visão geral em PDF“ öffnet den Druckdialog des Browsers.
 
 ## Umfang und Grenzen
 
-Eine Übersicht enthält genau ein Fach und einen Zeitraum. Die Demo bildet die alte Prototyp-Rechnung mit fiktiven Daten ab.
+Eine Übersicht enthält alle nicht archivierten Fächer eines Zeitraums: zuerst die Durchschnitte je Fach, danach die Leistungen. Fächer ohne Noten bleiben in der Liste sichtbar. Einen fächerübergreifenden Durchschnitt gibt es nicht, weil keine Schulregel dafür bestätigt ist. Lässt sich ein Fach nicht laden, entsteht kein PDF. Bei nur einem Fach bleibt das bisherige Blatt. Die Demo bildet die alte Prototyp-Rechnung mit fiktiven Daten ab.
 
 Eine gespeicherte Datei liegt außerhalb der App. Abmelden und Löschen entfernen sie nicht; der Text am Knopf weist darauf hin. Ein PDF ist nachträglich veränderbar, der Hinweis schützt deshalb vor Verwechslung, nicht vor Fälschung.
 

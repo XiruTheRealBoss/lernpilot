@@ -1,6 +1,7 @@
 import { mediaAnual, num, statusSemestre, type LegacySubject, type Semester } from './engine';
 import { display, problemLabels } from './gradeText';
-import type { GradeCenterViewProps } from './GradeCenterView';
+import type { GradeCenterViewProps, GradeEntryView } from './GradeCenterView';
+import type { GradingResult } from '../../shared/contracts/grading';
 
 /**
  * Print-ready content of the unofficial grade overview. Pure functions: no network, no storage.
@@ -78,6 +79,23 @@ export function accountOverview({ subject, period, data, rules, entries }: Accou
       .map(({ grade }) => ({ name: grade.label.trim() || 'Nota total', grade: withScale(grade.value, grade) })),
     basis: 'A média vem do perfil de cálculo configurado nesta conta. As regras não foram confirmadas por uma escola.',
   };
+}
+
+/** Resolves what the screen and the overview show for each stored grade. */
+export function describeGrades(data: GradingResult, archived: boolean) {
+  const profile = data.profiles.find(row => row.id === data.calculation?.profileId);
+  const rules = profile?.rules ?? null;
+  const entries: GradeEntryView[] = data.entries.map(grade => ({
+    grade,
+    editable: !archived && grade.source === 'manual' && grade.fixture_external_id === null,
+    categoryName: rules?.categories.find(row => row.id === grade.category_id)?.name,
+    value: grade.personal_value ?? grade.value,
+    weight: grade.personal_weight ?? grade.weight,
+    personallyEdited: grade.personal_value !== null || grade.personal_weight !== null,
+    origin: grade.fixture_external_id ? 'Importação fictícia' : grade.source === 'manual' ? 'Registro manual' : 'Outro registro',
+    conflicted: data.conflictedGradeIds.includes(grade.id),
+  }));
+  return { profile, rules, entries };
 }
 
 /** The offline demo uses the older prototype rules, so it needs its own small mapping. */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { PrintBrandMark } from '../../design/Brand';
 import { secondary } from './GradeCenterForms';
@@ -15,9 +15,7 @@ function Bar({ share }: { share: number }) {
   </svg>;
 }
 
-function Sheet({ overview }: { overview: GradeOverview }) {
-  const { average, groups, rows, totals } = overview;
-  const detailed = rows.some(row => row.date !== null);
+function Frame({ fictional, children }: { fictional: boolean; children: ReactNode }) {
   // Browsers repeat a table header on every printed page, so logo and notice cannot be separated from the content.
   return <table className="lp-overview-print" lang="pt-BR">
     <thead><tr><th scope="col">
@@ -25,21 +23,16 @@ function Sheet({ overview }: { overview: GradeOverview }) {
         <span className="lp-overview-brand"><PrintBrandMark /> Lernpilot</span>
         <span>Visão geral das notas</span>
       </div>
-      <p className="lp-overview-notice">{unofficialNotice}{overview.fictional && ' Dados fictícios.'}</p>
+      <p className="lp-overview-notice">{unofficialNotice}{fictional && ' Dados fictícios.'}</p>
     </th></tr></thead>
-    <tbody><tr><td>
-      <div className="lp-overview-hero">
-        <div>
-          <h1>{overview.subject}</h1>
-          <p className="lp-overview-period">{overview.period}</p>
-          <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}Criado em {overview.createdOn}</p>
-        </div>
-        <section className="lp-overview-average">
-          <h2>{average.label}</h2>
-          <p className="lp-overview-number">{average.value}</p>
-          {average.details.map(detail => <p key={detail} className="lp-overview-soft">{detail}</p>)}
-        </section>
-      </div>
+    <tbody><tr><td>{children}</td></tr></tbody>
+  </table>;
+}
+
+function Details({ overview, basis }: { overview: GradeOverview; basis?: string }) {
+  const { groups, rows, totals } = overview;
+  const detailed = rows.some(row => row.date !== null);
+  return <>
       {groups.length > 0 && <section>
         <h2>Composição da média</h2>
         <table>
@@ -50,7 +43,7 @@ function Sheet({ overview }: { overview: GradeOverview }) {
           </tr>)}</tbody>
         </table>
       </section>}
-      <p className="lp-overview-basis">{overview.basis}</p>
+      {basis && <p className="lp-overview-basis">{basis}</p>}
       <section>
         <h2>Avaliações</h2>
         {rows.length === 0 ? <p>Nenhuma avaliação registrada neste período.</p> : <table className={detailed ? 'lp-overview-detailed' : 'lp-overview-simple'}>
@@ -67,30 +60,97 @@ function Sheet({ overview }: { overview: GradeOverview }) {
         <h2>Nota total importada, fora do cálculo</h2>
         {totals.map((total, index) => <p key={index}>{total.name}: {total.grade}</p>)}
       </section>}
-    </td></tr></tbody>
-  </table>;
+  </>;
 }
 
-/** Opens the browser's print dialog, where the student can choose "save as PDF". Nothing is sent or stored by the app. */
-export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
-  const [printing, setPrinting] = useState(false);
+function SubjectSheet({ overview }: { overview: GradeOverview }) {
+  const { average } = overview;
+  return <Frame fictional={overview.fictional}>
+      <div className="lp-overview-hero">
+        <div>
+          <h1>{overview.subject}</h1>
+          <p className="lp-overview-period">{overview.period}</p>
+          <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}Criado em {overview.createdOn}</p>
+        </div>
+        <section className="lp-overview-average">
+          <h2>{average.label}</h2>
+          <p className="lp-overview-number">{average.value}</p>
+          {average.details.map(detail => <p key={detail} className="lp-overview-soft">{detail}</p>)}
+        </section>
+      </div>
+      <Details overview={overview} basis={overview.basis} />
+  </Frame>;
+}
+
+/** All subjects of one period: the averages at a glance first, then the grades behind each one. */
+function PeriodSheet({ overviews }: { overviews: GradeOverview[] }) {
+  const [first] = overviews;
+  const filled = overviews.filter(({ rows, totals }) => rows.length + totals.length > 0);
+  // Deliberately no average across subjects: no school rule for one is confirmed.
+  return <Frame fictional={overviews.some(({ fictional }) => fictional)}>
+    <div className="lp-overview-hero"><div>
+      <h1>Todas as matérias</h1>
+      <p className="lp-overview-period">{first.period}</p>
+      <p className="lp-overview-soft">{first.periodRange && `${first.periodRange} · `}Criado em {first.createdOn}</p>
+    </div></div>
+    <section>
+      <h2>Médias por matéria</h2>
+      <table className="lp-overview-summary">
+        <thead><tr><th scope="col">Matéria</th><th scope="col">Situação da média</th><th scope="col">Avaliadas</th><th scope="col" className="lp-overview-value">Média</th></tr></thead>
+        <tbody>{overviews.map(({ subject, average, rows }, index) => <tr key={index}>
+          <td><strong>{subject}</strong></td>
+          <td>{average.label}<small>{average.details.join(' ')}</small></td>
+          <td>{rows.length ? `${rows.filter(row => row.position !== null).length} de ${rows.length}` : 'Sem notas'}</td>
+          <td className="lp-overview-value"><strong>{average.value}</strong></td>
+        </tr>)}</tbody>
+      </table>
+    </section>
+    <p className="lp-overview-basis">{first.basis}</p>
+    {filled.map((overview, index) => <div key={index} className="lp-overview-subject">
+      <div className="lp-overview-subject-head"><h1>{overview.subject}</h1><p>{overview.average.label}: <strong>{overview.average.value}</strong></p></div>
+      <Details overview={overview} />
+    </div>)}
+  </Frame>;
+}
+
+/**
+ * Opens the browser's print dialog, where the student can choose "save as PDF". Nothing is sent or stored by the app.
+ * `load` returns one overview per subject; a single subject keeps its own sheet.
+ */
+export function GradeOverviewButton({ load }: { load: () => GradeOverview[] | Promise<GradeOverview[]> }) {
+  const [printing, setPrinting] = useState<GradeOverview[]>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (!printing) return;
     const title = document.title;
-    document.title = `Visão geral não oficial - ${overview.subject}`;
-    const done = () => setPrinting(false);
+    document.title = `Visão geral não oficial - ${printing.length === 1 ? printing[0].subject : 'Todas as matérias'}`;
+    const done = () => setPrinting(undefined);
     window.addEventListener('afterprint', done);
     return () => { window.removeEventListener('afterprint', done); document.title = title; };
-  }, [printing, overview.subject]);
+  }, [printing]);
 
-  function print() {
+  function print(overviews: GradeOverview[]) {
+    // A locked session removes this button while loading; its grades must not reach the page afterwards.
+    if (!mounted.current || !overviews.length) return;
     // The sheet has to be in the document before the browser takes its snapshot.
-    flushSync(() => setPrinting(true));
+    flushSync(() => setPrinting(overviews));
     window.print();
   }
+  function start() {
+    setFailed(false);
+    const overviews = load();
+    if (Array.isArray(overviews)) { print(overviews); return; }
+    setLoading(true);
+    void overviews.then(print).catch(() => { if (mounted.current) setFailed(true); })
+      .finally(() => { if (mounted.current) setLoading(false); });
+  }
   return <div className="space-y-1">
-    <button type="button" className={secondary} onClick={print}>Salvar visão geral em PDF</button>
-    <p className="text-sm text-texto-suave">Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o LernPilot não pode apagá-lo.</p>
-    {printing && createPortal(<Sheet overview={overview} />, document.body)}
+    <button type="button" className={secondary} disabled={loading} onClick={start}>{loading ? 'Preparando o PDF…' : 'Salvar visão geral em PDF'}</button>
+    {failed && <p role="alert" className="text-sm">Não foi possível carregar todas as matérias. O PDF não foi criado.</p>}
+    <p className="text-sm text-texto-suave">Inclui todas as matérias do período. Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o LernPilot não pode apagá-lo.</p>
+    {printing && createPortal(printing.length === 1 ? <SubjectSheet overview={printing[0]} /> : <PeriodSheet overviews={printing} />, document.body)}
   </div>;
 }

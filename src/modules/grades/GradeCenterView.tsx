@@ -5,9 +5,9 @@ import { CatalogEditor, GradeEditor, ProfileEditor, card, field, primary, second
 import { GradeOverviewButton } from './GradeOverviewPrint';
 import { display, problemLabels } from './gradeText';
 import { AccountTarget } from './GradeTarget';
-import { accountOverview } from './overview';
+import type { GradeOverview } from './overview';
 
-interface GradeEntryView {
+export interface GradeEntryView {
   grade: GradeRecord;
   editable: boolean;
   categoryName?: string;
@@ -56,6 +56,8 @@ export interface GradeCenterViewProps {
     removeGrade: (id: string) => void;
     cancelDelete: () => void;
     refresh: () => void;
+    /** Every subject of the selected period, freshly read for the printed overview. */
+    loadOverviews: () => Promise<GradeOverview[]>;
   };
 }
 
@@ -112,7 +114,7 @@ export function GradeCenterView({
       {data && <>
         {archived && <p role="status">Seleção arquivada. Restaure a disciplina ou o período para editar.</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
-        {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
+        {subject && period && <GradeOverviewButton load={actions.loadOverviews} />}
         {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
         {!archived && <div ref={editor} tabIndex={-1}>
           <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GradeRecord, GradingResult, GradingRules } from '../../shared/contracts/grading';
 import { GradeOverviewButton, unofficialNotice } from './GradeOverviewPrint';
@@ -119,6 +119,41 @@ it('maps the fictional demo without passing a pending grade off as complete', ()
   expect(imported.average.details).toContain('Valor importado de exemplo (fictício).');
 });
 
+it('prints every subject on one sheet, names empty ones and invents no overall average', async () => {
+  const math = build([record(1), record(2, { value: null })]);
+  const empty = { ...build([], null), subject: 'História' };
+  vi.stubGlobal('print', vi.fn());
+  render(<GradeOverviewButton load={() => Promise.resolve([math, empty])} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
+  await waitFor(() => expect(print).toHaveBeenCalledOnce());
+  const sheet = document.querySelector<HTMLElement>('body > .lp-overview-print')!;
+  const summary = within(sheet.querySelector<HTMLElement>('.lp-overview-summary')!);
+  expect(summary.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual([
+    'MatemáticaMédia calculadaPeso coberto: 100%.1 de 27,1234', 'HistóriaMédia indisponívelNenhum perfil de cálculo foi salvo.Sem notas—',
+  ]);
+  expect(within(sheet).getAllByRole('heading', { level: 1 }).map(node => node.textContent)).toEqual(['Todas as matérias', 'Matemática']);
+  expect(within(sheet).getByText(unofficialNotice).closest('thead')).not.toBeNull();
+  expect(document.title).toBe('Visão geral não oficial - Todas as matérias');
+  act(() => { window.dispatchEvent(new Event('afterprint')); });
+  vi.unstubAllGlobals();
+});
+
+it('creates no incomplete sheet when a subject fails or the session locks meanwhile', async () => {
+  vi.stubGlobal('print', vi.fn());
+  const button = render(<GradeOverviewButton load={() => Promise.reject(new Error('x'))} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('O PDF não foi criado');
+  button.unmount();
+  let deliver!: (value: ReturnType<typeof build>[]) => void;
+  const pending = render(<GradeOverviewButton load={() => new Promise(resolve => { deliver = resolve; })} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
+  pending.unmount();
+  await act(async () => deliver([build([record(1)])]));
+  expect(document.querySelector('.lp-overview-print')).toBeNull();
+  expect(print).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
 it('prints one sheet with the notice, then restores the page without storing or sending anything', () => {
   const store = vi.spyOn(Storage.prototype, 'setItem');
   const request = vi.spyOn(globalThis, 'fetch');
@@ -129,7 +164,7 @@ it('prints one sheet with the notice, then restores the page without storing or 
     expect(within(sheet).getByText('Nenhuma avaliação registrada neste período.')).toBeInTheDocument();
   });
   vi.stubGlobal('print', print);
-  render(<GradeOverviewButton overview={build([], null)} />);
+  render(<GradeOverviewButton load={() => [build([], null)]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
   expect(print).toHaveBeenCalledOnce();
   expect(document.title).toBe('Visão geral não oficial - Matemática');

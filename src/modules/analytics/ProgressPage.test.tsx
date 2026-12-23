@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
-import { gradingClient, type AccountTask } from '../account/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { examClient, gradingClient, type AccountExam, type AccountTask } from '../account/client';
 import type { GradeRecord, GradingResult, GradingRules } from '../../shared/contracts/grading';
 import { calculateGrading } from '../grades/engine';
 import { ProgressPage } from './ProgressPage';
@@ -31,6 +31,7 @@ const task = (n: number, dueAt: string | null, completedAt: string | null): Acco
   createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
 const tasks = [task(1, null, '2026-12-02T00:00:00.000Z'), task(2, '2026-12-01T00:00:00.000Z', null), task(3, null, null)];
 
+beforeEach(() => { vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true }); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 function mockCatalog(subjects = [math, history, old], periods = [second, first]) {
@@ -148,4 +149,42 @@ it('shows other scales as a table only and reports a failing target request', as
   render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
   expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toBeTruthy();
   expect(onError).toHaveBeenCalledTimes(1);
+});
+
+const examOn = (n: number, scheduledOn: string): AccountExam => ({ id: uuid(300 + n), title: `Prova ${n}`, scheduledOn, subjectId: null,
+  periodId: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
+
+it('zeigt „Provas por semana“ aus den Prüfungen des Kontos', async () => {
+  mockCatalog();
+  vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) => Promise.resolve(result(subjectId, periodId, [])));
+  vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+  vi.mocked(examClient.list).mockResolvedValue({ complete: true, exams: [
+    examOn(1, '2026-12-14'), examOn(2, '2026-12-16'), examOn(3, '2026-12-20'), examOn(4, '2026-12-22'), examOn(5, '2027-03-01')] });
+  // Mittwoch, 16.12.2026
+  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} now={() => new Date(2026, 11, 16, 9)} />);
+  const card = within(await screen.findByRole('region', { name: 'Provas por semana' }));
+  await waitFor(() => expect(card.queryByRole('status')).not.toBeInTheDocument());
+  expect(examClient.list).toHaveBeenCalledWith(user.id);
+  fireEvent.click(card.getByRole('button', { name: 'Ver tabela' }));
+  const rows = within(card.getByRole('table', { name: 'Provas por semana' })).getAllByRole('row').slice(1).map(row => row.textContent);
+  // 14.12. ist schon vorbei und zählt nicht; die Jahreswoche zeigt das Jahr nur beim neuen Jahr.
+  expect(rows.slice(0, 3)).toEqual(['Semana de 14/12 a 20/12' + '2', 'Semana de 21/12 a 27/12' + '1', 'Semana de 28/12 a 03/01/2027' + '0']);
+  expect(rows).toHaveLength(8);
+});
+
+it('zeigt einen Hinweis ohne Prüfungen und bei einem Ladefehler', async () => {
+  mockCatalog();
+  vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) => Promise.resolve(result(subjectId, periodId, [])));
+  vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+  const view = render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  expect(await screen.findByText(/Nenhuma prova nas próximas oito semanas/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Provas' })).toHaveAttribute('href', '/account/exams');
+  view.unmount();
+  const failure = new Error('offline');
+  vi.mocked(examClient.list).mockRejectedValue(failure);
+  const onError = vi.fn();
+  render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
+  expect(await screen.findByText('Não foi possível carregar as provas.')).toBeInTheDocument();
+  expect(onError).toHaveBeenCalledWith(failure);
+  expect(screen.getByRole('heading', { name: 'Média por matéria' })).toBeInTheDocument();
 });

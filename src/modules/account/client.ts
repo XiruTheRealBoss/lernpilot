@@ -3,10 +3,12 @@ import { userSchema as user, taskSchema as task, sessionResponseSchema } from '.
 import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingResult, periodRecord, subjectRecord,
   type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradeTarget, type SaveGradingProfile,
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
+import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
 export type AccountTask = z.infer<typeof task>;
+export type AccountExam = z.infer<typeof exam>;
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) { super(message); }
 }
@@ -71,4 +73,23 @@ export const gradingClient = {
   create: (owner: string, input: NewGrade) => request('/grades', gradeRecord, 'POST', input, owner),
   edit: (owner: string, id: string, input: EditGrade) => request(`/grades/${id}`, gradeRecord, 'PATCH', input, owner),
   remove: (owner: string, id: string) => request(`/grades/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner),
+};
+
+/** Pages of 100 by id, like the API. 500 exams are far beyond a school year; more are not loaded. */
+const EXAM_PAGES = 5;
+export const examClient = {
+  async list(owner: string): Promise<{ exams: AccountExam[]; complete: boolean }> {
+    const exams: AccountExam[] = [];
+    for (let page = 0; page < EXAM_PAGES; page++) {
+      const after = exams[exams.length - 1]?.id;
+      const query = new URLSearchParams({ limit: '100', ...(after ? { after } : {}) });
+      const batch = (await request(`/exams?${query}`, z.object({ exams: z.array(exam).max(100) }), 'GET', undefined, owner)).exams;
+      exams.push(...batch);
+      if (batch.length < 100) return { exams, complete: true };
+    }
+    return { exams, complete: false };
+  },
+  create: async (owner: string, input: CreateExamInput) => (await request('/exams', z.object({ exam }), 'POST', input, owner)).exam,
+  update: async (owner: string, id: string, input: UpdateExamInput) => (await request(`/exams/${id}`, z.object({ exam }), 'PATCH', input, owner)).exam,
+  remove: async (owner: string, id: string) => { await request(`/exams/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner); },
 };

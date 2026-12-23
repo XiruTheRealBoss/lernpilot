@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { gradingClient, type AccountTask, type AccountUser } from '../account/client';
+import { examClient, gradingClient, type AccountExam, type AccountTask, type AccountUser } from '../account/client';
 import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading';
 import { DesignPageHead } from '../../design/DesignUi';
-import { C, ChartCard, LineChart, RankedBars, SegmentedBar } from '../../design/charts';
+import { C, ChartCard, Columns, LineChart, RankedBars, SegmentedBar } from '../../design/charts';
+import { examsPerWeek, localToday, shortDate } from '../exams/examDates';
 import { display } from '../grades/gradeText';
 import { neededText } from '../grades/GradeTarget';
 import { secondary } from '../grades/GradeCenterForms';
@@ -61,8 +62,11 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note: s
   );
 }
 
-export function ProgressPage({ user, tasks, onError, onLogout }: {
-  user: AccountUser; tasks: AccountTask[]; onError: (failure: unknown) => void; onLogout: () => void;
+/** null while loading, 'failed' when the exam list could not be read. */
+type ExamState = AccountExam[] | null | 'failed';
+
+export function ProgressPage({ user, tasks, onError, onLogout, now = () => new Date() }: {
+  user: AccountUser; tasks: AccountTask[]; onError: (failure: unknown) => void; onLogout: () => void; now?: () => Date;
 }) {
   const owner = user.id;
   const [catalog, setCatalog] = useState<GradeCatalog | null>(null);
@@ -72,6 +76,15 @@ export function ProgressPage({ user, tasks, onError, onLogout }: {
   // The period whose last load failed; switching period or retrying clears it.
   const [failedPeriod, setFailedPeriod] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [exams, setExams] = useState<ExamState>(null);
+
+  // Exams do not depend on the period: the chart always shows the coming weeks.
+  useEffect(() => {
+    let active = true;
+    void examClient.list(owner).then(list => { if (active) setExams(list.exams); })
+      .catch(failure => { if (active) { setExams('failed'); onError(failure); } });
+    return () => { active = false; };
+  }, [owner, onError]);
 
   useEffect(() => {
     let active = true;
@@ -95,6 +108,7 @@ export function ProgressPage({ user, tasks, onError, onLogout }: {
 
   // Never show numbers of another period while the chosen one loads.
   const loaded = data?.periodId === periodId ? data.loaded : null;
+  const today = localToday(now());
   const work = useMemo(() => taskProgress(tasks, new Date()), [tasks]);
 
   const head = (
@@ -122,7 +136,7 @@ export function ProgressPage({ user, tasks, onError, onLogout }: {
           {catalog.periods.map(row => <option key={row.id} value={row.id}>{row.name}{row.archived ? ' (arquivado)' : ''}</option>)}
         </select>
       </label>
-      {loaded ? <Content loaded={loaded} work={work} taskCount={tasks.length} />
+      {loaded ? <Content loaded={loaded} work={work} taskCount={tasks.length} exams={exams} today={today} />
         : failedPeriod === periodId ? <div className="space-y-3">
           <p role="alert">Não foi possível carregar o progresso de {period?.name ?? 'este período'}.</p>
           <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>
@@ -132,7 +146,24 @@ export function ProgressPage({ user, tasks, onError, onLogout }: {
   );
 }
 
-function Content({ loaded, work, taskCount }: { loaded: Loaded; work: ReturnType<typeof taskProgress>; taskCount: number }) {
+function ExamWeeks({ exams, today }: { exams: ExamState; today: string }) {
+  const weeks = Array.isArray(exams) ? examsPerWeek(exams, today) : [];
+  const total = weeks.reduce((sum, week) => sum + week.count, 0);
+  const detail = (week: { start: string; end: string }) => `Semana de ${shortDate(week.start, today)} a ${shortDate(week.end, today)}`;
+  return (
+    <ChartCard title="Provas por semana" note="Esta semana e as próximas sete, de segunda a domingo"
+      table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [detail(week), week.count]) }}>
+      {exams === null ? <p role="status" className="lp-stat-muted text-sm">Carregando provas…</p>
+        : exams === 'failed' ? <p className="lp-stat-muted text-sm">Não foi possível carregar as provas.</p>
+          : total ? <Columns cols={weeks.map((week, index) => ({ x: shortDate(week.start, today), value: week.count, detail: detail(week), accent: index === 0 && week.count > 0 }))} label="Provas por semana" />
+            : <p className="lp-stat-muted text-sm">Nenhuma prova nas próximas oito semanas. Marque suas provas em <a href="/account/exams">Provas</a>.</p>}
+    </ChartCard>
+  );
+}
+
+function Content({ loaded, work, taskCount, exams, today }: {
+  loaded: Loaded; work: ReturnType<typeof taskProgress>; taskCount: number; exams: ExamState; today: string;
+}) {
   const { subjects, results } = loaded;
   const overall = overallAverage(subjects);
   const monthly = monthlyAverages(results);
@@ -189,6 +220,8 @@ function Content({ loaded, work, taskCount }: { loaded: Loaded; work: ReturnType
             ? <SegmentedBar parts={[{ label: 'Concluídas', value: work.done, color: C.good }, { label: 'Pendentes', value: work.open, color: C.series }, { label: 'Atrasadas', value: work.overdue, color: C.bad }]} />
             : <p className="lp-stat-muted text-sm">Ainda não há tarefas.</p>}
         </ChartCard>
+
+        <ExamWeeks exams={exams} today={today} />
       </div>
     </>
   );

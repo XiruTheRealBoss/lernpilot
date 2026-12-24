@@ -36,6 +36,15 @@ describe('Übersetzung des Lyceum-Formats', () => {
     expect(grades.get('MAT-01:P2_1')).toBe(8);
     expect(grades.get('MAT-01:media:1')).toBe(8.1667);
   });
+  it('zählt berechnete Durchschnitte des Portals nie als einzelne Note', () => {
+    const { batch, notices } = translateLyceumReport({ boletim: [{ nomeDisciplina: 'Física', codDisciplina: 'F', provas: [
+      { codigoProva: 'P1_1', nomeProva: 'Prova 1', nota: 6 }, { codigoProva: 'MS1', nomeProva: 'Média', nota: '7,0', periodo: { subPeriodo: { codSubPeriodo: 1 } } },
+      { codigoProva: 'MF_1', nomeProva: 'Média Final', nota: 8 }, { codigoProva: 'X_1', nomeProva: 'Médias e medianas', nota: 9 },
+    ], mediaSubperiodos: [{ nota: 7, periodo: { subPeriodo: { codSubPeriodo: 1 } } }] }] }, fictionalOptions(1));
+    expect(batch.grades.map(({ label, kind }) => [label, kind])).toEqual([['Prova 1', 'assessment'],
+      ['Média Final', 'official_total'], ['Médias e medianas', 'assessment'], ['Média oficial', 'official_total']]);
+    expect(notices).toMatchObject([{ code: 'no_date', count: 2 }]);
+  });
   it('rät bei unklaren Werten nicht', () => {
     for (const value of ['10/20', 'AB', '8,5 pontos', true, {}]) {
       const { batch, notices } = one(value);

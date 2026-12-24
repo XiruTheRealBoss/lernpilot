@@ -47,6 +47,7 @@ export class LyceumCapture {
     });
     return { boletim, provas };
   }
+  get evaluatedSubjects(): number { return this.evaluations.size; }
   structure() {
     return { reports: this.reports.map(body => fieldNames(body)), evaluations: fieldNames([...this.evaluations.values()][0] ?? []) };
   }

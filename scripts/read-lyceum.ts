@@ -51,4 +51,7 @@ if (!batch.grades.length) {
 }
 const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
 if (error || !data) throw new Error('A leitura não pôde ser guardada. Use uma conta local sem dados fictícios do portal.');
+const undated = notices.find(({ code }) => code === 'no_date')?.count ?? 0;
+console.info(`${undated} notas sem data; lista de avaliações lida em ${capture.evaluatedSubjects} matéria(s).`);
+if (undated && capture.evaluatedSubjects) console.info('Campos das avaliações, sem valores:', JSON.stringify(capture.structure().evaluations));
 console.info(`${batch.grades.length} notas prontas para conferir em /account/import. Nada foi salvo no Boletim ainda.`);

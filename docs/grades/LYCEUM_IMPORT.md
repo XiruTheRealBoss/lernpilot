@@ -11,6 +11,7 @@ LernPilot hat kein Passwortfeld für das Portal. `api/login.js` und `api/boletim
 - Die Rohdaten bleiben im Arbeitsspeicher. Gespeichert wird das übersetzte Paket in der lokalen Datenbank.
 - Wird das Format nicht erkannt, erscheinen nur Feldnamen ohne Werte.
 - Voraussetzung ist die Erlaubnis der Schule. Vor einer Veröffentlichung sollte sie schriftlich vorliegen.
+- Das Portal führt eigene Durchschnitte („Média …“) in der Prüfungsliste. Sie werden als offizielle Durchschnitte übernommen, gleiche Werte nur einmal.
 - Angenommen und nicht bestätigt sind: Skala 0 bis 10 und die Kalenderhalbjahre als Zeiträume.
 
 ## Ablauf

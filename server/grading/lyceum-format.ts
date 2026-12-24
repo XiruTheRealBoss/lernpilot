@@ -116,18 +116,21 @@ export function translateLyceumReport(report: LyceumReport, options: LyceumOptio
         kind: input.kind, value, scale, weight: null, recordedOn: date ?? period.endsOn });
     };
 
+    const averages = objects(row.mediaSubperiodos).map(average =>
+      ({ period: text(at(average, 'periodo', 'subPeriodo', 'codSubPeriodo')), raw: average.nota }));
     for (const test of tests) {
       const testCode = text(test.codigoProva);
       if (!testCode) continue;
-      add({ id: testCode, kind: 'assessment', raw: test.nota,
-        label: text(test.nomeProva).replace(/^\d+º\s*Semestre\s*-\s*/i, '').slice(0, 200).trim() || testCode.slice(0, 200),
-        period: text(at(test, 'periodo', 'subPeriodo', 'codSubPeriodo')) || (/_(\d+)$/.exec(testCode)?.[1] ?? ''),
+      const label = text(test.nomeProva).replace(/^\d+º\s*Semestre\s*-\s*/i, '').slice(0, 200).trim() || testCode.slice(0, 200);
+      const period = text(at(test, 'periodo', 'subPeriodo', 'codSubPeriodo')) || (/_(\d+)$/.exec(testCode)?.[1] ?? '');
+      // The portal lists its own averages among the tests. They are never single grades, and a copy is left out.
+      const computed = /^média(?!\p{L})/iu.test(label);
+      if (computed && grade(test.nota) != null
+        && averages.some(average => average.period === period && grade(average.raw) === grade(test.nota))) continue;
+      add({ id: testCode, kind: computed ? 'official_total' : 'assessment', raw: test.nota, label, period,
         detail: details.get(JSON.stringify([comparable(rawName), testCode])) });
     }
-    for (const average of objects(row.mediaSubperiodos)) {
-      const period = text(at(average, 'periodo', 'subPeriodo', 'codSubPeriodo'));
-      add({ id: `media:${period}`, kind: 'official_total', raw: average.nota, label: 'Média oficial', period });
-    }
+    for (const { period, raw } of averages) add({ id: `media:${period}`, kind: 'official_total', raw, label: 'Média oficial', period });
   }
 
   const batch = portalBatchV1.parse({

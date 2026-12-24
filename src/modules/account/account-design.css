@@ -379,3 +379,14 @@
     transform: translateY(-1px);
   }
 }
+
+/* Short waits stay quiet: the text appears only when the server takes longer. */
+.lp-session-check {
+  padding: 1.5rem;
+  text-align: center;
+  animation: lp-session-check .2s ease-out .5s both;
+}
+
+@keyframes lp-session-check {
+  from { opacity: 0; }
+}

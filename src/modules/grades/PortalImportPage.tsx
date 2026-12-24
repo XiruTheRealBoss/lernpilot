@@ -124,12 +124,12 @@ export function PortalImportPage({ user, onError, onLogout }: {
     <LyceumConnect owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>
       {message.saved && <p><a className="underline" href="/account/grades">Ver no Boletim</a></p>}</div>}
-    {content}
+    {preview === undefined ? content : <div className="lp-appear space-y-6">{content}</div>}
   </section>;
   const reload = <button type="button" className={secondary} disabled={busy} onClick={received}>Atualizar prévia</button>;
 
   if (failed) return frame(<><p role="alert">Não foi possível carregar a prévia.</p>{reload}</>);
-  if (preview === undefined) return frame(<p role="status">Carregando…</p>);
+  if (preview === undefined) return frame(<p role="status" className="lp-loading">Carregando…</p>);
   if (preview === null) return frame(<div className={card}>
     <p>Não há notas do portal para conferir.</p>
     <p className="text-sm text-texto-suave">Quando o Lyceum estiver conectado, as notas aparecem aqui para você conferir antes de salvar.</p>

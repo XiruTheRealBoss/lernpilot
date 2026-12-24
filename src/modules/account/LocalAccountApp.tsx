@@ -266,7 +266,7 @@ export default function LocalAccountApp({
     if (page === 'progresso') return (
       <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={logout} />
-          : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check">Carregando…</p>}
+          : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
       </DesignShell>
     );
     return (
@@ -284,7 +284,7 @@ export default function LocalAccountApp({
               <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={field} disabled={busy} />
               <button disabled={busy || !tasks || !title.trim()} className={button}>Criar tarefa</button>
             </form>
-            {!tasks && !error && <p role="status" className="lp-session-check">Carregando…</p>}
+            {!tasks && !error && <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
             {tasks?.length === 0 && <p>Nenhuma tarefa. Crie uma tarefa fictícia para verificar o fluxo.</p>}
             <ul className="space-y-2">
               {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-borda p-3">
@@ -310,7 +310,7 @@ export default function LocalAccountApp({
     );
   }
   // Neither area is shown before the server has answered.
-  if (loading) return <p role="status" className="lp-session-check">Verificando sessão…</p>;
+  if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
   return (
     <AuthView
       mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}

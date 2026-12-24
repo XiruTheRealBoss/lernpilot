@@ -77,12 +77,12 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
 
   if (state === 'unavailable') return null;
   const alerts = problem && <p role="alert">{problem}</p>;
-  if (isRunning(state)) return <section aria-label="Lyceum" className={card}>
+  if (isRunning(state)) return <section aria-label="Lyceum" className={`${card} lp-appear`}>
     <h2 className="font-semibold">Lyceum</h2>
     <p role="status">{progressText[state]}</p>
     <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Cancelar</button>
   </section>;
-  if (connection.state === 'connected') return <section aria-label="Lyceum" className={card}>
+  if (connection.state === 'connected') return <section aria-label="Lyceum" className={`${card} lp-appear`}>
     <h2 className="font-semibold">Lyceum conectado</h2>
     <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}{connection.undated > 0 && `, ${connection.undated} sem data no portal`}. Última leitura às {time(connection.checkedAt)}.</p>
     {alerts}
@@ -93,7 +93,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
       <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Desconectar</button>
     </div>
   </section>;
-  return <section aria-label="Lyceum" className={card}>
+  return <section aria-label="Lyceum" className={`${card} lp-appear`}>
     <h2 className="font-semibold">Conectar ao Lyceum</h2>
     {connection.state === 'failed' && <p role="alert">{failedText[connection.reason]}</p>}
     {alerts}

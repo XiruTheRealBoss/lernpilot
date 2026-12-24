@@ -73,7 +73,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
   if (failed && !exams) return <section className={shell} aria-label="Provas">{head}
     <p role="alert">Não foi possível carregar as provas.</p>
     <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></section>;
-  if (!exams) return <section className={shell} aria-label="Provas">{head}<p role="status">Carregando…</p></section>;
+  if (!exams) return <section className={shell} aria-label="Provas">{head}<p role="status" className="lp-loading">Carregando…</p></section>;
 
   const row = (item: AccountExam, upcomingRow: boolean) => (
     <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
@@ -97,6 +97,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
   return (
     <section className={shell} aria-label="Provas">
       {head}
+      <div className="lp-appear space-y-6">
       <form onSubmit={save} className={card} aria-label={draft.id ? 'Editar prova' : 'Nova prova'}>
         <h2 className="text-lg font-semibold">{draft.id ? 'Editar prova' : 'Nova prova'}</h2>
         <label className="block space-y-1"><span>Título</span>
@@ -133,6 +134,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
         <summary className="cursor-pointer font-semibold">Provas passadas ({past.length})</summary>
         <ul className="mt-2 space-y-2">{past.map(item => row(item, false))}</ul>
       </details>}
+      </div>
     </section>
   );
 }

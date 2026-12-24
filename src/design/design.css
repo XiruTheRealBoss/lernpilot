@@ -271,6 +271,10 @@
   .lp-design-features, .lp-design-how, .lp-design-privacy { grid-template-columns: minmax(0, 1fr); }
   .lp-design-hero-copy { min-height: 27rem; }
 }
+/* Short waits stay quiet: a loading text shows only when the server takes longer, and what arrives fades in. */
+.lp-loading { animation: lp-appear .2s ease-out .5s both; }
+.lp-appear { animation: lp-appear .22s ease-out; }
+@keyframes lp-appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .lp-design-orbits path { stroke-dashoffset: 0; animation: none; }
   .lp-design-landing *, .lp-design-shell * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

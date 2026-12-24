@@ -28,6 +28,8 @@ test('changing account pages neither reloads the document nor shows the sign-in 
   await expect(page.getByRole('region', { name: 'Área protegida' })).toBeVisible();
   const menu = page.getByRole('navigation', { name: 'Seções' });
   await menu.getByRole('link', { name: 'Provas' }).click();
+  // A short wait shows no loading text: it is there for screen readers, but still transparent.
+  await expect(page.getByText('Carregando…')).toHaveCSS('opacity', '0');
   await expect(page).toHaveURL('/account/exams');
   await expect(page.getByRole('heading', { name: 'Provas', level: 1 })).toBeVisible();
   await menu.getByRole('link', { name: 'Notas' }).click();

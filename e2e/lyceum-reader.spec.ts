@@ -1,61 +1,74 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { isReadable, localReadingOptions, LYCEUM_PORTAL, watchLyceum, type WatchState } from '../server/grading/lyceum-reader.ts';
-import { inventedPortal } from '../tests/fixtures/lyceum-portal.ts';
+import { isReadable, localReadingOptions, LYCEUM_PORTAL, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
+import { inventedPortal, inventedSignIn, type InventedPortal } from '../tests/fixtures/lyceum-portal.ts';
 
 test.skip(({ isMobile }) => isMobile, 'One browser is enough.');
 
 /** An invented portal on this computer. The real one is never contacted by tests. */
-async function withPortal(menu: string, route: string, run: (portal: string, requests: string[]) => Promise<void>) {
+async function withPortal(options: InventedPortal, open: (portal: string) => Promise<LyceumWindow>, run: (lyceum: LyceumWindow, requests: string[]) => Promise<void>) {
   const requests: string[] = [];
-  const server = createServer(inventedPortal(requests, menu, route));
+  const server = createServer(inventedPortal(requests, options));
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  try { await run(`http://127.0.0.1:${(server.address() as { port: number }).port}/aluno/`, requests); }
-  finally { server.closeAllConnections(); server.close(); }
+  const lyceum = await open(`http://127.0.0.1:${(server.address() as { port: number }).port}/aluno/`);
+  try { await run(lyceum, requests); } finally { await lyceum.close(); server.closeAllConnections(); server.close(); }
 }
+const translate = (lyceum: LyceumWindow) => translateLyceumReport(lyceum.capture().report()!, localReadingOptions(2027, new Date('2027-07-01T12:00:00Z'))).batch;
 
-test('opens the report card after the sign-in, reads only that and closes the window', async ({ browser }) => {
-  await withPortal('Boletim', '/boletim/notas', async (portal, requests) => {
-    const states: WatchState[] = [];
-    const capture = await watchLyceum(browser, { portal, onState: state => states.push(state) });
-    expect(states).toEqual(['waiting', 'reading']);
-    // Typing the password is not counted: the sign-in page also loads data.
+test('signs in once, reads only the report card and reads it again without the password', async ({ browser }) => {
+  const options: InventedPortal = {};
+  await withPortal(options, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
+    await lyceum.signIn(inventedSignIn);
+    const capture = await lyceum.read();
     expect(capture.seconds).toBeLessThan(5);
-    expect(JSON.stringify(capture)).not.toMatch(/SEGREDO|AVISO PRIVADO/);
+    expect(JSON.stringify([capture, [...capture.paths]])).not.toMatch(/SEGREDO|AVISO PRIVADO|ficticio/);
     expect(JSON.stringify(capture.structure())).not.toMatch(/6,5|MATEM|DOCENTE/);
-    expect([...capture.paths]).toEqual(['apix/comum/recurso', 'apix/pessoas/#/alunos/#/avisos', 'apix/pessoas/#/alunos/#/boletim']);
-    const { batch } = translateLyceumReport(capture.report()!, localReadingOptions(2027, new Date('2027-07-01T12:00:00Z')));
+    const batch = translate(lyceum);
     expect(batch.connection).toBe('lyceum-local');
     expect(batch.grades.map(grade => [grade.externalId, grade.value])).toEqual([
       ['MAT-01:P1_1', 6.5], ['MAT-01:D1_1', 9], ['MAT-01:media:1', 7.75], ['POR-01:P1_1', 8.25]]);
-    expect(requests.filter(request => /provasBoletim|enviar|sair/.test(request))).toEqual([]);
+    options.corrected = true;
+    await lyceum.read();
+    expect(translate(lyceum).grades).not.toEqual(batch.grades);
+    expect(requests.filter(request => request.includes('/auth'))).toHaveLength(1);
+    expect(requests.filter(request => /provasBoletim|enviar|sair|SEGREDO/.test(request))).toEqual([]);
+    options.expired = true;
+    await expect(lyceum.read()).rejects.toMatchObject({ reason: 'expired' });
   });
 });
 
 test('uses the menu when the address of the report card is different', async ({ browser }) => {
-  await withPortal('Boletim', '/outra', async portal => {
-    expect((await watchLyceum(browser, { portal })).report()).not.toBeNull();
+  await withPortal({ route: '/outra' }, portal => openLyceum(browser, { portal }), async lyceum => {
+    await lyceum.signIn(inventedSignIn);
+    expect((await lyceum.read()).report()).not.toBeNull();
   });
 });
 
-test('opens the lists of tests only when the dates are wanted', async ({ browser }) => {
-  await withPortal('Boletim', '/boletim/notas', async (portal, requests) => {
-    const capture = await watchLyceum(browser, { portal, dates: true });
+test('opens the lists of tests only when the dates are wanted, and keeps the dates later', async ({ browser }) => {
+  await withPortal({}, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
+    await lyceum.signIn(inventedSignIn);
+    const capture = await lyceum.read(true);
     expect([capture.opened, capture.evaluatedSubjects]).toEqual([2, 2]);
-    const { batch } = translateLyceumReport(capture.report()!, localReadingOptions(2027, new Date()));
-    expect(batch.grades[0].recordedOn).toBe('2027-03-17');
+    expect(translate(lyceum).grades[0].recordedOn).toBe('2027-03-17');
+    await lyceum.read();
+    expect(translate(lyceum).grades[0].recordedOn).toBe('2027-03-17');
     expect(requests.filter(request => /enviar|sair/.test(request))).toEqual([]);
   });
 });
 
-test('asks for help instead of waiting forever, and ends when nothing comes', async ({ browser }) => {
-  await withPortal('Vida escolar', '/outra', async portal => {
-    const states: WatchState[] = [];
-    const capture = await watchLyceum(browser, { portal, onState: state => states.push(state), helpAfter: 1000, readTime: 4000 });
-    expect(states).toEqual(['waiting', 'reading', 'help']);
-    expect(capture.report()).toBeNull();
-  });
+test('ends at a wrong password, a block, a captcha or a missing report card and never shows the password', async ({ browser }) => {
+  const reason = async (options: InventedPortal, credentials = inventedSignIn) => {
+    let failure: unknown;
+    await withPortal(options, portal => openLyceum(browser, { portal, signInTime: 3000, readTime: 3000 }), async (lyceum, requests) => {
+      try { await lyceum.signIn(credentials); await lyceum.read(); } catch (error) { failure = error; }
+      expect(requests.filter(request => request.includes('/auth')).length).toBeLessThan(2);
+    });
+    expect(`${String((failure as Error).stack)}${JSON.stringify(failure)}`).not.toMatch(/SEGREDO|errada|ficticio/);
+    return (failure as { reason?: string }).reason;
+  };
+  expect(await Promise.all([reason({}, { ...inventedSignIn, password: 'errada' }), reason({ status: 403 }), reason({ status: 503 }),
+    reason({ captcha: true }), reason({ menu: 'Vida escolar', route: '/outra' })])).toEqual(['rejected', 'blocked', 'portal', 'blocked', 'no_report']);
 });
 
 test('ignores other hosts, sign-in and other portal data', () => {

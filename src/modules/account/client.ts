@@ -3,7 +3,7 @@ import { userSchema as user, taskSchema as task, sessionResponseSchema } from '.
 import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingResult, periodRecord, subjectRecord,
   type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradeTarget, type SaveGradingProfile,
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
-import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport } from '../../shared/contracts/portal-import';
+import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
 
 const session = sessionResponseSchema.shape.data;
@@ -80,7 +80,8 @@ export const portalClient = {
   preview: async (owner: string) => (await request('/portal-import', z.object({ preview: portalPreview.nullable() }), 'GET', undefined, owner)).preview,
   confirm: (owner: string, input: ConfirmPortalImport) => request('/portal-import', portalImportResult, 'POST', input, owner),
   connection: (owner: string) => request('/portal-import/connection', portalConnection, 'GET', undefined, owner),
-  connect: (owner: string, dates: boolean) => request('/portal-import/connection', portalConnection, 'POST', { dates }, owner),
+  connect: (owner: string, input: PortalSignIn) => request('/portal-import/connection', portalConnection, 'POST', input, owner),
+  refresh: (owner: string, dates: boolean) => request('/portal-import/connection', portalConnection, 'POST', { dates }, owner),
   disconnect: (owner: string) => request('/portal-import/connection', portalConnection, 'DELETE', undefined, owner),
 };
 

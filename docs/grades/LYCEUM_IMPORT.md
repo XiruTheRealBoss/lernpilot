@@ -1,15 +1,35 @@
 # Lyceum-Import
 
-LernPilot hat kein Passwortfeld für das Portal. `api/login.js` und `api/boletim.js` antworten weiterhin mit 410.
+Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal an. Das ist nur lokal möglich und standardmäßig aus. `api/login.js` und `api/boletim.js` antworten weiterhin mit 410.
 
-## Eigenes Boletim lesen (nur lokal)
+## Anmeldung und Aktualisierung (nur lokal)
 
-Mit `LERNPILOT_LYCEUM=1` beim Start der lokalen API erscheint auf `/account/import` der Knopf „Conectar ao Lyceum“. Ohne diese Variable gibt es die Verbindung nicht. Der Schüler meldet sich in einem eigenen Edge-Fenster selbst beim echten Portal an, jedes Mal neu.
+`LERNPILOT_LYCEUM=1` beim Start der lokalen API schaltet das Formular ein. Ohne diese Variable gibt es weder Formular noch Verbindung.
 
-- Die API startet dafür `scripts/read-lyceum.ts` als eigenes Programm. Nur dieses holt sich den Schlüssel zum Liefern; die API kennt nur den Fortschritt.
-- Das Programm tippt nichts und sieht das Passwort nicht. Es öffnet „Boletim“, liest es mit und schließt das Fenster. Mit „Buscar datas das provas“ öffnet es zusätzlich „Avaliações“. Knöpfe zum Antworten, Senden oder Ändern sind ausgeschlossen.
-- Findet es das Boletim nicht, bittet es den Schüler, es selbst zu öffnen.
+1. Benutzername und Passwort gehen einmal an die lokale API und von dort an ein eigenes Programm (`scripts/read-lyceum.ts`).
+2. Das Programm öffnet das echte Portal unsichtbar in Edge, füllt dessen Anmeldeformular aus und liest das Boletim.
+3. Die Portalsitzung bleibt im Arbeitsspeicher offen. Alle 15 Minuten liest das Programm neu, ohne Passwort. Nur ein verändertes Boletim ergibt eine neue Vorschau.
+4. Die Verbindung endet beim Abmelden, nach Ablauf der LernPilot-Sitzung (30 Minuten ohne Aktivität, höchstens 8 Stunden), beim Beenden der API oder wenn das Portal die Sitzung beendet. Danach ist eine neue Anmeldung nötig.
+
+### Schutz des Passworts
+
+- Es steht in keiner Datenbank, Datei, Protokollzeile, Adresse, Antwort und keinem Programmargument. Das Formular wird beim Absenden geleert.
+- Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse.
+- Browserfehler können Eingaben zitieren. Weitergegeben wird deshalb nur ein fester Grund.
+- Nach drei abgelehnten Anmeldungen gilt eine Pause von 15 Minuten. Von selbst wird eine Anmeldung nie wiederholt.
+- Captchas und Sperren werden nicht umgangen. Die Verbindung endet dann mit einer Meldung.
+
+### Verbleibende Risiken
+
+- LernPilot verarbeitet das Passwort kurz im Arbeitsspeicher. JavaScript kann diesen Speicher nicht gezielt löschen. Schadsoftware auf dem Computer oder ein manipuliertes LernPilot könnte es mitlesen.
+- Der Browser kann anbieten, das Passwort zu speichern. Das lässt sich nicht sicher verhindern.
+- Der Weg zwischen Browser und API ist nur auf diesem Computer (`127.0.0.1`) unverschlüsselt. Für einen Betrieb im Internet reicht dieser Aufbau nicht: Er braucht mindestens HTTPS, eine Sicherheitsprüfung und Regeln für den Umgang mit Daten Minderjähriger.
+- Die Roadmap sieht Lyceum bisher „ohne Passwortsammlung“ vor. Dieser Weg weicht auf Entscheidung des Projektinitiators davon ab. Das Team muss dem vor einer Übernahme zustimmen.
+
+### Lesen
+
 - Gelesen werden nur Boletim und Prüfungsliste (`isReadable` in `server/grading/lyceum-reader.ts`), nicht Anmeldung, Mitteilungen oder Fehlzeiten.
+- „Buscar datas das provas“ öffnet zusätzlich „Avaliações“. Knöpfe zum Antworten, Senden oder Ändern sind ausgeschlossen.
 - Die Rohdaten bleiben im Arbeitsspeicher. Gespeichert wird das übersetzte Paket in der lokalen Datenbank.
 - Wird das Format nicht erkannt oder fehlen Prüfungsdaten, erscheinen nur Feldnamen und Adressen ohne Werte und Kennungen.
 - Voraussetzung ist die Erlaubnis der Schule. Vor einer Veröffentlichung sollte sie schriftlich vorliegen.

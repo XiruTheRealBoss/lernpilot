@@ -28,9 +28,9 @@ function setup(...results: (PortalPreview | null)[]) {
   return { load, confirm, onError };
 }
 
-it('erklärt ohne Lieferung, dass die Verbindung aus ist und kein Passwort verlangt wird', async () => {
+it('erklärt ohne Lieferung, wann Noten erscheinen, und zeigt ohne Verbindung kein Passwortfeld', async () => {
   setup(null);
-  expect(await screen.findByText(/não pede a sua senha/)).toBeInTheDocument();
+  expect(await screen.findByText(/Quando o Lyceum estiver conectado/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Salvar/ })).not.toBeInTheDocument();
 });
 

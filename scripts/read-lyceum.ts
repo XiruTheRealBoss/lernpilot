@@ -1,19 +1,21 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { localReadingOptions, watchLyceum } from '../server/grading/lyceum-reader.ts';
-import type { ReaderMessage } from '../server/grading/lyceum-connection.ts';
+import { LyceumFailure, localReadingOptions, openLyceum } from '../server/grading/lyceum-reader.ts';
+import { readerCommand, type ReaderCommand, type ReaderMessage } from '../server/grading/lyceum-connection.ts';
 import { requireLocalUrl } from '../server/config.ts';
 import { uuidSchema } from '../src/shared/contracts/core.ts';
 import { fixtureAdmin, localDatabaseConfig } from '../tests/database/local-fixtures.ts';
 import { prepareLocalEnvironment } from './local-supabase.ts';
 
-// Started by the local API for the signed-in student. Opens the school portal in its own window, where the
-// student signs in, and stores the report card in the local database on this computer.
+// Started by the local API for the signed-in student. Signs in to the school portal once, keeps that portal
+// session open in a private browser window and stores the report card in the local database on this computer.
+// The password arrives only over the private channel to the API: never as an argument, in a file or in a log.
 // The API itself never holds the key that can deliver portal data. Requires the school's permission.
-const [ownerText, mode] = process.argv.slice(2);
+const [ownerText] = process.argv.slice(2);
 const tell = (message: ReaderMessage) => new Promise<void>(done => { if (process.send) process.send(message, () => done()); else done(); });
 const fail = async (reason: Extract<ReaderMessage, { state: 'failed' }>['reason']): Promise<never> => {
   await tell({ state: 'failed', reason });
@@ -42,25 +44,68 @@ database.catch(() => undefined);
 const invented = process.env.LERNPILOT_LYCEUM_TEST_PORTAL;
 const portal = invented ? `${requireLocalUrl(invented, 'Test-Portal').origin}/aluno/` : undefined;
 
-const browser = await chromium.launch({ headless: Boolean(invented), channel: 'msedge' }).catch(() => fail('browser'));
-const stop = () => { void browser.close().finally(() => process.exit(1)); };
-process.on('message', stop);
+const commands: ReaderCommand[] = [];
+let wake: () => void = () => undefined;
+let stopping = false;
+let shut: () => Promise<void> = async () => undefined;
+const stop = () => { stopping = true; void shut().finally(() => process.exit(0)); };
+process.on('message', message => {
+  const parsed = readerCommand.safeParse(message);
+  if (!parsed.success) return;
+  if (parsed.data.type === 'stop') stop();
+  else { commands.push(parsed.data); wake(); }
+});
+// Without LernPilot nobody may keep the portal session.
 process.on('disconnect', stop);
-const capture = await watchLyceum(browser, { portal, dates: mode === 'dates', onState: state => { void tell({ state }); } })
-  .catch(() => fail('portal'));
-await browser.close();
-const report = capture.report();
-if (!report || (mode === 'dates' && !capture.evaluatedSubjects)) {
-  // Field names, control names and masked addresses only. Never values or identifiers.
+
+const browser = await chromium.launch({ headless: true, channel: 'msedge' }).catch(() => fail('browser'));
+shut = () => browser.close();
+if (stopping) stop();
+const lyceum = await openLyceum(browser, { portal });
+let delivered = '';
+
+async function deliver(dates: boolean) {
+  await tell({ state: 'reading' });
+  const capture = await lyceum.read(dates);
+  if (dates && !capture.evaluatedSubjects) describe();
+  const now = new Date();
+  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(now.getFullYear(), now));
+  if (!batch.grades.length) await fail('no_grades');
+  // An unchanged report card is not delivered again: an open preview stays valid.
+  const content = createHash('sha256').update(JSON.stringify([{ ...batch, revision: 0 }, notices])).digest('hex');
+  const changed = content !== delivered;
+  if (changed) {
+    const admin = await database.catch(() => fail('database'));
+    const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
+    if (error || !data) await fail('database');
+    delivered = content;
+  }
+  await tell({ state: 'read', grades: batch.grades.length, undated: notices.find(({ code }) => code === 'no_date')?.count ?? 0,
+    seconds: capture.seconds, changed });
+}
+
+/** Field names, control names and masked addresses only. Never values or identifiers. */
+function describe() {
+  const capture = lyceum.capture();
   console.info(JSON.stringify({ lyceum: 'format', ...capture.structure(), paths: [...capture.paths], controls: capture.controls }));
 }
-if (!report) await fail(capture.signedInAt === null ? 'not_signed_in' : 'no_report');
-const now = new Date();
-const { batch, notices } = translateLyceumReport(report!, localReadingOptions(now.getFullYear(), now));
-if (!batch.grades.length) await fail('no_grades');
-const admin = await database.catch(() => fail('database'));
-const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
-if (error || !data) await fail('database');
-const undated = notices.find(({ code }) => code === 'no_date')?.count ?? 0;
-await tell({ state: 'done', grades: batch.grades.length, undated, seconds: capture.seconds });
-process.exit(0);
+
+while (!stopping) {
+  const command = commands.shift();
+  if (!command) { await new Promise<void>(resolve => { wake = resolve; }); continue; }
+  try {
+    if (command.type === 'sign-in') {
+      await tell({ state: 'signing_in' });
+      await lyceum.signIn(command);
+      command.password = '';
+      await deliver(false);
+    } else if (command.type === 'read') await deliver(command.dates);
+  } catch (error) {
+    if (stopping) break;
+    // Only the reason. Browser errors can quote what was typed.
+    const reason = error instanceof LyceumFailure ? error.reason : 'portal';
+    if (reason === 'no_report' || reason === 'not_signed_in') describe();
+    await browser.close().catch(() => undefined);
+    await fail(reason);
+  }
+}

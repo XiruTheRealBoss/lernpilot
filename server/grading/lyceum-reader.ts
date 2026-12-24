@@ -68,6 +68,13 @@ export class LyceumCapture {
     });
     return { boletim, provas };
   }
+  /** For the next reading. The lists of tests are kept: they only carry dates and scales. */
+  next(startedAt: number): LyceumCapture {
+    const fresh = new LyceumCapture();
+    fresh.evaluations = new Map(this.evaluations);
+    fresh.signedInAt = startedAt;
+    return fresh;
+  }
   get evaluatedSubjects(): number { return this.evaluations.size; }
   structure() {
     return { reports: this.reports.map(body => fieldNames(body)), evaluations: fieldNames([...this.evaluations.values()][0] ?? []) };
@@ -130,77 +137,122 @@ async function openEvaluations(context: BrowserContext, capture: LyceumCapture, 
   }
 }
 
-/** help: the report card was not found automatically. The student opens it, the reading continues. */
-export type WatchState = 'waiting' | 'reading' | 'help';
-export interface WatchOptions {
-  portal?: string;
-  /** Also open the lists of tests, which may carry the dates. Slower. */
-  dates?: boolean;
-  onState?: (state: WatchState) => void;
-  /** Time to sign in, time to find the report card alone, and time after the sign-in, in ms. */
-  signInTime?: number; helpAfter?: number; readTime?: number;
+export type LyceumFailureReason = 'portal' | 'rejected' | 'blocked' | 'not_signed_in' | 'expired' | 'no_report';
+/** Carries only the reason. Browser errors can quote what was typed, so they never leave this file. */
+export class LyceumFailure extends Error {
+  readonly reason: LyceumFailureReason;
+  constructor(reason: LyceumFailureReason) { super(reason); this.name = 'LyceumFailure'; this.reason = reason; }
+}
+export interface LyceumCredentials { username: string; password: string }
+export interface LyceumOptionsForWindow { portal?: string; /** In ms, shorter in tests. */ signInTime?: number; readTime?: number }
+export interface LyceumWindow {
+  /** What the portal sent so far. Never contains the sign-in. */
+  capture(): LyceumCapture;
+  signIn(credentials: LyceumCredentials): Promise<void>;
+  /** Reads the report card. A later call loads it again with the same portal session. */
+  read(dates?: boolean): Promise<LyceumCapture>;
+  close(): Promise<void>;
+}
+
+/** Any status the portal answers to the submitted form with, as a reason the student understands. */
+function refusal(status: number): LyceumFailureReason | null {
+  if (status < 400) return null;
+  if (status === 403 || status === 429) return 'blocked';
+  return status >= 500 ? 'portal' : 'rejected';
 }
 
 /**
- * Opens the real portal in its own window. The student signs in there; this code never types and
- * never sees the password. It then opens the report card, listens to it and closes the window.
+ * The real portal page in a private browser window without a profile. The password is typed once into the
+ * portal's own form and is not kept. Protection such as a captcha is respected: the sign-in then ends.
  */
-export async function watchLyceum(browser: Browser, { portal = LYCEUM_PORTAL, dates = false, onState,
-  signInTime = 10 * 60_000, helpAfter = 15_000, readTime = 3 * 60_000 }: WatchOptions = {}): Promise<LyceumCapture> {
-  const capture = new LyceumCapture();
-  const context = await browser.newContext({ viewport: { width: 1200, height: 760 } });
+export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, signInTime = 25_000, readTime = 45_000 }: LyceumOptionsForWindow = {}): Promise<LyceumWindow> {
+  const home = new URL(portal);
+  const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, acceptDownloads: false });
+  const page = await context.newPage();
+  let capture = new LyceumCapture();
+  let submitted = false;
+  let refused: LyceumFailureReason | null = null;
   const pending = new Set<Promise<void>>();
-  const listen = async (response: Response) => {
-    const path = maskedPath(portal, response.request().method(), response.url());
-    if (path) capture.paths.add(path);
-    if (path && SIGNED_IN.test(path) && response.ok()) capture.signedInAt ??= Date.now();
-    if (!response.ok() || !isReadable(portal, response.request().method(), response.url())) return;
-    try { capture.add(response.url(), await response.json()); } catch { /* Not JSON, or the window was closed. */ }
+  const listen = async (response: Response, target: LyceumCapture) => {
+    const method = response.request().method();
+    const url = new URL(response.url());
+    if (submitted && target.signedInAt === null && method === 'POST' && url.origin === home.origin) refused ??= refusal(response.status());
+    const path = maskedPath(portal, method, response.url());
+    if (path) target.paths.add(path);
+    if (submitted && path && SIGNED_IN.test(path) && response.ok()) target.signedInAt ??= Date.now();
+    if (!response.ok() || !isReadable(portal, method, response.url())) return;
+    try { target.add(response.url(), await response.json()); } catch { /* Not JSON, or the window was closed. */ }
   };
   context.on('response', response => {
-    const reading = listen(response);
+    const reading = listen(response, capture);
     pending.add(reading);
     void reading.finally(() => pending.delete(reading));
   });
-  const open = () => browser.isConnected() && context.pages().length > 0;
-  let state: WatchState | undefined;
-  const report = (next: WatchState) => { if (state !== next) { state = next; onState?.(next); } };
-  try {
-    const page = await context.newPage();
-    report('waiting');
-    await page.goto(portal).catch((error: unknown) => { if (open()) throw error; });
-    const started = Date.now();
-    let clicked = 0;
-    let clicks = 0;
-    let direct = false;
-    while (open() && !capture.hasReport()) {
-      const now = Date.now();
-      if (now > (capture.signedInAt === null ? started + signInTime : capture.signedInAt + readTime)) break;
-      // The portal sends the report card only after its page was opened.
-      if (!direct && capture.signedInAt !== null && now - capture.signedInAt > 700) {
-        direct = true;
-        clicked = now;
-        await openReportPage(context);
-      } else if (clicks < 4 && now - clicked > 5000) {
-        const [menu] = await find(context, /^boletim\b/i);
-        if (menu && await menu.click({ timeout: 2000 }).then(() => true, () => false)) { clicks += 1; clicked = Date.now(); }
+  const atSignIn = () => /^#\/login\b/.test(new URL(page.url()).hash);
+  const captcha = () => page.locator('iframe[src*="captcha"][title*="challenge" i], iframe[src*="hcaptcha"]').first().isVisible().catch(() => false);
+
+  return {
+    capture: () => capture,
+    async signIn({ username, password }) {
+      const user = page.locator('#username');
+      try {
+        await page.goto(portal, { timeout: 30_000 });
+        await user.waitFor({ timeout: 15_000 });
+      } catch { throw new LyceumFailure('portal'); }
+      // Typed only into the portal's own page, never into a page it was redirected to.
+      const here = new URL(page.url());
+      if (here.origin !== home.origin || !here.pathname.startsWith(home.pathname)) throw new LyceumFailure('portal');
+      try {
+        await user.fill(username, { timeout: 5000 });
+        await page.locator('#password').fill(password, { timeout: 5000 });
+        submitted = true;
+        await page.locator('#button-login').click({ timeout: 5000 });
+      } catch { throw new LyceumFailure('portal'); }
+      const deadline = Date.now() + signInTime;
+      while (capture.signedInAt === null) {
+        if (refused) throw new LyceumFailure(refused);
+        if (await captcha()) throw new LyceumFailure('blocked');
+        if (Date.now() > deadline || page.isClosed()) throw new LyceumFailure('not_signed_in');
+        await pause(150);
       }
-      if (capture.signedInAt !== null) report(now - capture.signedInAt > helpAfter ? 'help' : 'reading');
-      await pause(300);
-    }
-    if (open()) {
-      if (capture.hasReport()) {
-        report('reading');
-        // The portal may send more than one version; the most complete one is used.
-        await pause(1000);
-        if (dates) await openEvaluations(context, capture, Date.now() + 60_000);
+    },
+    async read(dates = false) {
+      const started = Date.now();
+      const again = capture.hasReport();
+      if (again) {
+        capture = capture.next(started);
+        // Leaving the page and coming back makes the portal load the report card again.
+        await page.evaluate(() => { location.hash = location.hash.replace(/^#\/([a-z]+)\/.*$/i, '#/$1/boletim/notas-e-faltas'); }).catch(() => undefined);
       }
-      if (!capture.hasReport() || (dates && !capture.evaluatedSubjects)) capture.controls = await describeControls(context);
-    }
-    await Promise.all(pending);
-    if (capture.signedInAt !== null) capture.seconds = Math.round((Date.now() - capture.signedInAt) / 100) / 10;
-    return capture;
-  } finally { await context.close().catch(() => undefined); }
+      let direct = false;
+      let clicks = 0;
+      let clicked = started;
+      while (!capture.hasReport()) {
+        const now = Date.now();
+        if (page.isClosed()) throw new LyceumFailure('expired');
+        if (again && atSignIn()) throw new LyceumFailure('expired');
+        if (now - started > readTime) throw new LyceumFailure('no_report');
+        // The portal sends the report card only after its page was opened.
+        if (!direct && now - started > 700) {
+          direct = true;
+          clicked = now;
+          await openReportPage(context);
+        } else if (clicks < 4 && now - clicked > 5000) {
+          const [menu] = await find(context, /^boletim\b/i);
+          if (menu && await menu.click({ timeout: 2000 }).then(() => true, () => false)) { clicks += 1; clicked = Date.now(); }
+        }
+        await pause(200);
+      }
+      // The portal may send more than one version; the most complete one is used.
+      await pause(1000);
+      if (dates) await openEvaluations(context, capture, Date.now() + 60_000);
+      if (dates && !capture.evaluatedSubjects) capture.controls = await describeControls(context);
+      await Promise.all(pending);
+      capture.seconds = Math.round((Date.now() - (capture.signedInAt ?? started)) / 100) / 10;
+      return capture;
+    },
+    close: () => context.close().catch(() => undefined),
+  };
 }
 
 /** Calendar halves: the portal gives no dates. The student can connect them to own periods in the preview. */

@@ -32,7 +32,7 @@ export interface ApiOptions {
   grading?: GradingGateway;
   exams?: ExamsGateway;
   portal?: PortalGateway;
-  /** Local portal window. Left out unless it was switched on for this computer. */
+  /** Local portal connection. Left out unless it was switched on for this computer. */
   lyceum?: LyceumConnection;
   frontendOrigin: string;
   port?: number;
@@ -344,8 +344,11 @@ export function createApiServer(options: ApiOptions) {
           return;
         }
         if (method === 'POST' && options.lyceum) {
-          const { dates } = startPortalConnection.parse(await readJson(req));
-          send(res, 202, { data: options.lyceum.start(owner, dates) });
+          const input = startPortalConnection.parse(await readJson(req));
+          // The portal session ends with this LernPilot session, however that ends.
+          const own = session!;
+          send(res, 202, { data: 'dates' in input ? options.lyceum.refresh(owner, input.dates)
+            : options.lyceum.signIn(owner, input, () => store.isActive(own)) });
           return;
         }
         if (method === 'DELETE' && options.lyceum) {

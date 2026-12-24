@@ -132,7 +132,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
   if (preview === undefined) return frame(<p role="status">Carregando…</p>);
   if (preview === null) return frame(<div className={card}>
     <p>Não há notas do portal para conferir.</p>
-    <p className="text-sm text-texto-suave">A leitura do Lyceum é feita só neste computador, numa janela em que você mesmo entra. O LernPilot não pede a sua senha do portal.</p>
+    <p className="text-sm text-texto-suave">Quando o Lyceum estiver conectado, as notas aparecem aqui para você conferir antes de salvar.</p>
     {reload}
   </div>);
 

@@ -1,50 +1,85 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { portalClient } from '../account/client';
+import { ApiError, portalClient } from '../account/client';
 import type { PortalConnection } from '../../shared/contracts/portal-import';
 import { LyceumConnect } from './LyceumConnect';
 
+const at = (minute: number) => `2027-05-01T12:${String(minute).padStart(2, '0')}:00.000Z`;
+const connected = (changed: number, checked = changed): PortalConnection =>
+  ({ state: 'connected', grades: 206, undated: 149, seconds: 4.5, changedAt: at(changed), checkedAt: at(checked) });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 const tick = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 async function setup(first: PortalConnection, offerDates = false) {
-  const connection = vi.spyOn(portalClient, 'connection').mockResolvedValueOnce(first);
-  const connect = vi.spyOn(portalClient, 'connect').mockResolvedValue({ state: 'waiting' });
+  const connection = vi.spyOn(portalClient, 'connection').mockResolvedValue(first);
+  const connect = vi.spyOn(portalClient, 'connect').mockResolvedValue({ state: 'signing_in' });
+  const refresh = vi.spyOn(portalClient, 'refresh').mockResolvedValue({ state: 'reading' });
+  const disconnect = vi.spyOn(portalClient, 'disconnect').mockResolvedValue({ state: 'idle' });
   const onDone = vi.fn();
   render(<LyceumConnect owner="a" offerDates={offerDates} onDone={onDone} onError={vi.fn()} />);
   await tick();
-  return { connection, connect, onDone };
+  return { connection, connect, refresh, disconnect, onDone };
+}
+const password = () => screen.getByLabelText<HTMLInputElement>('Senha do Lyceum');
+async function submit() {
+  fireEvent.change(screen.getByLabelText(/^E-mail/), { target: { value: ' aluno@example.test ' } });
+  fireEvent.change(password(), { target: { value: ' segredo ' } });
+  fireEvent.submit(password().form!);
 }
 
 it('erscheint nicht, wenn die Verbindung ausgeschaltet ist', async () => {
   await setup({ state: 'unavailable' });
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(document.querySelector('input')).toBeNull();
 });
 
-it('führt von der Anmeldung bis zum Ergebnis und hat kein Passwortfeld', async () => {
+it('meldet sich an, leert das Passwort sofort und zeigt das Ergebnis', async () => {
   const { connection, connect, onDone } = await setup({ state: 'idle' });
-  expect(document.querySelector('input')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Conectar ao Lyceum' }));
+  expect(password()).toHaveAttribute('type', 'password');
+  const field = password();
+  await submit();
+  expect(field.value).toBe('');
+  expect(connect).toHaveBeenCalledWith('a', { username: 'aluno@example.test', password: ' segredo ' });
   await tick();
-  expect(connect).toHaveBeenCalledWith('a', false);
-  expect(screen.getByRole('status')).toHaveTextContent('Entre no Lyceum');
-  connection.mockResolvedValueOnce({ state: 'help' }).mockResolvedValueOnce({ state: 'done', grades: 206, undated: 149, seconds: 4.5 });
+  expect(screen.getByRole('status')).toHaveTextContent('Entrando no Lyceum');
+  expect(document.querySelector('input')).toBeNull();
+  connection.mockResolvedValue(connected(1));
   await tick(1000);
-  expect(screen.getByRole('status')).toHaveTextContent('Abra o Boletim');
-  await tick(1000);
-  await tick(3000);
   expect(screen.getByRole('status')).toHaveTextContent('206 nota(s) lida(s) em 4,5 segundos, 149 sem data');
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 
-it('erklärt einen Fehler und wiederholt kein altes Ergebnis', async () => {
-  const { connection, connect } = await setup({ state: 'done', grades: 1, undated: 0, seconds: 1 }, true);
-  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+it('übernimmt neue Lesungen von selbst, aber nur bei Änderungen', async () => {
+  const { connection, onDone } = await setup(connected(1));
+  await tick(20_000);
+  connection.mockResolvedValue(connected(1, 16));
+  await tick(20_000);
+  expect(onDone).not.toHaveBeenCalled();
+  connection.mockResolvedValue(connected(31));
+  await tick(20_000);
+  expect(onDone).toHaveBeenCalledTimes(1);
+});
+
+it('nutzt für weitere Lesungen kein Passwort und lässt sich trennen', async () => {
+  const { connect, refresh, disconnect } = await setup(connected(1), true);
   fireEvent.click(screen.getByRole('button', { name: 'Buscar datas das provas' }));
   await tick();
-  expect(connect).toHaveBeenCalledWith('a', true);
-  connection.mockResolvedValueOnce({ state: 'failed', reason: 'not_signed_in' });
+  expect(refresh).toHaveBeenCalledWith('a', true);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  await tick();
+  expect(disconnect).toHaveBeenCalledWith('a');
+  expect(password()).toHaveValue('');
+  expect(connect).not.toHaveBeenCalled();
+});
+
+it('erklärt Ablehnung, abgelaufene Sitzung und Pause', async () => {
+  const { connection, connect } = await setup({ state: 'failed', reason: 'expired' });
+  expect(screen.getByRole('alert')).toHaveTextContent('Entre de novo');
+  await submit();
+  connection.mockResolvedValue({ state: 'failed', reason: 'rejected' });
   await tick(1000);
-  expect(screen.getByRole('alert')).toHaveTextContent('antes de você entrar');
-  expect(screen.getByRole('button', { name: 'Conectar ao Lyceum' })).toBeEnabled();
+  expect(screen.getByRole('alert')).toHaveTextContent('não aceitou');
+  connect.mockRejectedValue(new ApiError(429, 'PORTAL_PAUSED', 'x'));
+  await submit();
+  await tick();
+  expect(screen.getAllByRole('alert').pop()).toHaveTextContent('Espere 15 minutos');
 });

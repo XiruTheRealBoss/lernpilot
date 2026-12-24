@@ -54,12 +54,18 @@ export type ConfirmPortalImport = z.infer<typeof confirmPortalImport>;
 export const portalImportResult = z.strictObject({ created: z.number().int().min(0), updated: z.number().int().min(0) });
 export type PortalImportResult = z.infer<typeof portalImportResult>;
 
-/** Progress of the local portal window. It never carries a grade, a name or a password. */
+/** Progress of the portal connection. It never carries a grade, a name or a password. */
 export const portalConnection = z.discriminatedUnion('state', [
-  z.strictObject({ state: z.enum(['unavailable', 'idle', 'waiting', 'reading', 'help']) }),
-  z.strictObject({ state: z.literal('done'), grades: z.number().int().min(0), undated: z.number().int().min(0), seconds: z.number().min(0).nullable() }),
+  z.strictObject({ state: z.enum(['unavailable', 'idle', 'signing_in', 'reading']) }),
+  /** Signed in to the portal until the student leaves LernPilot. changedAt moves only when the report card changed. */
+  z.strictObject({ state: z.literal('connected'), grades: z.number().int().min(0), undated: z.number().int().min(0),
+    seconds: z.number().min(0).nullable(), checkedAt: z.iso.datetime(), changedAt: z.iso.datetime() }),
   z.strictObject({ state: z.literal('failed'),
-    reason: z.enum(['browser', 'portal', 'not_signed_in', 'no_report', 'no_grades', 'database', 'stopped']) }),
+    reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'database', 'stopped']) }),
 ]);
 export type PortalConnection = z.infer<typeof portalConnection>;
-export const startPortalConnection = z.strictObject({ dates: z.boolean() });
+/** Used once to sign in to the portal. Never stored, logged or sent back. */
+export const portalSignIn = z.strictObject({ username: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) });
+export type PortalSignIn = z.infer<typeof portalSignIn>;
+/** Either sign in, or read again with the portal session that is already open. */
+export const startPortalConnection = z.union([portalSignIn, z.strictObject({ dates: z.boolean() })]);

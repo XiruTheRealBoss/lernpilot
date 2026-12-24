@@ -1,81 +1,109 @@
-import { useEffect, useState } from 'react';
-import { portalClient } from '../account/client';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, portalClient } from '../account/client';
 import type { PortalConnection } from '../../shared/contracts/portal-import';
-import { card, primary, secondary } from './GradeCenterForms';
+import { card, field, primary, secondary } from './GradeCenterForms';
 
 const failedText: Record<Extract<PortalConnection, { state: 'failed' }>['reason'], string> = {
-  browser: 'Não foi possível abrir o Microsoft Edge.',
+  browser: 'Não foi possível iniciar o Microsoft Edge neste computador.',
   portal: 'O Lyceum não respondeu. Tente de novo em alguns minutos.',
-  not_signed_in: 'A janela foi fechada ou o tempo acabou antes de você entrar no Lyceum.',
+  rejected: 'O Lyceum não aceitou o usuário ou a senha. Confira e tente de novo.',
+  blocked: 'O Lyceum bloqueou a entrada automática. Entre no site do Lyceum e tente de novo mais tarde.',
+  not_signed_in: 'O Lyceum não confirmou a entrada. Confira o usuário e a senha.',
+  expired: 'O Lyceum encerrou a sua sessão. Entre de novo para continuar atualizando.',
   no_report: 'O Boletim não foi encontrado no Lyceum. Nada foi alterado.',
   no_grades: 'O Boletim do Lyceum ainda não tem notas para importar.',
   database: 'As notas foram lidas, mas não puderam ser guardadas neste computador.',
   stopped: 'A leitura foi interrompida. Nada foi alterado.',
 };
-const progressText = {
-  waiting: 'Entre no Lyceum na janela que abriu. O LernPilot não vê a sua senha.',
-  reading: 'Lendo as suas notas… Não feche a janela do Lyceum.',
-  help: 'Não achei o Boletim sozinho. Abra o Boletim na janela do Lyceum e eu continuo.',
-};
-const isRunning = (state: PortalConnection['state']) => state in progressText;
+const progressText = { signing_in: 'Entrando no Lyceum…', reading: 'Lendo as suas notas…' };
+const isRunning = (state: PortalConnection['state']): state is keyof typeof progressText => state in progressText;
+const time = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-/** Opens the real portal in its own window. The student signs in there every time; nothing is remembered. */
+/** Signs in to the portal inside LernPilot. The password is sent once and not kept, neither here nor on the server. */
 export function LyceumConnect({ owner, offerDates, onDone, onError }: {
   owner: string; offerDates: boolean; onDone: () => void; onError: (failure: unknown) => void;
 }) {
   const [connection, setConnection] = useState<PortalConnection>({ state: 'unavailable' });
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string>();
   const [asking, setAsking] = useState(false);
-  const running = isRunning(connection.state);
+  /** The page already shows this reading. */
+  const seen = useRef<string | undefined>(undefined);
+  const { state } = connection;
+  const watching = isRunning(state) || state === 'connected';
 
   useEffect(() => {
     let active = true;
     portalClient.connection(owner).then(next => {
-      // An old result from before this page was opened is not news.
-      if (active) setConnection(isRunning(next.state) || next.state === 'unavailable' ? next : { state: 'idle' });
+      if (!active) return;
+      if (next.state === 'connected') seen.current = next.changedAt;
+      setConnection(next);
     }).catch((failure: unknown) => { if (active) onError(failure); });
     return () => { active = false; };
   }, [owner, onError]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!watching) return;
     let active = true;
-    let timer: number | undefined;
-    const check = () => {
+    const timer = window.setInterval(() => {
       portalClient.connection(owner).then(next => {
         if (!active) return;
         setConnection(next);
-        if (next.state === 'done') onDone();
-        else if (isRunning(next.state)) timer = window.setTimeout(check, 1000);
-      }).catch((failure: unknown) => { if (active) { setConnection({ state: 'idle' }); setFailed(true); onError(failure); } });
-    };
-    timer = window.setTimeout(check, 1000);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [running, owner, onDone, onError]);
+        if (next.state === 'connected' && next.changedAt !== seen.current) { seen.current = next.changedAt; onDone(); }
+      }).catch((failure: unknown) => { if (active) { setConnection({ state: 'idle' }); setProblem('Não foi possível falar com o servidor local.'); onError(failure); } });
+    }, state === 'connected' ? 20_000 : 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [watching, state, owner, onDone, onError]);
 
   async function act(action: () => Promise<PortalConnection>) {
     if (asking) return;
-    setAsking(true); setFailed(false);
+    setAsking(true); setProblem(undefined);
     try {
       setConnection(await action());
-    } catch (failure) { setFailed(true); onError(failure); } finally { setAsking(false); }
+    } catch (failure) {
+      setProblem(failure instanceof ApiError && failure.code === 'PORTAL_PAUSED'
+        ? 'Muitas senhas erradas. Espere 15 minutos para o Lyceum não bloquear a sua conta.' : 'Não foi possível falar com o servidor local.');
+      onError(failure);
+    } finally { setAsking(false); }
+  }
+  function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const input = { username: String(data.get('lyceum-user') ?? '').trim(), password: String(data.get('lyceum-pass') ?? '') };
+    // Empties the fields at once. A new attempt needs the password again.
+    form.reset();
+    void act(() => portalClient.connect(owner, input));
   }
 
-  if (connection.state === 'unavailable') return null;
-  return <section aria-label="Lyceum" className={card}>
+  if (state === 'unavailable') return null;
+  const alerts = problem && <p role="alert">{problem}</p>;
+  if (isRunning(state)) return <section aria-label="Lyceum" className={card}>
     <h2 className="font-semibold">Lyceum</h2>
-    {isRunning(connection.state) ? <>
-      <p role="status">{progressText[connection.state as keyof typeof progressText]}</p>
-      <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Cancelar</button>
-    </> : <>
-      {connection.state === 'done' && <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}{connection.undated > 0 && `, ${connection.undated} sem data no portal`}. Confira abaixo antes de salvar.</p>}
-      {connection.state === 'failed' && <p role="alert">{failedText[connection.reason]}</p>}
-      {failed && <p role="alert">Não foi possível falar com o servidor local.</p>}
-      <p className="text-sm text-texto-suave">Abre a página real do Lyceum. Você entra lá, e o LernPilot lê só o Boletim. Sua senha não é vista nem salva.</p>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className={primary} disabled={asking} onClick={() => void act(() => portalClient.connect(owner, false))}>Conectar ao Lyceum</button>
-        {offerDates && <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.connect(owner, true))}>Buscar datas das provas</button>}
-      </div>
-    </>}
+    <p role="status">{progressText[state]}</p>
+    <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Cancelar</button>
+  </section>;
+  if (connection.state === 'connected') return <section aria-label="Lyceum" className={card}>
+    <h2 className="font-semibold">Lyceum conectado</h2>
+    <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}{connection.undated > 0 && `, ${connection.undated} sem data no portal`}. Última leitura às {time(connection.checkedAt)}.</p>
+    {alerts}
+    <p className="text-sm text-texto-suave">Atualiza sozinho a cada 15 minutos. Ao sair do LernPilot, a conexão termina.</p>
+    <div className="flex flex-wrap gap-3">
+      <button type="button" className={primary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, false))}>Atualizar agora</button>
+      {offerDates && <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, true))}>Buscar datas das provas</button>}
+      <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Desconectar</button>
+    </div>
+  </section>;
+  return <section aria-label="Lyceum" className={card}>
+    <h2 className="font-semibold">Conectar ao Lyceum</h2>
+    {connection.state === 'failed' && <p role="alert">{failedText[connection.reason]}</p>}
+    {alerts}
+    <form className="space-y-3" autoComplete="off" onSubmit={signIn}>
+      <label className="block space-y-1"><span>E-mail, matrícula ou CPF do Lyceum</span>
+        <input className={field} name="lyceum-user" type="text" required maxLength={200} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
+      <label className="block space-y-1"><span>Senha do Lyceum</span>
+        <input className={field} name="lyceum-pass" type="password" required maxLength={200} autoComplete="off" /></label>
+      <p className="text-sm text-texto-suave">A senha é usada uma vez para entrar no Lyceum e não é salva. Depois de sair do LernPilot, você entra de novo.</p>
+      <button type="submit" className={primary} disabled={asking}>Conectar</button>
+    </form>
   </section>;
 }

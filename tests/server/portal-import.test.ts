@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createApiServer } from '../../server/app.ts';
+import { ApiError } from '../../server/errors.ts';
+import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
+import { previewPortalImport, type PortalGateway, type PortalSnapshot } from '../../server/grading/portal-gateway.ts';
+import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
+import type { ConfirmPortalImport } from '../../src/shared/contracts/portal-import.ts';
+import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const translate = (corrected = false) => translateLyceumReport(fictionalReport(corrected), fictionalOptions(corrected ? 2 : 1));
+const one = (nota: unknown, extra: Record<string, unknown> = {}, scale: { min: number; max: number } | null = { min: 0, max: 10 }) =>
+  translateLyceumReport({ boletim: [{ nomeDisciplina: 'Física', codDisciplina: 'F', provas: [{ codigoProva: 'P1_1', nota, ...extra }] }] },
+    { ...fictionalOptions(1), scale });
+
+describe('Übersetzung des Lyceum-Formats', () => {
+  it('übernimmt nur Fächer, Zeiträume und vorhandene Noten', () => {
+    const { batch, notices } = translate();
+    expect(batch.subjects).toEqual([{ externalId: 'MAT-01', name: 'Matemática' }, { externalId: 'POR-01', name: 'Língua Portuguesa' }]);
+    expect(batch.periods.map(period => period.externalId)).toEqual(['1']);
+    expect(batch.grades.map(grade => [grade.externalId, grade.label, grade.kind, grade.value, grade.recordedOn])).toEqual([
+      ['MAT-01:P1_1', 'Prova 1', 'assessment', 6.5, '2027-03-17'],
+      ['MAT-01:D1_1', 'Trabalho', 'assessment', 9, '2027-06-30'],
+      ['MAT-01:media:1', 'Média oficial', 'official_total', 7.75, '2027-06-30'],
+      ['POR-01:P1_1', 'Redação', 'assessment', 8.25, '2027-06-30'],
+    ]);
+    expect(notices).toEqual([
+      { code: 'no_date', count: 2, examples: ['Matemática: Trabalho', 'Língua Portuguesa: Redação'] },
+      { code: 'invalid_grade', count: 1, examples: ['Língua Portuguesa: Leitura'] },
+    ]);
+    expect(JSON.stringify(batch)).not.toMatch(/docente|990001|97,5|formula/i);
+  });
+  it('behält Kennungen bei einer Korrektur und rundet auf vier Stellen', () => {
+    const grades = new Map(translate(true).batch.grades.map(grade => [grade.externalId, grade.value]));
+    expect(grades.get('MAT-01:P1_1')).toBe(7.5);
+    expect(grades.get('MAT-01:P2_1')).toBe(8);
+    expect(grades.get('MAT-01:media:1')).toBe(8.1667);
+  });
+  it('rät bei unklaren Werten nicht', () => {
+    for (const value of ['10/20', 'AB', '8,5 pontos', true, {}]) {
+      const { batch, notices } = one(value);
+      expect(batch.grades, String(value)).toEqual([]);
+      expect(notices[0].code).toBe('invalid_grade');
+    }
+    for (const value of ['', '  ', null, undefined]) expect(one(value)).toMatchObject({ batch: { grades: [], subjects: [] }, notices: [] });
+    expect(one(11).notices[0].code).toBe('out_of_scale');
+    expect(one(0).batch.grades[0].value).toBe(0);
+    expect(one(5, { codigoProva: 'P1_9' }).notices[0].code).toBe('unknown_period');
+    expect(one(5, { codigoProva: 'x'.repeat(130) + '_1' }).notices[0].code).toBe('invalid_code');
+    expect(one(11, {}, null).batch.grades[0].scale).toBeNull();
+  });
+  it('liest Datum und Höchstwert nur aus gültigen Angaben', () => {
+    const read = (dataProva: unknown, notaMaxima?: unknown) => translateLyceumReport({
+      boletim: [{ nomeDisciplina: 'FÍSICA', codDisciplina: 'F', provas: [{ codigoProva: 'P1_1', nota: 45 }] }],
+      provas: [{ subject: 'Fisica', items: [{ codProva: 'P1_1', dataProva, notaMaxima }] }] },
+    { ...fictionalOptions(1), scale: null }).batch.grades[0];
+    expect(read('05/04/2027', '100').scale).toEqual({ min: 0, max: 100 });
+    // 01:00 UTC is still the previous day in São Paulo.
+    expect(read(Date.UTC(2027, 3, 5, 1)).recordedOn).toBe('2027-04-04');
+    expect(read('31/02/2027').recordedOn).toBe('2027-06-30');
+  });
+  it('unterscheidet ähnliche Codes, meldet doppelte und verträgt unerwartete Formen', () => {
+    const report = (codes: string[]) => translateLyceumReport({ boletim: [{ nomeDisciplina: 'Física', codDisciplina: 'F 1',
+      provas: codes.map(codigoProva => ({ codigoProva, nota: 5 })) }] }, fictionalOptions(1));
+    expect(new Set(report(['P 1_1', 'P/1_1']).batch.grades.map(grade => grade.externalId)).size).toBe(2);
+    expect(report(['P1_1', 'P1_1'])).toMatchObject({ batch: { grades: [{}] }, notices: [{ code: 'no_date' }, { code: 'duplicate' }] });
+    for (const boletim of [null, 'erro', {}, [null, 3, { provas: 'x' }]]) {
+      expect(translateLyceumReport({ boletim }, fictionalOptions(1)).batch.grades).toEqual([]);
+    }
+  });
+});
+
+const snapshot = (corrected = false, change: Partial<PortalSnapshot> = {}): PortalSnapshot => ({
+  received_at: '2027-07-01T10:00:00+00:00', ...translate(corrected), links: [], entries: [],
+  subjects: [{ id: uuid(1), name: 'matematica', archived: false }, { id: uuid(2), name: 'Língua Portuguesa', archived: true }],
+  periods: [{ id: uuid(3), name: 'Meu semestre', archived: false, starts_on: '2027-02-01', ends_on: '2027-06-30' }], ...change,
+});
+const links = [
+  { kind: 'subject' as const, external_id: 'MAT-01', id: uuid(1) }, { kind: 'subject' as const, external_id: 'POR-01', id: uuid(2) },
+  { kind: 'period' as const, external_id: '1', id: uuid(3) }];
+const stored = (change: Partial<PortalSnapshot['entries'][number]> = {}): PortalSnapshot['entries'][number] => ({
+  external_id: 'MAT-01:P1_1', subject_id: uuid(1), period_id: uuid(3), kind: 'assessment', label: 'Prova 1', value: 6.5,
+  scale_min: 0, scale_max: 10, weight: null, recorded_on: '2027-03-17', personal_value: null, personal_weight: null, ...change });
+const status = (input: PortalSnapshot, id = 'MAT-01:P1_1') => {
+  const row = previewPortalImport(input).grades.find(grade => grade.externalId === id)!;
+  return [row.status, row.reason];
+};
+
+describe('Vorschau', () => {
+  it('schlägt eigene Fächer nach Namen und Zeiträume nach Datum vor, archivierte nie', () => {
+    const preview = previewPortalImport(snapshot());
+    expect(preview.subjects.map(row => row.suggestedId)).toEqual([uuid(1), null]);
+    expect(preview.periods[0].suggestedId).toBe(uuid(3));
+    expect(preview.grades.every(grade => grade.status === 'new')).toBe(true);
+  });
+  it('erkennt unverändert, geändert, Konflikt und fehlende Einträge', () => {
+    expect(status(snapshot(false, { links, entries: [stored()] }))).toEqual(['unchanged', null]);
+    expect(status(snapshot(true, { links, entries: [stored()] }))).toEqual(['changed', null]);
+    expect(status(snapshot(true, { links, entries: [stored({ personal_value: 9 })] }))).toEqual(['conflict', null]);
+    expect(status(snapshot(true, { links, entries: [stored({ personal_weight: 2 })] }))).toEqual(['conflict', null]);
+    expect(previewPortalImport(snapshot(true, { links, entries: [stored({ external_id: 'MAT-01:OLD' })] })).missing).toBe(1);
+  });
+  it('sperrt Noten, die nicht sicher gespeichert werden können', () => {
+    expect(status(snapshot(false, { links }), 'POR-01:P1_1')).toEqual(['blocked', 'archived']);
+    expect(status(snapshot(true, { links, entries: [stored({ subject_id: uuid(9) })] }))).toEqual(['blocked', 'moved']);
+    expect(status(snapshot(true, { links, entries: [stored({ scale_max: 100, personal_value: 50 })] }))).toEqual(['blocked', 'personal_out_of_scale']);
+    const base = snapshot(false, { links });
+    base.batch.grades[0].scale = null;
+    expect(status(base)).toEqual(['blocked', 'no_scale']);
+  });
+});
+
+describe('API', () => {
+  const origin = 'http://127.0.0.1:5173';
+  const path = '/api/v1/portal-import';
+  const user = { id: uuid(100), email: 'aluno@example.test' };
+  let server: ReturnType<typeof createApiServer>;
+  let base: string;
+  let calls: ConfirmPortalImport[];
+  let failure: Error | undefined;
+  let headers: Record<string, string>;
+  const call = (method: string, body?: unknown, extra: Record<string, string> = {}, query = '') =>
+    fetch(base + path + query, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+  beforeEach(async () => {
+    calls = []; failure = undefined;
+    const portal: PortalGateway = {
+      preview: async () => previewPortalImport(snapshot()),
+      confirm: async (_session, input) => { if (failure) throw failure; calls.push(input); return { created: 4, updated: 0 }; },
+    };
+    const provider: ProviderSession = { accessToken: 'synthetic', refreshToken: 'synthetic', expiresAt: Date.now() + 3_600_000, user };
+    server = createApiServer({ frontendOrigin: origin, portal,
+      gateway: { login: async () => provider, verify: async () => user } as unknown as InfrastructureGateway });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const next = async (response: Response) => ({ Origin: origin, 'Content-Type': 'application/json',
+      Cookie: response.headers.get('set-cookie')!.split(';')[0], 'X-CSRF-Token': (await response.json()).data.csrfToken });
+    headers = await next(await fetch(`${base}/api/v1/auth/csrf`));
+    headers = await next(await fetch(`${base}/api/v1/auth/login`, { method: 'POST', headers,
+      body: JSON.stringify({ email: user.email, password: 'Synthetic-test-password-12' }) }));
+  });
+  afterEach(async () => { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); });
+
+  it('liefert die Vorschau und bestätigt nur Version und Zuordnung', async () => {
+    expect((await (await call('GET')).json()).data.preview.revision).toBe(1);
+    const input = { revision: 1, subjects: [{ externalId: 'MAT-01', id: uuid(1) }], periods: [{ externalId: '1', id: null }] };
+    const saved = await call('POST', input);
+    expect([saved.status, await saved.json()]).toEqual([200, { data: { created: 4, updated: 0 } }]);
+    expect(calls).toEqual([input]);
+  });
+  it('nimmt keine Noten und keine ungültige Zuordnung an', async () => {
+    const valid = { revision: 1, subjects: [], periods: [] };
+    for (const body of [{}, { ...valid, revision: 0 }, { ...valid, grades: [{ value: 10 }] }, { ...valid, ownerId: uuid(7) },
+      { ...valid, subjects: [{ externalId: 'A', id: 'x' }] }, { ...valid, subjects: [{ externalId: 'A', id: null }, { externalId: 'A', id: null }] },
+      { ...valid, subjects: [{ externalId: 'A', id: uuid(1) }, { externalId: 'B', id: uuid(1) }] }]) {
+      expect((await call('POST', body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await call('DELETE')).status).toBe(404);
+    expect((await call('GET', undefined, {}, '?x=1')).status).toBe(404);
+    expect(calls).toEqual([]);
+  });
+  it('verlangt Anmeldung, CSRF-Token und dasselbe Konto und meldet veraltete Vorschauen', async () => {
+    const valid = { revision: 1, subjects: [], periods: [] };
+    expect((await fetch(base + path)).status).toBe(401);
+    expect((await call('POST', valid, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+    expect((await call('GET', undefined, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(409);
+    expect((await call('POST', valid, { 'X-LernPilot-User-Id': uuid(8) })).status).toBe(409);
+    expect(calls).toEqual([]);
+    failure = new ApiError(409, 'PORTAL_CHANGED', 'Geändert.');
+    expect((await (await call('POST', valid)).json()).error.code).toBe('PORTAL_CHANGED');
+  });
+});

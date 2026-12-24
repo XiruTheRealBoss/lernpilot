@@ -8,6 +8,8 @@ import { SupabaseGateway } from '../../server/supabase-gateway.ts';
 import { acceptTutorEvidence, toClientEvidence, type EvidenceDto } from '../../server/analytics/evidence.ts';
 import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
 import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter, portalScopeKey, reconcilePortal } from '../../server/grading/portal-import.ts';
+import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
+import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
 import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
 import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
 import {
@@ -58,7 +60,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     completedRealRefreshes++;
     return refreshed;
   };
-  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams,
+  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal,
     frontendOrigin, now: () => Date.now() + serverClockOffset });
   const accounts: TestAccount[] = [];
   const registrationEmail = `lernpilot-api-register-${randomUUID()}@example.test`;
@@ -522,6 +524,81 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       assert.deepEqual((await (await request(path, 'GET', sessionA)).json()).data.exams.map((item: { id: string }) => item.id), [exam.id]);
       assert.equal((await request(`${path}/${exam.id}`, 'DELETE', sessionA)).status, 200);
       assert.deepEqual((await a.client.from('exams').select('id').eq('id', exam.id)).data, []);
+    });
+    await t.test('portal import: trusted delivery, confirmation, kept adjustments and account isolation', async () => {
+      const path = '/api/v1/portal-import';
+      const admin = fixtureAdmin(database);
+      const deliver = (corrected: boolean, owner = a.id, change: Record<string, unknown> = {}) => {
+        const { batch, notices } = translateLyceumReport(fictionalReport(corrected), fictionalOptions(corrected ? 2 : 1));
+        return { p_owner: owner, p_batch: { ...batch, ...change }, p_notices: notices };
+      };
+      const preview = async (session: BrowserSession) => {
+        const response = await request(path, 'GET', session);
+        assert.equal(response.status, 200);
+        return (await response.json()).data.preview;
+      };
+      const confirm = (session: BrowserSession, revision: number, subjects: unknown[] = [], periods: unknown[] = []) =>
+        request(path, 'POST', session, { revision, subjects, periods });
+      const imported = async () => (await a.client.from('grade_entries').select('id,label,value,personal_value,fixture_version,subject_id,period_id')
+        .like('fixture_external_id', 'fixture-lyceum:%').order('fixture_external_id')).data!;
+      const newPeriod = [{ externalId: '1', id: null }];
+
+      assert.equal((await request(path)).status, 401);
+      assert.equal(await preview(sessionA), null);
+      assert.equal((await confirm(sessionA, 1)).status, 409);
+      // Students can neither deliver a reading nor write the import tables.
+      assert.equal((await a.client.rpc('deliver_portal_batch', deliver(false))).error?.code, '42501');
+      assert.equal((await a.client.from('portal_deliveries').insert({ owner_id: a.id, connection: 'fixture-x', revision: 1, batch: {} })).error?.code, '42501');
+      assert.equal((await a.client.from('portal_links').delete().eq('owner_id', a.id)).error?.code, '42501');
+      for (const name of ['read_portal_import', 'confirm_portal_import']) {
+        const parameters = name === 'read_portal_import' ? {} : { p_revision: 1, p_subjects: [], p_periods: [] };
+        assert.equal((await databaseClient(database).rpc(name, parameters)).error?.code, '42501');
+      }
+      // Anything but a fictional connection, and rules we do not import yet, are refused.
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '23514');
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
+
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, true);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, false);
+      const own = (await a.client.from('subjects').insert({ owner_id: a.id, name: 'Importfach' }).select('id').single()).data!.id as string;
+      const foreign = (await b.client.from('subjects').insert({ owner_id: b.id, name: 'Fremdes Importfach' }).select('id').single()).data!.id as string;
+      assert.equal((await preview(sessionA)).grades.length, 4);
+      assert.equal(await preview(sessionB), null);
+      assert.equal((await confirm(sessionB, 1)).status, 409);
+      assert.equal((await confirm(sessionA, 2)).status, 409);
+      assert.equal((await confirm(sessionA, 1, [{ externalId: 'MAT-01', id: foreign }], newPeriod)).status, 400);
+      assert.deepEqual(await imported(), []);
+      assert.deepEqual((await a.client.from('portal_links').select('kind')).data, []); // The failed attempt left nothing behind.
+
+      // Portuguese is left out for now; mathematics goes to an existing subject.
+      const first = await confirm(sessionA, 1, [{ externalId: 'MAT-01', id: own }], newPeriod);
+      assert.deepEqual(await first.json(), { data: { created: 3, updated: 0 } });
+      let rows = await imported();
+      assert.ok(rows.every(row => row.subject_id === own && row.fixture_version === 1));
+      assert.deepEqual(await (await confirm(sessionA, 1)).json(), { data: { created: 0, updated: 0 } });
+      const test1 = rows.find(row => row.label === 'Prova 1')!;
+      assert.ok((await a.client.from('grade_entries').update({ value: 10 }).eq('id', test1.id)).error);
+      assert.equal((await request(`/api/v1/grades/${test1.id}`, 'PATCH', sessionA, { kind: 'override', value: 9, weight: null })).status, 200);
+
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(true))).data, true);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, false);
+      const status = (await preview(sessionA)).grades.map((row: { label: string; status: string }) => [row.label, row.status]);
+      assert.deepEqual(status, [['Prova 1', 'conflict'], ['Prova 2', 'new'], ['Trabalho', 'unchanged'], ['Média oficial', 'changed'], ['Redação', 'new']]);
+      assert.equal((await confirm(sessionA, 1)).status, 409);
+      // An archived subject blocks its grades without failing the rest.
+      assert.equal((await a.client.from('subjects').update({ archived: true }).eq('id', own)).error, null);
+      assert.deepEqual(await (await confirm(sessionA, 2, [{ externalId: 'POR-01', id: null }])).json(), { data: { created: 1, updated: 0 } });
+      assert.equal((await a.client.from('subjects').update({ archived: false }).eq('id', own)).error, null);
+      assert.deepEqual(await (await confirm(sessionA, 2)).json(), { data: { created: 1, updated: 2 } });
+      rows = await imported();
+      const corrected = rows.find(row => row.id === test1.id)!;
+      assert.deepEqual([corrected.value, corrected.personal_value, corrected.fixture_version], [7.5, 9, 2]);
+      const scope = new URLSearchParams({ subjectId: own, periodId: corrected.period_id });
+      const snapshot = (await (await request(`/api/v1/grades?${scope}`, 'GET', sessionA)).json()).data;
+      assert.deepEqual(snapshot.conflictedGradeIds, [test1.id]);
+      assert.ok((await preview(sessionA)).grades.every((row: { status: string }) => row.status === 'unchanged'));
+      assert.deepEqual((await b.client.from('portal_deliveries').select('owner_id')).data, []);
+      assert.deepEqual((await b.client.from('portal_links').select('owner_id')).data, []);
     });
     await t.test('authenticated task creation reaches the database with the ordinary owner identity', async () => {
       for (const [session, owner, title] of [

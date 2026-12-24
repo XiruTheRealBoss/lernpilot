@@ -98,7 +98,8 @@ async function find(context: BrowserContext, wanted: RegExp): Promise<Locator[]>
         const parts = [element.textContent, element.getAttribute('title'), element.getAttribute('aria-label')]
           .map(part => (part ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
         const visible = element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
-        return visible && parts.some(part => part.length <= 60 && wantedText.test(part)) && !forbiddenText.test(parts.join(' ')) ? [index] : [];
+        return visible && parts.some(part => part.length <= 60 && wantedText.test(part)) && !forbiddenText.test(parts.join(' '))
+          && !/imprimir|print/i.test(element.getAttribute('ng-click') ?? element.getAttribute('onclick') ?? '') ? [index] : [];
       });
     }, [wanted.source, FORBIDDEN.source]).catch(() => []);
     found.push(...matches.map(index => all.nth(index)));
@@ -116,11 +117,11 @@ async function describeControls(context: BrowserContext): Promise<string[]> {
   return [...new Set(names.flat())].slice(0, 40);
 }
 
-/** The portal's own address of the report card, below the area it opened after the sign-in. */
+/** The portal's own address of the whole report card (its neighbour "notas" shows only the latest grades), below the area it opened after the sign-in. */
 async function openReportPage(context: BrowserContext): Promise<void> {
   await context.pages()[0]?.evaluate(() => {
     const area = /^#\/([a-z]+)(?:\/|$)/i.exec(location.hash)?.[1];
-    if (area && area !== 'login') location.hash = `#/${area}/boletim/notas`;
+    if (area && area !== 'login') location.hash = `#/${area}/boletim/notas-e-faltas`;
   }).catch(() => undefined);
 }
 
@@ -225,7 +226,7 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
       if (again) {
         capture = capture.next(started);
         // Leaving the page and coming back makes the portal load the report card again.
-        await page.evaluate(() => { location.hash = location.hash.replace(/^#\/([a-z]+)\/.*$/i, '#/$1/boletim/notas-e-faltas'); }).catch(() => undefined);
+        await page.evaluate(() => { location.hash = location.hash.replace(/^#\/([a-z]+)\/.*$/i, '#/$1/boletim/notas'); }).catch(() => undefined);
       }
       let direct = false;
       let clicks = 0;
@@ -234,14 +235,18 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
         const now = Date.now();
         if (page.isClosed()) throw new LyceumFailure('expired');
         if (again && atSignIn()) throw new LyceumFailure('expired');
-        if (now - started > readTime) throw new LyceumFailure('no_report');
+        if (now - started > readTime) {
+          capture.controls = await describeControls(context);
+          throw new LyceumFailure('no_report', new URL(page.url()).hash.replace(/\d+/g, '#').split('?')[0]);
+        }
         // The portal sends the report card only after its page was opened.
         if (!direct && now - started > 700) {
           direct = true;
           clicked = now;
           await openReportPage(context);
         } else if (clicks < 4 && now - clicked > 5000) {
-          const [menu] = await find(context, /^boletim\b/i);
+          const [tab] = await find(context, /^notas e faltas\b/i);
+          const [menu] = tab ? [tab] : await find(context, /^boletim\b/i);
           if (menu && await menu.click({ timeout: 2000 }).then(() => true, () => false)) { clicks += 1; clicked = Date.now(); }
         }
         await pause(200);

@@ -32,16 +32,17 @@ test('signs in once, reads only the report card and reads it again without the p
     await lyceum.read();
     expect(translate(lyceum).grades).not.toEqual(batch.grades);
     expect(requests.filter(request => request.includes('/auth'))).toHaveLength(1);
-    expect(requests.filter(request => /provasBoletim|enviar|sair|SEGREDO/.test(request))).toEqual([]);
+    expect(requests.filter(request => /provasBoletim|enviar|sair|imprimir|SEGREDO/.test(request))).toEqual([]);
     options.expired = true;
     await expect(lyceum.read()).rejects.toMatchObject({ reason: 'expired' });
   });
 });
 
 test('uses the menu when the address of the report card is different', async ({ browser }) => {
-  await withPortal({ route: '/outra' }, portal => openLyceum(browser, { portal }), async lyceum => {
+  await withPortal({ route: '/outra' }, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
     await lyceum.signIn(inventedSignIn);
     expect((await lyceum.read()).report()).not.toBeNull();
+    expect(requests.join()).not.toContain('imprimir');
   });
 });
 

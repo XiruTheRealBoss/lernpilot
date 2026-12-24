@@ -15,7 +15,7 @@ export interface InventedPortal {
 
 /** Invented portal with a sign-in form. It sends the report card only when its page is opened. */
 export function inventedPortal(requests: string[], options: InventedPortal = {}): RequestListener {
-  const { menu = 'Boletim', route = '/boletim/notas' } = options;
+  const { menu = 'Boletim', route = '/boletim/notas-e-faltas' } = options;
   return (req, res) => {
     const report = fictionalReport(options.corrected);
     requests.push(`${req.method} ${req.url}`);
@@ -32,6 +32,7 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
       return;
     }
     if (req.url === '/aluno/apix/pessoas/1/alunos/2/avisos') return json([{ titulo: 'AVISO PRIVADO' }]);
+    if (req.url === '/aluno/apix/pessoas/1/alunos/2/ultimasNotas') return json([]);
     if (req.url === '/aluno/apix/pessoas/1/alunos/2/boletim') return json(report.boletim);
     if (req.url?.includes('/disciplina/MAT-01/')) return json({ content: report.provas![0].items });
     if (req.url?.includes('/provasBoletim')) return json({ content: [] });
@@ -44,6 +45,7 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
         <a id="button-login" href="login">Entrar com</a></form>
       <div id="menu" hidden><a href="#" onclick="show(); return false">${menu}</a>
         <a href="#" onclick="fetch('sair'); return false">Sair</a></div>
+      <button onclick="fetch('imprimir')">Boletim</button>
       <div id="card" hidden>${tests('MAT-01')}${tests('POR-01')}
         <button onclick="fetch('apix/enviar', { method: 'POST' })">Responder avaliação institucional</button></div>
       <div id="modal" hidden style="position:fixed;inset:0;background:#fff"><button onclick="modal.hidden = true">Fechar</button></div>
@@ -53,6 +55,7 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
       addEventListener('hashchange', async () => {
         if (location.hash === '#/login') return;
         if (await ended()) { location.hash = '#/login'; return; }
+        if (location.hash === '#/home/boletim/notas') fetch('apix/pessoas/1/alunos/2/ultimasNotas');
         if (location.hash === '#/home${route}') show();
       });
       location.hash = '#/login';

@@ -116,7 +116,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
 
   const frame = (content: ReactNode) => <section className="mx-auto w-full max-w-3xl space-y-6" aria-label="Importar notas">
     <DesignPageHead title="Importar notas" action={<button type="button" className={secondary} onClick={onLogout}>Sair</button>}>
-      Confira as notas do portal antes de salvar. Por enquanto, só dados fictícios.
+      Confira as notas do portal antes de salvar.{preview?.fictional && ' Estes dados são fictícios.'}
     </DesignPageHead>
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>
       {message.saved && <p><a className="underline" href="/account/grades">Ver no Boletim</a></p>}</div>}
@@ -128,7 +128,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
   if (preview === undefined) return frame(<p role="status">Carregando…</p>);
   if (preview === null) return frame(<div className={card}>
     <p>Não há notas do portal para conferir.</p>
-    <p className="text-sm text-texto-suave">A ligação com o Lyceum está desativada até a escola autorizar. O LernPilot não pede a sua senha do portal.</p>
+    <p className="text-sm text-texto-suave">A leitura do Lyceum é feita só neste computador, numa janela em que você mesmo entra. O LernPilot não pede a sua senha do portal.</p>
     {reload}
   </div>);
 

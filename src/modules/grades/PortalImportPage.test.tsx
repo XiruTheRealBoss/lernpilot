@@ -11,7 +11,7 @@ const grade = (n: number, change: Partial<PortalPreviewGrade> = {}): PortalPrevi
   externalId: `MAT:${n}`, subject: 'MAT', period: '1', kind: 'assessment', label: `Prova ${n}`, value: 7.5, scale, weight: null,
   recordedOn: '2027-03-17', status: 'new', reason: null, previous: null, personalValue: null, personalWeight: null, ...change });
 const preview = (change: Partial<PortalPreview> = {}): PortalPreview => ({
-  revision: 3, receivedAt: '2027-07-01T10:00:00+00:00', missing: 0, notices: [], grades: [grade(1), grade(2, { externalId: 'POR:2', subject: 'POR' })],
+  fictional: true, revision: 3, receivedAt: '2027-07-01T10:00:00+00:00', missing: 0, notices: [], grades: [grade(1), grade(2, { externalId: 'POR:2', subject: 'POR' })],
   subjects: [{ externalId: 'MAT', name: 'Matemática', linkedId: null, suggestedId: uuid(2) }, { externalId: 'POR', name: 'Português', linkedId: null, suggestedId: null }],
   periods: [{ externalId: '1', name: '1º Semestre', linkedId: uuid(4), suggestedId: null, startsOn: '2027-02-01', endsOn: '2027-06-30' }],
   catalog: { subjects: [{ id: uuid(2), name: 'Matemática', archived: false }, { id: uuid(3), name: 'Antiga', archived: true }],
@@ -45,6 +45,12 @@ it('speichert erst nach der Bestätigung, mit vorgeschlagener Zuordnung', async 
   expect(confirm).toHaveBeenCalledWith(user.id, { revision: 3, periods: [],
     subjects: [{ externalId: 'MAT', id: uuid(2) }, { externalId: 'POR', id: null }] });
   expect(await screen.findByText('Nada novo para salvar.')).toBeInTheDocument();
+});
+
+it('nennt nur erfundene Lesungen fiktiv', async () => {
+  setup(preview({ fictional: false }));
+  expect(await screen.findByRole('button', { name: 'Salvar 2 nota(s)' })).toBeInTheDocument();
+  expect(screen.queryByText(/fictícios/)).not.toBeInTheDocument();
 });
 
 it('lässt ein Fach aus und verhindert doppelte Zuordnungen', async () => {

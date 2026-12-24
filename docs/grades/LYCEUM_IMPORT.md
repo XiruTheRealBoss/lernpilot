@@ -1,6 +1,17 @@
-# Lyceum-Import (nur fiktive Daten)
+# Lyceum-Import
 
-Der Import ist vorbereitet, aber nicht mit dem Portal verbunden. Es gibt keine Anmeldung, keinen Netzwerkzugriff und kein Passwortfeld. `api/login.js` und `api/boletim.js` antworten weiterhin mit 410. Eine echte Verbindung setzt die Erlaubnis der Schule voraus.
+LernPilot hat kein Passwortfeld für das Portal. `api/login.js` und `api/boletim.js` antworten weiterhin mit 410.
+
+## Eigenes Boletim lesen (nur lokal)
+
+`npm run lyceum:ler -- <lokales Konto>@example.test [Jahr]` öffnet das echte Portal in einem eigenen Edge-Fenster. Der Schüler meldet sich dort selbst an, öffnet das Boletim und schließt das Fenster.
+
+- Das Programm hört nur zu. Es tippt und klickt nichts und sendet keine eigenen Anfragen.
+- Gelesen werden nur Boletim und Prüfungsliste (`isReadable` in `server/grading/lyceum-reader.ts`), nicht Anmeldung, Mitteilungen oder Fehlzeiten.
+- Die Rohdaten bleiben im Arbeitsspeicher. Gespeichert wird das übersetzte Paket in der lokalen Datenbank.
+- Wird das Format nicht erkannt, erscheinen nur Feldnamen ohne Werte.
+- Voraussetzung ist die Erlaubnis der Schule. Vor einer Veröffentlichung sollte sie schriftlich vorliegen.
+- Angenommen und nicht bestätigt sind: Skala 0 bis 10 und die Kalenderhalbjahre als Zeiträume.
 
 ## Ablauf
 
@@ -9,7 +20,7 @@ Der Import ist vorbereitet, aber nicht mit dem Portal verbunden. Es gibt keine A
 3. **Vorschau:** `GET /api/v1/portal-import` vergleicht die Lesung mit dem Konto. Die Seite dazu ist `/account/import`.
 4. **Bestätigen:** `POST /api/v1/portal-import` nimmt nur die Version der Lesung und die Zuordnung der Fächer und Zeiträume an, keine Noten. `confirm_portal_import` speichert dann aus der Lesung.
 
-Schüler können dadurch weiterhin keine Portalnoten erfinden oder ändern. Eine Tabellenbedingung lässt nur Verbindungen mit dem Namen `fixture-…` zu. Für echte Daten ist eine eigene, geprüfte Migration nötig.
+Schüler können dadurch weiterhin keine Portalnoten erfinden oder ändern. Eine Tabellenbedingung lässt nur `fixture-…` und `lyceum-local` als Verbindung zu.
 
 ## Regeln
 

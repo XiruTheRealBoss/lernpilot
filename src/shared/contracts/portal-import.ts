@@ -33,6 +33,8 @@ export const portalPreviewGrade = gradeValues.extend({
 });
 export type PortalPreviewGrade = z.infer<typeof portalPreviewGrade>;
 export const portalPreview = z.strictObject({
+  /** False for a reading from the student's own portal window. */
+  fictional: z.boolean(),
   revision, receivedAt: z.iso.datetime({ offset: true }),
   subjects: z.array(scope), periods: z.array(scope.extend({ startsOn: z.string(), endsOn: z.string() })),
   grades: z.array(portalPreviewGrade),

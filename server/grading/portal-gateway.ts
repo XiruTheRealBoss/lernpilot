@@ -68,7 +68,7 @@ export function previewPortalImport(input: unknown): PortalPreview {
   });
   const delivered = new Set(batch.grades.map(grade => grade.externalId));
   return portalPreview.parse({
-    revision: batch.revision, receivedAt: data.received_at,
+    fictional: batch.connection.startsWith('fixture-'), revision: batch.revision, receivedAt: data.received_at,
     subjects: batch.subjects.map(row => {
       const linkedId = subjectLinks.get(row.externalId) ?? null;
       return { ...row, linkedId, suggestedId: linkedId ? null : suggestSubject(own => sameName(own.name, row.name)) };

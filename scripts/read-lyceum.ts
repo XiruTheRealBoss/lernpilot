@@ -33,10 +33,10 @@ for (let page = 1; page <= 100 && !owner; page++) {
 }
 if (!owner) throw new Error('Esta conta local não existe.');
 
-console.info('Entre você mesmo na janela do Lyceum, abra o Boletim e depois feche a janela.');
+console.info('Entre você mesmo na janela do Lyceum. O LernPilot abre o Boletim e as avaliações e fecha a janela sozinho.');
 const browser = await chromium.launch({ headless: false, channel: 'msedge' });
 let capture;
-try { capture = await watchLyceum(browser, undefined, () => console.info('Boletim lido. Você já pode fechar a janela.')); }
+try { capture = await watchLyceum(browser, undefined, () => undefined, 15 * 60_000, true); }
 finally { await browser.close(); }
 const report = capture.report();
 if (!report) {
@@ -52,6 +52,6 @@ if (!batch.grades.length) {
 const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
 if (error || !data) throw new Error('A leitura não pôde ser guardada. Use uma conta local sem dados fictícios do portal.');
 const undated = notices.find(({ code }) => code === 'no_date')?.count ?? 0;
-console.info(`${undated} notas sem data; lista de avaliações lida em ${capture.evaluatedSubjects} matéria(s).`);
-if (undated) console.info('Só nomes de campos e endereços, sem valores:', JSON.stringify({ ...capture.structure(), paths: [...capture.paths] }));
+console.info(`${undated} notas sem data; ${capture.opened} lista(s) aberta(s), avaliações lidas em ${capture.evaluatedSubjects} matéria(s).`);
+if (undated) console.info('Só nomes de campos e endereços, sem valores:', JSON.stringify({ ...capture.structure(), paths: [...capture.paths], controls: capture.controls }));
 console.info(`${batch.grades.length} notas prontas para conferir em /account/import. Nada foi salvo no Boletim ainda.`);

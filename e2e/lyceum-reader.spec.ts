@@ -46,6 +46,35 @@ test('reads only the report card from a window the student controls', async ({ b
   } finally { server.closeAllConnections(); server.close(); }
 });
 
+test('opens only the lists of tests after the sign-in and closes the window itself', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'One browser is enough.');
+  const requests: string[] = [];
+  const report = fictionalReport();
+  const server = createServer((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    const json = (body: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+    if (req.url === '/aluno/apix/pessoas/1/alunos/2/boletim') return json(report.boletim);
+    if (req.url?.includes('/provasBoletim')) return json({ content: report.provas![0].items });
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    // The report card loads two seconds later, as if the student had just signed in.
+    res.end(`<a href="#" onclick="menu.hidden = false; return false">Boletim</a><a href="#" onclick="fetch('sair')">Sair</a>
+      <div id="menu" hidden>
+        <button onclick="fetch('apix/enviar', { method: 'POST' })">Responder avaliação institucional</button>
+        <button title="Avaliações" onclick="fetch('apix/api/rest/Prova/aluno/2/disciplina/MAT-01/turma/3/ano/2027/periodo/1/provasBoletim'); modal.hidden = false">+</button>
+        <button title="Avaliações" onclick="fetch('apix/api/rest/Prova/aluno/2/disciplina/POR-01/turma/3/ano/2027/periodo/1/provasBoletim'); modal.hidden = false">+</button>
+      </div>
+      <div id="modal" hidden style="position:fixed;inset:0;background:#fff"><button onclick="modal.hidden = true">Fechar</button></div>
+      <script>setTimeout(() => fetch('apix/pessoas/1/alunos/2/boletim'), 2000)</script>`);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const portal = `http://127.0.0.1:${(server.address() as { port: number }).port}/aluno/`;
+    const capture = await watchLyceum(browser, portal, undefined, 28_000, true);
+    expect([capture.opened, capture.evaluatedSubjects]).toEqual([2, 2]);
+    expect(requests.some(request => /POST|sair/.test(request))).toBe(false);
+  } finally { server.closeAllConnections(); server.close(); }
+});
+
 test('ignores other hosts, sign-in and other portal data', () => {
   const path = 'apix/pessoas/1/alunos/2/';
   expect(isReadable(LYCEUM_PORTAL, 'GET', LYCEUM_PORTAL + path + 'boletim')).toBe(true);

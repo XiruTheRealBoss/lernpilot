@@ -4,9 +4,11 @@ LernPilot hat kein Passwortfeld für das Portal. `api/login.js` und `api/boletim
 
 ## Eigenes Boletim lesen (nur lokal)
 
-`npm run lyceum:ler -- <lokales Konto>@example.test [Jahr]` öffnet das echte Portal in einem eigenen Edge-Fenster. Der Schüler meldet sich dort selbst an.
+Mit `LERNPILOT_LYCEUM=1` beim Start der lokalen API erscheint auf `/account/import` der Knopf „Conectar ao Lyceum“. Ohne diese Variable gibt es die Verbindung nicht. Der Schüler meldet sich in einem eigenen Edge-Fenster selbst beim echten Portal an, jedes Mal neu.
 
-- Das Programm tippt nichts und sendet keine eigenen Anfragen. Nach der Anmeldung klickt es nur „Boletim“ und „Avaliações“ an und schließt dann das Fenster. Knöpfe zum Antworten, Senden oder Ändern sind ausgeschlossen.
+- Die API startet dafür `scripts/read-lyceum.ts` als eigenes Programm. Nur dieses holt sich den Schlüssel zum Liefern; die API kennt nur den Fortschritt.
+- Das Programm tippt nichts und sieht das Passwort nicht. Es öffnet „Boletim“, liest es mit und schließt das Fenster. Mit „Buscar datas das provas“ öffnet es zusätzlich „Avaliações“. Knöpfe zum Antworten, Senden oder Ändern sind ausgeschlossen.
+- Findet es das Boletim nicht, bittet es den Schüler, es selbst zu öffnen.
 - Gelesen werden nur Boletim und Prüfungsliste (`isReadable` in `server/grading/lyceum-reader.ts`), nicht Anmeldung, Mitteilungen oder Fehlzeiten.
 - Die Rohdaten bleiben im Arbeitsspeicher. Gespeichert wird das übersetzte Paket in der lokalen Datenbank.
 - Wird das Format nicht erkannt oder fehlen Prüfungsdaten, erscheinen nur Feldnamen und Adressen ohne Werte und Kennungen.

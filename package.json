@@ -19,7 +19,6 @@
     "dev:api": "node --env-file-if-exists=.env.local server/index.ts",
     "seed:local": "node --env-file-if-exists=.env.local scripts/seed-local.ts",
     "portal:fixture": "node --env-file-if-exists=.env.local scripts/deliver-portal-fixture.ts",
-    "lyceum:ler": "node scripts/read-lyceum.ts",
     "test:e2e": "playwright test",
     "build": "npm run typecheck && vite build",
     "build:dev": "npm run typecheck && vite build --mode development",

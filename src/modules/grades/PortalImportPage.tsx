@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiError, portalClient, type AccountUser } from '../account/client';
 import type { PortalNotice, PortalPreview, PortalPreviewGrade } from '../../shared/contracts/portal-import';
 import { DesignPageHead } from '../../design/DesignUi';
 import { card, field, primary, secondary } from './GradeCenterForms';
+import { LyceumConnect } from './LyceumConnect';
 import { display } from './gradeText';
 
 type Scope = PortalPreview['subjects'][number];
@@ -98,6 +99,8 @@ export function PortalImportPage({ user, onError, onLogout }: {
     return () => { active = false; };
   }, [owner, onError, attempt]);
 
+  const received = useCallback(() => { setMessage(undefined); setAttempt(value => value + 1); }, []);
+
   async function confirm(current: PortalPreview) {
     if (busy) return;
     setBusy(true); setMessage(undefined);
@@ -118,11 +121,12 @@ export function PortalImportPage({ user, onError, onLogout }: {
     <DesignPageHead title="Importar notas" action={<button type="button" className={secondary} onClick={onLogout}>Sair</button>}>
       Confira as notas do portal antes de salvar.{preview?.fictional && ' Estes dados são fictícios.'}
     </DesignPageHead>
+    <LyceumConnect owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>
       {message.saved && <p><a className="underline" href="/account/grades">Ver no Boletim</a></p>}</div>}
     {content}
   </section>;
-  const reload = <button type="button" className={secondary} disabled={busy} onClick={() => { setMessage(undefined); setAttempt(value => value + 1); }}>Atualizar prévia</button>;
+  const reload = <button type="button" className={secondary} disabled={busy} onClick={received}>Atualizar prévia</button>;
 
   if (failed) return frame(<><p role="alert">Não foi possível carregar a prévia.</p>{reload}</>);
   if (preview === undefined) return frame(<p role="status">Carregando…</p>);

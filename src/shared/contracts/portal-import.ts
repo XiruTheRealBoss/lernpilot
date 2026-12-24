@@ -53,3 +53,13 @@ export const confirmPortalImport = z.strictObject({ revision, subjects: choices,
 export type ConfirmPortalImport = z.infer<typeof confirmPortalImport>;
 export const portalImportResult = z.strictObject({ created: z.number().int().min(0), updated: z.number().int().min(0) });
 export type PortalImportResult = z.infer<typeof portalImportResult>;
+
+/** Progress of the local portal window. It never carries a grade, a name or a password. */
+export const portalConnection = z.discriminatedUnion('state', [
+  z.strictObject({ state: z.enum(['unavailable', 'idle', 'waiting', 'reading', 'help']) }),
+  z.strictObject({ state: z.literal('done'), grades: z.number().int().min(0), undated: z.number().int().min(0), seconds: z.number().min(0).nullable() }),
+  z.strictObject({ state: z.literal('failed'),
+    reason: z.enum(['browser', 'portal', 'not_signed_in', 'no_report', 'no_grades', 'database', 'stopped']) }),
+]);
+export type PortalConnection = z.infer<typeof portalConnection>;
+export const startPortalConnection = z.strictObject({ dates: z.boolean() });

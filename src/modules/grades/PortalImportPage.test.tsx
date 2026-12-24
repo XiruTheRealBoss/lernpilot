@@ -22,6 +22,7 @@ function setup(...results: (PortalPreview | null)[]) {
   const load = vi.spyOn(portalClient, 'preview');
   results.forEach(result => load.mockResolvedValueOnce(result));
   const confirm = vi.spyOn(portalClient, 'confirm').mockResolvedValue({ created: 2, updated: 0 });
+  vi.spyOn(portalClient, 'connection').mockResolvedValue({ state: 'unavailable' });
   const onError = vi.fn();
   render(<PortalImportPage user={user} onError={onError} onLogout={vi.fn()} />);
   return { load, confirm, onError };

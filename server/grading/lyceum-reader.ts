@@ -1,4 +1,4 @@
-import type { Browser, Locator, Page, Response } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Response } from '@playwright/test';
 import type { LyceumOptions, LyceumReport } from './lyceum-format.ts';
 
 export const LYCEUM_PORTAL = 'https://colegiohumboldt.lyceum.com.br/aluno/';
@@ -39,6 +39,10 @@ export class LyceumCapture {
   private evaluations = new Map<string, Raw[]>();
   /** Masked addresses only, to find out where the portal keeps the test dates. */
   readonly paths = new Set<string>();
+  /** Set by the first data the portal sends after the sign-in. */
+  signedInAt: number | null = null;
+  /** From the sign-in to the end of the reading. */
+  seconds: number | null = null;
   /** How many lists of tests were opened for the student. */
   opened = 0;
   /** Names of school-related controls on the page, to find the right one if none was opened. */
@@ -71,84 +75,115 @@ export class LyceumCapture {
 const CONTROLS = 'button, a, [role="button"], [ng-click]';
 /** Anything that could answer, send or change something is never clicked. */
 const FORBIDDEN = /institucional|docente|respond|enviar|salvar|gravar|excluir|remover|solicit|matr[ií]cula|pag(?:ar|amento)|boleto|sair|logout/i;
+const pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
-async function controls(page: Page, wanted: RegExp): Promise<Locator[]> {
+/** Visible controls whose text or title matches, in every tab and frame of the window. */
+async function find(context: BrowserContext, wanted: RegExp): Promise<Locator[]> {
   const found: Locator[] = [];
-  for (const item of await page.locator(CONTROLS).all()) {
-    const label = await item.evaluate(element => [element.textContent, element.getAttribute('title'),
-      element.getAttribute('aria-label')].map(part => (part ?? '').trim()).filter(Boolean).join(' '), undefined, { timeout: 1000 }).catch(() => '');
-    if (label.length <= 60 && wanted.test(label) && !FORBIDDEN.test(label) && await item.isVisible().catch(() => false)) found.push(item);
+  for (const frame of context.pages().flatMap(page => page.frames())) {
+    const all = frame.locator(CONTROLS);
+    const matches = await all.evaluateAll((elements, [wantedSource, forbiddenSource]) => {
+      const wantedText = new RegExp(wantedSource, 'i');
+      const forbiddenText = new RegExp(forbiddenSource, 'i');
+      return elements.flatMap((element, index) => {
+        const parts = [element.textContent, element.getAttribute('title'), element.getAttribute('aria-label')]
+          .map(part => (part ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        const visible = element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+        return visible && parts.some(part => part.length <= 60 && wantedText.test(part)) && !forbiddenText.test(parts.join(' ')) ? [index] : [];
+      });
+    }, [wanted.source, FORBIDDEN.source]).catch(() => []);
+    found.push(...matches.map(index => all.nth(index)));
   }
   return found;
 }
 
-const describeControls = (page: Page): Promise<string[]> => page.locator(CONTROLS).evaluateAll(elements => [...new Set(elements.map(element =>
-  [element.textContent, element.getAttribute('title'), element.getAttribute('aria-label'),
-    /^[\w.$]+/.exec(element.getAttribute('ng-click') ?? '')?.[0], element.querySelector('i, span')?.className]
-    .map(part => String(part ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
-  .filter(label => label.length <= 120 && !/\d/.test(label) && /avalia|prova|nota|boletim|calend|detalh|disciplina/i.test(label)))].slice(0, 40));
+/** Names of school-related controls without digits, to adapt the search if the portal uses other words. */
+async function describeControls(context: BrowserContext): Promise<string[]> {
+  const names = await Promise.all(context.pages().flatMap(page => page.frames()).map(frame => frame.locator(CONTROLS).evaluateAll(elements =>
+    elements.map(element => [element.textContent, element.getAttribute('title'), element.getAttribute('aria-label'),
+      /^[\w.$]+/.exec(element.getAttribute('ng-click') ?? '')?.[0], element.querySelector('i, span')?.className]
+      .map(part => String(part ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
+      .filter(label => label.length <= 120 && !/\d/.test(label) && /avalia|prova|nota|boletim|calend|detalh|disciplina/i.test(label))).catch(() => [])));
+  return [...new Set(names.flat())].slice(0, 40);
+}
 
-/** Opens the report card and each subject's list of tests, as the student would. Returns how many were opened. */
-async function openEvaluations(page: Page): Promise<number> {
-  const wanted = /avalia[cç](?:ão|ao|ões|oes)/i;
-  let lists = await controls(page, wanted);
-  if (!lists.length) {
-    const [menu] = await controls(page, /^\s*boletim\s*$/i);
-    await menu?.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(4000);
-    lists = await controls(page, wanted);
+/** Opens each subject's list of tests, as the student would. */
+async function openEvaluations(context: BrowserContext, capture: LyceumCapture, deadline: number): Promise<void> {
+  for (const list of (await find(context, /avalia[cç](?:ão|ao|ões|oes)/i)).slice(0, 40)) {
+    if (Date.now() > deadline) return;
+    const before = capture.evaluatedSubjects;
+    if (await list.click({ timeout: 2000 }).then(() => true, () => false)) capture.opened += 1;
+    for (let waited = 0; waited < 1500 && capture.evaluatedSubjects === before; waited += 100) await pause(100);
+    const [close] = await find(context, /^(?:fechar|×|x|close)$/i);
+    await (close ? close.click({ timeout: 1500 }) : context.pages()[0]?.keyboard.press('Escape'))?.catch(() => undefined);
+    await pause(150);
   }
-  let opened = 0;
-  for (const list of lists.slice(0, 40)) {
-    if (await list.click({ timeout: 3000 }).then(() => true, () => false)) opened += 1;
-    await page.waitForTimeout(900);
-    const [close] = await controls(page, /^\s*(?:fechar|×|x)(?:\s+(?:fechar|close))?\s*$/i);
-    await (close ? close.click({ timeout: 2000 }) : page.keyboard.press('Escape')).catch(() => undefined);
-    await page.waitForTimeout(300);
-  }
-  return opened;
+}
+
+/** help: the report card was not found automatically. The student opens it, the reading continues. */
+export type WatchState = 'waiting' | 'reading' | 'help';
+export interface WatchOptions {
+  portal?: string;
+  /** Also open the lists of tests, which may carry the dates. Slower. */
+  dates?: boolean;
+  onState?: (state: WatchState) => void;
+  /** Time to sign in, time to find the report card alone, and time after the sign-in, in ms. */
+  signInTime?: number; helpAfter?: number; readTime?: number;
 }
 
 /**
- * Opens the real portal in its own window. The student signs in there; this code never types.
- * By default it only listens until the student closes the window. With `open` it also opens the
- * report card and the lists of tests after the sign-in and then closes the window itself.
+ * Opens the real portal in its own window. The student signs in there; this code never types and
+ * never sees the password. It then opens the report card, listens to it and closes the window.
  */
-export async function watchLyceum(browser: Browser, portal = LYCEUM_PORTAL,
-  onRead: () => void = () => undefined, timeout = 15 * 60_000, open = false): Promise<LyceumCapture> {
+export async function watchLyceum(browser: Browser, { portal = LYCEUM_PORTAL, dates = false, onState,
+  signInTime = 10 * 60_000, helpAfter = 15_000, readTime = 3 * 60_000 }: WatchOptions = {}): Promise<LyceumCapture> {
   const capture = new LyceumCapture();
   const context = await browser.newContext({ viewport: { width: 1200, height: 760 } });
   const pending = new Set<Promise<void>>();
   const listen = async (response: Response) => {
     const path = maskedPath(portal, response.request().method(), response.url());
     if (path) capture.paths.add(path);
+    if (path && response.ok()) capture.signedInAt ??= Date.now();
     if (!response.ok() || !isReadable(portal, response.request().method(), response.url())) return;
-    try { capture.add(response.url(), await response.json()); onRead(); } catch { /* Not JSON, or the window was closed. */ }
+    try { capture.add(response.url(), await response.json()); } catch { /* Not JSON, or the window was closed. */ }
   };
   context.on('response', response => {
     const reading = listen(response);
     pending.add(reading);
     void reading.finally(() => pending.delete(reading));
   });
+  const open = () => browser.isConnected() && context.pages().length > 0;
+  let state: WatchState | undefined;
+  const report = (next: WatchState) => { if (state !== next) { state = next; onState?.(next); } };
   try {
     const page = await context.newPage();
-    const closed = page.waitForEvent('close', { timeout });
-    closed.catch(() => undefined);
-    await page.goto(portal);
-    if (open) {
-      // The report card arrives only after the student has signed in.
-      while (!page.isClosed() && !capture.hasReport()) await Promise.race([closed, page.waitForTimeout(1000).catch(() => undefined)]);
-      if (!page.isClosed()) {
-        await page.waitForTimeout(3000).catch(() => undefined);
-        capture.opened = await openEvaluations(page).catch(() => 0);
-        if (!capture.evaluatedSubjects) capture.controls = await describeControls(page).catch(() => []);
-        await page.waitForTimeout(1500).catch(() => undefined);
-        await Promise.all(pending);
-        await page.close().catch(() => undefined);
+    report('waiting');
+    await page.goto(portal).catch((error: unknown) => { if (open()) throw error; });
+    const started = Date.now();
+    let clicked = 0;
+    let clicks = 0;
+    while (open() && !capture.hasReport()) {
+      const now = Date.now();
+      if (now > (capture.signedInAt === null ? started + signInTime : capture.signedInAt + readTime)) break;
+      if (clicks < 4 && now - clicked > 5000) {
+        // The portal sends the report card only after its menu entry was opened.
+        const [menu] = await find(context, /^boletim\b/i);
+        if (menu && await menu.click({ timeout: 2000 }).then(() => true, () => false)) { clicks += 1; clicked = Date.now(); }
       }
+      if (capture.signedInAt !== null) report(now - capture.signedInAt > helpAfter ? 'help' : 'reading');
+      await pause(300);
     }
-    await closed;
+    if (open()) {
+      if (capture.hasReport()) {
+        report('reading');
+        // The portal may send more than one version; the most complete one is used.
+        await pause(1000);
+        if (dates) await openEvaluations(context, capture, Date.now() + 60_000);
+      }
+      if (!capture.hasReport() || (dates && !capture.evaluatedSubjects)) capture.controls = await describeControls(context);
+    }
     await Promise.all(pending);
+    if (capture.signedInAt !== null) capture.seconds = Math.round((Date.now() - capture.signedInAt) / 100) / 10;
     return capture;
   } finally { await context.close().catch(() => undefined); }
 }

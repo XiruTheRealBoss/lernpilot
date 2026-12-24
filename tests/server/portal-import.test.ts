@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { createApiServer } from '../../server/app.ts';
 import { ApiError } from '../../server/errors.ts';
 import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
 import { previewPortalImport, type PortalGateway, type PortalSnapshot } from '../../server/grading/portal-gateway.ts';
+import type { LyceumConnection } from '../../server/grading/lyceum-connection.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
 import type { ConfirmPortalImport } from '../../src/shared/contracts/portal-import.ts';
 import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
@@ -127,6 +128,8 @@ describe('API', () => {
   let base: string;
   let calls: ConfirmPortalImport[];
   let failure: Error | undefined;
+  let connection: { [K in keyof LyceumConnection]: Mock<LyceumConnection[K]> };
+  let enabled = true;
   let headers: Record<string, string>;
   const call = (method: string, body?: unknown, extra: Record<string, string> = {}, query = '') =>
     fetch(base + path + query, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -138,7 +141,9 @@ describe('API', () => {
       confirm: async (_session, input) => { if (failure) throw failure; calls.push(input); return { created: 4, updated: 0 }; },
     };
     const provider: ProviderSession = { accessToken: 'synthetic', refreshToken: 'synthetic', expiresAt: Date.now() + 3_600_000, user };
-    server = createApiServer({ frontendOrigin: origin, portal,
+    connection = { status: vi.fn(() => ({ state: 'reading' as const })), start: vi.fn(() => ({ state: 'waiting' as const })),
+      cancel: vi.fn(() => ({ state: 'idle' as const })), close: vi.fn() };
+    server = createApiServer({ frontendOrigin: origin, portal, lyceum: enabled ? connection : undefined,
       gateway: { login: async () => provider, verify: async () => user } as unknown as InfrastructureGateway });
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -156,6 +161,30 @@ describe('API', () => {
     const saved = await call('POST', input);
     expect([saved.status, await saved.json()]).toEqual([200, { data: { created: 4, updated: 0 } }]);
     expect(calls).toEqual([input]);
+  });
+  it('steuert das Portalfenster nur für das angemeldete Konto und nimmt nichts anderes an', async () => {
+    const window = (method: string, body?: unknown, extra: Record<string, string> = {}) =>
+      fetch(`${base}${path}/connection`, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
+    expect(await (await window('GET')).json()).toEqual({ data: { state: 'reading' } });
+    expect((await window('POST', { dates: false })).status).toBe(202);
+    expect(connection.start).toHaveBeenCalledWith(user.id, false);
+    expect((await window('DELETE')).status).toBe(200);
+    expect(connection.cancel).toHaveBeenCalledWith(user.id);
+    for (const body of [{}, { dates: 'x' }, { dates: true, password: 'x' }, { dates: true, owner: uuid(7) }]) {
+      expect((await window('POST', body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await window('POST', { dates: true }, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+    expect((await window('POST', { dates: true }, { 'X-LernPilot-User-Id': uuid(8) })).status).toBe(409);
+    expect((await fetch(`${base}${path}/connection`)).status).toBe(401);
+    expect(connection.start).toHaveBeenCalledTimes(1);
+  });
+  describe('ohne Freigabe auf diesem Computer', () => {
+    beforeAll(() => { enabled = false; });
+    afterAll(() => { enabled = true; });
+    it('ist das Portalfenster nicht verfügbar', async () => {
+      expect(await (await fetch(`${base}${path}/connection`, { headers })).json()).toEqual({ data: { state: 'unavailable' } });
+      expect((await fetch(`${base}${path}/connection`, { method: 'POST', headers, body: '{"dates":false}' })).status).toBe(404);
+    });
   });
   it('nimmt keine Noten und keine ungültige Zuordnung an', async () => {
     const valid = { revision: 1, subjects: [], periods: [] };

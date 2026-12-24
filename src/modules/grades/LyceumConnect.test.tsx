@@ -33,7 +33,7 @@ it('führt von der Anmeldung bis zum Ergebnis und hat kein Passwortfeld', async 
   expect(screen.getByRole('status')).toHaveTextContent('Abra o Boletim');
   await tick(1000);
   await tick(3000);
-  expect(screen.getByRole('status')).toHaveTextContent('206 nota(s) lida(s) em 4,5 segundos');
+  expect(screen.getByRole('status')).toHaveTextContent('206 nota(s) lida(s) em 4,5 segundos, 149 sem data');
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 

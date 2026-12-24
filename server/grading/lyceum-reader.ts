@@ -9,6 +9,8 @@ const rows = (value: unknown): Raw[] =>
 
 /** Report card and evaluations only. Sign-in, personal data, notices and attendance are never read. */
 const REPORT = /\/(?:boletim|disciplinasBoletim)$/;
+/** Only the student's own data proves the sign-in. The sign-in page itself loads other apix data. */
+const SIGNED_IN = /^apix\/(?:api\/rest\/alunos|pessoas)\//;
 const EVALUATIONS = /\/disciplina\/([^/]+)\/.*\/provasBoletim$/;
 
 export function isReadable(portal: string, method: string, address: string): boolean {
@@ -107,6 +109,14 @@ async function describeControls(context: BrowserContext): Promise<string[]> {
   return [...new Set(names.flat())].slice(0, 40);
 }
 
+/** The portal's own address of the report card, below the area it opened after the sign-in. */
+async function openReportPage(context: BrowserContext): Promise<void> {
+  await context.pages()[0]?.evaluate(() => {
+    const area = /^#\/([a-z]+)(?:\/|$)/i.exec(location.hash)?.[1];
+    if (area && area !== 'login') location.hash = `#/${area}/boletim/notas`;
+  }).catch(() => undefined);
+}
+
 /** Opens each subject's list of tests, as the student would. */
 async function openEvaluations(context: BrowserContext, capture: LyceumCapture, deadline: number): Promise<void> {
   for (const list of (await find(context, /avalia[cç](?:ão|ao|ões|oes)/i)).slice(0, 40)) {
@@ -143,7 +153,7 @@ export async function watchLyceum(browser: Browser, { portal = LYCEUM_PORTAL, da
   const listen = async (response: Response) => {
     const path = maskedPath(portal, response.request().method(), response.url());
     if (path) capture.paths.add(path);
-    if (path && response.ok()) capture.signedInAt ??= Date.now();
+    if (path && SIGNED_IN.test(path) && response.ok()) capture.signedInAt ??= Date.now();
     if (!response.ok() || !isReadable(portal, response.request().method(), response.url())) return;
     try { capture.add(response.url(), await response.json()); } catch { /* Not JSON, or the window was closed. */ }
   };
@@ -162,11 +172,16 @@ export async function watchLyceum(browser: Browser, { portal = LYCEUM_PORTAL, da
     const started = Date.now();
     let clicked = 0;
     let clicks = 0;
+    let direct = false;
     while (open() && !capture.hasReport()) {
       const now = Date.now();
       if (now > (capture.signedInAt === null ? started + signInTime : capture.signedInAt + readTime)) break;
-      if (clicks < 4 && now - clicked > 5000) {
-        // The portal sends the report card only after its menu entry was opened.
+      // The portal sends the report card only after its page was opened.
+      if (!direct && capture.signedInAt !== null && now - capture.signedInAt > 700) {
+        direct = true;
+        clicked = now;
+        await openReportPage(context);
+      } else if (clicks < 4 && now - clicked > 5000) {
         const [menu] = await find(context, /^boletim\b/i);
         if (menu && await menu.click({ timeout: 2000 }).then(() => true, () => false)) { clicks += 1; clicked = Date.now(); }
       }

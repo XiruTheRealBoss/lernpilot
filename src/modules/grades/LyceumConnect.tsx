@@ -68,7 +68,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
       <p role="status">{progressText[connection.state as keyof typeof progressText]}</p>
       <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.disconnect(owner))}>Cancelar</button>
     </> : <>
-      {connection.state === 'done' && <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}. Confira abaixo antes de salvar.</p>}
+      {connection.state === 'done' && <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}{connection.undated > 0 && `, ${connection.undated} sem data no portal`}. Confira abaixo antes de salvar.</p>}
       {connection.state === 'failed' && <p role="alert">{failedText[connection.reason]}</p>}
       {failed && <p role="alert">Não foi possível falar com o servidor local.</p>}
       <p className="text-sm text-texto-suave">Abre a página real do Lyceum. Você entra lá, e o LernPilot lê só o Boletim. Sua senha não é vista nem salva.</p>

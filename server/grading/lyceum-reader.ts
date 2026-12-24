@@ -25,10 +25,20 @@ export function fieldNames(value: unknown, depth = 0): unknown {
   return value === null ? 'null' : typeof value;
 }
 
+/** Address of a data request without host, query or any identifier. Null for everything else. */
+export function maskedPath(portal: string, method: string, address: string): string | null {
+  const url = new URL(address);
+  const base = new URL(portal);
+  if (method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}apix/`)) return null;
+  return url.pathname.slice(base.pathname.length).split('/').map(part => /^[A-Za-z-]{1,40}$/.test(part) ? part : '#').join('/');
+}
+
 /** Keeps what the portal itself sent to the student's window, in memory only. */
 export class LyceumCapture {
   private reports: unknown[] = [];
   private evaluations = new Map<string, Raw[]>();
+  /** Masked addresses only, to find out where the portal keeps the test dates. */
+  readonly paths = new Set<string>();
 
   add(address: string, body: unknown): void {
     const { pathname } = new URL(address);
@@ -64,6 +74,8 @@ export async function watchLyceum(browser: Browser, portal = LYCEUM_PORTAL,
   const context = await browser.newContext({ viewport: { width: 1200, height: 760 } });
   const pending = new Set<Promise<void>>();
   const listen = async (response: Response) => {
+    const path = maskedPath(portal, response.request().method(), response.url());
+    if (path) capture.paths.add(path);
     if (!response.ok() || !isReadable(portal, response.request().method(), response.url())) return;
     try { capture.add(response.url(), await response.json()); onRead(); } catch { /* Not JSON, or the window was closed. */ }
   };

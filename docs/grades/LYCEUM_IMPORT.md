@@ -9,7 +9,7 @@ LernPilot hat kein Passwortfeld für das Portal. `api/login.js` und `api/boletim
 - Das Programm hört nur zu. Es tippt und klickt nichts und sendet keine eigenen Anfragen.
 - Gelesen werden nur Boletim und Prüfungsliste (`isReadable` in `server/grading/lyceum-reader.ts`), nicht Anmeldung, Mitteilungen oder Fehlzeiten.
 - Die Rohdaten bleiben im Arbeitsspeicher. Gespeichert wird das übersetzte Paket in der lokalen Datenbank.
-- Wird das Format nicht erkannt, erscheinen nur Feldnamen ohne Werte.
+- Wird das Format nicht erkannt oder fehlen Prüfungsdaten, erscheinen nur Feldnamen und Adressen ohne Werte und Kennungen.
 - Voraussetzung ist die Erlaubnis der Schule. Vor einer Veröffentlichung sollte sie schriftlich vorliegen.
 - Das Portal führt eigene Durchschnitte („Média …“) in der Prüfungsliste. Sie werden als offizielle Durchschnitte übernommen, gleiche Werte nur einmal.
 - Angenommen und nicht bestätigt sind: Skala 0 bis 10 und die Kalenderhalbjahre als Zeiträume.

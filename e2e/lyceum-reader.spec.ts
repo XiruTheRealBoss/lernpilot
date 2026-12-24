@@ -34,6 +34,8 @@ test('reads only the report card from a window the student controls', async ({ b
     const capture = await watchLyceum(browser, portal, closeWindow, 15_000);
     expect(JSON.stringify(capture)).not.toMatch(/SEGREDO|AVISO PRIVADO/);
     expect(JSON.stringify(capture.structure())).not.toMatch(/6,5|MATEM|DOCENTE/);
+    expect([...capture.paths]).toEqual(['apix/pessoas/#/alunos/#/avisos', 'apix/pessoas/#/alunos/#/boletim',
+      'apix/api/rest/Prova/aluno/#/disciplina/#/turma/#/ano/#/periodo/#/provasBoletim']);
     const { batch } = translateLyceumReport(capture.report()!, localReadingOptions(2027, new Date('2027-07-01T12:00:00Z')));
     expect(batch.connection).toBe('lyceum-local');
     expect(batch.grades.map(grade => [grade.externalId, grade.value, grade.recordedOn])).toEqual([

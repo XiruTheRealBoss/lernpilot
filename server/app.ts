@@ -13,6 +13,9 @@ import { editGrade, gradeScope, gradingRead, newGrade, periodEdit, periodInput,
   saveGradeTarget, saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
 import type { GradingGateway } from './grading/gateway.ts';
 import type { ExamsGateway } from './exams/gateway.ts';
+import type { PortalGateway } from './grading/portal-gateway.ts';
+import type { LyceumConnection } from './grading/lyceum-connection.ts';
+import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
 import { createExamSchema, examListQuerySchema, updateExamSchema } from '../src/shared/contracts/exams.ts';
 
 const MAX_BODY = 20 * 1024;
@@ -20,12 +23,17 @@ const writes = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
 const evidencePath = '/api/v1/analytics/evidence';
 const gradingPath = '/api/v1/grades';
 const examsPath = '/api/v1/exams';
+const portalPath = '/api/v1/portal-import';
+const connectionPath = `${portalPath}/connection`;
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
   analytics?: AnalyticsGateway;
   grading?: GradingGateway;
   exams?: ExamsGateway;
+  portal?: PortalGateway;
+  /** Local portal connection. Left out unless it was switched on for this computer. */
+  lyceum?: LyceumConnection;
   frontendOrigin: string;
   port?: number;
   now?: () => number;
@@ -76,7 +84,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -156,7 +164,8 @@ export function createApiServer(options: ApiOptions) {
       const analyticsRequest = path === evidencePath || path.startsWith(`${evidencePath}/`);
       const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
-      if (analyticsRequest || gradingRequest || examsRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      const portalRequest = path === portalPath || path === connectionPath;
+      if (analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -193,7 +202,7 @@ export function createApiServer(options: ApiOptions) {
       }
       // Optional identity binding on reads: an old tab must not display a different
       // account's tasks after another tab replaces the shared HttpOnly cookie.
-      if ((analyticsRequest || gradingRequest || examsRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
+      if ((analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'Das Testkonto wurde in einem anderen Tab gewechselt. Bitte neu laden.');
       }
@@ -231,13 +240,14 @@ export function createApiServer(options: ApiOptions) {
             assertExpectedUser(previous.provider);
           }
           store.remove(previous);
+          if (previous.provider) options.lyceum?.cancel(previous.provider.user.id);
           res.setHeader('Set-Cookie', sessionCookie('', true));
           if (previous.provider) await options.gateway.logout(previous.provider);
           send(res, 200, { data: { loggedOut: true } });
         });
         return;
       }
-      const passiveCheck = path === '/api/v1/auth/me' && method === 'GET';
+      const passiveCheck = (path === '/api/v1/auth/me' || path === connectionPath) && method === 'GET';
       const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
       if (gradingRequest && options.grading) {
@@ -326,6 +336,36 @@ export function createApiServer(options: ApiOptions) {
           return;
         }
         throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      }
+      if (path === connectionPath && !url.search) {
+        const owner = provider.user.id;
+        if (method === 'GET') {
+          send(res, 200, { data: options.lyceum?.status(owner) ?? { state: 'unavailable' } });
+          return;
+        }
+        if (method === 'POST' && options.lyceum) {
+          const input = startPortalConnection.parse(await readJson(req));
+          // The portal session ends with this LernPilot session, however that ends.
+          const own = session!;
+          send(res, 202, { data: 'dates' in input ? options.lyceum.refresh(owner, input.dates)
+            : options.lyceum.signIn(owner, input, () => store.isActive(own)) });
+          return;
+        }
+        if (method === 'DELETE' && options.lyceum) {
+          send(res, 200, { data: options.lyceum.cancel(owner) });
+          return;
+        }
+        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      }
+      if (path === portalPath && options.portal && !url.search) {
+        if (method === 'GET') {
+          send(res, 200, { data: { preview: await options.portal.preview(provider) } });
+          return;
+        }
+        if (method === 'POST') {
+          send(res, 200, { data: await options.portal.confirm(provider, confirmPortalImport.parse(await readJson(req))) });
+          return;
+        }
       }
       if (analyticsRequest && options.analytics) {
         if (path === evidencePath && method === 'GET') {

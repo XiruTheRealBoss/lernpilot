@@ -7,6 +7,7 @@ import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
 import { createGradingGateway } from './grading/gateway.ts';
 import { createExamsGateway } from './exams/gateway.ts';
+import { createPortalGateway } from './grading/portal-gateway.ts';
 
 function userDto(user: User): AuthUser {
   if (!user.email || user.is_anonymous || !user.email.endsWith('.test')) throw unauthenticated();
@@ -57,6 +58,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   readonly analytics = createAnalyticsGateway(session => this.client(session.accessToken));
   readonly grading = createGradingGateway(session => this.client(session.accessToken));
   readonly exams = createExamsGateway(session => this.client(session.accessToken));
+  readonly portal = createPortalGateway(session => this.client(session.accessToken));
 
   constructor(config: ServerConfig) { this.config = config; }
 

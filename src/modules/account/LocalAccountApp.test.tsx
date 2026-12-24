@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
 import type { AccountAuthViewProps } from './AccountAuthView';
-import { accountClient, ApiError, examClient, gradingClient, type AccountTask } from './client';
+import { accountClient, ApiError, examClient, gradingClient, portalClient, type AccountTask } from './client';
 
 const a = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test' };
 const b = { id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test' };
@@ -115,6 +115,20 @@ describe('separate local account surface', () => {
       expect(tabs.getByRole('link', { name: 'Meu progresso' })).toHaveAttribute('aria-current', 'page');
       expect(tabs.getByRole('link', { name: 'Boletim' })).toHaveAttribute('href', '/account/grades');
       expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
+    } finally { window.history.pushState({}, '', '/'); }
+  });
+  it('opens Importar inside Notas and signs out on an ended session', async () => {
+    window.history.pushState({}, '', '/account/import');
+    try {
+      const load = vi.spyOn(portalClient, 'preview').mockResolvedValue(null);
+      const view = render(<LocalAccountApp />);
+      expect(await screen.findByRole('heading', { name: 'Importar notas', level: 1 })).toBeInTheDocument();
+      expect(load).toHaveBeenCalledWith(a.id);
+      expect(within(screen.getByRole('navigation', { name: 'Notas' })).getByRole('link', { name: 'Importar' })).toHaveAttribute('aria-current', 'page');
+      view.unmount();
+      load.mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+      render(<LocalAccountApp />);
+      expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
     } finally { window.history.pushState({}, '', '/'); }
   });
   it('signs out when the progress page meets an ended session', async () => {

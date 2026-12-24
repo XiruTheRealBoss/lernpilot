@@ -40,7 +40,8 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     const tests = (code: string) => `<button title="Avaliações" onclick="modal.hidden = false;
       fetch('apix/api/rest/Prova/aluno/2/disciplina/${code}/turma/3/ano/2027/periodo/1/provasBoletim?page=0')">+</button>`;
-    res.end(`<form id="entry"><input id="username"><input id="password" type="password"><button id="button-login">Entrar</button></form>
+    res.end(`<form id="entry"><input id="username"><input id="password" type="password"><button id="button-login">Entrar</button>
+        <a id="button-login" href="login">Entrar com</a></form>
       <div id="menu" hidden><a href="#" onclick="show(); return false">${menu}</a>
         <a href="#" onclick="fetch('sair'); return false">Sair</a></div>
       <div id="card" hidden>${tests('MAT-01')}${tests('POR-01')}

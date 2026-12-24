@@ -104,6 +104,7 @@ while (!stopping) {
     if (stopping) break;
     // Only the reason. Browser errors can quote what was typed.
     const reason = error instanceof LyceumFailure ? error.reason : 'portal';
+    console.info(JSON.stringify({ lyceum: reason, step: error instanceof LyceumFailure ? error.step : 'unexpected' }));
     if (reason === 'no_report' || reason === 'not_signed_in') describe();
     await browser.close().catch(() => undefined);
     await fail(reason);

@@ -141,7 +141,9 @@ export type LyceumFailureReason = 'portal' | 'rejected' | 'blocked' | 'not_signe
 /** Carries only the reason. Browser errors can quote what was typed, so they never leave this file. */
 export class LyceumFailure extends Error {
   readonly reason: LyceumFailureReason;
-  constructor(reason: LyceumFailureReason) { super(reason); this.name = 'LyceumFailure'; this.reason = reason; }
+  /** Where it stopped, for the log. */
+  readonly step: string;
+  constructor(reason: LyceumFailureReason, step = '') { super(reason); this.name = 'LyceumFailure'; this.reason = reason; this.step = step; }
 }
 export interface LyceumCredentials { username: string; password: string }
 export interface LyceumOptionsForWindow { portal?: string; /** In ms, shorter in tests. */ signInTime?: number; readTime?: number }
@@ -198,19 +200,20 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
       try {
         await page.goto(portal, { timeout: 30_000 });
         await user.waitFor({ timeout: 15_000 });
-      } catch { throw new LyceumFailure('portal'); }
+      } catch { throw new LyceumFailure('portal', 'open'); }
       // Typed only into the portal's own page, never into a page it was redirected to.
       const here = new URL(page.url());
-      if (here.origin !== home.origin || !here.pathname.startsWith(home.pathname)) throw new LyceumFailure('portal');
+      if (here.origin !== home.origin || !here.pathname.startsWith(home.pathname)) throw new LyceumFailure('portal', 'redirected');
       try {
         await user.fill(username, { timeout: 5000 });
         await page.locator('#password').fill(password, { timeout: 5000 });
         submitted = true;
-        await page.locator('#button-login').click({ timeout: 5000 });
-      } catch { throw new LyceumFailure('portal'); }
+        // The portal uses the same id again for a link to another kind of sign-in.
+        await page.locator('button#button-login').click({ timeout: 5000 });
+      } catch { throw new LyceumFailure('portal', 'form'); }
       const deadline = Date.now() + signInTime;
       while (capture.signedInAt === null) {
-        if (refused) throw new LyceumFailure(refused);
+        if (refused) throw new LyceumFailure(refused, 'answer');
         if (await captcha()) throw new LyceumFailure('blocked');
         if (Date.now() > deadline || page.isClosed()) throw new LyceumFailure('not_signed_in');
         await pause(150);

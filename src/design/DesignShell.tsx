@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
 import { t, tx } from '../i18n';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 
 export interface DesignNavItem {
   id: string;
@@ -108,7 +109,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
           )}
           {children}
         </main>
-        <footer className="lp-design-footer"><BrandMark />{' '}{t('Aplicação local de testes.')}</footer>
+        <footer className="lp-design-footer"><BrandMark />{' '}{t('Aplicação local de testes.')}<LanguageSelect className="lp-design-language ml-auto" /></footer>
       </div>
       <nav aria-label={t('Seções')} className="lp-design-tabbar">
         <div style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>

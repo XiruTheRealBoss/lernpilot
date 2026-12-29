@@ -6,6 +6,7 @@ import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
 import './landing.css';
 import { t, tx } from '../i18n';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 
 const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
 const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
@@ -194,7 +195,10 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <div className="lp-design-top-links">
             <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
-          <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
+          <div className="flex items-center gap-2">
+            <LanguageSelect className="lp-design-language" />
+            <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
+          </div>
         </nav>
         <HeroCopy>
           <h1>{tx('Toda a sua escola, num lugar {only}.', { only: <em>{t('só')}</em> })}</h1>

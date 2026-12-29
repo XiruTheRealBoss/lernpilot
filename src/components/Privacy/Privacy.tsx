@@ -19,6 +19,7 @@ export function PrivacyPolicy() {
         <DesignCard title={t('O que fica neste navegador')} className="space-y-4 text-sm leading-relaxed">
           <p>{t('Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Os dois perfis não têm senha: quem usa este navegador consegue abrir os dois.')}</p>
           <p>{t('Se o navegador bloquear o armazenamento, tudo some quando você fecha. As notas da demonstração nunca são salvas.')}</p>
+          <p>{t('O idioma escolhido também fica guardado neste navegador.')}</p>
           <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">{t('Apagar dados deste perfil')}</button>
           <p>{t('Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.')}</p>
           <button type="button" onClick={() => {

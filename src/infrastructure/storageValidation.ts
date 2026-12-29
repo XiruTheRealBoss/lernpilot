@@ -34,6 +34,10 @@ export function validStoredState(name: string, value: unknown): boolean {
     if ('darkMode' in value && typeof value.darkMode !== 'boolean') return false;
     return true;
   }
+  if (name === 'alex') {
+    return fieldsOnly(value, ['enabled', 'corrections']) && typeof value.enabled === 'boolean' && record(value.corrections)
+      && Object.values(value.corrections).every((label) => ['todo', 'info', 'promo'].includes(String(label)));
+  }
   if (name === 'study') {
     if (!fieldsOnly(value, ['consent', 'teacherStyles', 'extraTeachers', 'tests'])) return false;
     if ('consent' in value && value.consent !== null && (!record(value.consent)

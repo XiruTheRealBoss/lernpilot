@@ -11,7 +11,10 @@ describe('synthetic profile boundaries', () => {
     expect(a.getItem('tasks')).toContain('Only A');
     expect(b.getItem('tasks')).toContain('Only B');
     localStorage.setItem('unrelated-application', 'keep');
+    a.setItem('alex', JSON.stringify({ state: { enabled: false, corrections: { n1: 'info' } } }));
+    expect(a.getItem('alex')).toContain('n1');
     clearDemoProfile('demo-a');
+    expect(a.getItem('alex')).toBeNull();
     expect(a.getItem('tasks')).toBeNull();
     expect(b.getItem('tasks')).toContain('Only B');
     expect(localStorage.getItem('unrelated-application')).toBe('keep');
@@ -36,6 +39,8 @@ describe('synthetic profile boundaries', () => {
   });
   it.each([
     ['tasks', { filters: null }],
+    ['alex', { enabled: 'yes', corrections: {} }],
+    ['alex', { enabled: true, corrections: { a: 'hidden' } }],
     ['tasks', { completedIds: 'wrong' }],
     ['study', { tests: 'wrong' }],
     ['study', { tests: [{ id: 'invalid', date: '2026-02-31', topics: [] }] }],

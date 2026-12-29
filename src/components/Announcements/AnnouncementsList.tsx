@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { NormalizedAnnouncement } from '../../types';
 import { DesignCard } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
@@ -6,14 +7,12 @@ interface AnnouncementsListProps {
   announcements: NormalizedAnnouncement[];
   /** Section heading; omit it where the page title already names the notices. */
   heading?: boolean;
-  /** School marketing already separated by the school-hub rule; shown folded below the real notices. */
-  promos?: NormalizedAnnouncement[];
 }
 
 const byNewest = (a: NormalizedAnnouncement, b: NormalizedAnnouncement) =>
   (b.creationTime?.getTime() ?? 0) - (a.creationTime?.getTime() ?? 0);
 
-function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) {
+export function NoticeCard({ announcement, children }: { announcement: NormalizedAnnouncement; children?: ReactNode }) {
   return (
     <DesignCard>
       <header className="lp-supporting-notice-meta">
@@ -21,6 +20,7 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
         <span className="lp-supporting-muted text-xs tabular-nums">{formatAnnouncementDate(announcement.creationTime)}</span>
       </header>
       <p className="whitespace-pre-line text-sm leading-relaxed">{announcement.text}</p>
+      {children}
       <p className="lp-supporting-notice-label">Aviso fictício — conexão desativada.</p>
     </DesignCard>
   );
@@ -33,8 +33,8 @@ function formatAnnouncementDate(date: Date | null): string {
 }
 
 /** Lista de anúncios das professoras nas últimas 2 semanas. */
-export function AnnouncementsList({ announcements, heading = true, promos = [] }: AnnouncementsListProps) {
-  if (announcements.length === 0 && promos.length === 0) return null;
+export function AnnouncementsList({ announcements, heading = true }: AnnouncementsListProps) {
+  if (announcements.length === 0) return null;
 
   const sorted = [...announcements].sort(byNewest);
 
@@ -46,17 +46,6 @@ export function AnnouncementsList({ announcements, heading = true, promos = [] }
           <li key={announcement.id}><NoticeCard announcement={announcement} /></li>
         ))}
       </ul>
-      {promos.length > 0 && (
-        <details className="space-y-3">
-          <summary className="cursor-pointer text-sm font-semibold">Divulgação da escola ({promos.length})</summary>
-          <p className="lp-supporting-muted text-sm">O Alex separou para não atrapalhar os avisos.</p>
-          <ul className="space-y-3">
-            {[...promos].sort(byNewest).map((announcement) => (
-              <li key={announcement.id}><NoticeCard announcement={announcement} /></li>
-            ))}
-          </ul>
-        </details>
-      )}
     </section>
   );
 }

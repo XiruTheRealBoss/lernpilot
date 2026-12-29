@@ -3,8 +3,8 @@
  * Detecta menções a lições, entregas, provas e datas dentro do texto livre de anúncios.
  */
 
-import type { CourseInfo, NormalizedAnnouncement, NormalizedTask } from '../types';
-import { getDaysRemaining, getUrgencyLevel } from './dateUtils';
+import type { CourseInfo, NormalizedAnnouncement, NormalizedTask } from '../types/index.ts';
+import { getDaysRemaining, getUrgencyLevel } from './dateUtils.ts';
 
 // ---- Constantes de detecção ----
 
@@ -92,7 +92,8 @@ export function parseDateFromText(text: string, reference: Date | null = new Dat
   }
 
   for (const [monthName, monthIdx] of Object.entries(MONTHS)) {
-    const match = norm.match(new RegExp('(\\d{1,2})\\s+de\\s+' + monthName + '\\b'));
+    const match = norm.match(new RegExp('(\\d{1,2})\\s+de\\s+' + monthName + '\\b(?:\\s+de\\s+(\\d{4})\\b)?'));
+    if (match?.[2]) return calendarDate(Number(match[2]), monthIdx, Number(match[1]));
     if (match) return validReference ? calendarDate(validReference.getFullYear(), monthIdx, Number(match[1])) : null;
   }
   if (!validReference) return null;

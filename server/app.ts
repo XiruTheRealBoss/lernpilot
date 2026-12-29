@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
 import { createTaskSchema, credentialsSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { organizeNoticesSchema } from '../src/shared/contracts/alex.ts';
+import { classifyNotices, type NoticeModel } from './alex/notices.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -17,12 +19,15 @@ import { createExamSchema, examListQuerySchema, updateExamSchema } from '../src/
 
 const MAX_BODY = 20 * 1024;
 const writes = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
+const alexPath = '/api/v1/alex/notices';
 const evidencePath = '/api/v1/analytics/evidence';
 const gradingPath = '/api/v1/grades';
 const examsPath = '/api/v1/exams';
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
+  /** Optional: without a model Alex answers with no suggestions and the app uses its own rules. */
+  alex?: NoticeModel;
   analytics?: AnalyticsGateway;
   grading?: GradingGateway;
   exams?: ExamsGateway;
@@ -76,7 +81,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', alexPath, evidencePath, gradingPath, examsPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -84,6 +89,7 @@ export function createApiServer(options: ApiOptions) {
   const now = options.now ?? Date.now;
   const store = new SessionStore(now);
   const limiter = new RateLimiter(now);
+  const alexBusy = new Set<string>();
 
   // Only real activity extends the 30-minute idle window. Passive session checks (GET /api/v1/auth/me),
   // including any token refresh they trigger, must not keep an unattended session alive.
@@ -156,7 +162,7 @@ export function createApiServer(options: ApiOptions) {
       const analyticsRequest = path === evidencePath || path.startsWith(`${evidencePath}/`);
       const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
-      if (analyticsRequest || gradingRequest || examsRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      if (path === alexPath || analyticsRequest || gradingRequest || examsRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -240,6 +246,16 @@ export function createApiServer(options: ApiOptions) {
       const passiveCheck = path === '/api/v1/auth/me' && method === 'GET';
       const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
+      if (path === alexPath && method === 'POST' && !url.search) {
+        if (expectedUserId === undefined) throw new ApiError(400, 'INVALID_INPUT', 'Die erwartete Testkonto-Kennung fehlt.');
+        limiter.take(`${provider.user.id}:alex`, 10);
+        const { notices } = organizeNoticesSchema.parse(await readJson(req));
+        if (alexBusy.has(provider.user.id)) throw new ApiError(429, 'RATE_LIMITED', 'Es läuft bereits eine Anfrage.');
+        alexBusy.add(provider.user.id);
+        try { send(res, 200, { data: { schemaVersion: 1, results: await classifyNotices(options.alex, notices) } }); }
+        finally { alexBusy.delete(provider.user.id); }
+        return;
+      }
       if (gradingRequest && options.grading) {
         const grading = options.grading;
         if (!url.search && path === `${gradingPath}/catalog` && method === 'GET') {

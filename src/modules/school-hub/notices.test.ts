@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPromo, splitPromos } from './notices';
+import { isPromo } from './notices';
 
 const n = (text: string) => ({ text });
 
@@ -29,12 +29,5 @@ describe('promo separation', () => {
       'Lembrete: lição sobre a venda de escravizados no Brasil colonial.',
       'Lições sobre promoção da saúde.',
     ]) expect(isPromo(n(text)), text).toBe(false);
-  });
-
-  it('puts every notice in exactly one group', () => {
-    const all = [n('Reunião de pais'), n('Colônia de férias com desconto'), n('Cardápio')];
-    const { important, promos } = splitPromos(all);
-    expect(important.length + promos.length).toBe(all.length);
-    expect(promos).toEqual([all[1]]);
   });
 });

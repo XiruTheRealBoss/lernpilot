@@ -158,7 +158,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
         if (url.pathname.startsWith('/api/')) apiCalls.push(url.pathname);
       });
       await page.goto(frontend + '/notas');
-      await expect(page.getByRole('heading', { name: 'Notas · demonstração isolada' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Notas', exact: true })).toBeVisible();
       await expect(page.getByText(subject, { exact: true })).toHaveCount(0);
       await page.goto(frontend + '/notas.html');
       await expect(page.getByRole('heading', { name: 'Login do Lyceum desativado' })).toBeVisible();

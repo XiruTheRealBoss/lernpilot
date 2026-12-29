@@ -6,10 +6,10 @@ interface FilterBarProps {
 }
 
 const STATUS_OPTIONS: { value: SubmissionStatus | 'todos'; label: string }[] = [
-  { value: 'todos', label: 'Todos' },
-  { value: 'pendente', label: 'Pendente' },
-  { value: 'entregue', label: 'Entregue' },
-  { value: 'atrasado', label: 'Atrasado' },
+  { value: 'todos', label: 'Todas' },
+  { value: 'pendente', label: 'Pendentes' },
+  { value: 'entregue', label: 'Entregues' },
+  { value: 'atrasado', label: 'Atrasadas' },
   { value: 'sem_data', label: 'Sem data' },
 ];
 
@@ -33,14 +33,14 @@ interface FilterBarViewProps extends FilterBarProps {
 
 export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onViewModeChange }: FilterBarViewProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-card p-3 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => onFiltersChange({ courseId: 'todas' })}
           aria-pressed={filters.courseId === 'todas'}
-          className={`text-xs font-semibold min-h-9 rounded-full px-3 py-1.5 border transition-colors ${
+          className={`text-xs font-semibold min-h-11 rounded-full px-3 py-1.5 border transition-colors ${
             filters.courseId === 'todas'
-              ? 'bg-texto text-white border-texto'
+              ? 'bg-[#04102b] text-white border-[#04102b] dark:bg-[#f4f7fc] dark:text-[#04102b] dark:border-[#f4f7fc]'
               : 'border-borda text-texto-suave hover:bg-fundo'
           }`}
         >
@@ -51,9 +51,9 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
             key={course.id}
             aria-pressed={filters.courseId === course.id}
             onClick={() => onFiltersChange({ courseId: course.id })}
-            className={`text-xs font-semibold min-h-9 rounded-full px-3 py-1.5 border transition-colors ${
+            className={`text-xs font-semibold min-h-11 rounded-full px-3 py-1.5 border transition-colors ${
               filters.courseId === course.id
-                ? 'bg-texto text-white border-texto'
+                ? 'bg-[#04102b] text-white border-[#04102b] dark:bg-[#f4f7fc] dark:text-[#04102b] dark:border-[#f4f7fc]'
                 : 'border-borda text-texto-suave hover:bg-fundo'
             }`}
           >
@@ -65,15 +65,15 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
-          aria-label="Buscar tarefa"
+          aria-label="Buscar lição"
           value={filters.search}
           onChange={(event) => onFiltersChange({ search: event.target.value })}
-          placeholder="Buscar tarefa..."
+          placeholder="Buscar lição..."
           className="min-h-11 min-w-0 max-w-full flex-1 basis-40 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
         />
 
         <select
-          aria-label="Status da tarefa"
+          aria-label="Situação das lições"
           value={filters.status}
           onChange={(event) => onFiltersChange({ status: event.target.value as SubmissionStatus | 'todos' })}
           className="min-h-11 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto focus:outline-none focus:ring-2 focus:ring-primaria/40"
@@ -90,7 +90,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
             onClick={() => onViewModeChange('lista')}
             aria-pressed={viewMode === 'lista'}
             className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
-              viewMode === 'lista' ? 'bg-texto text-white' : 'text-texto-suave hover:bg-fundo'
+              viewMode === 'lista' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
             Lista
@@ -99,7 +99,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
             onClick={() => onViewModeChange('calendario')}
             aria-pressed={viewMode === 'calendario'}
             className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
-              viewMode === 'calendario' ? 'bg-texto text-white' : 'text-texto-suave hover:bg-fundo'
+              viewMode === 'calendario' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
             Calendário

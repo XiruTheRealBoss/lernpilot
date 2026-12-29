@@ -37,16 +37,6 @@
 .lp-supporting-danger { border-color: #f0b5b6; background: transparent; color: #9f252b; }
 .lp-supporting-danger:hover { background: #fff1f1; }
 .lp-supporting-muted { color: var(--lp-mute); }
-.lp-supporting-subhead { font-family: var(--lp-font-display); font-size: 1.25rem; font-weight: 600; }
-.lp-supporting-notice-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .375rem .75rem;
-  margin-bottom: .5rem;
-}
-.lp-supporting-notice-meta h3 { font-family: var(--lp-font-display); font-weight: 600; }
 .lp-supporting-notice-label {
   display: inline-block;
   margin-top: .75rem;

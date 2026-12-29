@@ -1,25 +1,31 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatShortDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
-import { CountUp, ProgressRing } from './bits';
 import { subjectColor } from './subjectColor';
 
 interface HomeProps {
   tasks: NormalizedTask[];
   loading: boolean;
   view?: ComponentType<HomeViewProps>;
+  /** Start page: only what is late or due today, the next test and links. Saved filters do not apply there. */
+  summary?: boolean;
+  filterBar?: ReactNode;
+  noticeCount?: number;
 }
 
 export interface HomeViewProps {
   now: Date;
   loading: boolean;
   offset: number;
+  summary: boolean;
+  filterBar?: ReactNode;
+  activeFilters: number;
+  noticeCount: number;
   week: { date: Date; offset: number; count: number }[];
-  maxLoad: number;
   viewMode: ViewMode;
   visible: NormalizedTask[];
   tasksByDay: {
@@ -31,16 +37,11 @@ export interface HomeViewProps {
     done: NormalizedTask[];
   };
   selectedLabel: string;
-  nextTask?: NormalizedTask;
   nextTest: ReturnType<typeof pickNextTest>;
-  todayCount: number;
-  doneToday: number;
-  todayProgress: number;
-  weekCount: number;
-  weekDone: number;
   onSelectDay: (offset: number) => void;
   onComplete: (taskId: string) => void;
   onStudy: () => void;
+  onOpen: (tab: 'licoes' | 'avisos') => void;
   renderRows: (tasks: NormalizedTask[], done?: boolean) => ReactNode;
 }
 
@@ -81,7 +82,7 @@ export function pickNextTest(tests: TestEvent[], pending: NormalizedTask[], now:
 }
 
 /** Home design from 39e690f; all task state, details and deadlines use the existing foundation. */
-export function Home({ tasks, loading, view: View = HomeView }: HomeProps) {
+export function Home({ tasks, loading, view: View = HomeView, summary = false, filterBar, noticeCount = 0 }: HomeProps) {
   const filters = useTasksStore((state) => state.filters);
   const completedIds = useTasksStore((state) => state.completedIds);
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
@@ -90,18 +91,13 @@ export function Home({ tasks, loading, view: View = HomeView }: HomeProps) {
   const setTab = useStudyStore((state) => state.setTab);
   const [offset, setOffset] = useState(0);
   const now = useTaskClock(tasks);
-  const visible = applyFilters(refreshTaskTimes(tasks, now), filters);
+  const fresh = refreshTaskTimes(tasks, now);
+  const visible = summary ? fresh : applyFilters(fresh, filters);
+  const activeFilters = [filters.courseId !== 'todas', filters.status !== 'todos', filters.search.trim() !== ''].filter(Boolean).length;
   const groups = groupTasks(visible, completedIds, now);
   const pending = [...groups.urgent, ...groups.week, ...groups.later];
-  const completed = new Set(completedIds);
-  const todayTasks = visible.filter((task) => task.daysRemaining === 0);
-  const doneToday = todayTasks.filter((task) => task.status === 'entregue' || completed.has(task.id)).length;
-  const todayProgress = todayTasks.length ? doneToday / todayTasks.length : 0;
-  const weekTasks = visible.filter((task) => task.daysRemaining !== null && task.daysRemaining >= 0 && task.daysRemaining <= 6);
-  const weekDone = weekTasks.filter((task) => task.status === 'entregue' || completed.has(task.id)).length;
   const week = Array.from({ length: 7 }, (_, dayOffset) => ({ date: calendarDay(now, dayOffset), offset: dayOffset,
     count: pending.filter((task) => task.daysRemaining === dayOffset).length }));
-  const maxLoad = Math.max(1, ...week.map((day) => day.count));
   const overdue = pending.filter((task) => task.urgency === 'overdue');
   const selected = pending.filter((task) => task.daysRemaining === offset && task.urgency !== 'overdue');
   // Every unselected week day stays reachable together; selecting a day never hides a task permanently.
@@ -109,80 +105,82 @@ export function Home({ tasks, loading, view: View = HomeView }: HomeProps) {
     && task.daysRemaining >= 0 && task.daysRemaining <= 6 && task.daysRemaining !== offset);
   const later = pending.filter((task) => task.daysRemaining !== null && task.daysRemaining > 6);
   const noDate = pending.filter((task) => !task.dueDate);
-  const nextTask = pending[0];
   const nextTest = pickNextTest(tests, pending, now);
   const selectedLabel = offset === 0 ? 'Hoje' : offset === 1 ? 'Amanhã' : `${getWeekdayName(week[offset].date)}, ${formatShortDate(week[offset].date)}`;
   const rows = (items: NormalizedTask[], done = false) => items.map((task) => <TaskRow key={task.id} task={task} done={done} accent={subjectColor(task.courseName)} />);
 
   return (
     <View
-      now={now} loading={loading} offset={offset} week={week} maxLoad={maxLoad}
+      now={now} loading={loading} offset={offset} week={week}
+      summary={summary} filterBar={filterBar} activeFilters={activeFilters} noticeCount={noticeCount}
       viewMode={viewMode} visible={visible} selectedLabel={selectedLabel}
       tasksByDay={{ overdue, selected, otherDays, later, noDate, done: groups.done }}
-      nextTask={nextTask} nextTest={nextTest} todayCount={todayTasks.length} doneToday={doneToday}
-      todayProgress={todayProgress} weekCount={weekTasks.length} weekDone={weekDone}
-      onSelectDay={setOffset} onComplete={toggleCompleted} onStudy={() => setTab('provas')} renderRows={rows}
+      nextTest={nextTest}
+      onSelectDay={setOffset} onComplete={toggleCompleted} onStudy={() => setTab('provas')} onOpen={setTab} renderRows={rows}
     />
   );
 }
 
+const card = 'rounded-card border border-borda bg-card px-3 sm:px-5';
+
 export function HomeView({
-  now, loading, offset, week, maxLoad, viewMode, visible, tasksByDay, selectedLabel,
-  nextTask, nextTest, todayCount, doneToday, todayProgress, weekCount, weekDone,
-  onSelectDay, onComplete, onStudy, renderRows,
+  now, loading, offset, summary, filterBar, activeFilters, noticeCount, week, viewMode, visible, tasksByDay, selectedLabel,
+  nextTest, onSelectDay, onStudy, onOpen, renderRows,
 }: HomeViewProps) {
   const { overdue, selected, otherDays, later, noDate, done } = tasksByDay;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   if (loading) return <p role="status" className="py-10 text-texto-suave">Carregando o painel…</p>;
 
   return (
-    <section aria-label="Painel de estudos de demonstração" className="mx-auto w-full max-w-3xl rounded-card border border-borda bg-card px-3 py-4 text-texto sm:px-5 sm:py-5">
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-semibold">{now.getHours() < 12 ? 'Bom dia' : now.getHours() < 18 ? 'Boa tarde' : 'Boa noite'}.</h1>
-          <p className="mt-1 text-texto-suave">{new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</p>
-        </div>
-        {todayCount > 0 && <p className="text-sm text-texto-suave"><CountUp value={doneToday} className="font-bold text-texto" /> de {todayCount} hoje</p>}
+    <section aria-label="Painel de estudos de demonstração" className="mx-auto w-full max-w-3xl space-y-4 text-texto">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-semibold">{summary ? 'Início' : 'Lições'}</h1>
+        {!summary && filterBar && <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((value) => !value)}
+          className="min-h-11 rounded-full border border-borda bg-card px-4 text-sm font-semibold">
+          {activeFilters ? `Filtrar · ${activeFilters}` : 'Filtrar'}
+        </button>}
       </header>
-      <p className="mb-4 text-sm text-texto-suave">Somente tarefas fictícias. Abra uma lição para escrever sua anotação.</p>
-      <nav aria-label="Dias de estudo" className="mb-8 grid grid-cols-7 gap-1">
+      {!summary && filterBar && <div id={filtersId} hidden={!filtersOpen}>{filterBar}</div>}
+      {!summary && <nav aria-label="Dias de estudo" className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={`${getWeekdayName(day.date)}, ${formatShortDate(day.date)}: ${day.count} pendentes`}
-          className={`flex min-h-12 min-w-0 flex-col items-center gap-1.5 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-texto text-fundo' : 'hover:bg-borda/50'}`}>
-          <span className="text-xs">{new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(day.date)}</span>
+          className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'hover:bg-borda/50'}`}>
+          <span className="text-xs">{new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(day.date).replace('.', '')}</span>
           <span className="font-bold">{day.date.getDate()}</span>
-          <span aria-hidden="true" className="h-1 w-3/4"><span className="block h-1 rounded-full bg-current" style={{ width: `${day.count / maxLoad * 100}%` }} /></span>
+          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${day.count ? 'bg-[#f26b1d]' : ''}`} />
         </button>)}
-      </nav>
-      {nextTask ? <section aria-label="Foco de hoje" className="mb-8 flex items-center gap-3 sm:gap-5">
-        <ProgressRing value={todayProgress}><span className="text-sm font-bold"><CountUp value={Math.round(todayProgress * 100)} />%</span></ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-texto-suave">Próximo a fazer</p>
-          <p className="break-words font-bold leading-snug">{nextTask.title}</p>
-          <p className="break-words text-sm text-texto-suave"><Dot name={nextTask.courseName} />{nextTask.courseName}</p>
-        </div>
-        <button type="button" onClick={() => onComplete(nextTask.id)} aria-label={`Concluir "${nextTask.title}"`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-borda text-primaria hover:bg-borda/30">✓</button>
-      </section> : <p className="mb-8 text-texto-suave">{visible.length ? 'Tudo em dia. Nenhuma tarefa pendente neste filtro.' : 'Nenhuma tarefa encontrada.'}</p>}
-      {nextTest && <button type="button" onClick={onStudy} aria-label={`Estudar para ${nextTest.subject}`}
-        className="mb-8 flex w-full items-center gap-3 rounded border-y border-borda py-3 text-left hover:bg-borda/30">
-        <span className="font-display text-2xl font-semibold tabular-nums">{nextTest.days}</span>
-        <span className="text-sm text-texto-suave">{nextTest.days === 1 ? 'dia' : 'dias'}<br />para</span>
-        <span className="min-w-0 flex-1"><span className="block break-words font-bold"><Dot name={nextTest.subject} />{nextTest.subject}</span><span className="block break-words text-sm text-texto-suave">{nextTest.detail || 'Prova fictícia'}</span></span>
-        <span className="shrink-0 text-sm font-bold text-primaria">Estudar →</span>
-      </button>}
-      {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {overdue.length > 0 && <Section label="Atrasadas" count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section>}
-      <section aria-label={`Lições de ${selectedLabel}`} className="mb-6">
-        <h2 className="mb-1 border-b border-borda pb-2 font-display text-xl font-semibold">{selectedLabel}</h2>
-        {selected.length ? <ul>{renderRows(selected)}</ul> : <p className="py-3 text-texto-suave">Nenhuma lição pendente para este dia.</p>}
+      </nav>}
+      {!summary && viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
+      {!summary && visible.length === 0 && <p className="text-texto-suave">Nenhuma lição encontrada.</p>}
+      {overdue.length > 0 && <div className={card}><Section label="Atrasadas" count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section></div>}
+      <section aria-label={`Lições de ${selectedLabel}`} className={`${card} py-3`}>
+        <h2 className="border-b border-borda px-2 pb-2 font-display text-[17px] font-semibold">{selectedLabel}</h2>
+        {selected.length ? <ul>{renderRows(selected)}</ul> : <p className="px-2 pt-3 text-texto-suave">Nenhuma lição pendente para este dia.</p>}
       </section>
-      <div className="divide-y divide-borda border-y border-borda">
-        {otherDays.length > 0 && <Section label="Outros dias desta semana" count={otherDays.length} defaultOpen>{renderRows(otherDays)}</Section>}
+      {!summary && otherDays.length + later.length + noDate.length + done.length > 0 && <div className={`${card} divide-y divide-borda`}>
+        {otherDays.length > 0 && <Section label={offset === 0 ? 'Resto da semana' : 'Outros dias desta semana'} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
         {later.length > 0 && <Section label="Mais tarde" count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
         {noDate.length > 0 && <Section label="Sem data" count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
         {done.length > 0 && <Section label="Feitas" count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
-      </div>
-      {weekCount > 0 && <p className="mt-8 text-sm text-texto-suave"><CountUp value={weekDone} className="font-bold text-texto" /> de {weekCount} lições desta semana feitas.</p>}
+      </div>}
+      {summary && <>
+        {nextTest && <button type="button" onClick={onStudy} aria-label={`Estudar para ${nextTest.subject}`}
+          className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
+          <span className="font-display text-2xl font-semibold tabular-nums">{nextTest.days}</span>
+          <span className="text-sm text-texto-suave">{nextTest.days === 1 ? 'dia' : 'dias'}<br />para</span>
+          <span className="min-w-0 flex-1"><span className="block break-words font-bold"><Dot name={nextTest.subject} />{nextTest.subject}</span><span className="block break-words text-sm text-texto-suave">{nextTest.detail || 'Prova fictícia'}</span></span>
+          <span className="shrink-0 text-sm font-bold text-primaria">Estudar →</span>
+        </button>}
+        <div className={`${card} divide-y divide-borda`}>
+          <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 px-2 text-left font-semibold">
+            Ver todas as lições<span aria-hidden="true" className="text-texto-suave">›</span>
+          </button>
+          {noticeCount > 0 && <button type="button" onClick={() => onOpen('avisos')} className="flex min-h-12 w-full items-center justify-between gap-3 px-2 text-left font-semibold">
+            {noticeCount} {noticeCount === 1 ? 'aviso' : 'avisos'}<span aria-hidden="true" className="text-texto-suave">›</span>
+          </button>}
+        </div>
+      </>}
     </section>
   );
 }

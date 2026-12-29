@@ -29,7 +29,7 @@ for (const tablet of [false, true]) {
 
     for (const selector of ['header', '#cta']) {
       await page.goto('/');
-      await page.locator(selector).getByRole('link', { name: 'Entrar com minha conta', exact: true }).click();
+      await page.locator(selector).getByRole('link', { name: 'Entrar na conta de teste', exact: true }).click();
       await expect(page).toHaveURL('/account');
       await expect(login).toBeVisible();
     }

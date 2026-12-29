@@ -10,17 +10,17 @@ const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
 const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
 
 const FEATURES = [
-  { title: 'Boletim', text: 'Cadastre notas e veja médias da sua conta de teste. Na demonstração, explore notas fictícias.' },
-  { title: 'Provas', text: 'Planeje avaliações e acompanhe os conteúdos estudados na demonstração.' },
-  { title: 'Lições', text: 'Na demonstração, filtre tarefas e anote o que falta. Na conta de teste, organize suas próprias tarefas.' },
-  { title: 'Estatísticas', text: 'Explore gráficos feitos com dados fictícios na demonstração.' },
-  { title: 'Avisos', text: 'Leia os comunicados de exemplo na demonstração.' },
-  { title: 'Calendário', text: 'Consulte prazos e avaliações ao longo da semana na demonstração.' },
+  { title: 'Boletim', text: 'Suas notas e médias.' },
+  { title: 'Provas', text: 'Datas e o que estudar.' },
+  { title: 'Lições', text: 'O que falta entregar.' },
+  { title: 'Estatísticas', text: 'Gráficos de exemplo.' },
+  { title: 'Avisos', text: 'Avisos de exemplo.' },
+  { title: 'Calendário', text: 'Prazos e provas da semana.' },
 ];
 
 const STEPS = [
   'Abra a demonstração sem cadastro e explore a central com dados fictícios.',
-  'Para salvar tarefas e notas de teste, crie uma conta local com um endereço terminado em .test.',
+  'Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.',
   'Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.',
 ];
 
@@ -199,7 +199,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <h1>Toda a sua escola, num lugar <em>só</em>.</h1>
           <p>Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.</p>
           <div className="lp-design-actions">
-            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar com minha conta</a>
+            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
             <a className="lp-design-button" href={demoHref}>Abrir demonstração</a>
           </div>
         </HeroCopy>
@@ -242,7 +242,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <ScrollIn className="lp-landing-panel lp-landing-cta-panel" grow={0.85}>
             <h2>Amanhã tem prova? Abra a central e confira.</h2>
             <ScrollIn i={1} className="lp-design-actions">
-              <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar com minha conta</a>
+              <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
             </ScrollIn>
           </ScrollIn>
         </section>

@@ -28,7 +28,7 @@ test('design entries and direct demo pages stay responsive and offline', async (
   await expect(landing.locator('a[href="/account"], a[href="/login"]').first()).toBeVisible();
   await page.screenshot({ path: `artifacts/unified-design/landing-${testInfo.project.name}.png` });
   await landing.locator('a[href="/demo"]').first().click();
-  await expect(page.getByText('Demonstração isolada — somente dados fictícios')).toBeVisible();
+  await expect(page.getByText('Dados inventados: não digite nada real.')).toBeVisible();
   await expect(page.locator('.lp-design-shell')).toBeVisible();
   await page.screenshot({ path: `artifacts/unified-design/dashboard-${testInfo.project.name}.png` });
   await page.goto('/estatisticas?profile=demo-b');
@@ -37,7 +37,7 @@ test('design entries and direct demo pages stay responsive and offline', async (
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('table').first()).toBeVisible();
-  await expect(page.getByLabel('Perfil fictício')).toHaveValue('demo-b');
+  await expect(page.getByLabel('Perfil de exemplo')).toHaveValue('demo-b');
   const mobileMenu = page.getByRole('button', { name: 'Abrir menu', exact: true });
   if (await mobileMenu.isVisible()) {
     await mobileMenu.click();
@@ -54,12 +54,70 @@ test('design entries and direct demo pages stay responsive and offline', async (
   for (const [path, name] of [
     ['/tarefas', 'Painel de estudos de demonstração'],
     ['/provas', 'Próximas provas'],
-    ['/notas', 'Notas · demonstração isolada'],
+    ['/notas', 'Notas'],
   ] as const) {
     await page.goto(path + '/');
-    await expect(page.getByRole(path === '/tarefas' ? 'region' : 'heading', { name })).toBeVisible();
+    await expect(page.getByRole(path === '/tarefas' ? 'region' : 'heading', { name, exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   expect([...unwanted]).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('demo pages stay readable, ordered and easy to tap in both themes', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/provas');
+  await page.getByRole('button', { name: 'Marcar prova' }).click();
+  await page.getByLabel('Matéria', { exact: true }).fill('Biologia');
+  await page.getByLabel('Data', { exact: true }).fill('2099-12-10');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  const problems: string[] = [];
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Modo escuro', exact: true }).click();
+    for (const path of ['/central', '/tarefas', '/provas', '/professores', '/notas', '/estatisticas', '/avisos', '/privacidade']) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^((?!dark).)*$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      if (path === '/tarefas') await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
+      await page.screenshot({ path: `artifacts/unified-design/${theme}${path.replace('/', '-')}-${testInfo.project.name}.png`, fullPage: true });
+      await page.locator('main section button[aria-expanded="false"]').evaluateAll((all) => all.forEach((element) => (element as HTMLElement).click()));
+      await page.locator('main details').evaluateAll((all) => all.forEach((element) => { (element as HTMLDetailsElement).open = true; }));
+      problems.push(...(await page.evaluate(() => {
+        const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+        const luminance = (rgb: number[]) => rgb.slice(0, 3).map((value) => value / 255)
+          .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        const background = (element: Element | null): number[] => {
+          if (!element) return [255, 255, 255];
+          const [r, g, b, a = 1] = parse(getComputedStyle(element).backgroundColor);
+          if (a === 1) return [r, g, b];
+          const under = background(element.parentElement);
+          return [r, g, b].map((value, index) => value * a + under[index] * (1 - a));
+        };
+        const found: string[] = [];
+        const shown = (element: Element) => element.checkVisibility() && element.getBoundingClientRect().width > 1;
+        for (const element of document.querySelectorAll('.lp-design-shell *')) {
+          const text = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent?.trim()).join('');
+          if (!text || !shown(element) || element.closest('[aria-hidden="true"], svg, option')) continue;
+          const [a, b] = [luminance(parse(getComputedStyle(element).color)), luminance(background(element))].sort((x, y) => y - x);
+          const ratio = (a + 0.05) / (b + 0.05);
+          if (ratio < 4.5) found.push(`contrast ${ratio.toFixed(2)}: ${text.slice(0, 40)}`);
+        }
+        let level = 0;
+        for (const heading of document.querySelectorAll('main :is(h1, h2, h3, h4)')) {
+          if (!shown(heading)) continue;
+          const next = Number(heading.tagName[1]);
+          if (next > level + 1) found.push(`heading jumps to h${next}: ${heading.textContent}`);
+          level = next;
+        }
+        for (const target of document.querySelectorAll('.lp-design-shell :is(button, select, summary, a[href])')) {
+          if (shown(target) && !target.matches('.lp-design-skip') && target.getBoundingClientRect().height < 43.5) {
+            found.push(`target ${Math.round(target.getBoundingClientRect().height)}px: ${target.textContent?.slice(0, 40)}`);
+          }
+        }
+        return found;
+      })).map((problem) => `${theme} ${path} ${problem}`));
+    }
+  }
+  expect(problems).toEqual([]);
 });

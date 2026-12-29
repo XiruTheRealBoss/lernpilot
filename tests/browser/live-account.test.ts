@@ -109,7 +109,7 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
     await page.locator('#account-email').fill(email);
     await page.locator('#account-password').fill(randomBytes(32).toString('base64url'));
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
-    await page.getByRole('button', { name: 'Registrar conta fictícia', exact: true }).click();
+    await page.getByRole('button', { name: 'Criar conta de teste', exact: true }).click();
     const registered = await response;
     assert.equal(registered.status(), 201);
     const result = await registered.json() as { data: { user: { id: string; email: string } } };

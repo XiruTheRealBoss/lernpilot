@@ -66,11 +66,11 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
 
       {suggestions.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 p-4 dark:bg-blue-950/30">
-          <p className="text-sm text-texto-suave">Parecem provas nas tarefas da demonstração:</p>
+          <p className="text-sm text-texto-suave">Parecem provas nas lições da demonstração:</p>
           {suggestions.map((t) => (
             <div key={t.id} className="flex items-center justify-between gap-3 text-sm">
               <span className="text-texto min-w-0">{t.title} <span className="text-texto-suave">({t.courseName})</span></span>
-              <button type="button" onClick={() => onPlan(t)} className="text-sm font-bold text-primaria whitespace-nowrap hover:underline">
+              <button type="button" onClick={() => onPlan(t)} className="min-h-11 text-sm font-bold text-primaria whitespace-nowrap hover:underline">
                 Planejar
               </button>
             </div>
@@ -126,8 +126,8 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
         <textarea value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={'Equação do 2º grau\nBhaskara\nGráfico da parábola'} className={`${input} resize-y`} />
       </label>
       <div className="flex gap-2 justify-end">
-        <button type="button" onClick={() => onDone(null)} className="text-sm text-texto-suave px-4 py-2">Cancelar</button>
-        <button className="text-sm font-semibold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2">Salvar</button>
+        <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">Cancelar</button>
+        <button className="min-h-11 text-sm font-semibold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2">Salvar</button>
       </div>
     </form>
   );
@@ -161,7 +161,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
     <article className={`flex flex-col overflow-hidden rounded-card border border-borda bg-card shadow-card sm:flex-row ${past ? 'opacity-60' : ''}`}>
       <div className="flex-1 p-5 space-y-4 min-w-0">
         <div>
-          <h3 className="text-xl font-semibold text-texto">{test.subject}</h3>
+          <h2 className="text-xl font-semibold text-texto">{test.subject}</h2>
           <p className="text-[13.5px] text-texto-suave first-letter:uppercase">
             {when}
             {test.teacher && `, com ${test.teacher}`}
@@ -173,7 +173,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
             <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {test.topics.map((topic, i) => (
                 <li key={i}>
-                  <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-texto">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-texto">
                     <input
                       type="checkbox"
                       checked={topic.done}

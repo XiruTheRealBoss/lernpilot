@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Home, pickNextTest } from '../components/Home/Home';
-import { CountUp, ProgressRing } from '../components/Home/bits';
 import { FilterBar } from '../components/Filters/FilterBar';
 import { useTasksStore } from '../hooks/useTasks';
 import { useStudyStore, type TestEvent } from '../hooks/useStudy';
@@ -32,13 +31,15 @@ describe('integrated Home dashboard', () => {
       task('Day seven', new Date(2026, 11, 4, 15)), task('Distant', new Date(2027, 0, 1)),
       task('Undated', null), task('Delivered', null, { status: 'entregue' }),
     ]} />);
-    for (const title of ['Overdue', 'Today', 'Tomorrow', 'Day six']) expect(details(title)).toBeVisible();
-    for (const name of ['Mais tarde', 'Sem data', 'Feitas']) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name} `) }));
-    for (const title of ['Day seven', 'Distant', 'Undated', 'Delivered']) expect(details(title)).toBeVisible();
+    for (const title of ['Overdue', 'Today']) expect(details(title)).toBeVisible();
+    for (const name of ['Resto da semana', 'Mais tarde', 'Sem data', 'Feitas']) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name} `) }));
+    for (const title of ['Tomorrow', 'Day six', 'Day seven', 'Distant', 'Undated', 'Delivered']) expect(details(title)).toBeVisible();
     expect(screen.getAllByRole('button', { name: /^Detalhes de / })).toHaveLength(8);
     expect(screen.getByRole('checkbox', { name: 'Marcar "Delivered" como feita' })).toBeDisabled();
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Dias de estudo' })).getAllByRole('button')[1]);
     expect(within(screen.getByRole('region', { name: 'Lições de Amanhã' })).getByRole('button', { name: 'Detalhes de "Tomorrow"' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /^Outros dias desta semana / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Outros dias desta semana / }));
     expect(details('Today')).toBeVisible();
     expect(screen.getAllByRole('button', { name: /^Detalhes de / })).toHaveLength(8);
   });
@@ -46,9 +47,9 @@ describe('integrated Home dashboard', () => {
   it('uses the same course/search/status filters and preserves the calendar and notes', () => {
     render(<><FilterBar courses={[{ id: 'demo', name: 'Demo' }, { id: 'other', name: 'Other course' }]} />
       <Home loading={false} tasks={[task('Own undated', null), task('Other undated', null, { courseId: 'other' }), task('Distant', new Date(2027, 0, 1))]} /></>);
-    fireEvent.change(screen.getByLabelText('Status da tarefa'), { target: { value: 'sem_data' } });
+    fireEvent.change(screen.getByLabelText('Situação das lições'), { target: { value: 'sem_data' } });
     fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
-    fireEvent.change(screen.getByLabelText('Buscar tarefa'), { target: { value: 'Own' } });
+    fireEvent.change(screen.getByLabelText('Buscar lição'), { target: { value: 'Own' } });
     fireEvent.click(screen.getByRole('button', { name: /^Sem data / }));
     expect(details('Own undated')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Detalhes de "Other undated"' })).toBeNull();
@@ -60,21 +61,49 @@ describe('integrated Home dashboard', () => {
     expect(details('Own undated')).toBeVisible();
   });
 
-  it('completion updates the progress and next task, and can be undone in Feitas', () => {
-    render(<Home loading={false} tasks={[task('First', new Date(2026, 10, 27, 14)), task('Second', new Date(2026, 10, 27, 15))]} />);
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-    fireEvent.click(screen.getByRole('button', { name: 'Concluir "First"' }));
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
-    expect(within(screen.getByRole('region', { name: 'Foco de hoje' })).getByText('Second')).toBeVisible();
+  it('completes a lesson from its row and undoes it in Feitas', () => {
+    render(<Home loading={false} tasks={[task('First', new Date(2026, 10, 27, 14))]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "First" como feita' }));
+    expect(useTasksStore.getState().completedIds).toEqual(['First']);
     fireEvent.click(screen.getByRole('button', { name: /^Feitas / }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "First" como feita' }));
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    expect(useTasksStore.getState().completedIds).toEqual([]);
     expect(details('First')).toBeVisible();
+  });
+
+  it('keeps the start page to one heading and late or today lessons, ignoring saved filters', () => {
+    useTasksStore.getState().setFilters({ search: 'nothing matches' });
+    render(<Home summary noticeCount={6} loading={false} tasks={[
+      task('Overdue', new Date(2026, 10, 26)), task('Today', new Date(2026, 10, 27, 15)), task('Tomorrow', new Date(2026, 10, 28)),
+    ]} />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Detalhes de / })).toHaveLength(2);
+    expect(screen.queryByRole('navigation', { name: 'Dias de estudo' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '6 avisos' }));
+    expect(useStudyStore.getState().tab).toBe('avisos');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todas as lições' }));
+    expect(useStudyStore.getState().tab).toBe('licoes');
+  });
+
+  it('shows the number of active filters on the Filtrar button and opens the panel', () => {
+    useTasksStore.getState().setFilters({ status: 'pendente', search: 'a' });
+    render(<Home loading={false} tasks={[]} filterBar={<p>filter panel</p>} />);
+    expect(screen.getByText('filter panel')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrar · 2' }));
+    expect(screen.getByText('filter panel')).toBeVisible();
+  });
+
+  it('labels a test notice instead of offering a checkbox, until it is late', () => {
+    const notice = (id: string, day: number) => task(id, new Date(2026, 10, day, 15), { fromAnnouncement: true });
+    render(<Home loading={false} tasks={[notice('A prova foi remarcada', 27), notice('A prova antiga', 26), notice('Exercícios para a prova', 27)]} />);
+    expect(screen.queryByRole('checkbox', { name: 'Marcar "A prova foi remarcada" como feita' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Marcar "A prova antiga" como feita' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Marcar "Exercícios para a prova" como feita' })).toBeVisible();
   });
 
   it('navigates to the existing exam manager and excludes invalid or past exam dates', () => {
     useStudyStore.setState({ tests: [exam('Invalid', '2026-02-30'), exam('Past', '2026-11-26'), exam('Mathematics', '2026-11-28')] });
-    render(<Home loading={false} tasks={[]} />);
+    render(<Home summary loading={false} tasks={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Estudar para Mathematics' }));
     expect(useStudyStore.getState().tab).toBe('provas');
     expect(screen.queryByRole('button', { name: 'Estudar para Invalid' })).toBeNull();
@@ -83,7 +112,7 @@ describe('integrated Home dashboard', () => {
 
   it('does not offer completed task exams as the next exam', () => {
     useTasksStore.setState({ completedIds: ['Completed exam'] });
-    render(<Home loading={false} tasks={[task('Completed exam', new Date(2026, 10, 28), { title: 'Prova de álgebra' })]} />);
+    render(<Home summary loading={false} tasks={[task('Completed exam', new Date(2026, 10, 28), { title: 'Prova de álgebra' })]} />);
     expect(screen.queryByRole('button', { name: /^Estudar para / })).toBeNull();
   });
 
@@ -136,12 +165,7 @@ describe('integrated Home dashboard', () => {
     const { rerender } = render(<Home tasks={[]} loading />);
     expect(screen.getByRole('status')).toHaveTextContent('Carregando o painel');
     rerender(<Home tasks={[]} loading={false} />);
-    expect(screen.getByText('Nenhuma tarefa encontrada.')).toBeVisible();
+    expect(screen.getByText('Nenhuma lição encontrada.')).toBeVisible();
   });
 
-  it('exposes final numeric values and clamps the accessible progress range', () => {
-    render(<><CountUp value={7} duration={0} /><ProgressRing value={2}><span>100%</span></ProgressRing></>);
-    expect(screen.getByLabelText('7')).toHaveTextContent('7');
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
-  });
 });

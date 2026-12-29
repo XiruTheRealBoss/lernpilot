@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test('Chromebook fetches local model and reflection when approached and renders in WebGL', async ({ page }) => {
+test('Chromebook fetches local model and reflection when approached and renders in WebGL', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'The laptop section is hidden on phones.');
   await page.addInitScript(() => sessionStorage.setItem('lernpilot:landing-intro', '1'));
   const assets: string[] = [];
   page.on('request', (request) => {

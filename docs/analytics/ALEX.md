@@ -37,6 +37,7 @@ Limites que a IA não ultrapassa:
 - Aviso com palavras como prova, entrega ou pagamento nunca vai para Divulgação por decisão da IA.
 - Resposta inválida, erro, demora acima de 8 segundos ou modelo ausente: valem as regras do app.
 - Nenhum aviso some. Cada um aparece em exatamente um grupo.
+- Provas e Lições não dependem dos grupos: mudar um aviso de grupo não tira a prova nem a tarefa de lá.
 
 ## O que o aluno vê
 
@@ -60,4 +61,4 @@ Exige sessão, CSRF e o cabeçalho com a conta esperada. Aceita até 5 avisos po
 2. **Provedor de IA.** Precisa aceitar um app com menores e não treinar com os dados. Custo e chave também dependem de aprovação.
 3. **Antes de ligar com avisos reais:** autorização dos pais, atualização da política de privacidade e revisão com adultos responsáveis, como pede a [Constitution](../CONSTITUTION.md).
 
-Código: `src/modules/school-hub/alexNotices.ts`, `src/components/Announcements/AlexNotices.tsx`, `src/shared/contracts/alex.ts` e `server/alex/notices.ts`. Textos da tela: `src/components/Announcements/alexText.ts`.
+Código: `src/modules/alex/`, `src/shared/contracts/alex.ts` e `server/alex/notices.ts`. Textos da tela: `src/modules/alex/alexText.ts`.

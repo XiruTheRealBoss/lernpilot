@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NormalizedAnnouncement } from '../../types';
 import { noticeLabel, type NoticeLabel } from '../../shared/contracts/alex';
-import type { OrganizedNotice, OrganizedNotices } from '../../modules/school-hub/alexNotices';
-import { useAlexStore } from '../../modules/school-hub/useAlex';
-import { AnnouncementsList, NoticeCard } from './AnnouncementsList';
+import type { OrganizedNotice, OrganizedNotices } from './organize';
+import { useAlexStore } from './useAlex';
+import { AnnouncementsList, NoticeCard } from '../../components/Announcements/AnnouncementsList';
 import { alexText } from './alexText';
 
 const dayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });

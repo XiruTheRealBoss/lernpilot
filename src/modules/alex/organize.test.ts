@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedAnnouncement } from '../../types';
-import { belowTarget, organizeNotices } from './alexNotices';
+import { belowTarget, organizeNotices } from './organize';
 
 const now = new Date(2026, 11, 1, 10); // Tuesday
 const nobody = { exams: [], belowTarget: [] };

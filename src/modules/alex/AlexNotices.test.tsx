@@ -1,8 +1,8 @@
 import { beforeEach, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../../App';
 import { useStudyStore } from '../../hooks/useStudy';
-import { useAlexStore } from '../../modules/school-hub/useAlex';
+import { useAlexStore } from './useAlex';
 
 beforeEach(() => {
   localStorage.clear();
@@ -30,6 +30,16 @@ it('lets the student move a notice, keeps the focus and remembers the choice', (
   expect(screen.getByText('Aviso movido para Para fazer.')).toHaveAttribute('role', 'status');
   expect(document.activeElement).toHaveAttribute('data-notice', 'mock-classapp-1');
   expect(localStorage.getItem('lernpilot:demo:v1:demo-a:alex')).toContain('mock-classapp-1');
+});
+
+it('never removes an exam from Provas or the lesson list when its notice moves', () => {
+  render(<App />);
+  fireEvent.change(group('Para fazer').getByLabelText('Grupo do aviso de Matemática, Profa. Ana Paula'), { target: { value: 'promo' } });
+  expect(screen.getByText('Divulgação da escola (2)')).toBeVisible();
+  act(() => useStudyStore.setState({ tab: 'provas' }));
+  expect(screen.getByText(/A prova de Matemática foi remarcada/)).toBeVisible();
+  act(() => useStudyStore.setState({ tab: 'central' }));
+  expect(screen.getAllByText(/A prova de Matemática foi remarcada/).length).toBeGreaterThan(0);
 });
 
 it('can be switched off and then shows every notice in one plain list', () => {

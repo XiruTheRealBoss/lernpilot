@@ -247,10 +247,10 @@ export function createApiServer(options: ApiOptions) {
       const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
       if (path === alexPath && method === 'POST' && !url.search) {
-        if (expectedUserId === undefined) throw new ApiError(400, 'INVALID_INPUT', 'Die erwartete Testkonto-Kennung fehlt.');
+        if (expectedUserId === undefined) throw new ApiError(400, 'INVALID_INPUT', 'Falta o identificador da conta esperada.');
         limiter.take(`${provider.user.id}:alex`, 10);
         const { notices } = organizeNoticesSchema.parse(await readJson(req));
-        if (alexBusy.has(provider.user.id)) throw new ApiError(429, 'RATE_LIMITED', 'Es läuft bereits eine Anfrage.');
+        if (alexBusy.has(provider.user.id)) throw new ApiError(429, 'RATE_LIMITED', 'Já existe um pedido em andamento.');
         alexBusy.add(provider.user.id);
         try { send(res, 200, { data: { schemaVersion: 1, results: await classifyNotices(options.alex, notices) } }); }
         finally { alexBusy.delete(provider.user.id); }

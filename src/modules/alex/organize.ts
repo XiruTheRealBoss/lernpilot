@@ -2,7 +2,7 @@ import type { NormalizedAnnouncement } from '../../types';
 import type { NoticeLabel, NoticeReason, NoticeSuggestion } from '../../shared/contracts/alex';
 import type { SubjectProgress } from '../analytics/progress';
 import { normalize, parseDateFromText } from '../../utils/announcementParser';
-import { isPromo, isProtected } from './notices';
+import { isPromo, isProtected } from '../school-hub/notices';
 
 /**
  * Alex sorts notices and adapts the order to the student. Pure: no network, no storage, no AI call.

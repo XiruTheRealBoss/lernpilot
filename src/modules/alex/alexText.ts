@@ -1,10 +1,10 @@
 import type { NoticeLabel, NoticeReason } from '../../shared/contracts/alex';
-import type { ForYou } from '../../modules/school-hub/alexNotices';
+import type { ForYou } from './organize';
 
 /** Every sentence Alex can show, in one place for translation. He never writes text of his own. */
 export const alexText = {
   toggle: 'Alex organiza os avisos',
-  about: 'O Alex separa os avisos em grupos e põe os prazos mais próximos primeiro. Ele pode errar: mude o grupo quando precisar.',
+  about: 'O Alex, assistente do Lernpilot, separou estes avisos em grupos e pôs os prazos mais próximos primeiro. Ele pode errar: mude o grupo quando precisar.',
   off: 'O Alex está desligado. Os avisos aparecem do mais novo para o mais antigo.',
   groups: { todo: 'Para fazer', info: 'Fique sabendo', past: 'Já passou', promo: 'Divulgação da escola' },
   todoEmpty: 'Nada para fazer nos avisos.',

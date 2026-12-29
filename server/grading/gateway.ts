@@ -34,7 +34,7 @@ async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_perio
     query.order(table === 'subjects' ? 'name' : 'starts_on', { ascending: table === 'subjects' }).order('id');
     const { data, error, count } = await query.range(rows.length, rows.length + size - 1);
     if (error) dbError(error);
-    if (count === null || count > 1000) throw new ApiError(422, 'GRADE_CATALOG_LIMIT', 'Zu viele Fächer oder Schulperioden für die Liste.');
+    if (count === null || count > 1000) throw new ApiError(422, 'GRADE_CATALOG_LIMIT', 'Há matérias ou períodos demais para a lista.');
     rows.push(...data);
     if (rows.length >= count) return rows;
     if (!data.length) break;

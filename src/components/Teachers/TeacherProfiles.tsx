@@ -70,7 +70,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
         <select value={style.difficulty} onChange={(e) => update({ difficulty: e.target.value as TeacherStyle['difficulty'] })} className={input}>
           <option value="">{t('Não sei ainda')}</option>
           <option value="facil">{t('Fácil')}</option>
-          <option value="media">{t('Média')}</option>
+          <option value="media">{t('Médio')}</option>
           <option value="dificil">{t('Difícil')}</option>
         </select>
       </label>
@@ -94,7 +94,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
 /** Resumo curto do estilo, usado no card da prova. */
 export function styleSummary(style: TeacherStyle | undefined): string[] {
   if (!style) return [];
-  const diff = { facil: t('Fácil'), media: t('Média'), dificil: t('Difícil'), '': '' }[style.difficulty];
+  const diff = { facil: t('Fácil'), media: t('Médio'), dificil: t('Difícil'), '': '' }[style.difficulty];
   return [
     style.questionTypes && t('Questões: {value}', { value: style.questionTypes }),
     diff && t('Dificuldade: {value}', { value: diff }),

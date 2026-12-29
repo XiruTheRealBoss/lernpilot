@@ -34,7 +34,7 @@ export function Statistics() {
   const { subjects, timeline, weeks, tasks, attendance } = example;
   return (
     <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Estatísticas da demonstração')}>
-      <DesignPageHead eyebrow="Estatísticas" title={t('Seu semestre em números')}>
+      <DesignPageHead eyebrow={t('Estatísticas')} title={t('Seu semestre em números')}>
         {t('Dados fictícios. Esta prévia não carrega dados da conta. Abra a tabela para ver os valores.')}
       </DesignPageHead>
 

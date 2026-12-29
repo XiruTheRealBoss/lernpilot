@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { NormalizedAnnouncement } from '../../types';
 import '../../design/design.css';
 import '../../design/supporting-pages.css';
@@ -50,7 +51,7 @@ export function AnnouncementsList({ announcements, promos = [] }: AnnouncementsL
       </ul>
       {promos.length > 0 && (
         <details className="space-y-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Divulgação da escola ({promos.length})</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{t('Divulgação da escola ({n})', { n: promos.length })}</summary>
           <p className="lp-supporting-muted text-sm">O Alex, assistente do Lernpilot, separou estes para não esconder os avisos que importam.</p>
           <ul className="space-y-3">
             {[...promos].sort(byNewest).map((announcement) => (

@@ -23,7 +23,7 @@ function databaseError(error: { code?: string } | null): never {
   switch (error?.code) {
     case '23503': case '23514': case '22007': case '22P02':
       throw new ApiError(400, 'INVALID_REFERENCE', 'Os dados ou os registros ligados a eles não são válidos.');
-    case '23505': throw new ApiError(409, 'CONFLICT', 'Dieser Eintrag besteht bereits.');
+    case '23505': throw new ApiError(409, 'CONFLICT', 'Este registro já existe.');
     case '42501': throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
     case 'PGRST301': case 'PGRST303': throw unauthenticated();
     default: throw unavailable();

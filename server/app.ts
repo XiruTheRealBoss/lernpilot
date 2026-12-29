@@ -56,7 +56,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
     req.on('end', () => {
       if (rejected) return;
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
-      catch { reject(new ApiError(400, 'INVALID_JSON', 'Ungültige JSON-Anfrage.')); }
+      catch { reject(new ApiError(400, 'INVALID_JSON', 'O pedido não é um JSON válido.')); }
     });
     req.on('error', () => reject(new ApiError(400, 'INVALID_REQUEST', 'O pedido foi interrompido.')));
     req.on('aborted', () => reject(new ApiError(400, 'INVALID_REQUEST', 'O pedido foi interrompido.')));
@@ -124,7 +124,7 @@ export function createApiServer(options: ApiOptions) {
 
     void (async () => {
       if (!req.url || req.url.length > 2048 || !req.url.startsWith('/') || req.url.startsWith('//')) {
-        throw new ApiError(400, 'INVALID_REQUEST', 'Ungültige Anfrage.');
+        throw new ApiError(400, 'INVALID_REQUEST', 'O pedido não é válido.');
       }
       const url = new URL(req.url, frontend.origin);
       path = url.pathname;
@@ -147,7 +147,7 @@ export function createApiServer(options: ApiOptions) {
         send(res, 410, { error: { code: 'INTEGRATION_DISABLED', message: 'As conexões com a escola estão desativadas.', requestId } });
         return;
       }
-      if (!path.startsWith('/api/v1/')) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      if (!path.startsWith('/api/v1/')) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method)) {
         throw new ApiError(405, 'METHOD_NOT_ALLOWED', 'Este método não é permitido.');
       }
@@ -176,7 +176,7 @@ export function createApiServer(options: ApiOptions) {
         }
       };
       if (path === '/api/v1/auth/csrf' && method === 'GET') {
-        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Ungültige Anfrageparameter.');
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
         if (!session) {
           const created = store.create();
           session = created.session;
@@ -199,7 +199,7 @@ export function createApiServer(options: ApiOptions) {
       }
       if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
-        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Ungültige Anfrageparameter.');
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
         const credentials = credentialsSchema.parse(await readJson(req));
         const previous = session!;
         await store.exclusive(previous, async () => {
@@ -254,22 +254,22 @@ export function createApiServer(options: ApiOptions) {
           const data = catalogRoute[1] === 'subjects'
             ? await grading.saveSubject(provider, (id ? subjectEdit : subjectInput).parse(body), id)
             : await grading.savePeriod(provider, (id ? periodEdit : periodInput).parse(body), id);
-          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           send(res, id ? 200 : 201, { data });
           return;
         }
         if (path === gradingPath && method === 'GET') {
           const keys = [...url.searchParams.keys()];
-          if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+          if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'O pedido repete um dado.');
           const data = await grading.read(provider, gradingRead.parse(Object.fromEntries(url.searchParams)));
-          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           send(res, 200, { data });
           return;
         }
         if (path === `${gradingPath}/target`) {
           if (method === 'GET') {
             const keys = [...url.searchParams.keys()];
-            if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+            if (new Set(keys).size !== keys.length) throw new ApiError(400, 'INVALID_QUERY', 'O pedido repete um dado.');
             send(res, 200, { data: await grading.target(provider, gradeScope.parse(Object.fromEntries(url.searchParams))) });
             return;
           }
@@ -277,7 +277,7 @@ export function createApiServer(options: ApiOptions) {
             send(res, 200, { data: await grading.saveTarget(provider, saveGradeTarget.parse(await readJson(req))) });
             return;
           }
-          throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
         }
         if (!url.search && method === 'POST' && path === `${gradingPath}/profiles`) {
           send(res, 201, { data: await grading.saveProfile(provider, saveGradingProfile.parse(await readJson(req))) });
@@ -293,17 +293,17 @@ export function createApiServer(options: ApiOptions) {
           const data = method === 'PATCH'
             ? await grading.editGrade(provider, id, editGrade.parse(await readJson(req)))
             : await grading.deleteGrade(provider, id);
-          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          if (!data) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           send(res, 200, { data: method === 'DELETE' ? { deleted: true } : data });
           return;
         }
-        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+        throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       }
       if (examsRequest && options.exams) {
         const exams = options.exams;
         if (path === examsPath && method === 'GET') {
           const parameters = [...url.searchParams.keys()];
-          if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+          if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'O pedido repete um dado.');
           const query = examListQuerySchema.parse(Object.fromEntries(url.searchParams));
           send(res, 200, { data: { exams: await exams.list(provider, query.limit, query.after) } });
           return;
@@ -317,20 +317,20 @@ export function createApiServer(options: ApiOptions) {
           const id = uuidSchema.parse(examId);
           if (method === 'PATCH') {
             const exam = await exams.update(provider, id, updateExamSchema.parse(await readJson(req)));
-            if (!exam) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+            if (!exam) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
             send(res, 200, { data: { exam } });
           } else {
-            if (!(await exams.delete(provider, id))) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+            if (!(await exams.delete(provider, id))) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
             send(res, 200, { data: { deleted: true } });
           }
           return;
         }
-        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+        throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       }
       if (analyticsRequest && options.analytics) {
         if (path === evidencePath && method === 'GET') {
           const parameters = [...url.searchParams.keys()];
-          if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+          if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'O pedido repete um dado.');
           const query = evidenceListQuerySchema.parse(Object.fromEntries(url.searchParams));
           send(res, 200, { data: { evidence: await options.analytics.list(provider, query.limit, query.after) } });
           return;
@@ -344,12 +344,12 @@ export function createApiServer(options: ApiOptions) {
         const id = path.slice(evidencePath.length + 1);
         if (id && method === 'DELETE' && !url.search) {
           if (!await options.analytics.delete(provider, uuidSchema.parse(id))) {
-            throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+            throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           }
           send(res, 200, { data: { deleted: true } });
           return;
         }
-        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+        throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       }
       if (path === '/api/v1/auth/me' && method === 'GET' && !url.search) {
         send(res, 200, { data: { user: provider.user, csrfToken: session!.csrfToken } });
@@ -357,7 +357,7 @@ export function createApiServer(options: ApiOptions) {
       }
       if (path === '/api/v1/tasks' && method === 'GET') {
         const parameters = [...url.searchParams.keys()];
-        if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'Doppelte Anfrageparameter.');
+        if (new Set(parameters).size !== parameters.length) throw new ApiError(400, 'INVALID_QUERY', 'O pedido repete um dado.');
         const query = taskListQuerySchema.parse(Object.fromEntries(url.searchParams));
         send(res, 200, { data: { tasks: await options.gateway.listTasks(provider, query.limit, query.after) } });
         return;
@@ -373,15 +373,15 @@ export function createApiServer(options: ApiOptions) {
         if (method === 'PATCH') {
           const input = updateTaskSchema.parse(await readJson(req));
           const task = await options.gateway.updateTask(provider, id, input);
-          if (!task) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          if (!task) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           send(res, 200, { data: { task } });
         } else {
-          if (!(await options.gateway.deleteTask(provider, id))) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+          if (!(await options.gateway.deleteTask(provider, id))) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
           send(res, 200, { data: { deleted: true } });
         }
         return;
       }
-      throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+      throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
     })().catch((error: unknown) => {
       const safe = error instanceof ApiError ? error : error instanceof ZodError
         ? new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.') : unavailable();

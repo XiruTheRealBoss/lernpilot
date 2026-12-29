@@ -18,7 +18,7 @@ export function requireLocalUrl(raw: string, label: string): URL {
 export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   if (env.NODE_ENV === 'production') throw new Error('Este servidor é só para testes locais.');
   const port = Number(env.LERNPILOT_API_PORT ?? '8787');
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Ungültiger API-Port.');
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('A porta da API não é válida.');
   const frontendOrigin = requireLocalUrl(env.LERNPILOT_FRONTEND_ORIGIN ?? 'http://127.0.0.1:5174', 'Frontend-Origin').origin;
   const supabaseUrl = requireLocalUrl(env.SUPABASE_URL ?? 'http://127.0.0.1:54321', 'Supabase-URL').origin;
   const supabasePublicKey = env.SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -29,7 +29,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     legacyAnon = parts.length === 3 && JSON.parse(Buffer.from(parts[1], 'base64url').toString()).role === 'anon';
   } catch { /* Not a legacy JWT. The public-key format is checked below. */ }
   if ((!supabasePublicKey.startsWith('sb_publishable_') && !legacyAnon) || supabasePublicKey.length > 4096) {
-    throw new Error('Nur einen lokalen Supabase-Publishable-/Anon-Schlüssel verwenden.');
+    throw new Error('Use só uma chave local do Supabase, do tipo publishable ou anon.');
   }
   return { port, frontendOrigin, supabaseUrl, supabasePublicKey };
 }

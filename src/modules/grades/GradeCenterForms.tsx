@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { gradingRules, newGrade, periodEdit, periodInput, subjectEdit, subjectInput,
+import { display } from './gradeText';
+import { gradeOverride, gradingRules, newGrade, periodEdit, periodInput, subjectEdit, subjectInput,
   type EditGrade, type GradeCatalog, type GradeRecord, type GradeScope, type GradingRules, type NewGrade,
   type PeriodEdit, type PeriodInput, type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 
@@ -187,5 +188,79 @@ export function GradeEditor({ scope, rules, profileId, grade, onCreate, onEdit, 
       <button className={primary}>{grade ? 'Salvar avaliação' : 'Adicionar avaliação'}</button>
       {grade && <button type="button" className={secondary} onClick={onCancel}>Cancelar edição</button>}
     </div>
+  </form>;
+}
+
+/** Changes only the student's own values; the imported original always stays visible and unchanged. */
+export function ImportedGradeEditor({ rules, grade, onEdit, onCancel }: {
+  rules: GradingRules | null; grade: GradeRecord; onEdit: (id: string, input: EditGrade) => void; onCancel: () => void;
+}) {
+  const [error, setError] = useState('');
+  const byCategory = rules?.mode === 'categories';
+  function save(event: FormEvent<HTMLFormElement>) {
+    const data = formData(event);
+    const value = number(data, 'grade');
+    const weight = number(data, 'weight');
+    const parsed = gradeOverride.safeParse({
+      // The same number as the original is no adjustment, so later corrections by the school still arrive.
+      value: value === grade.value ? null : value, weight: weight === grade.weight ? null : weight,
+    });
+    if (!parsed.success || (value !== null && (value < grade.scale_min || value > grade.scale_max))) {
+      setError('Confira nota e peso. A nota deve estar dentro da escala.'); return;
+    }
+    setError('');
+    onEdit(grade.id, { kind: 'override', ...parsed.data, ...(byCategory ? { categoryId: text(data, 'category') || null } : {}) });
+  }
+  const adjusted = grade.personal_value !== null || grade.personal_weight !== null;
+  return <form aria-label="Ajustar nota importada" className={card} onSubmit={save}>
+    <h2 className="font-semibold">Ajustar nota importada</h2>
+    <p className="break-words">{grade.label}</p>
+    <p className="text-sm">Original: {display(grade.value)} · peso original: {display(grade.weight)} · escala de {display(grade.scale_min)} a {display(grade.scale_max)}. O ajuste vale só para você e não muda nada no Lyceum.</p>
+    {error && <p role="alert">{error}</p>}
+    <div className={grid}>
+      <label>Minha nota (em branco usa a original)<input className={field} name="grade" type="number" step="0.0001" defaultValue={grade.personal_value ?? ''} /></label>
+      <label>Meu peso (em branco usa o original)<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={grade.personal_weight ?? ''} /></label>
+      {byCategory && <label>Categoria da nota<CategorySelect rules={rules} name="category" initial={grade.personal_category_id} /></label>}
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button className={primary}>Salvar ajuste</button>
+      {adjusted && <button type="button" className={secondary}
+        onClick={() => onEdit(grade.id, { kind: 'override', value: null, weight: null })}>Voltar à nota original</button>}
+      <button type="button" className={secondary} onClick={onCancel}>Cancelar ajuste</button>
+    </div>
+  </form>;
+}
+
+function CategorySelect({ rules, name, initial = null }: { rules: GradingRules; name: string; initial?: string | null }) {
+  return <select className={field} name={name} defaultValue={rules.categories.some(c => c.id === initial) ? initial ?? '' : ''}>
+    <option value="">Sem categoria</option>
+    {rules.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+  </select>;
+}
+
+/** Imported grades arrive without a category and block a category average until they have one. */
+export function ImportedCategories({ rules, grades, onSave }: {
+  rules: GradingRules; grades: GradeRecord[]; onSave: (grades: { id: string; input: EditGrade }[]) => void;
+}) {
+  const [error, setError] = useState('');
+  function save(event: FormEvent<HTMLFormElement>) {
+    const data = formData(event);
+    const chosen = grades.flatMap(grade => {
+      const categoryId = text(data, grade.id);
+      return categoryId ? [{ id: grade.id, input: { kind: 'override' as const, value: grade.personal_value, weight: grade.personal_weight, categoryId } }] : [];
+    });
+    if (!chosen.length) { setError('Escolha a categoria de pelo menos uma nota.'); return; }
+    setError('');
+    onSave(chosen);
+  }
+  return <form aria-label="Notas importadas sem categoria" className={card} onSubmit={save}>
+    <h2 className="font-semibold">Notas importadas sem categoria</h2>
+    <p className="text-sm">Escolha a categoria de cada nota para a média ser calculada.</p>
+    {error && <p role="alert">{error}</p>}
+    <div className={grid}>{grades.map(grade => <label key={grade.id} className="min-w-0 break-words">
+      {grade.label} · {grade.recorded_on} · nota {display(grade.personal_value ?? grade.value)}
+      <CategorySelect rules={rules} name={grade.id} />
+    </label>)}</div>
+    <button className={primary}>Salvar categorias</button>
   </form>;
 }

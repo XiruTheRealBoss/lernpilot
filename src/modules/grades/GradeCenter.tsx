@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading';
 import { ApiError, gradingClient, type AccountUser } from '../account/client';
+import { gradeCategory } from './engine';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
 export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterView }: {
@@ -110,7 +111,8 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
   const entries = data?.entries.map(grade => ({
     grade,
     editable: !archived && grade.source === 'manual' && grade.fixture_external_id === null,
-    categoryName: rules?.categories.find(row => row.id === grade.category_id)?.name,
+    adjustable: !archived && grade.fixture_external_id !== null && grade.grade_kind === 'assessment',
+    categoryName: rules?.categories.find(row => row.id === gradeCategory(grade))?.name,
     value: grade.personal_value ?? grade.value,
     weight: grade.personal_weight ?? grade.weight,
     personallyEdited: grade.personal_value !== null || grade.personal_weight !== null,
@@ -144,6 +146,10 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
         }),
         createGrade: input => perform(async () => { await gradingClient.create(owner, input); }),
         updateGrade: (id, input) => perform(async () => { await gradingClient.edit(owner, id, input); }),
+        // One after another; repeating a partly saved list is harmless.
+        assignCategories: grades => perform(async () => {
+          for (const { id, input } of grades) await gradingClient.edit(owner, id, input);
+        }),
         cancelEdit: () => setEditing(undefined),
         editGrade: id => { setEditing(id); setDeleting(undefined); },
         requestDelete: setDeleting,

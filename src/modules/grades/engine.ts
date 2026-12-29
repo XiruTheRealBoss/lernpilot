@@ -1,4 +1,4 @@
-import { decimal, gradeWeight, gradingRules, type GradingRules } from '../../shared/contracts/grading.ts';
+import { decimal, gradeWeight, gradingRules, type GradeRecord, type GradingRules } from '../../shared/contracts/grading.ts';
 
 /**
  * Extracted from the original Lyceum prototype, with strict input validation.
@@ -279,6 +279,17 @@ export interface GradingInput {
   value: number | null;
   weight: number | null;
   scale: { min: number; max: number };
+}
+
+/** An imported grade counts in the student's own category, without changing the portal original. */
+export const gradeCategory = (row: Pick<GradeRecord, 'category_id' | 'personal_category_id'>) => row.personal_category_id ?? row.category_id;
+
+/** The personal calculation input: the student's adjustments replace the original values. */
+export function personalInput(row: GradeRecord, mode: GradingRules['mode']): GradingInput {
+  return { id: row.id, scale: { min: row.scale_min, max: row.scale_max },
+    // Direct profiles have no categories; an own category left from an earlier profile must not block them.
+    categoryId: mode === 'direct' ? row.category_id : gradeCategory(row),
+    value: row.personal_value ?? row.value, weight: row.personal_weight ?? row.weight };
 }
 
 type Ratio = { numerator: bigint; denominator: bigint };

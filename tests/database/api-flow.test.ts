@@ -597,6 +597,48 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       const snapshot = (await (await request(`/api/v1/grades?${scope}`, 'GET', sessionA)).json()).data;
       assert.deepEqual(snapshot.conflictedGradeIds, [test1.id]);
       assert.ok((await preview(sessionA)).grades.every((row: { status: string }) => row.status === 'unchanged'));
+
+      // The student sorts imported grades into own categories; the original stays untouched.
+      const readResult = async (response: Response, status: number) => {
+        assert.equal(response.status, status);
+        return (await response.json()).data;
+      };
+      const category = randomUUID();
+      const saveRules = async (percent: number, basedOn: string | null, mode = 'categories') => (await readResult(await request('/api/v1/grades/profiles', 'POST', sessionA, {
+        subjectId: own, periodId: corrected.period_id, basedOn, rules: { mode, scale: { min: 0, max: 10 }, rounding: { places: 2, method: 'half-away-from-zero' },
+          allowProvisional: true, missingWeight: 'equal', categories: mode === 'direct' ? [] : [{ id: category, name: 'Provas', percent }] },
+      }), 201)).id as string;
+      const read = async () => readResult(await request(`/api/v1/grades?${scope}`, 'GET', sessionA), 200);
+      const patch = (id: string, body: unknown, session = sessionA) => request(`/api/v1/grades/${id}`, 'PATCH', session, body);
+      const profile = await saveRules(100, null);
+      assert.ok((await read()).calculation.problems.includes('unassigned_grade'));
+      const assessments = (await read()).entries.filter((entry: { grade_kind: string }) => entry.grade_kind === 'assessment');
+      const total = (await read()).entries.find((entry: { grade_kind: string }) => entry.grade_kind === 'official_total');
+      const assign = { kind: 'override', value: null, weight: null, categoryId: category };
+      assert.equal((await patch(test1.id, { ...assign, categoryId: randomUUID() })).status, 400);
+      assert.equal((await patch(test1.id, assign, sessionB)).status, 404);
+      assert.equal((await patch(total.id, assign)).status, 400);
+      assert.ok((await a.client.from('grade_entries').update({ category_id: category, grading_profile_id: profile }).eq('id', test1.id)).error);
+      for (const entry of assessments) await readResult(await patch(entry.id, { ...assign, value: entry.personal_value }), 200);
+      const sorted = await read();
+      assert.deepEqual(sorted.calculation.problems.filter((problem: string) => problem === 'unassigned_grade'), []);
+      assert.notEqual(sorted.calculation.average, null);
+      // Leaving the category out keeps it, and a new profile revision or a direct profile still works.
+      await readResult(await patch(test1.id, { kind: 'override', value: 8, weight: null }), 200);
+      const direct = await saveRules(100, await saveRules(100, profile), 'direct');
+      const last = await read();
+      assert.equal(last.calculation.profileId, direct);
+      assert.deepEqual(last.calculation.problems, []);
+      const kept = last.entries.find((entry: { id: string }) => entry.id === test1.id);
+      assert.deepEqual([kept.value, kept.personal_value, kept.category_id, kept.personal_category_id], [7.5, 8, null, category]);
+      // A later correction by the portal keeps the student's category.
+      const { p_batch: batch } = deliver(true);
+      const grades = batch.grades.map(grade => grade.label === 'Prova 1' ? { ...grade, value: 6 } : grade);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(true, a.id, { revision: 3, grades }))).data, true);
+      assert.deepEqual(await (await confirm(sessionA, 3)).json(), { data: { created: 0, updated: 1 } });
+      const updated = (await read()).entries.find((entry: { id: string }) => entry.id === test1.id);
+      assert.deepEqual([updated.value, updated.personal_value, updated.personal_category_id], [6, 8, category]);
+      assert.ok((await preview(sessionA)).grades.every((row: { status: string }) => row.status === 'unchanged'));
       assert.deepEqual((await b.client.from('portal_deliveries').select('owner_id')).data, []);
       assert.deepEqual((await b.client.from('portal_links').select('owner_id')).data, []);
     });

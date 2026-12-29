@@ -12,11 +12,11 @@ const subjectColumns = 'id,name,archived';
 const periodColumns = 'id,name,archived,starts_on,ends_on';
 
 function dbError(error: { code?: string }): never {
-  if (error.code === '23505') throw new ApiError(409, 'GRADE_CONFLICT', 'Das Bewertungsprofil wurde bereits geändert.');
+  if (error.code === '23505') throw new ApiError(409, 'GRADE_CONFLICT', 'O perfil de notas já foi alterado. Recarregue a página.');
   if (['23503', '23514', '22007', '22008', '22P02', '22003'].includes(error.code ?? '')) {
-    throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Notenwerte oder Zuordnungen sind ungültig.');
+    throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'As notas ou os vínculos delas não são válidos.');
   }
-  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Dieser Zugriff ist nicht erlaubt.');
+  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   throw unavailable();
 }
 
@@ -85,7 +85,7 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       if (response.data === null) return null;
       const data = gradingSnapshot.parse(response.data);
       if (scope.profileId && !data.profiles.length) return null;
-      if (data.entries.length > 1000) throw new ApiError(422, 'GRADING_SCOPE_TOO_LARGE', 'Dieser Zeitraum enthält zu viele Noten für eine vollständige Berechnung.');
+      if (data.entries.length > 1000) throw new ApiError(422, 'GRADING_SCOPE_TOO_LARGE', 'Este período tem notas demais para o cálculo completo.');
       const importedProfile = data.profiles.find(profile => profile.origin === 'portal_fixture');
       const manualProfile = data.profiles.find(profile => profile.origin === 'manual' && profile.rules !== null);
       const profile = manualProfile ?? importedProfile;
@@ -124,7 +124,7 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
         if (error) dbError(error);
         const remaining = await readTarget(db, owner, scope);
         // RLS silently keeps the target of an archived scope.
-        if (remaining.target !== null) throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Archivierte Ziele sind nur lesbar.');
+        if (remaining.target !== null) throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Metas arquivadas são só para leitura.');
         return remaining;
       }
       // Scope columns are not updatable, so this is an update followed by an insert instead of an upsert.

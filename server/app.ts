@@ -34,10 +34,10 @@ export interface ApiOptions {
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
-    throw new ApiError(415, 'JSON_REQUIRED', 'Eine JSON-Anfrage ist erforderlich.');
+    throw new ApiError(415, 'JSON_REQUIRED', 'O pedido precisa estar em JSON.');
   }
   if (Number(req.headers['content-length'] ?? 0) > MAX_BODY) {
-    throw new ApiError(413, 'BODY_TOO_LARGE', 'Die Anfrage ist zu groß.');
+    throw new ApiError(413, 'BODY_TOO_LARGE', 'O pedido é grande demais.');
   }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -50,7 +50,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
         rejected = true;
         chunks.length = 0;
         req.pause();
-        reject(new ApiError(413, 'BODY_TOO_LARGE', 'Die Anfrage ist zu groß.'));
+        reject(new ApiError(413, 'BODY_TOO_LARGE', 'O pedido é grande demais.'));
       } else chunks.push(chunk);
     });
     req.on('end', () => {
@@ -58,8 +58,8 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
       catch { reject(new ApiError(400, 'INVALID_JSON', 'Ungültige JSON-Anfrage.')); }
     });
-    req.on('error', () => reject(new ApiError(400, 'INVALID_REQUEST', 'Die Anfrage wurde unterbrochen.')));
-    req.on('aborted', () => reject(new ApiError(400, 'INVALID_REQUEST', 'Die Anfrage wurde unterbrochen.')));
+    req.on('error', () => reject(new ApiError(400, 'INVALID_REQUEST', 'O pedido foi interrompido.')));
+    req.on('aborted', () => reject(new ApiError(400, 'INVALID_REQUEST', 'O pedido foi interrompido.')));
   });
 }
 
@@ -132,24 +132,24 @@ export function createApiServer(options: ApiOptions) {
       const actualPort = server.address();
       const apiHost = typeof actualPort === 'object' && actualPort ? `127.0.0.1:${actualPort.port}` : `127.0.0.1:${options.port ?? 8787}`;
       if (req.headers.host !== frontend.host && req.headers.host !== apiHost) {
-        throw new ApiError(403, 'HOST_DENIED', 'Diese lokale Adresse ist nicht freigegeben.');
+        throw new ApiError(403, 'HOST_DENIED', 'Este endereço local não está liberado.');
       }
       if (req.headers['sec-fetch-site'] === 'cross-site'
         || (req.headers.origin !== undefined && req.headers.origin !== frontend.origin)) {
-        throw new ApiError(403, 'ORIGIN_DENIED', 'Diese Anfrage ist nicht freigegeben.');
+        throw new ApiError(403, 'ORIGIN_DENIED', 'Este pedido não está liberado.');
       }
       if (writes.has(method) && req.headers.origin !== frontend.origin) {
-        throw new ApiError(403, 'ORIGIN_DENIED', 'Die Herkunft der Anfrage fehlt.');
+        throw new ApiError(403, 'ORIGIN_DENIED', 'Falta a origem do pedido.');
       }
       const remote = req.socket.remoteAddress ?? 'unknown';
       limiter.take(`${remote}:all`, 300);
       if (path === '/api/login' || path === '/api/boletim') {
-        send(res, 410, { error: { code: 'INTEGRATION_DISABLED', message: 'Schulverbindungen sind deaktiviert.', requestId } });
+        send(res, 410, { error: { code: 'INTEGRATION_DISABLED', message: 'As conexões com a escola estão desativadas.', requestId } });
         return;
       }
       if (!path.startsWith('/api/v1/')) throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
       if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method)) {
-        throw new ApiError(405, 'METHOD_NOT_ALLOWED', 'Diese Methode ist nicht erlaubt.');
+        throw new ApiError(405, 'METHOD_NOT_ALLOWED', 'Este método não é permitido.');
       }
       let session = store.read(req.headers.cookie);
       let expectedUserId: string | undefined;
@@ -165,14 +165,14 @@ export function createApiServer(options: ApiOptions) {
           }
           const parsed = uuidSchema.safeParse(header);
           if (occurrences !== 1 || !parsed.success) {
-            throw new ApiError(400, 'INVALID_INPUT', 'Die erwartete Testkonto-Kennung ist ungültig.');
+            throw new ApiError(400, 'INVALID_INPUT', 'A identificação da conta de teste não é válida.');
           }
           expectedUserId = parsed.data;
         }
       }
       const assertExpectedUser = (provider: ProviderSession) => {
         if (expectedUserId !== undefined && expectedUserId !== provider.user.id) {
-          throw new ApiError(409, 'SESSION_CHANGED', 'Das Testkonto wurde in einem anderen Tab gewechselt. Bitte neu laden.');
+          throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
         }
       };
       if (path === '/api/v1/auth/csrf' && method === 'GET') {
@@ -188,14 +188,14 @@ export function createApiServer(options: ApiOptions) {
       if (writes.has(method)) {
         limiter.take(`${remote}:write`, 120);
         if (!session || !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
-          throw new ApiError(403, 'CSRF_DENIED', 'Die Sitzung ist abgelaufen. Bitte die Seite neu laden.');
+          throw new ApiError(403, 'CSRF_DENIED', 'Sua sessão expirou. Recarregue a página.');
         }
       }
       // Optional identity binding on reads: an old tab must not display a different
       // account's tasks after another tab replaces the shared HttpOnly cookie.
       if ((analyticsRequest || gradingRequest || examsRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
-        throw new ApiError(409, 'SESSION_CHANGED', 'Das Testkonto wurde in einem anderen Tab gewechselt. Bitte neu laden.');
+        throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
       }
       if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
@@ -203,7 +203,7 @@ export function createApiServer(options: ApiOptions) {
         const credentials = credentialsSchema.parse(await readJson(req));
         const previous = session!;
         await store.exclusive(previous, async () => {
-          if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Bitte zuerst abmelden.');
+          if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
           const provider = path.endsWith('/register')
             ? await options.gateway.register(credentials) : await options.gateway.login(credentials);
           if (!provider) {
@@ -384,7 +384,7 @@ export function createApiServer(options: ApiOptions) {
       throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
     })().catch((error: unknown) => {
       const safe = error instanceof ApiError ? error : error instanceof ZodError
-        ? new ApiError(400, 'INVALID_INPUT', 'Bitte die Eingaben prüfen.') : unavailable();
+        ? new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.') : unavailable();
       if (safe.status === 429) res.setHeader('Retry-After', '60');
       if (!req.complete) res.setHeader('Connection', 'close');
       if (!res.headersSent) send(res, safe.status, { error: { code: safe.code, message: safe.message, requestId } });

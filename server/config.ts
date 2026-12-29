@@ -10,13 +10,13 @@ export function requireLocalUrl(raw: string, label: string): URL {
   const value = new URL(raw);
   if (value.protocol !== 'http:' || value.hostname !== '127.0.0.1' || value.username || value.password
     || value.pathname !== '/' || value.search || value.hash) {
-    throw new Error(`${label} muss eine lokale http://127.0.0.1:PORT-Adresse sein.`);
+    throw new Error(`${label} precisa ser um endereço local http://127.0.0.1:PORTA.`);
   }
   return value;
 }
 
 export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
-  if (env.NODE_ENV === 'production') throw new Error('Dieser Server ist ausschließlich für lokale Tests vorgesehen.');
+  if (env.NODE_ENV === 'production') throw new Error('Este servidor é só para testes locais.');
   const port = Number(env.LERNPILOT_API_PORT ?? '8787');
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Ungültiger API-Port.');
   const frontendOrigin = requireLocalUrl(env.LERNPILOT_FRONTEND_ORIGIN ?? 'http://127.0.0.1:5174', 'Frontend-Origin').origin;

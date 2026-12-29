@@ -230,9 +230,9 @@ assert.deepEqual([store.getState().demo, store.getState().profile?.name, saved()
 
 // ---------- Wrapped ("Seu ano"): only cards with data, never a low grade in the top list ----------
 const wr = wrappedCards(demoData(today))
-assert.deepEqual(wr.map((c) => c.kind), ['intro', 'average', 'climb', 'top', 'exams', 'presence', 'style', 'summary'])
+assert.deepEqual(wr.map((c) => c.kind), ['intro', 'top', 'exams', 'climb', 'average', 'presence', 'style', 'summary'])
 assert.deepEqual(wr.find((c) => c.kind === 'top'), { kind: 'top', subjects: [{ name: 'Física', avg: 9.0875 }, { name: 'Matemática', avg: 6.5 }] })
-assert.deepEqual(wr[2], { kind: 'climb', subject: 'Física', from: 9, to: 9.175 })
+assert.deepEqual(wr[3], { kind: 'climb', subject: 'Física', from: 9, to: 9.175 })
 assert.deepEqual(wrappedCards({ ...demo, boletim: [], tasks: [] }), [{ kind: 'intro' }]) // no data, no story
 
 console.log('selftest-study: ok')

@@ -25,15 +25,7 @@ export function wrappedCards(d: StudentData): WrappedCard[] {
   const years = discs.map((x) => ({ name: x.name, avg: yearAverage(x, goal).media })).filter((x): x is { name: string; avg: number } => x.avg !== null)
   const cards: WrappedCard[] = [{ kind: 'intro' }]
 
-  if (years.length) cards.push({ kind: 'average', value: mean(years.map((x) => x.avg)) })
-
-  // biggest rise from the 1st to the 2nd semester; no card when nothing went up
-  const climbs = discs
-    .map((x) => ({ subject: x.name, from: semesterStatus(x, '1', goal).media, to: semesterStatus(x, '2', goal).media }))
-    .filter((c): c is { subject: string; from: number; to: number } => c.from !== null && c.to !== null && c.to - c.from >= 0.1)
-    .sort((a, b) => b.to - b.from - (a.to - a.from))
-  if (climbs.length) cards.push({ kind: 'climb', ...climbs[0] })
-
+  // the order is a real trip: departures board, passport control, take-off, cruise, window seat, baggage
   // only subjects at or above the goal: a low grade is never put on a "strongest" list
   const strong = years.filter((x) => x.avg >= goal).sort((a, b) => b.avg - a.avg)
   if (strong.length) cards.push({ kind: 'top', subjects: strong.slice(0, 3) })
@@ -43,6 +35,15 @@ export function wrappedCards(d: StudentData): WrappedCard[] {
     const best = exams.reduce((a, b) => (b.grade > a.grade ? b : a))
     cards.push({ kind: 'exams', count: exams.length, best: best.grade, bestSubject: best.subject, stamps: exams.map(({ subject, code }) => ({ subject, code })) })
   }
+
+  // biggest rise from the 1st to the 2nd semester; no card when nothing went up
+  const climbs = discs
+    .map((x) => ({ subject: x.name, from: semesterStatus(x, '1', goal).media, to: semesterStatus(x, '2', goal).media }))
+    .filter((c): c is { subject: string; from: number; to: number } => c.from !== null && c.to !== null && c.to - c.from >= 0.1)
+    .sort((a, b) => b.to - b.from - (a.to - a.from))
+  if (climbs.length) cards.push({ kind: 'climb', ...climbs[0] })
+
+  if (years.length) cards.push({ kind: 'average', value: mean(years.map((x) => x.avg)) })
 
   const presences = discs.map((x) => x.attendance?.presence).filter((p): p is number => typeof p === 'number')
   const presence = presences.length ? mean(presences) : null

@@ -76,28 +76,29 @@ Uma troca que não está na tabela: no lugar da "personalidade" do Spotify, o Le
 
 No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão laranja "Ver seu ano letivo (prévia)" na Central da demo. Fora da demo, a tela volta para a Central.
 
-- `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, média do ano 6,6, Física subiu 9,0 → 9,2, Física e Matemática como as mais fortes, 9 provas, 93% de presença, estilo "Virada do ano" e o resumo. O cartão 7 (estudo por conta própria) ainda não entrou.
-- **Identidade "diário de bordo":** o ano contado como um voo, no mundo da marca: o avião do logo, o céu noturno e a linha laranja da intro. Cada cartão é uma peça de aviação, com o seu próprio fundo e a sua própria animação.
+- `lib/wrapped.ts`: `wrappedCards(data)` devolve só os cartões que têm dado. A lista de "mais fortes" só inclui matérias com média igual ou acima da meta. Com o `demoData` saem 8 cartões: abertura, Física e Matemática como as mais fortes, 9 provas, Física subiu 9,0 → 9,2, média do ano 6,6, 93% de presença, estilo "Virada do ano" e o resumo. O cartão 7 (estudo por conta própria) ainda não entrou.
+- **Identidade "diário de bordo":** o ano é uma viagem de avião, e cada cartão é um lugar dela que ocupa a tela inteira. A ordem é a de um voo de verdade, do amanhecer na pista até o pouso à noite. Os desenhos ficam em `components/WrappedScenes.tsx`.
 
-  | Cartão | Peça | Animação |
+  | Cartão | Lugar | Animação |
   |---|---|---|
-  | Abertura | Céu estrelado e o avião do logo | O avião chega de longe e a linha laranja é desenhada |
-  | Média | Altímetro (a meta é a marca laranja) | O ponteiro sobe enquanto o número conta |
-  | Mais subiu | Rota de decolagem entre nuvens | A rota é desenhada e o avião aparece no 2º semestre |
-  | Mais fortes | Painel de partidas | Letras giram e param uma a uma |
-  | Provas | Passaporte | Um carimbo por prova, caindo um depois do outro |
-  | Presença | Janela do avião | Nuvens passando e a porcentagem contando |
-  | Estilo | Broche de asas de piloto (brevê) | O broche gira até ficar de frente |
-  | Resumo | Cartão de embarque (FEV → DEZ) | O cartão entra na tela |
+  | Abertura | Pista ao amanhecer, com o avião do logo contra o sol | O sol nasce e o avião chega de longe |
+  | Mais fortes | Saguão, com o painel de partidas e o avião parado do lado de fora | Letras giram e param uma a uma |
+  | Provas | Página do passaporte | Um carimbo por prova, caindo um depois do outro |
+  | Mais subiu | Decolagem, da nota do 1º semestre até a do 2º | O avião sobe e deixa o rastro |
+  | Média | Cabine de comando (a meta é a marca laranja do altímetro) | O ponteiro sobe enquanto o número conta |
+  | Presença | Lugar na janela | A persiana abre até a porcentagem de presença |
+  | Lições entregues | Esteira de bagagem (só com 5 ou mais entregas; a demo não tem) | As malas chegam |
+  | Estilo | Uniforme com o broche de asas (brevê) | O broche é preso no peito |
+  | Resumo | Cartão de embarque (FEV → DEZ) sobre a pista à noite | O cartão entra na tela |
 
   O progresso no topo é uma rota tracejada, com o avião no cartão atual.
 - `pages/Wrapped.tsx`: os cartões passam sozinhos a cada 7,5 segundos, e também com toque nas laterais, setas, botões Voltar e Próximo, Esc para fechar e um botão de pausa. Com reduced-motion, a tela já abre pausada e sem animação.
-- Resumo: as notas vêm **desligadas**. "Compartilhar" manda só texto, sem nome e sem escola, pelo `navigator.share` ou pela área de transferência. A imagem fica para depois.
+- Resumo: as notas vêm **desligadas**. "Compartilhar" manda a imagem do cartão de embarque, sem nome e sem escola, desenhada no aparelho (`lib/passImage.ts`). Onde o navegador não compartilha arquivos, a imagem é baixada.
 - Teste novo em `scripts/selftest-study.ts`.
 
 ## 6. Próximos passos sugeridos
 
 1. Começar já a gravar `study.log` e `deliveredAt`/contador (seção 1, itens 1 e 2). É uma mudança pequena e permite ter o ano inteiro no fim de 2027.
 2. Testar o protótipo com alunos de verdade e ajustar os textos.
-3. Compartilhar como imagem (canvas no aparelho), com seletor de cartões.
+3. Deixar o aluno escolher quais dados entram na imagem compartilhada.
 4. Mostrar o botão para todos em dezembro, não só na demo.

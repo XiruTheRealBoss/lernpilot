@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { t } from '../../i18n';
 
 // Hélice de frente: duas pás em lente, giradas 60°, centradas no cubo (16, 17.6).
 const BLADES = 'M16 10C17.6 13.8 17.6 16.4 16 17.6C14.4 16.4 14.4 13.8 16 10zM16 25.2C17.6 21.4 17.6 18.8 16 17.6C14.4 18.8 14.4 21.4 16 25.2z';

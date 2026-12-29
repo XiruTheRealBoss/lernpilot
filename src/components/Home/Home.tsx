@@ -6,7 +6,7 @@ import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatShortDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
 import { subjectColor } from './subjectColor';
-import { locale, t } from '../../i18n';
+import { locale, t, tx } from '../../i18n';
 
 interface HomeProps {
   tasks: NormalizedTask[];

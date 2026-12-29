@@ -42,7 +42,7 @@ export class GradeInputError extends Error {
 }
 
 function finite(value: number): number {
-  if (!Number.isFinite(value)) throw new GradeInputError('Das Ergebnis muss eine endliche Zahl sein.');
+  if (!Number.isFinite(value)) throw new GradeInputError('O resultado precisa ser um número finito.');
   return value;
 }
 
@@ -50,16 +50,16 @@ function finite(value: number): number {
 export function num(value: unknown): number | null {
   if (value == null) return null;
   if (typeof value === 'number') return finite(value);
-  if (typeof value !== 'string') throw new GradeInputError('Eine Zahl wird erwartet.');
+  if (typeof value !== 'string') throw new GradeInputError('Era esperado um número.');
   const normalized = value.trim().replace(',', '.');
   if (!normalized) return null;
-  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) throw new GradeInputError('Ungültige Zahl.');
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) throw new GradeInputError('Número inválido.');
   return finite(Number(normalized));
 }
 
 export function parseTarget(value: unknown): number {
   const result = num(value);
-  if (result == null || result < 0 || result > 10) throw new GradeInputError('Das Demo-Ziel muss zwischen 0 und 10 liegen.');
+  if (result == null || result < 0 || result > 10) throw new GradeInputError('A meta precisa estar entre 0 e 10.');
   return result;
 }
 
@@ -115,14 +115,14 @@ function resolveCode(code: string, assessments: LegacyAssessment[], semester: Se
 /** Only arithmetic, existing assessment codes, MIN, MAX and ISNULL are allowed. */
 export function evalFormula(formula: string, assessments: LegacyAssessment[], semester: Semester, fill: number | null = null, component: Component = null, recovery: number | null = null): number {
   assertSemester(semester);
-  if (typeof formula !== 'string' || !formula.trim() || formula.length > 2048) throw new GradeInputError('Ungültige oder zu lange Formel.');
+  if (typeof formula !== 'string' || !formula.trim() || formula.length > 2048) throw new GradeInputError('Fórmula inválida ou longa demais.');
   if (fill != null) parseTarget(fill);
   if (recovery != null) parseTarget(recovery);
   let index = 0;
   let depth = 0;
   const zero = (value: number | null): number => value ?? 0;
   const whitespace = () => { while (index < formula.length && /\s/.test(formula[index])) index++; };
-  const fail = (): never => { throw new GradeInputError(`Ungültige Formel an Position ${index + 1}.`); };
+  const fail = (): never => { throw new GradeInputError(`Fórmula inválida na posição ${index + 1}.`); };
 
   function expression(): number | null {
     let value = term();
@@ -148,7 +148,7 @@ export function evalFormula(formula: string, assessments: LegacyAssessment[], se
     }
   }
   function factor(): number | null {
-    if (++depth > 64) throw new GradeInputError('Die Formel ist zu stark verschachtelt.');
+    if (++depth > 64) throw new GradeInputError('A fórmula tem parênteses demais, um dentro do outro.');
     try {
       whitespace();
       if (index >= formula.length) return fail();

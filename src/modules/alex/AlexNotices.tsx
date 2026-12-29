@@ -13,13 +13,11 @@ function Items({ items, onMove }: { items: OrganizedNotice[]; onMove: (id: strin
     <ul className="space-y-3">
       {items.map(({ notice, label, reason, dueDate, forYou, corrected }) => (
         <li key={notice.id}>
-          <NoticeCard announcement={notice}>
-            <div className="mt-3 flex flex-wrap items-end justify-between gap-3 text-sm">
-              <div className="space-y-1">
-                {dueDate && label === 'todo' && <p className="font-semibold">{alexText.due(dayFormat.format(dueDate), reason)}</p>}
-                <p className="lp-supporting-muted">{corrected ? alexText.corrected : alexText.reasons[reason]}</p>
-                {forYou && label !== 'promo' && <p>{alexText.forYou(forYou)}</p>}
-              </div>
+          <NoticeCard announcement={notice} hint={label !== 'promo' && [
+            label === 'todo' && dueDate && alexText.due(dayFormat.format(dueDate), reason), forYou && alexText.forYou(forYou),
+          ].filter(Boolean).join(' · ')}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <p className="lp-supporting-muted">{corrected ? alexText.corrected : alexText.reasons[reason]}</p>
               <label className="flex items-center gap-2">
                 <span aria-hidden="true">{alexText.move}</span>
                 <select data-notice={notice.id} aria-label={alexText.moveLabel(`${notice.courseName}, ${notice.teacherName}`)} value={label}
@@ -44,8 +42,9 @@ export function AlexNotices({ organized, all }: { organized: OrganizedNotices; a
   useEffect(() => {
     if (!moved) return;
     const select = [...root.current?.querySelectorAll<HTMLElement>('[data-notice]') ?? []].find((node) => node.dataset.notice === moved.id);
-    const folded = select?.closest('details:not([open])')?.querySelector<HTMLElement>('summary');
-    (folded ?? select)?.focus();
+    // Focus what is visible: the closed group if there is one, otherwise the closed notice in its new place.
+    const folded = [...root.current?.querySelectorAll<HTMLElement>('details:not([open])') ?? []].find((node) => node.contains(select ?? null));
+    (folded?.querySelector<HTMLElement>('summary') ?? select)?.focus();
   }, [moved]);
   const move = (id: string, label: NoticeLabel) => { correct(id, label); setMoved({ id, label }); };
 
@@ -58,18 +57,18 @@ export function AlexNotices({ organized, all }: { organized: OrganizedNotices; a
         <p className="lp-supporting-muted">{enabled ? alexText.about : alexText.off}</p>
         <p role="status" className="sr-only">{enabled && moved ? alexText.moved(moved.label) : ''}</p>
       </div>
-      {!enabled ? <AnnouncementsList announcements={all} heading={false} /> : <>
+      {!enabled ? <AnnouncementsList announcements={all} /> : <>
         <section aria-label={alexText.groups.todo} className="space-y-3">
-          <h2 className="lp-supporting-subhead">{alexText.groups.todo} ({organized.todo.length})</h2>
+          <h2 className="text-lg font-semibold">{alexText.groups.todo} ({organized.todo.length})</h2>
           {organized.todo.length ? <Items items={organized.todo} onMove={move} /> : <p className="lp-supporting-muted text-sm">{alexText.todoEmpty}</p>}
         </section>
         {organized.info.length > 0 && <section aria-label={alexText.groups.info} className="space-y-3">
-          <h2 className="lp-supporting-subhead">{alexText.groups.info} ({organized.info.length})</h2>
+          <h2 className="text-lg font-semibold">{alexText.groups.info} ({organized.info.length})</h2>
           <Items items={organized.info} onMove={move} />
         </section>}
         {(['past', 'promo'] as const).map((group) => organized[group].length > 0 && (
           <details key={group} className="space-y-3">
-            <summary className="min-h-11 cursor-pointer text-sm font-semibold">{alexText.groups[group]} ({organized[group].length})</summary>
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{alexText.groups[group]} ({organized[group].length})</summary>
             <Items items={organized[group]} onMove={move} />
           </details>
         ))}

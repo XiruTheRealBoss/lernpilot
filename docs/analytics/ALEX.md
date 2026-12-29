@@ -41,7 +41,7 @@ Limites que a IA não ultrapassa:
 
 ## O que o aluno vê
 
-"Para fazer" e "Fique sabendo" ficam abertos. "Já passou" e "Divulgação da escola" ficam dobrados, com a quantidade. Cada aviso mostra o texto original, o motivo e, se houver, o prazo e uma dica como "Você tem prova desta matéria em 3 dias."
+"Para fazer" e "Fique sabendo" ficam abertos. "Já passou" e "Divulgação da escola" ficam dobrados, com a quantidade. Cada aviso é uma linha com o começo do texto, a data e, se houver, o prazo e uma dica como "Você tem prova desta matéria em 3 dias." Ao tocar, aparecem o texto inteiro, o motivo e o seletor de grupo. O Início mostra só a contagem, sem a divulgação.
 
 ## Como o aluno corrige ou desliga
 

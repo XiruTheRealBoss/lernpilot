@@ -19,12 +19,12 @@ describe('dashboard and task presentation boundaries', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 27, 12));
     useTasksStore.setState({ completedIds: [], filters: initialState.filters });
-    function AlternativeDashboard({ onSelectDay, onComplete, nextTask, selectedLabel }: HomeViewProps) {
+    function AlternativeDashboard({ onSelectDay, onComplete, tasksByDay, selectedLabel }: HomeViewProps) {
       return (
         <>
           <p>{selectedLabel}</p>
           <button type="button" onClick={() => onSelectDay(1)}>Selecionar dia</button>
-          {nextTask && <button type="button" onClick={() => onComplete(nextTask.id)}>Concluir da nova vista</button>}
+          {tasksByDay.selected[0] && <button type="button" onClick={() => onComplete(tasksByDay.selected[0].id)}>Concluir da nova vista</button>}
         </>
       );
     }

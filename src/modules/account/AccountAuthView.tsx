@@ -62,7 +62,7 @@ export function AccountAuthView({
           <h1 id="account-pitch">Notas, provas e lições <span>numa tela só</span>.</h1>
           <p>Organize sua rotina escolar em um ambiente de teste com dados fictícios.</p>
           <dl className="lp-account-sources">
-            <div><dt>Conta de teste <span>Tarefas e notas manuais no servidor local</span></dt><dd>Local</dd></div>
+            <div><dt>Conta de teste <span>Lições e notas manuais no servidor local</span></dt><dd>Local</dd></div>
             <div><dt>Demonstração <span>Agenda, provas e estatísticas de exemplo</span></dt><dd>Offline</dd></div>
             <div><dt>Integrações escolares <span>Google, Lyceum e Apple</span></dt><dd>Desativadas</dd></div>
           </dl>
@@ -72,11 +72,11 @@ export function AccountAuthView({
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           {loading ? <p role="status">Verificando sessão…</p> : (
             <section className="lp-account-login" aria-label="Autenticação de teste">
-              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta fictícia'}</h2>
-              <p>Use apenas um e-mail e uma senha fictícios neste ambiente local.</p>
+              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>
+              <p>Use só um e-mail e uma senha de teste.</p>
               <form onSubmit={onSubmit}>
                 <div>
-                  <label htmlFor="account-email">E-mail fictício terminado em .test</label>
+                  <label htmlFor="account-email">E-mail de teste terminado em .test</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
                     <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
@@ -96,12 +96,12 @@ export function AccountAuthView({
                     </button>
                   </div>
                 </div>
-                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Registrar conta fictícia'}</button>
+                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</button>
               </form>
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
                 {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
               </button>
-              <p><a href="/account">Recarregar a sessão atual deste navegador</a></p>
+              <p><a href="/account">Já entrei: recarregar</a></p>
             </section>
           )}
           <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>

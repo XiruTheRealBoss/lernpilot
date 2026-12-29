@@ -33,9 +33,9 @@ export async function persistEvidence(client: SupabaseClient, row: EvidenceRow,
   const { error } = await insert(row);
   if (error && error.code !== '23505') {
     if (error.code === '23503' || error.code === '23514') {
-      throw new ApiError(400, 'INVALID_REFERENCE', 'Der Leistungsnachweis oder dessen Bezug ist ungültig.');
+      throw new ApiError(400, 'INVALID_REFERENCE', 'O registro de estudo ou o vínculo dele não é válido.');
     }
-    if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Dieser Zugriff ist nicht erlaubt.');
+    if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
     throw unavailable();
   }
   const existing = await client.from(current).select(columns).eq('owner_id', row.owner_id)
@@ -44,7 +44,7 @@ export async function persistEvidence(client: SupabaseClient, row: EvidenceRow,
   if (existing.data && sameEvent(existing.data, row)) {
     return { evidence: publicEvidence(existing.data), created: !error };
   }
-  if (error) throw new ApiError(409, 'EVIDENCE_CONFLICT', 'Ein abweichender Leistungsnachweis besteht bereits.');
+  if (error) throw new ApiError(409, 'EVIDENCE_CONFLICT', 'Já existe um registro de estudo diferente deste.');
   throw unavailable();
 }
 

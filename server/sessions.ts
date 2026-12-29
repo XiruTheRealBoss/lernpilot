@@ -34,7 +34,7 @@ export class SessionStore {
 
   create(): { cookieValue: string; session: LocalSession } {
     for (const [key, entry] of this.entries) if (this.expired(entry)) this.entries.delete(key);
-    if (this.entries.size >= this.maxSessions) throw new ApiError(429, 'SESSION_LIMIT', 'Zu viele lokale Testsitzungen. Bitte später erneut versuchen.');
+    if (this.entries.size >= this.maxSessions) throw new ApiError(429, 'SESSION_LIMIT', 'Há sessões de teste demais. Tente de novo mais tarde.');
     const cookieValue = token();
     const session = { key: digest(cookieValue), csrfToken: token(), createdAt: this.now(), touchedAt: this.now(), pending: Promise.resolve() };
     this.entries.set(session.key, session);

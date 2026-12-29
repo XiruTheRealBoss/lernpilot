@@ -18,7 +18,7 @@ it('groups the demo notices without any request', () => {
   expect(group('Para fazer').getByText(/autorização assinada/)).toBeVisible();
   expect(group('Fique sabendo').getByText(/Reunião de pais/)).toBeVisible();
   expect(screen.getByText('Divulgação da escola (1)')).toBeVisible();
-  expect(group('Para fazer').getByText('Sua média nesta matéria está abaixo da meta.')).toBeVisible();
+  expect(group('Para fazer').getByText(/^Prazo: .* · Sua média nesta matéria está abaixo da meta\.$/)).toBeVisible();
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -26,9 +26,10 @@ it('lets the student move a notice, keeps the focus and remembers the choice', (
   render(<App />);
   fireEvent.change(group('Fique sabendo').getByLabelText('Grupo do aviso de Escola, Coordenação (ClassApp)'), { target: { value: 'todo' } });
   expect(group('Para fazer').getByText(/Reunião de pais/)).toBeVisible();
-  expect(group('Para fazer').getByText('Você escolheu este grupo.')).toBeVisible();
+  expect(group('Para fazer').getByText('Você escolheu este grupo.')).toBeInTheDocument();
   expect(screen.getByText('Aviso movido para Para fazer.')).toHaveAttribute('role', 'status');
-  expect(document.activeElement).toHaveAttribute('data-notice', 'mock-classapp-1');
+  expect(document.activeElement?.tagName).toBe('SUMMARY');
+  expect(document.activeElement).toHaveTextContent('Reunião de pais');
   expect(localStorage.getItem('lernpilot:demo:v1:demo-a:alex')).toContain('mock-classapp-1');
 });
 
@@ -40,6 +41,7 @@ it('never removes an exam from Provas or the lesson list when its notice moves',
   expect(screen.getByText(/A prova de Matemática foi remarcada/)).toBeVisible();
   act(() => useStudyStore.setState({ tab: 'central' }));
   expect(screen.getAllByText(/A prova de Matemática foi remarcada/).length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: /^5 avisos/ })).toBeVisible();
 });
 
 it('can be switched off and then shows every notice in one plain list', () => {

@@ -21,7 +21,7 @@ const example: DesignStatisticsExample = {
 
 function Tile({ label, value, note }: { label: string; value: ReactNode; note: string }) {
   return (
-    <div className="lp-stat-card lp-stat-rise flex min-w-0 flex-col gap-2 p-5">
+    <div className="lp-stat-card lp-stat-rise flex min-w-0 flex-col gap-2 p-4 sm:p-5">
       <span className="lp-stat-muted text-sm font-medium">{label}</span>
       <strong className="lp-stat-ink text-3xl leading-none tracking-tight tabular-nums">{value}</strong>
       <span className="lp-stat-muted text-xs">{note}</span>
@@ -34,19 +34,19 @@ export function Statistics() {
   return (
     <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Estatísticas da demonstração">
       <DesignPageHead eyebrow="Estatísticas" title="Seu semestre em números">
-        Dados fictícios. Esta prévia não carrega dados da conta. Use Tab nos gráficos ou abra a tabela para consultar os valores.
+        Dados fictícios. Esta prévia não carrega dados da conta. Abra a tabela para ver os valores.
       </DesignPageHead>
 
-      <section aria-label="Resumo fictício" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-        <div className="lp-stat-card lp-stat-rise relative overflow-hidden p-6 sm:col-span-2 lg:col-span-1">
+      <section aria-label="Resumo fictício" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+        <div className="lp-stat-card lp-stat-rise relative overflow-hidden p-4 sm:p-6">
           <span className="lp-stat-decoration pointer-events-none absolute -bottom-12 -right-10 h-40 w-40 rounded-full border-[10px]" aria-hidden="true" />
           <span className="lp-stat-muted text-sm font-medium">Média geral</span>
-          <p className="lp-stat-ink mt-2 text-[56px] leading-none font-semibold tracking-tight tabular-nums">7,8</p>
+          <p className="lp-stat-ink mt-2 text-4xl sm:text-[56px] leading-none font-semibold tracking-tight tabular-nums">7,8</p>
           <p className="lp-stat-muted mt-2 text-xs">3 matérias de exemplo</p>
         </div>
-        <Tile label="Tarefas pendentes" value={3} note="Exemplo de organização" />
+        <Tile label="Lições pendentes" value={3} note="Exemplo de organização" />
         <Tile label="Próximas provas" value={4} note="Oito semanas de exemplo" />
-        <Tile label="Tarefas concluídas" value={8} note="Conclusões na demonstração" />
+        <Tile label="Lições feitas" value={8} note="Conclusões na demonstração" />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -59,7 +59,7 @@ export function Statistics() {
         <ChartCard title="Provas por semana" note="Próximas oito semanas de exemplo" table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [week.detail, week.value]) }}>
           <Columns cols={weeks} label="Provas por semana" />
         </ChartCard>
-        <ChartCard title="Situação das tarefas" note="Conclusões locais de exemplo" table={{ head: ['Situação', 'Quantidade'], rows: tasks.map(task => [task.label, task.value]) }}>
+        <ChartCard title="Situação das lições" note="Conclusões locais de exemplo" table={{ head: ['Situação', 'Quantidade'], rows: tasks.map(task => [task.label, task.value]) }}>
           <SegmentedBar parts={tasks} />
         </ChartCard>
       </div>

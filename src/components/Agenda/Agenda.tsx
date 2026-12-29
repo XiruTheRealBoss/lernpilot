@@ -4,6 +4,7 @@ import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, getWeekdayName } from '../../utils/dateUtils';
+import { t } from '../../i18n';
 
 interface AgendaProps {
   tasks: NormalizedTask[];
@@ -69,17 +70,17 @@ export function Agenda({ tasks, loading }: AgendaProps) {
   const overdueCount = buckets.find((bucket) => bucket.key === 'atrasadas')?.tasks.length ?? 0;
   const todayCount = buckets.find((bucket) => bucket.key === 'hoje')?.tasks.length ?? 0;
 
-  if (loading) return <p role="status" className="py-10 text-texto-suave">Carregando a agenda…</p>;
+  if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando a agenda…')}</p>;
 
   return (
-    <section aria-label="Agenda de demonstração" className="mx-auto w-full max-w-4xl rounded-card border border-borda bg-card px-3 py-4 sm:px-5">
-      <h1 className="font-display text-3xl font-semibold text-texto">Agenda</h1>
+    <section aria-label={t('Agenda de demonstração')} className="mx-auto w-full max-w-4xl rounded-card border border-borda bg-card px-3 py-4 sm:px-5">
+      <h1 className="font-display text-3xl font-semibold text-texto">{t('Agenda')}</h1>
       <p className="mb-5 mt-2 text-sm text-texto-suave">
         {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'} · {todayCount} para hoje
-        <span className="block mt-1">Somente lições fictícias. Abra uma lição para escrever sua anotação.</span>
+        <span className="block mt-1">{t('Somente lições fictícias. Abra uma lição para escrever sua anotação.')}</span>
       </p>
       {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {buckets.length === 0 ? <p className="py-8 text-texto-suave">Nenhuma lição encontrada.</p> : (
+      {buckets.length === 0 ? <p className="py-8 text-texto-suave">{t('Nenhuma lição encontrada.')}</p> : (
         <div className="divide-y divide-borda border-y border-borda">
           {buckets.map((bucket) => (
             <Section key={bucket.key} label={bucket.label} count={bucket.tasks.length} urgent={bucket.urgent} defaultOpen={bucket.openByDefault}>
@@ -152,7 +153,7 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
   return (
     <li className="pl-2 sm:pl-7">
       <div className="flex items-start gap-1">
-        {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">Prova</span>
+        {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{t('Prova')}</span>
           : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <input type="checkbox" checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={`Marcar "${task.title}" como feita`}
@@ -171,17 +172,17 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
         {task.dueDate && <p className="text-texto-suave">Entrega: {formatDueDate(task.dueDate)}</p>}
         {task.teacherName && <p className="text-texto-suave">{task.teacherName}</p>}
-        {task.fromAnnouncement && <p className="text-texto-suave">Encontrada num aviso do professor.</p>}
+        {task.fromAnnouncement && <p className="text-texto-suave">{t('Encontrada num aviso do professor.')}</p>}
         {task.description && <p className="whitespace-pre-wrap break-words leading-relaxed text-texto">{task.description}</p>}
         {task.materials.length > 0 && <ul className="space-y-1">{task.materials.map((material, index) => (
           <li key={`${material.url}-${index}`} className="break-words text-primaria">{material.title}</li>
         ))}</ul>}
-        <label className="block text-texto-suave">Anotação
+        <label className="block text-texto-suave">{t('Anotação')}
           <textarea value={note} onChange={(event) => onNoteChange(event.target.value)} rows={2}
             aria-label={`Anotação de "${task.title}"`} maxLength={10_000}
             className="mt-1 w-full resize-y rounded-lg border border-borda bg-card p-2 text-texto" />
         </label>
-        <p className="text-xs text-texto-suave">Acesso ao Classroom desativado na demonstração.</p>
+        <p className="text-xs text-texto-suave">{t('Acesso ao Classroom desativado na demonstração.')}</p>
       </div>
     </li>
   );
@@ -212,15 +213,15 @@ export function WeekCalendar({ tasks, now, view: View = WeekCalendarView }: {
 
 export function WeekCalendarView({ days }: WeekCalendarViewProps) {
   return (
-    <section aria-label="Calendário semanal" className="mb-6">
-      <h2 className="mb-2 font-display text-xl text-texto">Calendário semanal</h2>
-      <p className="mb-3 text-sm text-texto-suave">O calendário mostra sete dias. A lista completa abaixo inclui todas as lições.</p>
+    <section aria-label={t('Calendário semanal')} className="mb-6">
+      <h2 className="mb-2 font-display text-xl text-texto">{t('Calendário semanal')}</h2>
+      <p className="mb-3 text-sm text-texto-suave">{t('O calendário mostra sete dias. A lista completa abaixo inclui todas as lições.')}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {days.map(({ id, weekday, dateLabel, tasks }) => (
           <div key={id} className="min-w-0 rounded-card border border-borda bg-card p-3">
             <h3 className="font-display text-sm font-semibold text-texto">{weekday}</h3>
             <p className="mb-2 text-xs text-texto-suave">{dateLabel}</p>
-            {tasks.length === 0 ? <p className="text-xs text-texto-suave">Sem lições</p> : <ul className="space-y-2">{tasks.map((task) => (
+            {tasks.length === 0 ? <p className="text-xs text-texto-suave">{t('Sem lições')}</p> : <ul className="space-y-2">{tasks.map((task) => (
               <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{task.courseName}</span></li>
             ))}</ul>}
           </div>

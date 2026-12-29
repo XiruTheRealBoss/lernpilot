@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { SceneBoundary } from './SceneBoundary';
 import { LogoMark } from './Brand';
+import { t } from '../i18n';
 
 const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
 
@@ -42,7 +43,7 @@ export function LandingIntro() {
     <SceneBoundary onError={fallback}>
       <Suspense fallback={
         <div className="lp-landing-intro" data-lp-scene="intro" data-lp-renderer="loading">
-          <button type="button" className="lp-landing-intro-skip" onClick={finish}>Pular introdução</button>
+          <button type="button" className="lp-landing-intro-skip" onClick={finish}>{t('Pular introdução')}</button>
         </div>
       }>
         <OriginalIntro onDone={finish} onError={fallback} />
@@ -82,9 +83,9 @@ function FallbackIntro({ onDone }: { onDone: () => void }) {
       )}
       <div className="lp-landing-intro-logo" aria-hidden="true">
         <span className="lp-landing-intro-plane"><LogoMark /></span>
-        <span className="lp-landing-intro-name">lernpilot</span>
+        <span className="lp-landing-intro-name">{t('lernpilot')}</span>
       </div>
-      {stage !== 'out' && <button type="button" className="lp-landing-intro-skip" onClick={() => setStage('out')}>Pular introdução</button>}
+      {stage !== 'out' && <button type="button" className="lp-landing-intro-skip" onClick={() => setStage('out')}>{t('Pular introdução')}</button>}
     </div>
   );
 }

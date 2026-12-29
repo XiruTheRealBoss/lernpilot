@@ -1,6 +1,7 @@
 import { DesignCard, DesignPageHead } from '../../design/DesignUi';
 import { clearDemoProfile, removeLegacyData } from '../../infrastructure/profileStorage';
 import '../../design/supporting-pages.css';
+import { t } from '../../i18n';
 
 export function deleteAllData() {
   if (!confirm('Apagar os dados fictícios deste perfil? O outro perfil será mantido.')) return;
@@ -11,24 +12,24 @@ export function deleteAllData() {
 export function PrivacyPolicy() {
   return (
     <article>
-      <DesignPageHead eyebrow="Perfil e privacidade" title="Privacidade na demonstração">
-        Use somente dados fictícios. Não insira nomes reais, notas de alunos ou credenciais.
+      <DesignPageHead eyebrow="Perfil e privacidade" title={t('Privacidade na demonstração')}>
+        {t('Use somente dados fictícios. Não insira nomes reais, notas de alunos ou credenciais.')}
       </DesignPageHead>
       <div className="grid gap-6 lg:grid-cols-2">
-        <DesignCard title="O que fica neste navegador" className="space-y-4 text-sm leading-relaxed">
-          <p>Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Os dois perfis não têm senha: quem usa este navegador consegue abrir os dois.</p>
-          <p>Se o navegador bloquear o armazenamento, tudo some quando você fecha. As notas da demonstração nunca são salvas.</p>
-          <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">Apagar dados deste perfil</button>
-          <p>Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.</p>
+        <DesignCard title={t('O que fica neste navegador')} className="space-y-4 text-sm leading-relaxed">
+          <p>{t('Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Os dois perfis não têm senha: quem usa este navegador consegue abrir os dois.')}</p>
+          <p>{t('Se o navegador bloquear o armazenamento, tudo some quando você fecha. As notas da demonstração nunca são salvas.')}</p>
+          <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">{t('Apagar dados deste perfil')}</button>
+          <p>{t('Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.')}</p>
           <button type="button" onClick={() => {
             if (confirm('Remover os dados locais da versão antiga do Lernpilot?')) { removeLegacyData(); location.reload(); }
-          }} className="lp-supporting-button lp-supporting-danger">Remover dados da versão antiga</button>
+          }} className="lp-supporting-button lp-supporting-danger">{t('Remover dados da versão antiga')}</button>
         </DesignCard>
 
-        <DesignCard title="Como seus dados são tratados" className="space-y-4 text-sm leading-relaxed">
-          <p>Google e Lyceum estão desativados. A demonstração é separada da conta de teste e não busca nada no servidor.</p>
-          <p>Nada da versão antiga é copiado, e os logins antigos são apagados quando o app abre. Isso não tira a permissão que você deu ao Google ou ao Lyceum: faça isso na conta de cada um.</p>
-          <p>Esta é uma versão de teste, ainda sem autorização para dados reais. Não coloque dados reais.</p>
+        <DesignCard title={t('Como seus dados são tratados')} className="space-y-4 text-sm leading-relaxed">
+          <p>{t('Google e Lyceum estão desativados. A demonstração é separada da conta de teste e não busca nada no servidor.')}</p>
+          <p>{t('Nada da versão antiga é copiado, e os logins antigos são apagados quando o app abre. Isso não tira a permissão que você deu ao Google ou ao Lyceum: faça isso na conta de cada um.')}</p>
+          <p>{t('Esta é uma versão de teste, ainda sem autorização para dados reais. Não coloque dados reais.')}</p>
         </DesignCard>
       </div>
     </article>

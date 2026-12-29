@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
+import { t } from '../i18n';
 
 export interface DesignNavItem {
   id: string;
@@ -71,7 +72,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
 
   return (
     <div className="lp-design-shell">
-      <a className="lp-design-skip" href={`#${contentId}`}>Pular para o conteúdo</a>
+      <a className="lp-design-skip" href={`#${contentId}`}>{t('Pular para o conteúdo')}</a>
       <header className="lp-design-appbar">
         <Brand />
         <div className="lp-design-appbar-actions">
@@ -91,9 +92,9 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
       <div className="lp-design-workspace">
         {demo && (
           <div className="lp-design-demo-banner flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span role="status"><strong>Demonstração.</strong> Dados inventados: não digite nada real.</span>
+            <span role="status"><strong>{t('Demonstração.')}</strong> Dados inventados: não digite nada real.</span>
             <a href="/" className="inline-flex min-h-11 items-center font-semibold text-[#a8410e] underline underline-offset-4">
-              Sair da demonstração
+              {t('Sair da demonstração')}
             </a>
           </div>
         )}
@@ -107,9 +108,9 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
           )}
           {children}
         </main>
-        <footer className="lp-design-footer"><BrandMark /> Aplicação local de testes.</footer>
+        <footer className="lp-design-footer"><BrandMark />{' '}{t('Aplicação local de testes.')}</footer>
       </div>
-      <nav aria-label="Seções" className="lp-design-tabbar">
+      <nav aria-label={t('Seções')} className="lp-design-tabbar">
         <div style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
           {sections.map((section) => (
             <NavEntry key={section.id} item={section.pages[0]} current={section === current}>

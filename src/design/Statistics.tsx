@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DesignPageHead } from './DesignUi';
 import { C, ChartCard, Columns, LineChart, MeterList, RankedBars, SegmentedBar, fmt1 } from './charts';
+import { t } from '../i18n';
 
 interface DesignStatisticsExample {
   subjects: { label: string; value: number }[];
@@ -32,39 +33,39 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note: s
 export function Statistics() {
   const { subjects, timeline, weeks, tasks, attendance } = example;
   return (
-    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Estatísticas da demonstração">
-      <DesignPageHead eyebrow="Estatísticas" title="Seu semestre em números">
-        Dados fictícios. Esta prévia não carrega dados da conta. Abra a tabela para ver os valores.
+    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Estatísticas da demonstração')}>
+      <DesignPageHead eyebrow="Estatísticas" title={t('Seu semestre em números')}>
+        {t('Dados fictícios. Esta prévia não carrega dados da conta. Abra a tabela para ver os valores.')}
       </DesignPageHead>
 
-      <section aria-label="Resumo fictício" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+      <section aria-label={t('Resumo fictício')} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
         <div className="lp-stat-card lp-stat-rise relative overflow-hidden p-4 sm:p-6">
           <span className="lp-stat-decoration pointer-events-none absolute -bottom-12 -right-10 h-40 w-40 rounded-full border-[10px]" aria-hidden="true" />
-          <span className="lp-stat-muted text-sm font-medium">Média geral</span>
+          <span className="lp-stat-muted text-sm font-medium">{t('Média geral')}</span>
           <p className="lp-stat-ink mt-2 text-4xl sm:text-[56px] leading-none font-semibold tracking-tight tabular-nums">7,8</p>
-          <p className="lp-stat-muted mt-2 text-xs">3 matérias de exemplo</p>
+          <p className="lp-stat-muted mt-2 text-xs">{t('3 matérias de exemplo')}</p>
         </div>
-        <Tile label="Lições pendentes" value={3} note="Exemplo de organização" />
-        <Tile label="Próximas provas" value={4} note="Oito semanas de exemplo" />
-        <Tile label="Lições feitas" value={8} note="Conclusões na demonstração" />
+        <Tile label={t('Lições pendentes')} value={3} note={t('Exemplo de organização')} />
+        <Tile label={t('Próximas provas')} value={4} note={t('Oito semanas de exemplo')} />
+        <Tile label={t('Lições feitas')} value={8} note={t('Conclusões na demonstração')} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title="Média por matéria" note="Valores fictícios de 0 a 10" table={{ head: ['Matéria', 'Média'], rows: subjects.map(row => [row.label, fmt1(row.value)]) }}>
+        <ChartCard title={t('Média por matéria')} note={t('Valores fictícios de 0 a 10')} table={{ head: ['Matéria', 'Média'], rows: subjects.map(row => [row.label, fmt1(row.value)]) }}>
           <RankedBars rows={subjects} />
         </ChartCard>
-        <ChartCard title="Evolução das notas" note="Valores fictícios por mês" table={{ head: ['Mês', 'Média'], rows: timeline.map(point => [point.detail, fmt1(point.y)]) }}>
-          <LineChart points={timeline} label="Média mensal de exemplo" />
+        <ChartCard title={t('Evolução das notas')} note={t('Valores fictícios por mês')} table={{ head: ['Mês', 'Média'], rows: timeline.map(point => [point.detail, fmt1(point.y)]) }}>
+          <LineChart points={timeline} label={t('Média mensal de exemplo')} />
         </ChartCard>
-        <ChartCard title="Provas por semana" note="Próximas oito semanas de exemplo" table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [week.detail, week.value]) }}>
-          <Columns cols={weeks} label="Provas por semana" />
+        <ChartCard title={t('Provas por semana')} note={t('Próximas oito semanas de exemplo')} table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [week.detail, week.value]) }}>
+          <Columns cols={weeks} label={t('Provas por semana')} />
         </ChartCard>
-        <ChartCard title="Situação das lições" note="Conclusões locais de exemplo" table={{ head: ['Situação', 'Quantidade'], rows: tasks.map(task => [task.label, task.value]) }}>
+        <ChartCard title={t('Situação das lições')} note={t('Conclusões locais de exemplo')} table={{ head: ['Situação', 'Quantidade'], rows: tasks.map(task => [task.label, task.value]) }}>
           <SegmentedBar parts={tasks} />
         </ChartCard>
       </div>
 
-      <ChartCard title="Faltas por matéria" note="Exemplo visual, sem dados da escola" table={{ head: ['Matéria', 'Faltas', 'Aulas dadas'], rows: attendance.map(row => [row.label, row.value, row.max]) }}>
+      <ChartCard title={t('Faltas por matéria')} note={t('Exemplo visual, sem dados da escola')} table={{ head: ['Matéria', 'Faltas', 'Aulas dadas'], rows: attendance.map(row => [row.label, row.value, row.max]) }}>
         <MeterList rows={attendance} />
       </ChartCard>
     </section>

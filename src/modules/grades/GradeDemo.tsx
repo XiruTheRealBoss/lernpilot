@@ -4,6 +4,7 @@ import { GradeOverviewButton } from './GradeOverviewPrint';
 import { GradeTargetRow, TargetField } from './GradeTarget';
 import { display } from './gradeText';
 import { demoOverview } from './overview';
+import { t } from '../../i18n';
 
 const makeDemoSubjects = (): LegacySubject[] => [{
   nomeDisciplina: 'Matemática · exemplo fictício',
@@ -54,12 +55,12 @@ export function GradeDemo() {
   return (
     <section className="space-y-4" aria-labelledby="grade-demo-title">
       <div className="bg-card rounded-card shadow-card p-5 space-y-2">
-        <h1 id="grade-demo-title" className="text-xl font-bold text-texto">Notas</h1>
-        <p className="text-sm text-texto-suave">Exemplo, não é boletim oficial.</p>
+        <h1 id="grade-demo-title" className="text-xl font-bold text-texto">{t('Notas')}</h1>
+        <p className="text-sm text-texto-suave">{t('Exemplo, não é boletim oficial.')}</p>
       </div>
 
       <div className="flex flex-wrap gap-3 items-end">
-        <div className="flex gap-2" role="group" aria-label="Período das notas">
+        <div className="flex gap-2" role="group" aria-label={t('Período das notas')}>
           {(['1', '2', 'ano'] as const).map((period) => (
             <button key={period} aria-pressed={semester === period} onClick={() => setSemester(period)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm ${semester === period ? 'bg-primaria text-white' : 'bg-card text-texto border-borda'}`}>
               {period === 'ano' ? 'Ano' : `${period}º semestre`}
@@ -89,7 +90,7 @@ export function GradeDemo() {
             ) : (
               <>
                 <p className="text-xl font-semibold text-texto">{format(annual.media)}</p>
-                <p className="text-sm text-texto-suave">Valor calculado · {annual.complete ? 'dois semestres concluídos no exemplo' : 'estimativa parcial, sem previsão de aprovação'}</p>
+                <p className="text-sm text-texto-suave">{t('Valor calculado ·')}{' '}{annual.complete ? 'dois semestres concluídos no exemplo' : 'estimativa parcial, sem previsão de aprovação'}</p>
                 <ul className="text-sm text-texto">
                   {(['1', '2'] as const).map((period) => <li key={period}>{period}º semestre: {format(statusSemestre(subject, period, target).media)}</li>)}
                 </ul>
@@ -101,11 +102,11 @@ export function GradeDemo() {
       })}
 
       <form onSubmit={saveManualDemoGrade} className="bg-card rounded-card shadow-card p-5 flex flex-wrap gap-3 items-end">
-        <label className="text-sm text-texto">Nota fictícia da Prova C (vazio remove)
-          <input aria-label="Nota fictícia da Prova C" inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 min-h-11 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
+        <label className="text-sm text-texto">{t('Nota fictícia da Prova C (vazio remove)')}
+          <input aria-label={t('Nota fictícia da Prova C')} inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 min-h-11 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
         </label>
-        <button type="submit" className="min-h-11 rounded-lg bg-primaria text-white px-3 py-2 text-sm">Aplicar exemplo</button>
-        <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; média e nota necessária são calculadas só como exemplo. Nenhum valor é enviado ou salvo.</p>
+        <button type="submit" className="min-h-11 rounded-lg bg-primaria text-white px-3 py-2 text-sm">{t('Aplicar exemplo')}</button>
+        <p className="w-full text-xs text-texto-suave">{t('A alteração é manual e fictícia; média e nota necessária são calculadas só como exemplo. Nenhum valor é enviado ou salvo.')}</p>
       </form>
     </section>
   );

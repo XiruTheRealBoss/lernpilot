@@ -2,6 +2,7 @@ import type { NormalizedTask } from '../../types';
 import { useTasksStore } from '../../hooks/useTasks';
 import { TaskCard } from '../TaskCard/TaskCard';
 import { groupTasks } from '../../modules/school-hub/tasks';
+import { t } from '../../i18n';
 
 interface UrgentColumnProps {
   tasks: NormalizedTask[];
@@ -15,7 +16,7 @@ export function UrgentColumn({ tasks }: UrgentColumnProps) {
   return (
     <section className="flex-1 min-w-0">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-bold text-texto">Hoje e atrasadas</h2>
+        <h2 className="font-bold text-texto">{t('Hoje e atrasadas')}</h2>
         <span className="text-sm tabular-nums text-urgente">{urgentTasks.length}</span>
       </div>
       <div className="space-y-3">

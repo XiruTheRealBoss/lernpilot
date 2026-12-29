@@ -6,6 +6,7 @@ import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatShortDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
 import { subjectColor } from './subjectColor';
+import { t } from '../../i18n';
 
 interface HomeProps {
   tasks: NormalizedTask[];
@@ -130,10 +131,10 @@ export function HomeView({
   const { overdue, selected, otherDays, later, noDate, done } = tasksByDay;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
-  if (loading) return <p role="status" className="py-10 text-texto-suave">Carregando o painel…</p>;
+  if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando o painel…')}</p>;
 
   return (
-    <section aria-label="Painel de estudos de demonstração" className="mx-auto w-full max-w-3xl space-y-4 text-texto">
+    <section aria-label={t('Painel de estudos de demonstração')} className="mx-auto w-full max-w-3xl space-y-4 text-texto">
       <header className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-semibold">{summary ? 'Início' : 'Lições'}</h1>
         {!summary && filterBar && <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((value) => !value)}
@@ -142,7 +143,7 @@ export function HomeView({
         </button>}
       </header>
       {!summary && filterBar && <div id={filtersId} hidden={!filtersOpen}>{filterBar}</div>}
-      {!summary && <nav aria-label="Dias de estudo" className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
+      {!summary && <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={`${getWeekdayName(day.date)}, ${formatShortDate(day.date)}: ${day.count} pendentes`}
           className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'hover:bg-borda/50'}`}>
@@ -152,25 +153,25 @@ export function HomeView({
         </button>)}
       </nav>}
       {!summary && viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {!summary && visible.length === 0 && <p className="text-texto-suave">Nenhuma lição encontrada.</p>}
-      {overdue.length > 0 && <div className={card}><Section label="Atrasadas" count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section></div>}
+      {!summary && visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
+      {overdue.length > 0 && <div className={card}><Section label={t('Atrasadas')} count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section></div>}
       <section aria-label={`Lições de ${selectedLabel}`} className={`${card} py-3`}>
         <h2 className="border-b border-borda px-2 pb-2 font-display text-[17px] font-semibold">{selectedLabel}</h2>
-        {selected.length ? <ul>{renderRows(selected)}</ul> : <p className="px-2 pt-3 text-texto-suave">Nenhuma lição pendente para este dia.</p>}
+        {selected.length ? <ul>{renderRows(selected)}</ul> : <p className="px-2 pt-3 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</p>}
       </section>
       {!summary && otherDays.length + later.length + noDate.length + done.length > 0 && <div className={`${card} divide-y divide-borda`}>
         {otherDays.length > 0 && <Section label={offset === 0 ? 'Resto da semana' : 'Outros dias desta semana'} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
-        {later.length > 0 && <Section label="Mais tarde" count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
-        {noDate.length > 0 && <Section label="Sem data" count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
-        {done.length > 0 && <Section label="Feitas" count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
+        {later.length > 0 && <Section label={t('Mais tarde')} count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
+        {noDate.length > 0 && <Section label={t('Sem data')} count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
+        {done.length > 0 && <Section label={t('Feitas')} count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
       </div>}
       {summary && <>
         {nextTest && <button type="button" onClick={onStudy} aria-label={`Estudar para ${nextTest.subject}`}
           className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
           <span className="font-display text-2xl font-semibold tabular-nums">{nextTest.days}</span>
-          <span className="text-sm text-texto-suave">{nextTest.days === 1 ? 'dia' : 'dias'}<br />para</span>
+          <span className="text-sm text-texto-suave">{nextTest.days === 1 ? 'dia' : 'dias'}<br />{t('para')}</span>
           <span className="min-w-0 flex-1"><span className="block break-words font-bold"><Dot name={nextTest.subject} />{nextTest.subject}</span><span className="block break-words text-sm text-texto-suave">{nextTest.detail || 'Prova fictícia'}</span></span>
-          <span className="shrink-0 text-sm font-bold text-primaria">Estudar →</span>
+          <span className="shrink-0 text-sm font-bold text-primaria">{t('Estudar →')}</span>
         </button>}
         <div className={`${card} divide-y divide-borda`}>
           <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 px-2 text-left font-semibold">

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import './design.css';
+import { t } from '../i18n';
 
 // The logo (LogoMark from the team's main branch): a propeller plane seen from the front, wearing a mortarboard.
 // Drawn in currentColor on a 32 grid; the gaps round the propeller are masks, so it reads at any size.
@@ -78,8 +79,8 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Brand({ href = '/', className = '' }: { href?: string; className?: string }) {
   return (
-    <a href={href} aria-label="Lernpilot, página inicial" className={`lp-design-brand ${className}`}>
-      <BrandMark /> Lernpilot
+    <a href={href} aria-label={t('Lernpilot, página inicial')} className={`lp-design-brand ${className}`}>
+      <BrandMark />{' '}{t('Lernpilot')}
     </a>
   );
 }

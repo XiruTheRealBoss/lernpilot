@@ -5,6 +5,7 @@ import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
 import './landing.css';
+import { t } from '../i18n';
 
 const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
 const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
@@ -103,11 +104,11 @@ function DevicePreview() {
 
   const enabled = !still && near && !failed;
   return (
-    <section id="tela" aria-label="O Lernpilot aberto no computador">
+    <section id="tela" aria-label={t('O Lernpilot aberto no computador')}>
       <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>
         <div className="lp-landing-device" data-lp-scene="device" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'}>
           <motion.div ref={heading} className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
-            <h2>Abra o computador.<br /><span>A central já está na tela.</span></h2>
+            <h2>Abra o computador.<br /><span>{t('A central já está na tela.')}</span></h2>
           </motion.div>
           {enabled && (
             <SceneBoundary onError={onError}>
@@ -121,8 +122,8 @@ function DevicePreview() {
               <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
                 <div className="lp-design-laptop-screen">
                   <BrandMark />
-                  <b>Lernpilot</b>
-                  <span>Entre na sua conta de teste</span>
+                  <b>{t('Lernpilot')}</b>
+                  <span>{t('Entre na sua conta de teste')}</span>
                   <i /><i /><i />
                 </div>
               </motion.div>
@@ -185,22 +186,22 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
     <div className="lp-design-landing">
       <LandingIntro />
       <FloatingBooks />
-      <a className="lp-design-skip" href="#recursos">Pular para o conteúdo</a>
+      <a className="lp-design-skip" href="#recursos">{t('Pular para o conteúdo')}</a>
       <header className="lp-design-hero">
         <OrangeLines />
-        <nav className="lp-design-topbar" aria-label="Principal">
+        <nav className="lp-design-topbar" aria-label={t('Principal')}>
           <Brand />
           <div className="lp-design-top-links">
-            <a href="#recursos">Recursos</a><a href="#como">Como funciona</a><a href="#privacidade">Privacidade</a>
+            <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
-          <a href={loginHref} className="lp-design-button">Entrar</a>
+          <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
         </nav>
         <HeroCopy>
-          <h1>Toda a sua escola, num lugar <em>só</em>.</h1>
-          <p>Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.</p>
+          <h1>Toda a sua escola, num lugar <em>{t('só')}</em>.</h1>
+          <p>{t('Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.')}</p>
           <div className="lp-design-actions">
-            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
-            <a className="lp-design-button" href={demoHref}>Abrir demonstração</a>
+            <a className="lp-design-button lp-design-primary" href={loginHref}>{t('Entrar na conta de teste')}</a>
+            <a className="lp-design-button" href={demoHref}>{t('Abrir demonstração')}</a>
           </div>
         </HeroCopy>
       </header>
@@ -208,7 +209,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
         <DevicePreview />
         <section className="lp-design-section" id="recursos">
           <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>O que tem na central</h2>
+            <h2>{t('O que tem na central')}</h2>
             <div className="lp-landing-resource-grid">
               {FEATURES.map(({ title, text }, i) => (
                 <ScrollIn key={title} i={(i % 3) + 1} className="lp-landing-resource">
@@ -221,13 +222,13 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
         </section>
         <section className="lp-design-section lp-landing-section-tight" id="como">
           <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>Como funciona</h2>
+            <h2>{t('Como funciona')}</h2>
             <Steps />
           </ScrollIn>
         </section>
         <section className="lp-design-section lp-landing-section-tight" id="privacidade">
           <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>Seus dados</h2>
+            <h2>{t('Seus dados')}</h2>
             <div className="lp-landing-privacy-grid">
               {PRIVACY.map(({ symbol, text }, i) => (
                 <ScrollIn key={symbol} i={i + 1}>
@@ -240,9 +241,9 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
         </section>
         <section className="lp-design-section lp-landing-section-tight lp-landing-cta" id="cta">
           <ScrollIn className="lp-landing-panel lp-landing-cta-panel" grow={0.85}>
-            <h2>Amanhã tem prova? Abra a central e confira.</h2>
+            <h2>{t('Amanhã tem prova? Abra a central e confira.')}</h2>
             <ScrollIn i={1} className="lp-design-actions">
-              <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
+              <a className="lp-design-button lp-design-primary" href={loginHref}>{t('Entrar na conta de teste')}</a>
             </ScrollIn>
           </ScrollIn>
         </section>

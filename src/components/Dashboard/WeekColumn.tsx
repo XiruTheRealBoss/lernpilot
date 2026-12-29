@@ -4,6 +4,7 @@ import { useTasksStore } from '../../hooks/useTasks';
 import { TaskCard } from '../TaskCard/TaskCard';
 import { EmptyState } from './UrgentColumn';
 import { groupTasks } from '../../modules/school-hub/tasks';
+import { t } from '../../i18n';
 
 interface WeekColumnProps {
   tasks: NormalizedTask[];
@@ -24,7 +25,7 @@ export function WeekColumn({ tasks }: WeekColumnProps) {
   return (
     <section className="flex-1 min-w-0">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-bold text-texto">Próximos 7 dias</h2>
+        <h2 className="font-bold text-texto">{t('Próximos 7 dias')}</h2>
         <span className="text-sm tabular-nums text-texto-suave">{weekTasks.length}</span>
       </div>
       {weekTasks.length === 0 ? (

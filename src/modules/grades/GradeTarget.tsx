@@ -3,6 +3,7 @@ import type { GradingResult, GradingRules } from '../../shared/contracts/grading
 import { num } from './engine';
 import { display, problemLabels } from './gradeText';
 import { isTarget, neededBase, neededGrade, type NeededGrade } from './neededGrade';
+import { t } from '../../i18n';
 
 const profileProblems = new Set(['invalid_profile', 'incomplete_profile', 'unknown_category_weight', 'invalid_category_weight_sum']);
 
@@ -51,7 +52,7 @@ export function TargetField({ label = 'Meta', initial, scale, disabled, onChange
   };
   return <div>
     <label htmlFor={id} className="text-sm">{label}</label>
-    <input id={id} inputMode="decimal" autoComplete="off" maxLength={12} disabled={disabled} value={text} placeholder="Ex.: 7"
+    <input id={id} inputMode="decimal" autoComplete="off" maxLength={12} disabled={disabled} value={text} placeholder={t('Ex.: 7')}
       aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined}
       className="block min-h-11 w-24 rounded-xl border border-borda bg-fundo px-3 py-2 font-semibold tabular-nums text-texto"
       onChange={event => {

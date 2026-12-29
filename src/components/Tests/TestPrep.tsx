@@ -5,6 +5,7 @@ import type { NormalizedTask } from '../../types';
 import { getDaysRemaining } from '../../utils/dateUtils';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { styleSummary } from '../Teachers/TeacherProfiles';
+import { t } from '../../i18n';
 
 const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave focus:border-primaria focus:ring-2 focus:ring-primaria/30';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
@@ -55,23 +56,23 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <DesignPageHead eyebrow="Provas" title="Próximas provas" action={
+      <DesignPageHead eyebrow="Provas" title={t('Próximas provas')} action={
         <button type="button" onClick={onCreate}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primaria px-4 text-sm font-semibold text-white transition-colors hover:bg-primaria/90">
           <span aria-hidden="true">+</span> Marcar prova
         </button>
       }>
-        Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.
+        {t('Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.')}
       </DesignPageHead>
 
       {suggestions.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 p-4 dark:bg-blue-950/30">
-          <p className="text-sm text-texto-suave">Parecem provas nas lições da demonstração:</p>
-          {suggestions.map((t) => (
-            <div key={t.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-texto min-w-0">{t.title} <span className="text-texto-suave">({t.courseName})</span></span>
-              <button type="button" onClick={() => onPlan(t)} className="min-h-11 text-sm font-bold text-primaria whitespace-nowrap hover:underline">
-                Planejar
+          <p className="text-sm text-texto-suave">{t('Parecem provas nas lições da demonstração:')}</p>
+          {suggestions.map((task) => (
+            <div key={task.id} className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-texto min-w-0">{task.title} <span className="text-texto-suave">({task.courseName})</span></span>
+              <button type="button" onClick={() => onPlan(task)} className="min-h-11 text-sm font-bold text-primaria whitespace-nowrap hover:underline">
+                {t('Planejar')}
               </button>
             </div>
           ))}
@@ -81,7 +82,7 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
       {editing && <TestForm key={editing.id} test={editing} teachers={teachers} onDone={onDone} />}
 
       {tests.length === 0 && !editing ? (
-        <p className="text-center text-texto-suave py-8">Nenhuma prova marcada ainda.</p>
+        <p className="text-center text-texto-suave py-8">{t('Nenhuma prova marcada ainda.')}</p>
       ) : (
         tests.map(renderCard)
       )}
@@ -108,26 +109,26 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       <>{error && <p role="alert">{error}</p>}</>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs text-texto-suave space-y-1 block">
-          <span>Matéria</span>
+          <span>{t('Matéria')}</span>
           <input required value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={input} />
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
-          <span>Professor</span>
+          <span>{t('Professor')}</span>
           <input list="teachers" value={draft.teacher} onChange={(e) => setDraft({ ...draft, teacher: e.target.value })} className={input} />
           <datalist id="teachers">{teachers.map((t) => <option key={t} value={t} />)}</datalist>
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
-          <span>Data</span>
+          <span>{t('Data')}</span>
           <input required type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className={input} />
         </label>
       </div>
       <label className="text-xs text-texto-suave space-y-1 block">
-        <span>Conteúdos (um por linha)</span>
+        <span>{t('Conteúdos (um por linha)')}</span>
         <textarea value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={'Equação do 2º grau\nBhaskara\nGráfico da parábola'} className={`${input} resize-y`} />
       </label>
       <div className="flex gap-2 justify-end">
-        <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">Cancelar</button>
-        <button className="min-h-11 text-sm font-semibold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2">Salvar</button>
+        <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">{t('Cancelar')}</button>
+        <button className="min-h-11 text-sm font-semibold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2">{t('Salvar')}</button>
       </div>
     </form>
   );
@@ -186,7 +187,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
               ))}
             </ul>
             <div className="flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Conteúdos estudados">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('Conteúdos estudados')}>
                 <div className="h-full rounded-full bg-primaria motion-safe:transition-[width] motion-safe:duration-500 dark:bg-blue-400" style={{ width: `${pct}%` }} />
               </div>
               <span className="text-[12.5px] text-texto-suave tabular-nums">{done} de {test.topics.length} estudados</span>
@@ -201,16 +202,16 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
         )}
 
         <div className="flex gap-4 text-[13.5px]">
-          <button onClick={onEdit} className="min-h-11 font-semibold text-primaria hover:underline">Editar</button>
-          <button onClick={onRemove} className="min-h-11 text-texto-suave hover:text-urgente">Apagar</button>
+          <button onClick={onEdit} className="min-h-11 font-semibold text-primaria hover:underline">{t('Editar')}</button>
+          <button onClick={onRemove} className="min-h-11 text-texto-suave hover:text-urgente">{t('Apagar')}</button>
         </div>
       </div>
 
       <div className={`flex items-center justify-center gap-2 border-t border-dashed border-borda px-5 py-4 sm:w-32 sm:flex-col sm:gap-0 sm:border-l sm:border-t-0 ${close ? 'bg-[#ffe6d5]/60 dark:bg-[#452c3e]' : 'bg-fundo'}`}>
         {past ? (
-          <p className="text-[13px] text-texto-suave">Já foi</p>
+          <p className="text-[13px] text-texto-suave">{t('Já foi')}</p>
         ) : days === 0 ? (
-          <p className="font-display text-2xl font-bold text-urgente dark:text-[#ffc0c3]">Hoje</p>
+          <p className="font-display text-2xl font-bold text-urgente dark:text-[#ffc0c3]">{t('Hoje')}</p>
         ) : (
           <>
             <span className={`text-[44px] font-semibold leading-none tabular-nums ${close ? 'text-urgente dark:text-[#ffc0c3]' : 'text-texto'}`}>{days}</span>

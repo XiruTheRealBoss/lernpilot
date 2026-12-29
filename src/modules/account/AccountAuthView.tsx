@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Brand } from '../../design/Brand';
 import './account-design.css';
+import { t } from '../../i18n';
 
 export interface AccountAuthViewProps {
   mode: 'login' | 'register';
@@ -49,42 +50,42 @@ export function AccountAuthView({
       <header className="lp-account-header">
         <div className="lp-account-header-inner">
           <Brand />
-          <nav className="lp-account-site-nav" aria-label="Site">
-            <a href="/#recursos">Recursos</a>
-            <a href="/#como">Como funciona</a>
-            <a href="/#privacidade">Privacidade</a>
+          <nav className="lp-account-site-nav" aria-label={t('Site')}>
+            <a href="/#recursos">{t('Recursos')}</a>
+            <a href="/#como">{t('Como funciona')}</a>
+            <a href="/#privacidade">{t('Privacidade')}</a>
           </nav>
-          <a className="lp-account-home-link" href="/">Página inicial</a>
+          <a className="lp-account-home-link" href="/">{t('Página inicial')}</a>
         </div>
       </header>
       <main className="lp-account-grid">
         <section className="lp-account-intro" aria-labelledby="account-pitch">
-          <h1 id="account-pitch">Notas, provas e lições <span>numa tela só</span>.</h1>
-          <p>Organize sua rotina escolar em um ambiente de teste com dados fictícios.</p>
+          <h1 id="account-pitch">Notas, provas e lições <span>{t('numa tela só')}</span>.</h1>
+          <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
           <dl className="lp-account-sources">
-            <div><dt>Conta de teste <span>Lições e notas manuais no servidor local</span></dt><dd>Local</dd></div>
-            <div><dt>Demonstração <span>Agenda, provas e estatísticas de exemplo</span></dt><dd>Offline</dd></div>
-            <div><dt>Integrações escolares <span>Google, Lyceum e Apple</span></dt><dd>Desativadas</dd></div>
+            <div><dt>Conta de teste <span>{t('Lições e notas manuais no servidor local')}</span></dt><dd>{t('Local')}</dd></div>
+            <div><dt>Demonstração <span>{t('Agenda, provas e estatísticas de exemplo')}</span></dt><dd>{t('Offline')}</dd></div>
+            <div><dt>Integrações escolares <span>{t('Google, Lyceum e Apple')}</span></dt><dd>{t('Desativadas')}</dd></div>
           </dl>
-          <a href="/?demo">Abrir demonstração offline separada</a>
+          <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
         </section>
         <div className="lp-account-panel">
           {error && <p role="alert" className="lp-account-error">{error}</p>}
-          {loading ? <p role="status">Verificando sessão…</p> : (
-            <section className="lp-account-login" aria-label="Autenticação de teste">
+          {loading ? <p role="status">{t('Verificando sessão…')}</p> : (
+            <section className="lp-account-login" aria-label={t('Autenticação de teste')}>
               <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>
-              <p>Use só um e-mail e uma senha de teste.</p>
+              <p>{t('Use só um e-mail e uma senha de teste.')}</p>
               <form onSubmit={onSubmit}>
                 <div>
-                  <label htmlFor="account-email">E-mail de teste terminado em .test</label>
+                  <label htmlFor="account-email">{t('E-mail de teste terminado em .test')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
                     <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                      required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
+                      required maxLength={254} placeholder={t('aluno-a@example.test')} value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="account-password">Senha de teste (mínimo 12 caracteres)</label>
+                  <label htmlFor="account-password">{t('Senha de teste (mínimo 12 caracteres)')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="key" />
                     <input id="account-password" type={showPassword ? 'text' : 'password'} minLength={12} maxLength={128}
@@ -101,10 +102,10 @@ export function AccountAuthView({
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
                 {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
               </button>
-              <p><a href="/account">Já entrei: recarregar</a></p>
+              <p><a href="/account">{t('Já entrei: recarregar')}</a></p>
             </section>
           )}
-          <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>
+          <p className="lp-account-safety">{t('Google, Lyceum e Apple permanecem desativados. Não use senhas reais.')}</p>
         </div>
       </main>
     </div>

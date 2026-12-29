@@ -19,6 +19,7 @@ import { DemoIntro } from './design/DemoIntro';
 import { Statistics } from './design/Statistics';
 import { demoPaths, demoTab } from './design/demoRoutes';
 import './design/core-pages.css';
+import { t } from './i18n';
 
 // Five sections, no more (design-site b4c9739/#9). Pages without their own menu entry are tabs inside their section.
 const SECTIONS: { id: string; label: string; pages: [{ id: AppTab; label: string }, ...{ id: AppTab; label: string }[]] }[] = [
@@ -62,7 +63,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <DesignShell mode="demo" active={tab} sections={sections} account={link('privacidade', 'Minha conta')} controls={
-        <button type="button" onClick={toggleDarkMode} className="lp-design-icon-link" aria-label="Modo escuro" aria-pressed={darkMode}>
+        <button type="button" onClick={toggleDarkMode} className="lp-design-icon-link" aria-label={t('Modo escuro')} aria-pressed={darkMode}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></svg>
         </button>}>
         <div className="lp-core-pages space-y-6">
@@ -72,10 +73,10 @@ export default function App() {
           )}
           {tab === 'avisos' && (
             <article>
-              <DesignPageHead title="O que a escola mandou" />
+              <DesignPageHead title={t('O que a escola mandou')} />
               {notices.important.length + notices.promos.length
                 ? <AnnouncementsList announcements={notices.important} promos={notices.promos} />
-                : <DesignCard title="Nenhum aviso"><p className="text-sm">As conexões com o Lyceum e o Google estão desativadas nesta versão.</p></DesignCard>}
+                : <DesignCard title={t('Nenhum aviso')}><p className="text-sm">{t('As conexões com o Lyceum e o Google estão desativadas nesta versão.')}</p></DesignCard>}
             </article>
           )}
           {tab === 'provas' && <TestPrep tasks={displayedTasks} teachers={profiles.map((p) => p.name)} />}
@@ -84,20 +85,20 @@ export default function App() {
           {tab === 'estatisticas' && <Statistics />}
           {tab === 'privacidade' && <PrivacyPolicy />}
           <label className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
-            Perfil de exemplo
+            {t('Perfil de exemplo')}
             <select value={profile} onChange={(event) => {
               const url = new URL(window.location.href);
               url.searchParams.set('demo', '');
               url.searchParams.set('profile', event.target.value);
               window.location.assign(url.href);
             }} className="min-h-11 rounded-lg border border-borda bg-card p-2">
-              <option value="demo-a">Demo A</option><option value="demo-b">Demo B</option>
+              <option value="demo-a">{t('Demo A')}</option><option value="demo-b">{t('Demo B')}</option>
             </select>
           </label>
         </div>
         <footer className="max-w-7xl w-full mx-auto px-4 py-6 flex flex-wrap gap-4 text-xs text-texto-suave">
-          <button onClick={() => setTab('privacidade')} className="min-h-11 dark:text-[#b0c0dc]">Privacidade</button>
-          <button onClick={deleteAllData} className="min-h-11 text-urgente dark:text-[#ffc0c3]">Apagar dados deste perfil</button>
+          <button onClick={() => setTab('privacidade')} className="min-h-11 dark:text-[#b0c0dc]">{t('Privacidade')}</button>
+          <button onClick={deleteAllData} className="min-h-11 text-urgente dark:text-[#ffc0c3]">{t('Apagar dados deste perfil')}</button>
         </footer>
       </DesignShell>
       <DemoIntro />

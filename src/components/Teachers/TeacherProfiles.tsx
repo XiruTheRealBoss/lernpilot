@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DesignCard, DesignPageHead } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
 import { EMPTY_STYLE, useStudyStore, type TeacherProfile, type TeacherStyle } from '../../hooks/useStudy';
+import { t } from '../../i18n';
 
 const input = 'lp-supporting-field';
 
@@ -12,8 +13,8 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
 
   return (
     <div className="space-y-4">
-      <DesignPageHead eyebrow="Estilo de prova" title="Professores">
-        Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração ficam neste navegador.
+      <DesignPageHead eyebrow="Estilo de prova" title={t('Professores')}>
+        {t('Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração ficam neste navegador.')}
       </DesignPageHead>
       <form
         className="lp-supporting-form"
@@ -23,11 +24,11 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
           setName('');
         }}
       >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do professor" aria-label="Nome do professor" className={input} />
-        <button className="lp-supporting-button">Adicionar</button>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Nome do professor')} aria-label={t('Nome do professor')} className={input} />
+        <button className="lp-supporting-button">{t('Adicionar')}</button>
       </form>
       {profiles.length === 0 ? (
-        <DesignCard className="!p-6"><p className="lp-supporting-muted">Adicione um professor fictício para testar.</p></DesignCard>
+        <DesignCard className="!p-6"><p className="lp-supporting-muted">{t('Adicione um professor fictício para testar.')}</p></DesignCard>
       ) : (
         <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
           {profiles.map((p) => (
@@ -61,28 +62,28 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
       </summary>
       <div className="mt-3 flex flex-col gap-3">
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
-        <span>Tipos de questão</span>
-        <input value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder="Múltipla escolha, dissertativa, contas..." className={input} />
+        <span>{t('Tipos de questão')}</span>
+        <input value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder={t('Múltipla escolha, dissertativa, contas...')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
-        <span>Dificuldade</span>
+        <span>{t('Dificuldade')}</span>
         <select value={style.difficulty} onChange={(e) => update({ difficulty: e.target.value as TeacherStyle['difficulty'] })} className={input}>
-          <option value="">Não sei ainda</option>
-          <option value="facil">Fácil</option>
-          <option value="media">Média</option>
-          <option value="dificil">Difícil</option>
+          <option value="">{t('Não sei ainda')}</option>
+          <option value="facil">{t('Fácil')}</option>
+          <option value="media">{t('Média')}</option>
+          <option value="dificil">{t('Difícil')}</option>
         </select>
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
-        <span>Temas que sempre caem</span>
-        <input value={style.typicalTopics} onChange={(e) => update({ typicalTopics: e.target.value })} placeholder="Gráficos, interpretação de texto..." className={input} />
+        <span>{t('Temas que sempre caem')}</span>
+        <input value={style.typicalTopics} onChange={(e) => update({ typicalTopics: e.target.value })} placeholder={t('Gráficos, interpretação de texto...')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
-        <span>Pontos por parte</span>
-        <input value={style.pointsPerSection} onChange={(e) => update({ pointsPerSection: e.target.value })} placeholder="Parte A: 4 pts, Parte B: 6 pts" className={input} />
+        <span>{t('Pontos por parte')}</span>
+        <input value={style.pointsPerSection} onChange={(e) => update({ pointsPerSection: e.target.value })} placeholder={t('Parte A: 4 pts, Parte B: 6 pts')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
-        <span>Dicas (pegadinhas, o que valoriza na resposta)</span>
+        <span>{t('Dicas (pegadinhas, o que valoriza na resposta)')}</span>
         <textarea value={style.notes} onChange={(e) => update({ notes: e.target.value })} rows={3} className={`${input} resize-y`} />
       </label>
       </div>

@@ -1,5 +1,6 @@
 import type { CourseInfo, SubmissionStatus, TaskFilters, ViewMode } from '../../types';
 import { useTasksStore } from '../../hooks/useTasks';
+import { t } from '../../i18n';
 
 interface FilterBarProps {
   courses: CourseInfo[];
@@ -44,7 +45,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
               : 'border-borda text-texto-suave hover:bg-fundo'
           }`}
         >
-          Todas as turmas
+          {t('Todas as turmas')}
         </button>
         {courses.map((course) => (
           <button
@@ -65,15 +66,15 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
-          aria-label="Buscar lição"
+          aria-label={t('Buscar lição')}
           value={filters.search}
           onChange={(event) => onFiltersChange({ search: event.target.value })}
-          placeholder="Buscar lição..."
+          placeholder={t('Buscar lição...')}
           className="min-h-11 min-w-0 max-w-full flex-1 basis-40 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
         />
 
         <select
-          aria-label="Situação das lições"
+          aria-label={t('Situação das lições')}
           value={filters.status}
           onChange={(event) => onFiltersChange({ status: event.target.value as SubmissionStatus | 'todos' })}
           className="min-h-11 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto focus:outline-none focus:ring-2 focus:ring-primaria/40"
@@ -93,7 +94,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
               viewMode === 'lista' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
-            Lista
+            {t('Lista')}
           </button>
           <button
             onClick={() => onViewModeChange('calendario')}
@@ -102,7 +103,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
               viewMode === 'calendario' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
-            Calendário
+            {t('Calendário')}
           </button>
         </div>
       </div>

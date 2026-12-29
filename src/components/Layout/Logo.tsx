@@ -39,7 +39,7 @@ export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-bold tracking-tight text-texto ${className}`}>
       <LogoMark className="h-[1.8em] w-[1.8em] text-primaria" />
-      {t('lernpilot')}
+      lernpilot
     </span>
   );
 }

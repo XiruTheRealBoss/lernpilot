@@ -4,7 +4,7 @@ import { GradeOverviewButton } from './GradeOverviewPrint';
 import { GradeTargetRow, TargetField } from './GradeTarget';
 import { display } from './gradeText';
 import { demoOverview } from './overview';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 
 const makeDemoSubjects = (): LegacySubject[] => [{
   nomeDisciplina: 'Matemática · exemplo fictício',
@@ -18,17 +18,17 @@ const makeDemoSubjects = (): LegacySubject[] => [{
   mediaSubperiodos: [{ nota: 7, periodo: { subPeriodo: { codSubPeriodo: '1' } } }],
 }];
 
-const format = (value: number | null): string => value == null ? 'Sem nota' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const format = (value: number | null): string => value == null ? t('Sem nota') : value.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const demoScale = { min: 0, max: 10 };
-const originLabel = { imported: 'Valor importado de exemplo (fictício)', calculated: 'Valor calculado', simulated: 'Simulação' };
+const originLabel = { imported: t('Valor importado de exemplo (fictício)'), calculated: t('Valor calculado'), simulated: t('Simulação') };
 
 /** The preserved prototype search already assumes the same grade in every open assessment; shown rounded up to 0.1. */
 function demoNeeded(status: SemesterStatus, target: number | null): string {
-  if (target === null) return 'Escolha sua meta';
-  if (status.estado === 'precisa' && status.precisa !== undefined) return `Precisa de ${display(Math.ceil(status.precisa * 10 - 1e-6) / 10)}`;
-  if (status.estado === 'garantido') return 'Meta já garantida';
-  if (status.estado === 'impossivel') return 'Meta fora de alcance';
-  return status.estado === 'andamento' ? 'Sem cálculo disponível' : 'Sem provas pendentes';
+  if (target === null) return t('Escolha sua meta');
+  if (status.estado === 'precisa' && status.precisa !== undefined) return t('Precisa de {grade}', { grade: display(Math.ceil(status.precisa * 10 - 1e-6) / 10) });
+  if (status.estado === 'garantido') return t('Meta já garantida');
+  if (status.estado === 'impossivel') return t('Meta fora de alcance');
+  return status.estado === 'andamento' ? t('Sem cálculo disponível') : t('Sem provas pendentes');
 }
 
 /** No network or browser persistence: only synthetic examples, reset on remount. */
@@ -49,7 +49,7 @@ export function GradeDemo() {
         provas: subject.provas?.map((assessment) => assessment.codigoProva === 'P2_2' ? { ...assessment, nota: value } : assessment),
       })));
       setError(null);
-    } catch { setError('Nota inválida: digite um número entre 0 e 10.'); }
+    } catch { setError(t('Nota inválida: digite um número entre 0 e 10.')); }
   };
 
   return (
@@ -63,7 +63,7 @@ export function GradeDemo() {
         <div className="flex gap-2" role="group" aria-label={t('Período das notas')}>
           {(['1', '2', 'ano'] as const).map((period) => (
             <button key={period} aria-pressed={semester === period} onClick={() => setSemester(period)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm ${semester === period ? 'bg-primaria text-white' : 'bg-card text-texto border-borda'}`}>
-              {period === 'ano' ? 'Ano' : `${period}º semestre`}
+              {period === 'ano' ? t('Ano') : t('{n}º semestre', { n: period })}
             </button>
           ))}
         </div>
@@ -80,8 +80,8 @@ export function GradeDemo() {
             {current ? (
               <>
                 <GradeTargetRow needed={demoNeeded(current, chosenTarget)}
-                  average={<p className="min-h-11 content-center text-2xl font-semibold tabular-nums text-texto">Média: {format(current.media)}</p>}
-                  target={<TargetField label={current.mira === 'ano' ? 'Meta do ano' : 'Meta'} initial={chosenTarget} scale={demoScale} onChange={setTarget} />} />
+                  average={<p className="min-h-11 content-center text-2xl font-semibold tabular-nums text-texto">{t('Média: {value}', { value: format(current.media) })}</p>}
+                  target={<TargetField label={current.mira === 'ano' ? t('Meta do ano') : t('Meta')} initial={chosenTarget} scale={demoScale} onChange={setTarget} />} />
                 <p className="text-sm text-texto-suave">{originLabel[current.origin]}</p>
                 <ul className="space-y-1 text-sm text-texto">
                   {subject.provas?.filter((assessment) => assessment.periodo?.subPeriodo?.codSubPeriodo === semester).map((assessment) => <li key={assessment.codigoProva}>{assessment.nomeProva}: {format(num(assessment.nota))}</li>)}
@@ -90,9 +90,9 @@ export function GradeDemo() {
             ) : (
               <>
                 <p className="text-xl font-semibold text-texto">{format(annual.media)}</p>
-                <p className="text-sm text-texto-suave">{t('Valor calculado ·')}{' '}{annual.complete ? 'dois semestres concluídos no exemplo' : 'estimativa parcial, sem previsão de aprovação'}</p>
+                <p className="text-sm text-texto-suave">{t('Valor calculado ·')}{' '}{annual.complete ? t('dois semestres concluídos no exemplo') : t('estimativa parcial, sem previsão de aprovação')}</p>
                 <ul className="text-sm text-texto">
-                  {(['1', '2'] as const).map((period) => <li key={period}>{period}º semestre: {format(statusSemestre(subject, period, target).media)}</li>)}
+                  {(['1', '2'] as const).map((period) => <li key={period}>{t('{n}º semestre: {value}', { n: period, value: format(statusSemestre(subject, period, target).media) })}</li>)}
                 </ul>
               </>
             )}

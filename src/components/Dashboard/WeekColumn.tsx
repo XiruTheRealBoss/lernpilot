@@ -17,7 +17,7 @@ export function WeekColumn({ tasks }: WeekColumnProps) {
 
   const groups = new Map<string, NormalizedTask[]>();
   for (const task of weekTasks) {
-    const key = task.dueDate ? getWeekdayName(task.dueDate) : 'Sem data';
+    const key = task.dueDate ? getWeekdayName(task.dueDate) : t('Sem data');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(task);
   }
@@ -29,7 +29,7 @@ export function WeekColumn({ tasks }: WeekColumnProps) {
         <span className="text-sm tabular-nums text-texto-suave">{weekTasks.length}</span>
       </div>
       {weekTasks.length === 0 ? (
-        <EmptyState message="Nenhuma tarefa para os próximos 7 dias." />
+        <EmptyState message={t('Nenhuma tarefa para os próximos 7 dias.')} />
       ) : (
         <div className="space-y-4">
           {Array.from(groups.entries()).map(([day, dayTasks]) => (

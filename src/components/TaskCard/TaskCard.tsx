@@ -33,7 +33,7 @@ export function TaskCard({ task }: TaskCardProps) {
           type="checkbox"
           checked={isCompleted}
           onChange={() => toggleCompleted(task.id)}
-          aria-label={`Marcar "${task.title}" como feita`}
+          aria-label={t('Marcar "{title}" como feita', { title: task.title })}
           className="mt-1 h-4 w-4 shrink-0 accent-primaria cursor-pointer"
         />
         <div className="min-w-0 flex-1">
@@ -46,7 +46,7 @@ export function TaskCard({ task }: TaskCardProps) {
             {delivered ? (
               <span className="font-bold text-ok">{t('Entregue')}</span>
             ) : (
-              <span className={`font-bold ${DUE_TONE[task.urgency]}`}>{task.urgency === 'overdue' && task.daysRemaining === 0 ? 'Prazo encerrado hoje' : formatDaysRemaining(task.daysRemaining)}</span>
+              <span className={`font-bold ${DUE_TONE[task.urgency]}`}>{task.urgency === 'overdue' && task.daysRemaining === 0 ? t('Prazo encerrado hoje') : formatDaysRemaining(task.daysRemaining)}</span>
             )}
             {task.dueDate && <span className="ml-2 text-texto-suave">{formatDueDate(task.dueDate)}</span>}
           </p>

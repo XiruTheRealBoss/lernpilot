@@ -4,10 +4,10 @@ import { PrintBrandMark } from '../../design/Brand';
 import { secondary } from './GradeCenterForms';
 import type { GradeOverview } from './overview';
 import './overview-print.css';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 
 /** Required on every page (docs/CONSTITUTION.md): the overview must never pass for a school document. */
-export const unofficialNotice = 'Visão geral não oficial das notas. Não é um boletim nem um documento da escola.';
+export const unofficialNotice = t('Visão geral não oficial das notas. Não é um boletim nem um documento da escola.');
 
 function Bar({ share }: { share: number }) {
   // SVG shapes are printed even when the browser leaves out background colours.
@@ -20,20 +20,20 @@ function Sheet({ overview }: { overview: GradeOverview }) {
   const { average, groups, rows, totals } = overview;
   const detailed = rows.some(row => row.date !== null);
   // Browsers repeat a table header on every printed page, so logo and notice cannot be separated from the content.
-  return <table className="lp-overview-print" lang="pt-BR">
+  return <table className="lp-overview-print" lang={locale()}>
     <thead><tr><th scope="col">
       <div className="lp-overview-head">
         <span className="lp-overview-brand"><PrintBrandMark />{' '}{t('Lernpilot')}</span>
         <span>{t('Visão geral das notas')}</span>
       </div>
-      <p className="lp-overview-notice">{unofficialNotice}{overview.fictional && ' Dados fictícios.'}</p>
+      <p className="lp-overview-notice">{unofficialNotice}{overview.fictional && <>{' '}{t('Dados fictícios.')}</>}</p>
     </th></tr></thead>
     <tbody><tr><td>
       <div className="lp-overview-hero">
         <div>
           <h1>{overview.subject}</h1>
           <p className="lp-overview-period">{overview.period}</p>
-          <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}Criado em {overview.createdOn}</p>
+          <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}{t('Criado em {date}', { date: overview.createdOn })}</p>
         </div>
         <section className="lp-overview-average">
           <h2>{average.label}</h2>
@@ -78,7 +78,7 @@ export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
   useEffect(() => {
     if (!printing) return;
     const title = document.title;
-    document.title = `Visão geral não oficial - ${overview.subject}`;
+    document.title = t('Visão geral não oficial - {subject}', { subject: overview.subject });
     const done = () => setPrinting(false);
     window.addEventListener('afterprint', done);
     return () => { window.removeEventListener('afterprint', done); document.title = title; };

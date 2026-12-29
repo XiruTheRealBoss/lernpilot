@@ -5,30 +5,30 @@ import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
 import './landing.css';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
 const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
 
 const FEATURES = [
-  { title: 'Boletim', text: 'Suas notas e médias.' },
-  { title: 'Provas', text: 'Datas e o que estudar.' },
-  { title: 'Lições', text: 'O que falta entregar.' },
-  { title: 'Estatísticas', text: 'Gráficos de exemplo.' },
-  { title: 'Avisos', text: 'Avisos de exemplo.' },
-  { title: 'Calendário', text: 'Prazos e provas da semana.' },
+  { title: t('Boletim'), text: t('Suas notas e médias.') },
+  { title: t('Provas'), text: t('Datas e o que estudar.') },
+  { title: t('Lições'), text: t('O que falta entregar.') },
+  { title: t('Estatísticas'), text: t('Gráficos de exemplo.') },
+  { title: t('Avisos'), text: t('Avisos de exemplo.') },
+  { title: t('Calendário'), text: t('Prazos e provas da semana.') },
 ];
 
 const STEPS = [
-  'Abra a demonstração sem cadastro e explore a central com dados fictícios.',
-  'Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.',
-  'Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.',
+  t('Abra a demonstração sem cadastro e explore a central com dados fictícios.'),
+  t('Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.'),
+  t('Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.'),
 ];
 
 const PRIVACY = [
-  { symbol: 'lock', text: 'Use somente dados fictícios e um e-mail .test para experimentar a conta local.' },
-  { symbol: 'eye', text: 'Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.' },
-  { symbol: 'laptop', text: 'Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.' },
+  { symbol: 'lock', text: t('Use somente dados fictícios e um e-mail .test para experimentar a conta local.') },
+  { symbol: 'eye', text: t('Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.') },
+  { symbol: 'laptop', text: t('Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.') },
 ] as const;
 
 const BOOKS = ['Matemática', 'História', 'Geografia', 'Física', 'Português', 'Inglês', 'Ciências'];
@@ -108,7 +108,7 @@ function DevicePreview() {
       <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>
         <div className="lp-landing-device" data-lp-scene="device" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'}>
           <motion.div ref={heading} className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
-            <h2>Abra o computador.<br /><span>{t('A central já está na tela.')}</span></h2>
+            <h2>{tx('Abra o computador.{br}{screen}', { br: <br />, screen: <span>{t('A central já está na tela.')}</span> })}</h2>
           </motion.div>
           {enabled && (
             <SceneBoundary onError={onError}>
@@ -167,12 +167,12 @@ function Steps() {
 }
 
 function Step({ p, i, text, still }: { p: MotionValue<number>; i: number; text: string; still: boolean }) {
-  const t = 0.1 + i * 0.4;
-  const fill = useTransform(p, [t - 0.04, t], ['#04102b', '#ff8a3d']);
-  const ink = useTransform(p, [t - 0.04, t], ['#ff8a3d', '#04102b']);
-  const pop = useTransform(p, [t - 0.04, t, t + 0.08], [1, 1.18, 1]);
-  const opacity = useTransform(p, [t - 0.14, t], [0.2, 1]);
-  const y = useTransform(p, [t - 0.14, t], [28, 0]);
+  const at = 0.1 + i * 0.4;
+  const fill = useTransform(p, [at - 0.04, at], ['#04102b', '#ff8a3d']);
+  const ink = useTransform(p, [at - 0.04, at], ['#ff8a3d', '#04102b']);
+  const pop = useTransform(p, [at - 0.04, at, at + 0.08], [1, 1.18, 1]);
+  const opacity = useTransform(p, [at - 0.14, at], [0.2, 1]);
+  const y = useTransform(p, [at - 0.14, at], [28, 0]);
   return (
     <li>
       <motion.span className="lp-landing-step-number" style={still ? undefined : { backgroundColor: fill, color: ink, scale: pop }}>{i + 1}</motion.span>
@@ -197,7 +197,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
         </nav>
         <HeroCopy>
-          <h1>Toda a sua escola, num lugar <em>{t('só')}</em>.</h1>
+          <h1>{tx('Toda a sua escola, num lugar {only}.', { only: <em>{t('só')}</em> })}</h1>
           <p>{t('Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.')}</p>
           <div className="lp-design-actions">
             <a className="lp-design-button lp-design-primary" href={loginHref}>{t('Entrar na conta de teste')}</a>
@@ -249,7 +249,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
         </section>
       </main>
       <footer className="lp-design-landing-footer">
-        <p><Brand /> Não é um app oficial da escola. © {new Date().getFullYear()}</p>
+        <p>{tx('{brand} Não é um app oficial da escola. © {year}', { brand: <Brand />, year: new Date().getFullYear() })}</p>
       </footer>
     </div>
   );

@@ -5,8 +5,9 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './statistics.css'
+import { locale, t } from '../i18n';
 
-const numberFormat = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const numberFormat = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 export const fmt1 = (value: number) => numberFormat.format(value)
 
 // Light and dark values live in statistics.css.
@@ -64,7 +65,7 @@ export function ChartCard({ title, note, table, children, className }: { title: 
         </div>
         <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
           <span aria-hidden="true">▦</span>
-          {asTable ? 'Ver gráfico' : 'Ver tabela'}
+          {asTable ? t('Ver gráfico') : t('Ver tabela')}
         </button>
       </div>
       {asTable ? (
@@ -113,7 +114,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
   const labelW = w < 420 ? 104 : 148
   const valueW = 40
   const rowH = 36
-  const t = 16
+  const thick = 16
   const top = 22
   const plotW = Math.max(40, w - labelW - valueW)
   const x = (v: number) => labelW + (Math.min(10, Math.max(0, v)) / 10) * plotW
@@ -121,7 +122,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
   return (
     <div ref={ref} className="relative" onPointerLeave={() => setTip(null)}>
       {w > 0 && (
-        <svg width={w} height={h} role="group" aria-label={`Média por matéria, de 0 a 10. ${rows.map((r) => `${r.label} ${fmt1(r.value)}`).join(', ')}.`}>
+        <svg width={w} height={h} role="group" aria-label={t('Média por matéria, de 0 a 10. {list}.', { list: rows.map((r) => `${r.label} ${fmt1(r.value)}`).join(', ') })}>
           {[0, 2, 4, 6, 8, 10].map((g) => (
             <g key={g}>
               <line x1={x(g)} x2={x(g)} y1={top - 6} y2={h - 16} stroke={g === 0 ? C.axis : C.grid} strokeWidth={1} />
@@ -149,7 +150,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
                     <span className="lp-stat-warn" aria-hidden="true">!</span>
                   </foreignObject>
                 )}
-                <path d={hBar(labelW, y + (rowH - t) / 2, bw, t)} fill={r.low ? C.low : C.series} className="lp-stat-grow-x" style={{ animationDelay: `${i * 35}ms` }} />
+                <path d={hBar(labelW, y + (rowH - thick) / 2, bw, thick)} fill={r.low ? C.low : C.series} className="lp-stat-grow-x" style={{ animationDelay: `${i * 35}ms` }} />
                 <text x={labelW + bw + 6} y={y + rowH / 2 + 4} fontSize={12.5} fontWeight={600} fill={C.ink} className="lp-stat-fade" style={{ animationDelay: `${220 + i * 35}ms` }}>{fmt1(r.value)}</text>
               </g>
             )

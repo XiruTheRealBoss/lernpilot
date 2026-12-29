@@ -7,11 +7,11 @@ interface FilterBarProps {
 }
 
 const STATUS_OPTIONS: { value: SubmissionStatus | 'todos'; label: string }[] = [
-  { value: 'todos', label: 'Todas' },
-  { value: 'pendente', label: 'Pendentes' },
-  { value: 'entregue', label: 'Entregues' },
-  { value: 'atrasado', label: 'Atrasadas' },
-  { value: 'sem_data', label: 'Sem data' },
+  { value: 'todos', label: t('Todas') },
+  { value: 'pendente', label: t('Pendentes') },
+  { value: 'entregue', label: t('Entregues') },
+  { value: 'atrasado', label: t('Atrasadas') },
+  { value: 'sem_data', label: t('Sem data') },
 ];
 
 /** Barra de filtros: turma, status, busca por título e alternância lista/calendário. */

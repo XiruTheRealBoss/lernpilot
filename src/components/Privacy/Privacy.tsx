@@ -4,7 +4,7 @@ import '../../design/supporting-pages.css';
 import { t } from '../../i18n';
 
 export function deleteAllData() {
-  if (!confirm('Apagar os dados fictícios deste perfil? O outro perfil será mantido.')) return;
+  if (!confirm(t('Apagar os dados fictícios deste perfil? O outro perfil será mantido.'))) return;
   clearDemoProfile();
   location.reload();
 }
@@ -12,7 +12,7 @@ export function deleteAllData() {
 export function PrivacyPolicy() {
   return (
     <article>
-      <DesignPageHead eyebrow="Perfil e privacidade" title={t('Privacidade na demonstração')}>
+      <DesignPageHead eyebrow={t('Perfil e privacidade')} title={t('Privacidade na demonstração')}>
         {t('Use somente dados fictícios. Não insira nomes reais, notas de alunos ou credenciais.')}
       </DesignPageHead>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -22,7 +22,7 @@ export function PrivacyPolicy() {
           <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">{t('Apagar dados deste perfil')}</button>
           <p>{t('Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.')}</p>
           <button type="button" onClick={() => {
-            if (confirm('Remover os dados locais da versão antiga do Lernpilot?')) { removeLegacyData(); location.reload(); }
+            if (confirm(t('Remover os dados locais da versão antiga do Lernpilot?'))) { removeLegacyData(); location.reload(); }
           }} className="lp-supporting-button lp-supporting-danger">{t('Remover dados da versão antiga')}</button>
         </DesignCard>
 

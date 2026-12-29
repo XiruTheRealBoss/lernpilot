@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 export interface DesignNavItem {
   id: string;
@@ -92,7 +92,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
       <div className="lp-design-workspace">
         {demo && (
           <div className="lp-design-demo-banner flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span role="status"><strong>{t('Demonstração.')}</strong> Dados inventados: não digite nada real.</span>
+            <span role="status">{tx('{demo} Dados inventados: não digite nada real.', { demo: <strong>{t('Demonstração.')}</strong> })}</span>
             <a href="/" className="inline-flex min-h-11 items-center font-semibold text-[#a8410e] underline underline-offset-4">
               {t('Sair da demonstração')}
             </a>

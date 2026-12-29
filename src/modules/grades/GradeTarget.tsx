@@ -9,13 +9,13 @@ const profileProblems = new Set(['invalid_profile', 'incomplete_profile', 'unkno
 
 export function neededText(result: NeededGrade): string {
   switch (result.status) {
-    case 'needed': return `Precisa de ${display(result.grade)}${result.open > 1 ? ' em cada' : ''}`;
-    case 'guaranteed': return result.partial ? 'Meta atingida por enquanto' : 'Meta já garantida';
-    case 'reached': return 'Meta já atingida';
-    case 'impossible': return `Máximo possível: ${display(result.bestAverage)}`;
-    case 'missing_assessment': return 'Adicione a próxima prova';
+    case 'needed': return result.open > 1 ? t('Precisa de {grade} em cada', { grade: display(result.grade) }) : t('Precisa de {grade}', { grade: display(result.grade) });
+    case 'guaranteed': return result.partial ? t('Meta atingida por enquanto') : t('Meta já garantida');
+    case 'reached': return t('Meta já atingida');
+    case 'impossible': return t('Máximo possível: {grade}', { grade: display(result.bestAverage) });
+    case 'missing_assessment': return t('Adicione a próxima prova');
     case 'incomplete': return result.problems.some(problem => profileProblems.has(problem))
-      ? 'Complete o perfil de avaliação' : 'Complete os dados da prova';
+      ? t('Complete o perfil de avaliação') : t('Complete os dados da prova');
   }
 }
 
@@ -32,7 +32,7 @@ export function GradeTargetRow({ average, target, needed, note }: { average: Rea
 }
 
 /** Reports every valid value while typing and again when the student leaves the field or presses Enter. */
-export function TargetField({ label = 'Meta', initial, scale, disabled, onChange, onCommit }: {
+export function TargetField({ label = t('Meta'), initial, scale, disabled, onChange, onCommit }: {
   label?: string; initial: number | null; scale: NonNullable<GradingRules['scale']>; disabled?: boolean;
   onChange: (value: number | null) => void; onCommit?: (value: number | null) => void;
 }) {
@@ -63,7 +63,7 @@ export function TargetField({ label = 'Meta', initial, scale, disabled, onChange
       }}
       onBlur={commit}
       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(); } }} />
-    {invalid && <p id={`${id}-error`} role="alert" className="text-sm">Digite um número de {display(scale.min)} a {display(scale.max)}.</p>}
+    {invalid && <p id={`${id}-error`} role="alert" className="text-sm">{t('Digite um número de {min} a {max}.', { min: display(scale.min), max: display(scale.max) })}</p>}
   </div>;
 }
 
@@ -85,8 +85,8 @@ export function AccountTarget({ data, average, saved, disabled, onSave }: {
   const result = target === null || !isTarget(target, base.rules.scale) ? null : neededGrade(base, target);
   const missing = result?.status === 'incomplete'
     ? result.problems.filter(problem => !data.calculation?.problems.includes(problem)).map(problem => problemLabels[problem]).join(' ') : '';
-  const note = result && 'partial' in result && result.partial ? 'Conta só as provas cadastradas.' : missing;
+  const note = result && 'partial' in result && result.partial ? t('Conta só as provas cadastradas.') : missing;
   return <GradeTargetRow average={average} note={note}
     target={<TargetField initial={saved} scale={base.rules.scale} disabled={disabled} onChange={setTarget} onCommit={commit} />}
-    needed={result ? neededText(result) : 'Escolha sua meta'} />;
+    needed={result ? neededText(result) : t('Escolha sua meta')} />;
 }

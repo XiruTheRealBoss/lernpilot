@@ -5,7 +5,7 @@ import type { NormalizedTask } from '../../types';
 import { getDaysRemaining } from '../../utils/dateUtils';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { styleSummary } from '../Teachers/TeacherProfiles';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 
 const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave focus:border-primaria focus:ring-2 focus:ring-primaria/30';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
@@ -32,16 +32,16 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
   const saveTest = useStudyStore((s) => s.saveTest);
   const [editing, setEditing] = useState<TestEvent | null>(null);
 
-  const planned = new Set(tests.map((t) => t.sourceTaskId));
-  const suggestions = tasks.filter((t) => looksLikeTest(t) && !planned.has(t.id) && (t.daysRemaining ?? 0) >= 0);
+  const planned = new Set(tests.map((test) => test.sourceTaskId));
+  const suggestions = tasks.filter((task) => looksLikeTest(task) && !planned.has(task.id) && (task.daysRemaining ?? 0) >= 0);
   const sorted = [...tests].sort((a, b) => a.date.localeCompare(b.date));
-  const fromTask = (t: NormalizedTask): TestEvent => ({
+  const fromTask = (task: NormalizedTask): TestEvent => ({
     id: crypto.randomUUID(),
-    subject: t.courseName,
-    teacher: t.teacherName,
-    date: toDateInput(t.dueDate),
+    subject: task.courseName,
+    teacher: task.teacherName,
+    date: toDateInput(task.dueDate),
     topics: [],
-    sourceTaskId: t.id,
+    sourceTaskId: task.id,
   });
 
   return <View
@@ -56,10 +56,10 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <DesignPageHead eyebrow="Provas" title={t('Próximas provas')} action={
+      <DesignPageHead eyebrow={t('Provas')} title={t('Próximas provas')} action={
         <button type="button" onClick={onCreate}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primaria px-4 text-sm font-semibold text-white transition-colors hover:bg-primaria/90">
-          <span aria-hidden="true">+</span> Marcar prova
+          <span aria-hidden="true">+</span> {t('Marcar prova')}
         </button>
       }>
         {t('Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.')}
@@ -93,15 +93,15 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
 function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: string[]; onDone: (t: TestEvent | null) => void }) {
   const [draft, setDraft] = useState(test);
   const [error, setError] = useState('');
-  const [topics, setTopics] = useState(test.topics.map((t) => t.text).join('\n'));
+  const [topics, setTopics] = useState(test.topics.map((topic) => topic.text).join('\n'));
 
   return (
     <form
       className="lp-design-card space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!draft.subject.trim() || !validDateInput(draft.date)) { setError('Informe matéria e data válidas.'); return; }
-        const done = new Map(test.topics.map((t) => [t.text, t.done]));
+        if (!draft.subject.trim() || !validDateInput(draft.date)) { setError(t('Informe matéria e data válidas.')); return; }
+        const done = new Map(test.topics.map((topic) => [topic.text, topic.done]));
         const list = topics.split('\n').map((s) => s.trim()).filter(Boolean);
         onDone({ ...draft, subject: draft.subject.trim(), topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
       }}
@@ -115,7 +115,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
         <label className="text-xs text-texto-suave space-y-1 block">
           <span>{t('Professor')}</span>
           <input list="teachers" value={draft.teacher} onChange={(e) => setDraft({ ...draft, teacher: e.target.value })} className={input} />
-          <datalist id="teachers">{teachers.map((t) => <option key={t} value={t} />)}</datalist>
+          <datalist id="teachers">{teachers.map((name) => <option key={name} value={name} />)}</datalist>
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
           <span>{t('Data')}</span>
@@ -124,7 +124,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       </div>
       <label className="text-xs text-texto-suave space-y-1 block">
         <span>{t('Conteúdos (um por linha)')}</span>
-        <textarea value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={'Equação do 2º grau\nBhaskara\nGráfico da parábola'} className={`${input} resize-y`} />
+        <textarea value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={t('Equação do 2º grau\nBhaskara\nGráfico da parábola')} className={`${input} resize-y`} />
       </label>
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">{t('Cancelar')}</button>
@@ -141,7 +141,7 @@ function TestCard({ test, onEdit }: { test: TestEvent; onEdit: () => void }) {
   const style = useStudyStore((s) => s.teacherStyles[test.teacher]);
   return <TestCardView test={test} tips={styleSummary(style)} onEdit={onEdit}
     onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
-    onRemove={() => { if (window.confirm('Apagar esta prova?')) removeTest(test.id); }} />;
+    onRemove={() => { if (window.confirm(t('Apagar esta prova?'))) removeTest(test.id); }} />;
 }
 
 function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
@@ -154,9 +154,9 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
   const days = getDaysRemaining(parseDate(test.date));
   const past = days !== null && days < 0;
   const close = days !== null && days >= 0 && days <= 3;
-  const done = test.topics.filter((t) => t.done).length;
+  const done = test.topics.filter((topic) => topic.done).length;
   const pct = test.topics.length ? Math.round((done / test.topics.length) * 100) : 0;
-  const when = test.date ? new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(parseDate(test.date)!) : '';
+  const when = test.date ? new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(parseDate(test.date)!) : '';
 
   return (
     <article className={`flex flex-col overflow-hidden rounded-card border border-borda bg-card shadow-card sm:flex-row ${past ? 'opacity-60' : ''}`}>
@@ -164,8 +164,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
         <div>
           <h2 className="text-xl font-semibold text-texto">{test.subject}</h2>
           <p className="text-[13.5px] text-texto-suave first-letter:uppercase">
-            {when}
-            {test.teacher && `, com ${test.teacher}`}
+            {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
           </p>
         </div>
 
@@ -190,14 +189,14 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('Conteúdos estudados')}>
                 <div className="h-full rounded-full bg-primaria motion-safe:transition-[width] motion-safe:duration-500 dark:bg-blue-400" style={{ width: `${pct}%` }} />
               </div>
-              <span className="text-[12.5px] text-texto-suave tabular-nums">{done} de {test.topics.length} estudados</span>
+              <span className="text-[12.5px] text-texto-suave tabular-nums">{t('{done} de {total} estudados', { done, total: test.topics.length })}</span>
             </div>
           </div>
         )}
 
         {tips.length > 0 && (
           <div className="space-y-0.5 border-l-2 border-[#f26b1d] pl-3 text-[13.5px] text-texto-suave">
-            {tips.map((t) => <p key={t}>{t}</p>)}
+            {tips.map((tip) => <p key={tip}>{tip}</p>)}
           </div>
         )}
 
@@ -215,7 +214,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
         ) : (
           <>
             <span className={`text-[44px] font-semibold leading-none tabular-nums ${close ? 'text-urgente dark:text-[#ffc0c3]' : 'text-texto'}`}>{days}</span>
-            <span className="text-[13px] text-texto-suave">{days === 1 ? 'dia' : 'dias'}</span>
+            <span className="text-[13px] text-texto-suave">{days === 1 ? t('dia') : t('dias')}</span>
           </>
         )}
       </div>

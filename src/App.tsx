@@ -23,13 +23,13 @@ import { t } from './i18n';
 
 // Five sections, no more (design-site b4c9739/#9). Pages without their own menu entry are tabs inside their section.
 const SECTIONS: { id: string; label: string; pages: [{ id: AppTab; label: string }, ...{ id: AppTab; label: string }[]] }[] = [
-  { id: 'central', label: 'Início', pages: [{ id: 'central', label: 'Início' }] },
-  { id: 'licoes', label: 'Lições', pages: [{ id: 'licoes', label: 'Lições' }] },
-  { id: 'provas', label: 'Provas', pages: [{ id: 'provas', label: 'Próximas' }, { id: 'professores', label: 'Professores' }] },
-  { id: 'notas', label: 'Notas', pages: [{ id: 'notas', label: 'Boletim' }, { id: 'estatisticas', label: 'Estatísticas' }] },
-  { id: 'avisos', label: 'Avisos', pages: [{ id: 'avisos', label: 'Avisos' }] },
+  { id: 'central', label: t('Início'), pages: [{ id: 'central', label: t('Início') }] },
+  { id: 'licoes', label: t('Lições'), pages: [{ id: 'licoes', label: t('Lições') }] },
+  { id: 'provas', label: t('Provas'), pages: [{ id: 'provas', label: t('Próximas') }, { id: 'professores', label: t('Professores') }] },
+  { id: 'notas', label: t('Notas'), pages: [{ id: 'notas', label: t('Boletim') }, { id: 'estatisticas', label: t('Estatísticas') }] },
+  { id: 'avisos', label: t('Avisos'), pages: [{ id: 'avisos', label: t('Avisos') }] },
 ];
-const mockCourses = [...new Map(mockTasks.map((t) => [t.courseId, { id: t.courseId, name: t.courseName }])).values()];
+const mockCourses = [...new Map(mockTasks.map((task) => [task.courseId, { id: task.courseId, name: task.courseName }])).values()];
 
 /** Phase 1 always runs offline with synthetic data, including without ?demo. */
 export default function App() {
@@ -62,7 +62,7 @@ export default function App() {
   }));
   return (
     <MotionConfig reducedMotion="user">
-      <DesignShell mode="demo" active={tab} sections={sections} account={link('privacidade', 'Minha conta')} controls={
+      <DesignShell mode="demo" active={tab} sections={sections} account={link('privacidade', t('Minha conta'))} controls={
         <button type="button" onClick={toggleDarkMode} className="lp-design-icon-link" aria-label={t('Modo escuro')} aria-pressed={darkMode}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></svg>
         </button>}>

@@ -4,7 +4,7 @@ import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, getWeekdayName } from '../../utils/dateUtils';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 
 interface AgendaProps {
   tasks: NormalizedTask[];
@@ -23,13 +23,13 @@ interface Bucket {
 function agendaBuckets(tasks: NormalizedTask[], completedIds: string[], now: Date): Bucket[] {
   const groups = groupTasks(tasks, completedIds, now);
   return [
-    { key: 'atrasadas', label: 'Atrasadas', tasks: groups.urgent.filter((task) => task.urgency === 'overdue'), openByDefault: true, urgent: true },
-    { key: 'hoje', label: 'Hoje', tasks: groups.urgent.filter((task) => task.urgency === 'today'), openByDefault: true },
-    { key: 'amanha', label: 'Amanhã', tasks: groups.week.filter((task) => task.daysRemaining === 1), openByDefault: true },
-    { key: 'semana', label: 'Esta semana', tasks: groups.week.filter((task) => task.daysRemaining !== 1), openByDefault: true },
-    { key: 'depois', label: 'Mais tarde', tasks: groups.later.filter((task) => task.dueDate), openByDefault: false },
-    { key: 'semdata', label: 'Sem data', tasks: groups.later.filter((task) => !task.dueDate), openByDefault: false },
-    { key: 'feitas', label: 'Feitas', tasks: groups.done, openByDefault: false },
+    { key: 'atrasadas', label: t('Atrasadas'), tasks: groups.urgent.filter((task) => task.urgency === 'overdue'), openByDefault: true, urgent: true },
+    { key: 'hoje', label: t('Hoje'), tasks: groups.urgent.filter((task) => task.urgency === 'today'), openByDefault: true },
+    { key: 'amanha', label: t('Amanhã'), tasks: groups.week.filter((task) => task.daysRemaining === 1), openByDefault: true },
+    { key: 'semana', label: t('Esta semana'), tasks: groups.week.filter((task) => task.daysRemaining !== 1), openByDefault: true },
+    { key: 'depois', label: t('Mais tarde'), tasks: groups.later.filter((task) => task.dueDate), openByDefault: false },
+    { key: 'semdata', label: t('Sem data'), tasks: groups.later.filter((task) => !task.dueDate), openByDefault: false },
+    { key: 'feitas', label: t('Feitas'), tasks: groups.done, openByDefault: false },
   ].filter((bucket) => bucket.tasks.length > 0);
 }
 
@@ -76,7 +76,7 @@ export function Agenda({ tasks, loading }: AgendaProps) {
     <section aria-label={t('Agenda de demonstração')} className="mx-auto w-full max-w-4xl rounded-card border border-borda bg-card px-3 py-4 sm:px-5">
       <h1 className="font-display text-3xl font-semibold text-texto">{t('Agenda')}</h1>
       <p className="mb-5 mt-2 text-sm text-texto-suave">
-        {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'} · {todayCount} para hoje
+        {overdueCount === 1 ? t('{n} atrasada', { n: overdueCount }) : t('{n} atrasadas', { n: overdueCount })} · {t('{n} para hoje', { n: todayCount })}
         <span className="block mt-1">{t('Somente lições fictícias. Abra uma lição para escrever sua anotação.')}</span>
       </p>
       {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
@@ -114,13 +114,13 @@ export function Section({ label, count, urgent, defaultOpen, children }: {
 }
 
 function whenLabel(task: NormalizedTask): string {
-  if (task.status === 'entregue') return 'Entregue';
-  if (!task.dueDate) return 'Sem data';
+  if (task.status === 'entregue') return t('Entregue');
+  if (!task.dueDate) return t('Sem data');
   const time = `${task.dueDate.getHours()}h${String(task.dueDate.getMinutes()).padStart(2, '0')}`;
-  if (task.urgency === 'overdue') return task.daysRemaining === 0 ? 'Prazo encerrado hoje' : `${formatShortDate(task.dueDate)}, ${time}`;
-  if (task.daysRemaining === 0) return `Hoje, ${time}`;
-  if (task.daysRemaining === 1) return `Amanhã, ${time}`;
-  return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
+  if (task.urgency === 'overdue') return task.daysRemaining === 0 ? t('Prazo encerrado hoje') : `${formatShortDate(task.dueDate)}, ${time}`;
+  if (task.daysRemaining === 0) return t('Hoje, {time}', { time });
+  if (task.daysRemaining === 1) return t('Amanhã, {time}', { time });
+  return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
 export function TaskRow({ task, done, accent }: { task: NormalizedTask; done: boolean; accent?: string }) {
@@ -156,11 +156,11 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
         {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{t('Prova')}</span>
           : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <input type="checkbox" checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
-            onChange={onToggle} aria-label={`Marcar "${task.title}" como feita`}
+            onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })}
             className="h-5 w-5 cursor-pointer accent-primaria disabled:cursor-default disabled:opacity-60" />
         </label>}
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
-          aria-label={`Detalhes de "${task.title}"`} className="min-h-11 min-w-0 flex-1 py-2.5 text-left">
+          aria-label={t('Detalhes de "{title}"', { title: task.title })} className="min-h-11 min-w-0 flex-1 py-2.5 text-left">
           <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
           <span className="mt-0.5 block break-words text-sm text-texto-suave">
             {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}
@@ -170,7 +170,7 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
         <span aria-hidden="true" className={`self-center px-2 text-texto-suave transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
       </div>
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
-        {task.dueDate && <p className="text-texto-suave">Entrega: {formatDueDate(task.dueDate)}</p>}
+        {task.dueDate && <p className="text-texto-suave">{t('Entrega: {date}', { date: formatDueDate(task.dueDate) })}</p>}
         {task.teacherName && <p className="text-texto-suave">{task.teacherName}</p>}
         {task.fromAnnouncement && <p className="text-texto-suave">{t('Encontrada num aviso do professor.')}</p>}
         {task.description && <p className="whitespace-pre-wrap break-words leading-relaxed text-texto">{task.description}</p>}
@@ -179,7 +179,7 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
         ))}</ul>}
         <label className="block text-texto-suave">{t('Anotação')}
           <textarea value={note} onChange={(event) => onNoteChange(event.target.value)} rows={2}
-            aria-label={`Anotação de "${task.title}"`} maxLength={10_000}
+            aria-label={t('Anotação de "{title}"', { title: task.title })} maxLength={10_000}
             className="mt-1 w-full resize-y rounded-lg border border-borda bg-card p-2 text-texto" />
         </label>
         <p className="text-xs text-texto-suave">{t('Acesso ao Classroom desativado na demonstração.')}</p>

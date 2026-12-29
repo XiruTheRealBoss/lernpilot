@@ -83,7 +83,7 @@ function FallbackIntro({ onDone }: { onDone: () => void }) {
       )}
       <div className="lp-landing-intro-logo" aria-hidden="true">
         <span className="lp-landing-intro-plane"><LogoMark /></span>
-        <span className="lp-landing-intro-name">{t('lernpilot')}</span>
+        <span className="lp-landing-intro-name">lernpilot</span>
       </div>
       {stage !== 'out' && <button type="button" className="lp-landing-intro-skip" onClick={() => setStage('out')}>{t('Pular introdução')}</button>}
     </div>

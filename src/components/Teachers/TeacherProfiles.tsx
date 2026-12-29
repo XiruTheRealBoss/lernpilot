@@ -13,7 +13,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
 
   return (
     <div className="space-y-4">
-      <DesignPageHead eyebrow="Estilo de prova" title={t('Professores')}>
+      <DesignPageHead eyebrow={t('Estilo de prova')} title={t('Professores')}>
         {t('Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração ficam neste navegador.')}
       </DesignPageHead>
       <form
@@ -44,7 +44,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
   const style = useStudyStore((s) => s.teacherStyles[profile.name]) ?? EMPTY_STYLE;
   const setStyle = useStudyStore((s) => s.setTeacherStyle);
   const update = (patch: Partial<TeacherStyle>) => setStyle(profile.name, patch);
-  const pending = profile.tasks.filter((t) => t.status !== 'entregue').length;
+  const pending = profile.tasks.filter((task) => task.status !== 'entregue').length;
 
   const summary = styleSummary(style);
 
@@ -55,7 +55,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
         {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[13.5px]">{profile.courses.join(', ')}</span>}
         {profile.tasks.length > 0 && (
           <span className="lp-supporting-muted block text-[13px]">
-            {profile.tasks.length} {profile.tasks.length === 1 ? 'lição' : 'lições'}, {pending} {pending === 1 ? 'pendente' : 'pendentes'}
+            {profile.tasks.length === 1 ? t('{n} lição', { n: profile.tasks.length }) : t('{n} lições', { n: profile.tasks.length })}, {pending === 1 ? t('{n} pendente', { n: pending }) : t('{n} pendentes', { n: pending })}
           </span>
         )}
         {summary.length > 0 && <span className="mt-1 block truncate text-[13px]">{summary.join(' · ')}</span>}
@@ -94,12 +94,12 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
 /** Resumo curto do estilo, usado no card da prova. */
 export function styleSummary(style: TeacherStyle | undefined): string[] {
   if (!style) return [];
-  const diff = { facil: 'Fácil', media: 'Média', dificil: 'Difícil', '': '' }[style.difficulty];
+  const diff = { facil: t('Fácil'), media: t('Média'), dificil: t('Difícil'), '': '' }[style.difficulty];
   return [
-    style.questionTypes && `Questões: ${style.questionTypes}`,
-    diff && `Dificuldade: ${diff}`,
-    style.typicalTopics && `Sempre cai: ${style.typicalTopics}`,
-    style.pointsPerSection && `Pontos: ${style.pointsPerSection}`,
-    style.notes && `Dica: ${style.notes}`,
+    style.questionTypes && t('Questões: {value}', { value: style.questionTypes }),
+    diff && t('Dificuldade: {value}', { value: diff }),
+    style.typicalTopics && t('Sempre cai: {value}', { value: style.typicalTopics }),
+    style.pointsPerSection && t('Pontos: {value}', { value: style.pointsPerSection }),
+    style.notes && t('Dica: {value}', { value: style.notes }),
   ].filter(Boolean) as string[];
 }

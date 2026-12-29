@@ -14,10 +14,10 @@ interface DesignStatisticsExample {
 // Presentation fixtures only. Learning Analytics has no account API yet.
 const example: DesignStatisticsExample = {
   subjects: [{ label: 'Matemática', value: 8.4 }, { label: 'Português', value: 7.8 }, { label: 'História', value: 7.2 }],
-  timeline: [{ x: 'ago', y: 7.1, detail: 'agosto' }, { x: 'set', y: 7.6, detail: 'setembro' }, { x: 'out', y: 7.8, detail: 'outubro' }, { x: 'nov', y: 8.2, detail: 'novembro' }],
-  weeks: [1, 2, 0, 1, 0, 0, 0, 0].map((value, index) => ({ x: String(index + 1), value, detail: `Semana ${index + 1}` })),
-  tasks: [{ label: 'Concluídas', value: 8, color: C.good }, { label: 'Pendentes', value: 3, color: C.series }, { label: 'Atrasadas', value: 1, color: C.bad }],
-  attendance: [{ label: 'Matemática', value: 2, max: 18, figure: '2 de 18' }, { label: 'História', value: 1, max: 16, figure: '1 de 16' }],
+  timeline: [{ x: t('ago'), y: 7.1, detail: t('agosto') }, { x: t('set'), y: 7.6, detail: t('setembro') }, { x: t('out'), y: 7.8, detail: t('outubro') }, { x: t('nov'), y: 8.2, detail: t('novembro') }],
+  weeks: [1, 2, 0, 1, 0, 0, 0, 0].map((value, index) => ({ x: String(index + 1), value, detail: t('Semana {n}', { n: index + 1 }) })),
+  tasks: [{ label: t('Concluídas'), value: 8, color: C.good }, { label: t('Pendentes'), value: 3, color: C.series }, { label: t('Atrasadas'), value: 1, color: C.bad }],
+  attendance: [{ label: 'Matemática', value: 2, max: 18, figure: t('{n} de {total}', { n: 2, total: 18 }) }, { label: 'História', value: 1, max: 16, figure: t('{n} de {total}', { n: 1, total: 16 }) }],
 };
 
 function Tile({ label, value, note }: { label: string; value: ReactNode; note: string }) {
@@ -51,21 +51,21 @@ export function Statistics() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title={t('Média por matéria')} note={t('Valores fictícios de 0 a 10')} table={{ head: ['Matéria', 'Média'], rows: subjects.map(row => [row.label, fmt1(row.value)]) }}>
+        <ChartCard title={t('Média por matéria')} note={t('Valores fictícios de 0 a 10')} table={{ head: [t('Matéria'), t('Média')], rows: subjects.map(row => [row.label, fmt1(row.value)]) }}>
           <RankedBars rows={subjects} />
         </ChartCard>
-        <ChartCard title={t('Evolução das notas')} note={t('Valores fictícios por mês')} table={{ head: ['Mês', 'Média'], rows: timeline.map(point => [point.detail, fmt1(point.y)]) }}>
+        <ChartCard title={t('Evolução das notas')} note={t('Valores fictícios por mês')} table={{ head: [t('Mês'), t('Média')], rows: timeline.map(point => [point.detail, fmt1(point.y)]) }}>
           <LineChart points={timeline} label={t('Média mensal de exemplo')} />
         </ChartCard>
-        <ChartCard title={t('Provas por semana')} note={t('Próximas oito semanas de exemplo')} table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [week.detail, week.value]) }}>
+        <ChartCard title={t('Provas por semana')} note={t('Próximas oito semanas de exemplo')} table={{ head: [t('Semana'), t('Provas')], rows: weeks.map(week => [week.detail, week.value]) }}>
           <Columns cols={weeks} label={t('Provas por semana')} />
         </ChartCard>
-        <ChartCard title={t('Situação das lições')} note={t('Conclusões locais de exemplo')} table={{ head: ['Situação', 'Quantidade'], rows: tasks.map(task => [task.label, task.value]) }}>
+        <ChartCard title={t('Situação das lições')} note={t('Conclusões locais de exemplo')} table={{ head: [t('Situação'), t('Quantidade')], rows: tasks.map(task => [task.label, task.value]) }}>
           <SegmentedBar parts={tasks} />
         </ChartCard>
       </div>
 
-      <ChartCard title={t('Faltas por matéria')} note={t('Exemplo visual, sem dados da escola')} table={{ head: ['Matéria', 'Faltas', 'Aulas dadas'], rows: attendance.map(row => [row.label, row.value, row.max]) }}>
+      <ChartCard title={t('Faltas por matéria')} note={t('Exemplo visual, sem dados da escola')} table={{ head: [t('Matéria'), t('Faltas'), t('Aulas dadas')], rows: attendance.map(row => [row.label, row.value, row.max]) }}>
         <MeterList rows={attendance} />
       </ChartCard>
     </section>

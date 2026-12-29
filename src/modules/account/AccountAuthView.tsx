@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Brand } from '../../design/Brand';
 import './account-design.css';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 export interface AccountAuthViewProps {
   mode: 'login' | 'register';
@@ -60,12 +60,12 @@ export function AccountAuthView({
       </header>
       <main className="lp-account-grid">
         <section className="lp-account-intro" aria-labelledby="account-pitch">
-          <h1 id="account-pitch">Notas, provas e lições <span>{t('numa tela só')}</span>.</h1>
+          <h1 id="account-pitch">{tx('Notas, provas e lições {screen}.', { screen: <span>{t('numa tela só')}</span> })}</h1>
           <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
           <dl className="lp-account-sources">
-            <div><dt>Conta de teste <span>{t('Lições e notas manuais no servidor local')}</span></dt><dd>{t('Local')}</dd></div>
-            <div><dt>Demonstração <span>{t('Agenda, provas e estatísticas de exemplo')}</span></dt><dd>{t('Offline')}</dd></div>
-            <div><dt>Integrações escolares <span>{t('Google, Lyceum e Apple')}</span></dt><dd>{t('Desativadas')}</dd></div>
+            <div><dt>{tx('Conta de teste {detail}', { detail: <span>{t('Lições e notas manuais no servidor local')}</span> })}</dt><dd>{t('Local')}</dd></div>
+            <div><dt>{tx('Demonstração {detail}', { detail: <span>{t('Agenda, provas e estatísticas de exemplo')}</span> })}</dt><dd>{t('Offline')}</dd></div>
+            <div><dt>{tx('Integrações escolares {detail}', { detail: <span>{t('Google, Lyceum e Apple')}</span> })}</dt><dd>{t('Desativadas')}</dd></div>
           </dl>
           <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
         </section>
@@ -73,7 +73,7 @@ export function AccountAuthView({
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           {loading ? <p role="status">{t('Verificando sessão…')}</p> : (
             <section className="lp-account-login" aria-label={t('Autenticação de teste')}>
-              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>
+              <h2>{mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</h2>
               <p>{t('Use só um e-mail e uma senha de teste.')}</p>
               <form onSubmit={onSubmit}>
                 <div>
@@ -81,7 +81,7 @@ export function AccountAuthView({
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
                     <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                      required maxLength={254} placeholder={t('aluno-a@example.test')} value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
+                      required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
                   </div>
                 </div>
                 <div>
@@ -92,15 +92,15 @@ export function AccountAuthView({
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={password}
                       onChange={(e) => onPasswordChange(e.target.value)} disabled={busy} />
                     <button type="button" className="lp-account-password-toggle" onClick={() => setShowPassword((value) => !value)}
-                      disabled={busy} aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={showPassword}>
+                      disabled={busy} aria-label={showPassword ? t('Esconder senha') : t('Mostrar senha')} aria-pressed={showPassword}>
                       <AccountIcon kind={showPassword ? 'eye-off' : 'eye'} />
                     </button>
                   </div>
                 </div>
-                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</button>
+                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? t('Aguarde…') : mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</button>
               </form>
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
-                {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
+                {mode === 'login' ? t('Criar uma conta de teste') : t('Já tenho uma conta de teste')}
               </button>
               <p><a href="/account">{t('Já entrei: recarregar')}</a></p>
             </section>

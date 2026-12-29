@@ -4,6 +4,7 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
   type EditGrade, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput, type SaveGradeTarget, type SaveGradingProfile,
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
+import { t } from '../../i18n';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -25,18 +26,18 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new ApiError(0, 'UNAVAILABLE', 'Servidor local indisponível. Verifique a infraestrutura de teste.');
+    throw new ApiError(0, 'UNAVAILABLE', t('Servidor local indisponível. Verifique a infraestrutura de teste.'));
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const code = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
     throw new ApiError(response.status, code.success ? code.data.error.code : 'REQUEST_FAILED',
-      response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? 'Sessão alterada ou encerrada. Entre novamente.' :
-        response.status === 429 ? 'Muitas tentativas. Aguarde antes de tentar novamente.' :
-          response.status === 400 ? 'Confira os campos informados.' : 'Não foi possível concluir a solicitação.');
+      response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? t('Sessão alterada ou encerrada. Entre novamente.') :
+        response.status === 429 ? t('Muitas tentativas. Aguarde antes de tentar novamente.') :
+          response.status === 400 ? t('Confira os campos informados.') : t('Não foi possível concluir a solicitação.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
-  if (!parsed.success) throw new ApiError(502, 'INVALID_RESPONSE', 'Resposta inesperada do servidor local.');
+  if (!parsed.success) throw new ApiError(502, 'INVALID_RESPONSE', t('Resposta inesperada do servidor local.'));
   return parsed.data.data;
 }
 
@@ -49,7 +50,7 @@ export const accountClient = {
       session,
       z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict(),
     ]), 'POST', { email, password });
-    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', 'Confirmação necessária. Verifique a configuração de e-mail do Supabase local.');
+    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', t('Confirmação necessária. Verifique a configuração de e-mail do Supabase local.'));
     csrfToken = result.csrfToken;
     return result.user;
   },

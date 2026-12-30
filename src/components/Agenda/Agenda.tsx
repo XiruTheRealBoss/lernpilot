@@ -4,6 +4,7 @@ import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, getWeekdayName } from '../../utils/dateUtils';
+import { CheckCircle, Chevron } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
 
 interface AgendaProps {
@@ -103,7 +104,7 @@ export function Section({ label, count, urgent, defaultOpen, children }: {
       <h2>
         <button type="button" aria-label={`${label} ${count}`} aria-expanded={open} aria-controls={contentId} onClick={() => setOpen((value) => !value)}
           className="flex min-h-12 w-full items-center gap-3 px-2 text-left">
-          <span aria-hidden="true" className={`text-texto-suave transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+          <Chevron open={open} />
           <span className={`font-display text-[17px] font-semibold ${urgent ? 'text-urgente' : 'text-texto'}`}>{label}</span>
           <span className="ml-auto text-sm text-texto-suave tabular-nums">{count}</span>
         </button>
@@ -123,14 +124,14 @@ function whenLabel(task: NormalizedTask): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
-export function TaskRow({ task, done, accent }: { task: NormalizedTask; done: boolean; accent?: string }) {
+export function TaskRow({ task, done, accent, onToggle }: { task: NormalizedTask; done: boolean; accent?: string; onToggle?: (taskId: string) => void }) {
   const isCompleted = useTasksStore((state) => state.isCompleted(task.id));
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
   const note = useTasksStore((state) => state.notes[task.id] ?? '');
   const setNote = useTasksStore((state) => state.setNote);
   return (
     <TaskRowView task={task} done={done} accent={accent} isCompleted={isCompleted} note={note}
-      onToggle={() => toggleCompleted(task.id)} onNoteChange={(value) => setNote(task.id, value)} />
+      onToggle={() => (onToggle ?? toggleCompleted)(task.id)} onNoteChange={(value) => setNote(task.id, value)} />
   );
 }
 
@@ -151,23 +152,24 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
   const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue'
     && looksLikeTest(task) && !/exerc|lista|li[çc][ãa]o|atividade|trabalho|entreg|estud|revis|resum|resolv|traz/i.test(task.title);
   return (
-    <li className="pl-2 sm:pl-7">
+    <li>
       <div className="flex items-start gap-1">
         {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{t('Prova')}</span>
           : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
-          <input type="checkbox" checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
-            onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })}
-            className="h-5 w-5 cursor-pointer accent-primaria disabled:cursor-default disabled:opacity-60" />
+          <CheckCircle checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
+            onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })} />
         </label>}
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
-          aria-label={t('Detalhes de "{title}"', { title: task.title })} className="min-h-11 min-w-0 flex-1 py-2.5 text-left">
-          <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
-          <span className="mt-0.5 block break-words text-sm text-texto-suave">
-            {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}
-            {task.courseName} · <span className={done ? 'text-ok' : task.urgency === 'overdue' || task.urgency === 'today' ? 'text-urgente' : ''}>{whenLabel(task)}</span>
+          aria-label={t('Detalhes de "{title}"', { title: task.title })} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left">
+          <span className="min-w-0 flex-1">
+            <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
+            <span className="mt-0.5 block break-words text-sm text-texto-suave">
+              {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}
+              {task.courseName} · <span className={done ? 'text-ok' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{whenLabel(task)}</span>
+            </span>
           </span>
+          <Chevron open={open} />
         </button>
-        <span aria-hidden="true" className={`self-center px-2 text-texto-suave transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
       </div>
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
         {task.dueDate && <p className="text-texto-suave">{t('Entrega: {date}', { date: formatDueDate(task.dueDate) })}</p>}

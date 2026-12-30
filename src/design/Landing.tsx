@@ -172,12 +172,10 @@ function Step({ p, i, text, still }: { p: MotionValue<number>; i: number; text: 
   const fill = useTransform(p, [at - 0.04, at], ['#04102b', '#ff8a3d']);
   const ink = useTransform(p, [at - 0.04, at], ['#ff8a3d', '#04102b']);
   const pop = useTransform(p, [at - 0.04, at, at + 0.08], [1, 1.18, 1]);
-  const opacity = useTransform(p, [at - 0.14, at], [0.2, 1]);
-  const y = useTransform(p, [at - 0.14, at], [28, 0]);
   return (
     <li>
       <motion.span className="lp-landing-step-number" style={still ? undefined : { backgroundColor: fill, color: ink, scale: pop }}>{i + 1}</motion.span>
-      <motion.p style={still ? undefined : { opacity, y }}>{text}</motion.p>
+      <p>{text}</p>
     </li>
   );
 }
@@ -195,7 +193,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <div className="lp-design-top-links">
             <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <LanguageSelect className="lp-design-language" />
             <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
           </div>
@@ -204,51 +202,53 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <h1>{tx('Toda a sua escola, num lugar {only}.', { only: <em>{t('só')}</em> })}</h1>
           <p>{t('Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.')}</p>
           <div className="lp-design-actions">
-            <a className="lp-design-button lp-design-primary" href={loginHref}>{t('Entrar na conta de teste')}</a>
-            <a className="lp-design-button" href={demoHref}>{t('Abrir demonstração')}</a>
+            <a className="lp-design-button lp-design-primary" href={demoHref}>{t('Abrir demonstração')}</a>
+            <a className="lp-design-button" href={loginHref}>{t('Entrar na conta de teste')}</a>
           </div>
+          <p className="!text-sm">{t('A demonstração abre sem cadastro.')}</p>
         </HeroCopy>
       </header>
       <main>
         <DevicePreview />
         <section className="lp-design-section" id="recursos">
-          <ScrollIn className="lp-landing-panel" rise={60}>
+          <ScrollIn className="lp-landing-panel">
             <h2>{t('O que tem na central')}</h2>
             <div className="lp-landing-resource-grid">
-              {FEATURES.map(({ title, text }, i) => (
-                <ScrollIn key={title} i={(i % 3) + 1} className="lp-landing-resource">
+              {FEATURES.map(({ title, text }) => (
+                <div key={title} className="lp-landing-resource">
                   <h3>{title}</h3>
                   <p>{text}</p>
-                </ScrollIn>
+                </div>
               ))}
             </div>
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight" id="como">
-          <ScrollIn className="lp-landing-panel" rise={60}>
+        <section className="lp-design-section" id="como">
+          <ScrollIn className="lp-landing-panel">
             <h2>{t('Como funciona')}</h2>
             <Steps />
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight" id="privacidade">
-          <ScrollIn className="lp-landing-panel" rise={60}>
+        <section className="lp-design-section" id="privacidade">
+          <ScrollIn className="lp-landing-panel">
             <h2>{t('Seus dados')}</h2>
             <div className="lp-landing-privacy-grid">
-              {PRIVACY.map(({ symbol, text }, i) => (
-                <ScrollIn key={symbol} i={i + 1}>
+              {PRIVACY.map(({ symbol, text }) => (
+                <div key={symbol}>
                   <PrivacyMark symbol={symbol} />
                   <p>{text}</p>
-                </ScrollIn>
+                </div>
               ))}
             </div>
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight lp-landing-cta" id="cta">
-          <ScrollIn className="lp-landing-panel lp-landing-cta-panel" grow={0.85}>
+        <section className="lp-design-section lp-landing-cta" id="cta">
+          <ScrollIn className="lp-landing-panel lp-landing-cta-panel">
             <h2>{t('Amanhã tem prova? Abra a central e confira.')}</h2>
-            <ScrollIn i={1} className="lp-design-actions">
-              <a className="lp-design-button lp-design-primary" href={loginHref}>{t('Entrar na conta de teste')}</a>
-            </ScrollIn>
+            <div className="lp-design-actions">
+              <a className="lp-design-button lp-design-primary" href={demoHref}>{t('Abrir demonstração')}</a>
+              <a className="lp-design-button" href={loginHref}>{t('Entrar na conta de teste')}</a>
+            </div>
           </ScrollIn>
         </section>
       </main>

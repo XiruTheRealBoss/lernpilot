@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { PrintBrandMark } from '../../design/Brand';
-import { secondary } from './GradeCenterForms';
 import type { GradeOverview } from './overview';
 import './overview-print.css';
 import { locale, t } from '../../i18n';
@@ -89,9 +88,9 @@ export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
     flushSync(() => setPrinting(true));
     window.print();
   }
-  return <div className="space-y-1">
-    <button type="button" className={secondary} onClick={print}>{t('Salvar visão geral em PDF')}</button>
-    <p className="text-sm text-texto-suave">{t('Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o Lernpilot não pode apagá-lo.')}</p>
+  return <div>
+    <button type="button" className="min-h-11 text-sm font-semibold text-primaria underline underline-offset-4" onClick={print}>{t('Salvar visão geral em PDF')}</button>
+    <p className="text-xs text-texto-suave">{t('Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o Lernpilot não pode apagá-lo.')}</p>
     {printing && createPortal(<Sheet overview={overview} />, document.body)}
   </div>;
 }

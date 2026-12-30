@@ -7,6 +7,13 @@ async function selectSection(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name, exact: true }).click();
 }
 
+/** The profile switch lives on the page behind the person icon. */
+async function selectProfile(page: Page, profile: string) {
+  await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
+  await page.getByLabel('Perfil de exemplo').selectOption(profile);
+  await page.waitForURL((url) => url.searchParams.get('profile') === profile);
+}
+
 test('isolated demo works across tabs without external requests or credentials', async ({ page }, testInfo) => {
   const external: string[] = [];
   const dataRequests: string[] = [];
@@ -47,12 +54,10 @@ test('isolated demo works across tabs without external requests or credentials',
   await page.getByLabel('Data', { exact: true }).fill('2026-12-10');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-b');
-  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-b');
+  await selectProfile(page, 'demo-b');
   await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toHaveCount(0);
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-a');
-  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-a');
+  await selectProfile(page, 'demo-a');
   await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
   await selectSection(page, 'Provas');
@@ -94,11 +99,13 @@ test('home preserves status, calendar, task notes and profile isolation', async 
   await expect(details()).toBeVisible();
   await page.screenshot({ path: `artifacts/home-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-b');
+  await selectProfile(page, 'demo-b');
+  await selectSection(page, 'Lições');
   await page.getByRole('button', { name: /^Sem data / }).click();
   await details().click();
   await expect(page.getByLabel(`Anotação de "${title}"`)).toHaveValue('');
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-a');
+  await selectProfile(page, 'demo-a');
+  await selectSection(page, 'Lições');
   await page.getByRole('button', { name: /^Sem data / }).click();
   await expect(page.getByLabel(`Anotação de "${title}"`)).toHaveValue('Somente anotação fictícia A');
   await page.getByRole('button', { name: /^Filtrar/ }).click();

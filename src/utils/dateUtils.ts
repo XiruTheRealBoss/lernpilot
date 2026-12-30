@@ -101,6 +101,11 @@ export function formatShortDate(date: Date | null): string {
   return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit' }).format(date);
 }
 
+/** Dia da semana e data curta (ex: "Quinta-feira, 19/06"). */
+export function formatWeekdayDate(date: Date): string {
+  return `${getWeekdayName(date)}, ${formatShortDate(date)}`;
+}
+
 /** Retorna o nome do dia da semana em pt-BR (ex: "Quinta-feira"). */
 export function getWeekdayName(date: Date): string {
   const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(date);

@@ -9,7 +9,7 @@ import { Home } from './components/Home/Home';
 import { AnnouncementsList } from './components/Announcements/AnnouncementsList';
 import { TeacherProfiles } from './components/Teachers/TeacherProfiles';
 import { TestPrep } from './components/Tests/TestPrep';
-import { PrivacyPolicy, deleteAllData } from './components/Privacy/Privacy';
+import { PrivacyPolicy } from './components/Privacy/Privacy';
 import { buildTeacherProfiles, useStudyStore, type AppTab } from './hooks/useStudy';
 import { GradeDemo } from './modules/grades/GradeDemo';
 import { getDemoProfileId } from './infrastructure/runtime';
@@ -82,24 +82,9 @@ export default function App() {
           {tab === 'provas' && <TestPrep tasks={displayedTasks} teachers={profiles.map((p) => p.name)} />}
           {tab === 'professores' && <TeacherProfiles profiles={profiles} />}
           {tab === 'notas' && <GradeDemo key={profile} />}
-          {tab === 'estatisticas' && <Statistics />}
+          {tab === 'estatisticas' && <Statistics tasks={displayedTasks} />}
           {tab === 'privacidade' && <PrivacyPolicy />}
-          <label className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
-            {t('Perfil de exemplo')}
-            <select value={profile} onChange={(event) => {
-              const url = new URL(window.location.href);
-              url.searchParams.set('demo', '');
-              url.searchParams.set('profile', event.target.value);
-              window.location.assign(url.href);
-            }} className="min-h-11 rounded-lg border border-borda bg-card p-2">
-              <option value="demo-a">{t('Demo A')}</option><option value="demo-b">{t('Demo B')}</option>
-            </select>
-          </label>
         </div>
-        <footer className="max-w-7xl w-full mx-auto px-4 py-6 flex flex-wrap gap-4 text-xs text-texto-suave">
-          <button onClick={() => setTab('privacidade')} className="min-h-11 dark:text-[#b0c0dc]">{t('Privacidade')}</button>
-          <button onClick={deleteAllData} className="min-h-11 text-urgente dark:text-[#ffc0c3]">{t('Apagar dados deste perfil')}</button>
-        </footer>
       </DesignShell>
       <DemoIntro />
     </MotionConfig>

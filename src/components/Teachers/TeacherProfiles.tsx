@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DesignCard, DesignPageHead } from '../../design/DesignUi';
+import { Chevron, DesignCard, DesignPageHead } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
 import { EMPTY_STYLE, useStudyStore, type TeacherProfile, type TeacherStyle } from '../../hooks/useStudy';
 import { t } from '../../i18n';
@@ -30,7 +30,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
       {profiles.length === 0 ? (
         <DesignCard className="!p-6"><p className="lp-supporting-muted">{t('Adicione um professor fictício para testar.')}</p></DesignCard>
       ) : (
-        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-3 md:grid-cols-2">
           {profiles.map((p) => (
             <TeacherCard key={p.name} profile={p} />
           ))}
@@ -49,16 +49,19 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
   const summary = styleSummary(style);
 
   return (
-    <details className="lp-design-card">
-      <summary className="min-h-11 cursor-pointer">
-        <h2 className="!mb-0 inline">{profile.name}</h2>
-        {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[13.5px]">{profile.courses.join(', ')}</span>}
-        {profile.tasks.length > 0 && (
-          <span className="lp-supporting-muted block text-[13px]">
-            {profile.tasks.length === 1 ? t('{n} lição', { n: profile.tasks.length }) : t('{n} lições', { n: profile.tasks.length })}, {pending === 1 ? t('{n} pendente', { n: pending }) : t('{n} pendentes', { n: pending })}
-          </span>
-        )}
-        {summary.length > 0 && <span className="mt-1 block truncate text-[13px]">{summary.join(' · ')}</span>}
+    <details className="lp-design-card group">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <div className="min-w-0 flex-1">
+          <h2 className="!mb-0">{profile.name}</h2>
+          {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[13.5px]">{profile.courses.join(', ')}</span>}
+          {profile.tasks.length > 0 && (
+            <span className="lp-supporting-muted block text-[13px]">
+              {profile.tasks.length === 1 ? t('{n} lição', { n: profile.tasks.length }) : t('{n} lições', { n: profile.tasks.length })}, {pending === 1 ? t('{n} pendente', { n: pending }) : t('{n} pendentes', { n: pending })}
+            </span>
+          )}
+          {summary.length > 0 && <span className="mt-1 block truncate text-[13px]">{summary.join(' · ')}</span>}
+        </div>
+        <Chevron className="group-open:rotate-90" />
       </summary>
       <div className="mt-3 flex flex-col gap-3">
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">

@@ -1,13 +1,14 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { DesignPageHead } from '../../design/DesignUi';
+import { CheckCircle, DaysTile, DesignPageHead } from '../../design/DesignUi';
+import '../../design/supporting-pages.css';
 import { validDateInput } from '../../infrastructure/storageValidation';
 import type { NormalizedTask } from '../../types';
-import { getDaysRemaining } from '../../utils/dateUtils';
+import { formatWeekdayDate, getDaysRemaining } from '../../utils/dateUtils';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
 
-const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave focus:border-primaria focus:ring-2 focus:ring-primaria/30';
+const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
 const parseDate = (s: string) => (s ? new Date(`${s}T23:59`) : null);
 
@@ -54,39 +55,49 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 }
 
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
+  // Tests found in the lessons count as tests: one list, nearest first, undated ones at the end.
+  const rows = [
+    ...suggestions.map((task) => ({ date: toDateInput(task.dueDate) || '9999', card: <FoundTest key={task.id} task={task} onPlan={() => onPlan(task)} /> })),
+    ...tests.map((test) => ({ date: test.date, card: renderCard(test) })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <DesignPageHead eyebrow={t('Provas')} title={t('Próximas provas')} action={
         <button type="button" onClick={onCreate}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primaria px-4 text-sm font-semibold text-white transition-colors hover:bg-primaria/90">
-          <span aria-hidden="true">+</span> {t('Marcar prova')}
+          className="lp-supporting-button">
+          {t('Marcar prova')}
         </button>
       }>
         {t('Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.')}
       </DesignPageHead>
 
-      {suggestions.length > 0 && (
-        <div className="space-y-2 rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 p-4 dark:bg-blue-950/30">
-          <p className="text-sm text-texto-suave">{t('Parecem provas nas lições da demonstração:')}</p>
-          {suggestions.map((task) => (
-            <div key={task.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-texto min-w-0">{task.title} <span className="text-texto-suave">({task.courseName})</span></span>
-              <button type="button" onClick={() => onPlan(task)} className="min-h-11 text-sm font-bold text-primaria whitespace-nowrap hover:underline">
-                {t('Planejar')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
       {editing && <TestForm key={editing.id} test={editing} teachers={teachers} onDone={onDone} />}
 
-      {tests.length === 0 && !editing ? (
+      {rows.length === 0 && !editing ? (
         <p className="text-center text-texto-suave py-8">{t('Nenhuma prova marcada ainda.')}</p>
       ) : (
-        tests.map(renderCard)
+        rows.map((row) => row.card)
       )}
     </div>
+  );
+}
+
+/** A test found in a lesson or notice, not planned yet. */
+function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void }) {
+  const days = getDaysRemaining(task.dueDate);
+  return (
+    <article className="flex items-center gap-3 rounded-card border border-borda bg-card p-3 sm:px-5">
+      {days !== null && <DaysTile days={days} />}
+      <div className="min-w-0 flex-1">
+        <h2 className="break-words font-semibold text-texto">{t('Prova de {subject}', { subject: task.courseName })}</h2>
+        <p className="text-sm text-texto-suave">{task.dueDate ? formatWeekdayDate(task.dueDate) : t('Sem data')}</p>
+        <p className="break-words text-sm text-texto-suave">{task.fromAnnouncement ? t('Encontrada num aviso do professor.') : task.title}</p>
+      </div>
+      <button type="button" onClick={onPlan} aria-label={t('Planejar') + ': ' + task.courseName} className="min-h-11 shrink-0 px-2 text-sm font-bold text-primaria hover:underline">
+        {t('Planejar')}
+      </button>
+    </article>
   );
 }
 
@@ -128,7 +139,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       </label>
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">{t('Cancelar')}</button>
-        <button className="min-h-11 text-sm font-semibold text-white bg-primaria hover:bg-primaria/90 rounded-lg px-4 py-2">{t('Salvar')}</button>
+        <button className="lp-supporting-button">{t('Salvar')}</button>
       </div>
     </form>
   );
@@ -174,12 +185,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
               {test.topics.map((topic, i) => (
                 <li key={i}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-texto">
-                    <input
-                      type="checkbox"
-                      checked={topic.done}
-                      onChange={() => onToggleTopic(i)}
-                      className="h-4 w-4 shrink-0 accent-primaria"
-                    />
+                    <CheckCircle checked={topic.done} onChange={() => onToggleTopic(i)} />
                     <span className={topic.done ? 'line-through text-texto-suave' : ''}>{topic.text}</span>
                   </label>
                 </li>

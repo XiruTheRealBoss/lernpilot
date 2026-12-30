@@ -37,7 +37,10 @@ test('design entries and direct demo pages stay responsive and offline', async (
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('table').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
   await expect(page.getByLabel('Perfil de exemplo')).toHaveValue('demo-b');
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Seu semestre em números' })).toBeVisible();
   const mobileMenu = page.getByRole('button', { name: 'Abrir menu', exact: true });
   if (await mobileMenu.isVisible()) {
     await mobileMenu.click();
@@ -49,7 +52,7 @@ test('design entries and direct demo pages stay responsive and offline', async (
   await expect(page).toHaveURL(/\/provas\?profile=demo-b$/);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Seu semestre em números' })).toBeVisible();
-  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await page.screenshot({ path: `artifacts/unified-design/statistics-${testInfo.project.name}.png`, fullPage: true });
   for (const [path, name] of [
     ['/tarefas', 'Painel de estudos de demonstração'],

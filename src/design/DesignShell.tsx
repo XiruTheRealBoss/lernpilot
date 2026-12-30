@@ -90,13 +90,11 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
           )}
         </div>
       </header>
-      <div className="lp-design-workspace">
+      <div className={`lp-design-workspace ${demo ? 'lp-design-demo' : ''}`}>
         {demo && (
-          <div className="lp-design-demo-banner flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span role="status">{tx('{demo} Dados inventados: não digite nada real.', { demo: <strong>{t('Demonstração.')}</strong> })}</span>
-            <a href="/" className="inline-flex min-h-11 items-center font-semibold text-[#a8410e] underline underline-offset-4">
-              {t('Sair da demonstração')}
-            </a>
+          <div className="lp-design-demo-banner">
+            <span role="status">{tx('{demo} Dados inventados: não digite nada real.', { demo: <strong className="hidden sm:inline">{t('Demonstração.')}</strong> })}</span>
+            <a href="/" aria-label={t('Sair da demonstração')}>{t('Sair')}</a>
           </div>
         )}
         <main id={contentId} tabIndex={-1} className="lp-design-content">
@@ -109,10 +107,15 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
           )}
           {children}
         </main>
-        <footer className="lp-design-footer"><BrandMark />{' '}{t('Aplicação local de testes.')}<LanguageSelect className="lp-design-language ml-auto" /></footer>
+        <footer className="lp-design-footer">
+          {demo ? <span className="inline-flex items-center gap-2">{tx('{brand} Não é um app oficial da escola. © {year}', { brand: <BrandMark />, year: new Date().getFullYear() })}</span>
+            : <><BrandMark />{' '}{t('Aplicação local de testes.')}</>}
+          {demo && account && <NavEntry item={account} current={false} className="min-h-11 content-center underline underline-offset-4">{t('Privacidade')}</NavEntry>}
+          <LanguageSelect className={`lp-design-language ${demo ? 'sm:ml-auto' : 'ml-auto'}`} />
+        </footer>
       </div>
       <nav aria-label={t('Seções')} className="lp-design-tabbar">
-        <div style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+        <div style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
           {sections.map((section) => (
             <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
               <NavIcon name={section.id} />

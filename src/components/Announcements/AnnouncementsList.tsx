@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import type { NormalizedAnnouncement } from '../../types';
+import { Chevron } from '../../design/DesignUi';
 import '../../design/design.css';
 import '../../design/supporting-pages.css';
 
@@ -23,7 +24,7 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
             {announcement.courseName}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
           </span>
         </span>
-        <span aria-hidden="true" className="lp-supporting-muted group-open:rotate-90">›</span>
+        <Chevron className="group-open:rotate-90" />
       </summary>
       <p className="lp-supporting-notice-label">Aviso de exemplo, sem conexão com a escola.</p>
     </details>
@@ -50,8 +51,8 @@ export function AnnouncementsList({ announcements, promos = [] }: AnnouncementsL
         ))}
       </ul>
       {promos.length > 0 && (
-        <details className="space-y-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{t('Divulgação da escola ({n})', { n: promos.length })}</summary>
+        <details className="group/promos space-y-3">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"><Chevron className="group-open/promos:rotate-90" />{t('Divulgação da escola ({n})', { n: promos.length })}</summary>
           <p className="lp-supporting-muted text-sm">O Alex, assistente do Lernpilot, separou estes para não esconder os avisos que importam.</p>
           <ul className="space-y-3">
             {[...promos].sort(byNewest).map((announcement) => (

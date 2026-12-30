@@ -44,6 +44,20 @@ describe('integrated Home dashboard', () => {
     expect(screen.getAllByRole('button', { name: /^Detalhes de / })).toHaveLength(8);
   });
 
+  it('offers undo for five seconds after a lesson is ticked', () => {
+    render(<Home loading={false} tasks={[task('Today', new Date(2026, 10, 27, 15))]} />);
+    const tick = () => fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "Today" como feita' }));
+    tick();
+    expect(screen.getByRole('status')).toHaveTextContent('Marcada como feita');
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(useTasksStore.getState().completedIds).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+    tick();
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+    expect(useTasksStore.getState().completedIds).toEqual(['Today']);
+  });
+
   it('uses the same course/search/status filters and preserves the calendar and notes', () => {
     render(<><FilterBar courses={[{ id: 'demo', name: 'Demo' }, { id: 'other', name: 'Other course' }]} />
       <Home loading={false} tasks={[task('Own undated', null), task('Other undated', null, { courseId: 'other' }), task('Distant', new Date(2027, 0, 1))]} /></>);

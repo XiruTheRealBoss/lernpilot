@@ -39,17 +39,14 @@
 .lp-statistics .lp-stat-card {
   background: var(--lp-chart-surface);
   border: 1px solid var(--lp-chart-border);
-  border-radius: 18px;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 90%) inset, 0 12px 32px -18px rgb(7 26 68 / 35%);
+  border-radius: var(--lp-radius-card);
 }
-.dark .lp-statistics .lp-stat-card { box-shadow: none; }
 
 .lp-statistics .lp-stat-ink { color: var(--lp-chart-ink); }
 .lp-statistics .lp-stat-muted { color: var(--lp-chart-mute); }
 .lp-statistics .lp-stat-warn { color: var(--lp-chart-warn); }
 .lp-statistics .lp-stat-overline { color: var(--lp-chart-accent); }
 .lp-statistics .lp-stat-border { border-color: var(--lp-chart-border); }
-.lp-statistics .lp-stat-decoration { border-color: rgb(242 107 29 / 15%); }
 .lp-statistics .lp-stat-tooltip-bg { background: #04102b; }
 .lp-statistics .lp-stat-tooltip { width: max-content; max-width: min(9rem, 100%); overflow-wrap: anywhere; }
 .lp-statistics .lp-stat-point:focus-visible { outline: 2px solid var(--lp-chart-accent); outline-offset: 1px; }

@@ -58,13 +58,13 @@ export function ChartCard({ title, note, table, children, className }: { title: 
   const [asTable, setAsTable] = useState(false)
   return (
     <section className={`lp-stat-card min-w-0 p-5 ${className ?? ''}`} aria-label={title}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-[17px] font-semibold lp-stat-ink">{title}</h2>
           {note && <p className="mt-0.5 text-[13px] lp-stat-muted">{note}</p>}
         </div>
-        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
-          <span aria-hidden="true">▦</span>
+        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="-mr-2.5 -mt-2.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16" /></svg>
           {asTable ? t('Ver gráfico') : t('Ver tabela')}
         </button>
       </div>

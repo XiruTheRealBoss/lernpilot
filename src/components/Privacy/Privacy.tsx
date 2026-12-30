@@ -1,9 +1,17 @@
 import { DesignCard, DesignPageHead } from '../../design/DesignUi';
 import { clearDemoProfile, removeLegacyData } from '../../infrastructure/profileStorage';
+import { getDemoProfileId } from '../../infrastructure/runtime';
 import '../../design/supporting-pages.css';
 import { t } from '../../i18n';
 
-export function deleteAllData() {
+function switchProfile(profile: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('demo', '');
+  url.searchParams.set('profile', profile);
+  window.location.assign(url.href);
+}
+
+function deleteAllData() {
   if (!confirm(t('Apagar os dados fictícios deste perfil? O outro perfil será mantido.'))) return;
   clearDemoProfile();
   location.reload();
@@ -17,6 +25,12 @@ export function PrivacyPolicy() {
       </DesignPageHead>
       <div className="grid gap-6 lg:grid-cols-2">
         <DesignCard title={t('O que fica neste navegador')} className="space-y-4 text-sm leading-relaxed">
+          <label className="flex flex-wrap items-center gap-3 font-semibold">
+            {t('Perfil de exemplo')}
+            <select value={getDemoProfileId()} onChange={(event) => switchProfile(event.target.value)} className="lp-supporting-field !w-auto">
+              <option value="demo-a">{t('Demo A')}</option><option value="demo-b">{t('Demo B')}</option>
+            </select>
+          </label>
           <p>{t('Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Os dois perfis não têm senha: quem usa este navegador consegue abrir os dois.')}</p>
           <p>{t('Se o navegador bloquear o armazenamento, tudo some quando você fecha. As notas da demonstração nunca são salvas.')}</p>
           <p>{t('O idioma escolhido também fica guardado neste navegador.')}</p>

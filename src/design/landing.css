@@ -34,8 +34,7 @@
 .lp-landing-device-title h2 { font-size: clamp(1.625rem, min(4.2vw, 5.4vh), 3rem); }
 .lp-landing-device-title span { color: #dbe7ffba; }
 
-.lp-design-landing .lp-design-section { padding-block: clamp(5rem, 12vw, 9.375rem); }
-.lp-design-landing .lp-landing-section-tight { padding-block: clamp(3.5rem, 8vw, 6.875rem); }
+.lp-design-landing .lp-design-section { padding-block: clamp(2rem, 4.5vw, 4rem); }
 .lp-design-landing .lp-landing-panel {
   padding: clamp(1.5rem, 4vw, 3rem);
   background: rgb(4 16 43 / 96%);
@@ -122,6 +121,10 @@
 @media (max-width: 640px) {
   .lp-landing-steps, .lp-landing-privacy-grid { grid-template-columns: minmax(0, 1fr); }
   .lp-landing-resource-grid { column-gap: 1rem; }
+  .lp-design-topbar { gap: .5rem; padding-inline: 1rem; }
+  .lp-design-topbar .lp-design-button { padding-inline: .875rem; }
+  .lp-design-topbar .lp-design-language { min-width: 0; padding-inline: .25rem; }
+  .lp-design-landing-footer .lp-design-brand { display: flex; width: max-content; }
   /* A phone has no computer to open. */
   .lp-design-landing #tela { display: none; }
   .lp-landing-steps-line { display: none; }

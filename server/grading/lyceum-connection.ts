@@ -74,11 +74,11 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
     status: owner => runs.get(owner)?.status ?? idle,
     signIn(owner, { username, password }, alive) {
       const recent = (rejected.get(owner) ?? []).filter(at => now() - at < PAUSE);
-      if (recent.length >= MAX_REJECTED) throw new ApiError(429, 'PORTAL_PAUSED', 'Zu viele falsche Anmeldungen. Bitte 15 Minuten warten.');
+      if (recent.length >= MAX_REJECTED) throw new ApiError(429, 'PORTAL_PAUSED', 'Muitas tentativas com login errado. Espere 15 minutos.');
       const previous = runs.get(owner);
       if (previous?.open && previous.status.state !== 'connected') return previous.status;
       cancel(owner);
-      if ([...runs.values()].filter(run => run.open).length >= MAX_OPEN) throw new ApiError(409, 'PORTAL_BUSY', 'Zu viele offene Portalverbindungen.');
+      if ([...runs.values()].filter(run => run.open).length >= MAX_OPEN) throw new ApiError(409, 'PORTAL_BUSY', 'Há muitas conexões abertas com o portal. Tente de novo daqui a pouco.');
       const child = launch(owner);
       const run: Run = { status: { state: 'signing_in' }, child, alive, checkedAt: now(), open: true };
       let changedAt = new Date(now()).toISOString();
@@ -106,7 +106,7 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
     },
     refresh(owner, dates) {
       const run = runs.get(owner);
-      if (!run?.open) throw new ApiError(409, 'PORTAL_SIGNED_OUT', 'Bitte zuerst mit dem Portal verbinden.');
+      if (!run?.open) throw new ApiError(409, 'PORTAL_SIGNED_OUT', 'Conecte o portal primeiro.');
       return read(run, dates);
     },
     cancel,

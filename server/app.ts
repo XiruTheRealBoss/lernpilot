@@ -355,7 +355,7 @@ export function createApiServer(options: ApiOptions) {
           send(res, 200, { data: options.lyceum.cancel(owner) });
           return;
         }
-        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+        throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       }
       if (path === portalPath && options.portal && !url.search) {
         if (method === 'GET') {

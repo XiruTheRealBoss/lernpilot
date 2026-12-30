@@ -84,10 +84,10 @@ export function previewPortalImport(input: unknown): PortalPreview {
 }
 
 function dbError(error: { code?: string }): never {
-  if (error.code === '55000') throw new ApiError(409, 'PORTAL_CHANGED', 'Die Portaldaten haben sich geändert. Bitte die Vorschau neu laden.');
-  if (error.code === '23505') throw new ApiError(409, 'PORTAL_CHANGED', 'Die Zuordnung wurde bereits geändert. Bitte die Vorschau neu laden.');
-  if (['23503', '23514'].includes(error.code ?? '')) throw new ApiError(400, 'INVALID_REFERENCE', 'Die Zuordnung ist ungültig.');
-  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Dieser Zugriff ist nicht erlaubt.');
+  if (error.code === '55000') throw new ApiError(409, 'PORTAL_CHANGED', 'Os dados do portal mudaram. Recarregue a prévia.');
+  if (error.code === '23505') throw new ApiError(409, 'PORTAL_CHANGED', 'Esta ligação já foi alterada. Recarregue a prévia.');
+  if (['23503', '23514'].includes(error.code ?? '')) throw new ApiError(400, 'INVALID_REFERENCE', 'Esta ligação não é válida.');
+  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   if (error.code === 'PGRST301' || error.code === 'PGRST303') throw unauthenticated();
   throw unavailable();
 }

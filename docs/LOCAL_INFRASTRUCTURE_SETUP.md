@@ -37,7 +37,7 @@ Dies ist ein eigener Windows-Workaround, keine offizielle Supabase-Option. Bei C
 2. Normale PowerShell öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "C:\Pfad\zu\lernpilot-integration"
 $env:LERNPILOT_DOCKER_EXECUTABLE = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 npm run supabase:start
 npm run supabase:status

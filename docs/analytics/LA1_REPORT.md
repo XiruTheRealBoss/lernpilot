@@ -38,9 +38,9 @@ Menschliche Reviews, echte Tutor-Anbindung und fachliche Validierung der Mathema
 
 ## Lokale Vorschau öffnen
 
-Der Ordner auf diesem PC ist `C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration`. Der Browser zeigt die bekannte LernPilot-Oberfläche. LA1 ist über die lokale API und die automatisierten Prüfungen nachvollziehbar.
+Der Ordner auf diesem PC ist `C:\Pfad\zu\lernpilot-integration`. Der Browser zeigt die bekannte LernPilot-Oberfläche. LA1 ist über die lokale API und die automatisierten Prüfungen nachvollziehbar.
 
-1. Windows PowerShell öffnen und `cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"` ausführen.
+1. Windows PowerShell öffnen und `cd "C:\Pfad\zu\lernpilot-integration"` ausführen.
 2. Nur für die Offline-Demo `npm run dev` ausführen. Danach im Browser [Landingpage](http://127.0.0.1:5174/), [Dashboard](http://127.0.0.1:5174/demo), [Noten](http://127.0.0.1:5174/notas) oder [Statistik](http://127.0.0.1:5174/estatisticas) öffnen. Zum Beenden im Terminal Strg+C drücken.
 3. Für Testkonten die Offline-Demo im selbst gestarteten Terminal mit Strg+C beenden. In Windows Docker Desktop öffnen und auf die laufende Engine warten. Vorhandene lokale Konfiguration und Images weiterverwenden. Details stehen in der [Core-Startanleitung](../START_HERE.md#lokale-anwendung-mit-benutzerkonten).
 4. In der ersten PowerShell im Integrationsordner die folgenden Befehle ausführen. Bei einem bereits laufenden eigenen API-Prozess zuerst in dessen Terminal Strg+C drücken.
@@ -55,7 +55,7 @@ Der Ordner auf diesem PC ist `C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilo
 5. In der zweiten PowerShell den Frontend-Server starten und beide Terminals geöffnet lassen.
 
    ```powershell
-   cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+   cd "C:\Pfad\zu\lernpilot-integration"
    $env:LERNPILOT_LOCAL_API = '1'
    npm run dev
    ```

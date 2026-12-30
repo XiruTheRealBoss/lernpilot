@@ -58,7 +58,7 @@ Für einen Neustart mit der Standardkonfiguration folgende Schritte ausführen. 
 1. Docker Desktop starten. PowerShell öffnen und im Projektordner den lokalen Stack und die API starten.
 
    ```powershell
-   cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+   cd "C:\Pfad\zu\lernpilot-integration"
    $env:LERNPILOT_DOCKER_EXECUTABLE = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
    npm run supabase:start
    node scripts/local-supabase.ts migration up
@@ -68,7 +68,7 @@ Für einen Neustart mit der Standardkonfiguration folgende Schritte ausführen. 
 2. Zweite PowerShell öffnen und das Frontend starten.
 
    ```powershell
-   cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+   cd "C:\Pfad\zu\lernpilot-integration"
    $env:LERNPILOT_LOCAL_API = '1'
    npm run dev
    ```

@@ -22,9 +22,9 @@ function providerDto(session: Session | null): ProviderSession {
 function databaseError(error: { code?: string } | null): never {
   switch (error?.code) {
     case '23503': case '23514': case '22007': case '22P02':
-      throw new ApiError(400, 'INVALID_REFERENCE', 'Die Daten oder zugehörigen Einträge sind ungültig.');
-    case '23505': throw new ApiError(409, 'CONFLICT', 'Dieser Eintrag besteht bereits.');
-    case '42501': throw new ApiError(403, 'ACCESS_DENIED', 'Dieser Zugriff ist nicht erlaubt.');
+      throw new ApiError(400, 'INVALID_REFERENCE', 'Os dados ou os registros ligados a eles não são válidos.');
+    case '23505': throw new ApiError(409, 'CONFLICT', 'Este registro já existe.');
+    case '42501': throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
     case 'PGRST301': case 'PGRST303': throw unauthenticated();
     default: throw unavailable();
   }
@@ -77,7 +77,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { data, error } = await this.client().auth.signUp(credentials);
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
-      throw new ApiError(400, 'REGISTRATION_FAILED', 'Das fiktive Testkonto konnte nicht angelegt werden.');
+      throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');
     }
     return data.session ? providerDto(data.session) : null;
   }
@@ -86,7 +86,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { data, error } = await this.client().auth.signInWithPassword(credentials);
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
-      throw new ApiError(401, 'LOGIN_FAILED', 'Anmeldung fehlgeschlagen. Bitte die Testdaten prüfen.');
+      throw new ApiError(401, 'LOGIN_FAILED', 'Não foi possível entrar. Confira o e-mail e a senha de teste.');
     }
     return providerDto(data.session);
   }
@@ -120,10 +120,10 @@ export class SupabaseGateway implements InfrastructureGateway {
     const client = this.client();
     const result = await client.auth.setSession({ access_token: session.accessToken, refresh_token: session.refreshToken });
     if (result.error) {
-      throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Lokale Sitzung beendet. Der Widerruf bei der lokalen Anmeldung ist noch unbestätigt.');
+      throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
     }
     const { error } = await client.auth.signOut({ scope: 'local' });
-    if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Lokale Sitzung beendet. Der Widerruf bei der lokalen Anmeldung ist noch unbestätigt.');
+    if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
   }
 
   async listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]> {

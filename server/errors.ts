@@ -10,5 +10,5 @@ export class ApiError extends Error {
   }
 }
 
-export const unauthenticated = () => new ApiError(401, 'SESSION_EXPIRED', 'Bitte erneut anmelden.');
-export const unavailable = () => new ApiError(503, 'INFRASTRUCTURE_UNAVAILABLE', 'Die lokale Testumgebung ist gerade nicht erreichbar.');
+export const unauthenticated = () => new ApiError(401, 'SESSION_EXPIRED', 'Entre de novo na sua conta.');
+export const unavailable = () => new ApiError(503, 'INFRASTRUCTURE_UNAVAILABLE', 'O ambiente de teste local não está respondendo agora.');

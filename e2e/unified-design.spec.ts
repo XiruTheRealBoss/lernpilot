@@ -124,3 +124,33 @@ test('demo pages stay readable, ordered and easy to tap in both themes', async (
   }
   expect(problems).toEqual([]);
 });
+
+test('text at 200% keeps the menu labels apart, the title whole and the route labels as large as the rest', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'text-size-adjust only exists on phones');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const problems: string[] = [];
+  for (const language of ['pt-BR', 'de', 'en', 'es']) {
+    for (const width of [320, 360]) {
+      for (const css of ['', 'html { -webkit-text-size-adjust: 200%; text-size-adjust: 200% }', 'html { font-size: 200% }']) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.addInitScript((value) => localStorage.setItem('lernpilot:idioma', value), language);
+        await page.goto('/central');
+        await page.addStyleTag({ content: css || '/**/' });
+        await page.locator('h1').waitFor();
+        await page.waitForTimeout(150);
+        problems.push(...(await page.evaluate((large) => {
+          const found: string[] = [];
+          const labels = [...document.querySelectorAll('.lp-design-tabbar span')].map((element) => element.getBoundingClientRect());
+          labels.forEach((label, i) => { if (label.left < 0 || label.right > innerWidth || (i && label.left - labels[i - 1].right < 7)) found.push(`menu label ${i}`); });
+          const title = document.querySelector('h1')!;
+          if (title.scrollHeight > title.clientHeight + 4) found.push(`title cut: ${title.textContent}`);
+          const count = [...document.querySelectorAll('.lp-design-route .lp-appear > div')].find((element) => /^\d/.test(element.textContent!));
+          if (count && (count.getBoundingClientRect().height > 25) !== large) found.push('route labels do not follow the text size');
+          if (document.documentElement.scrollWidth > innerWidth) found.push('sideways scroll');
+          return found;
+        }, css !== '')).map((problem) => `${language} ${width} ${css}: ${problem}`));
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});

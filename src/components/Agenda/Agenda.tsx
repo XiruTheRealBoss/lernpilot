@@ -157,18 +157,18 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
   // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
   const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && looksLikeTest(task);
   return (
-    <li data-task={task.id}>
+    <li data-task={task.id} className="scroll-my-20">
       <div className="relative flex items-center gap-1">
         {mark || examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{mark ?? t('Prova')}</span>
           : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <CheckCircle checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })} />
         </label>}
-        {/* the action goes under the text when that would get less than 10rem or a broken word */}
+        {/* the action goes under the text when that would get less than 160px or a broken word */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center">
           <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
             aria-label={t('Detalhes de "{title}"', { title: task.title })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : ''}`}>
-            <span className={`${action ? 'min-w-40' : 'min-w-0'} flex-1`}>
+            <span className={`${action ? 'min-w-[160px]' : 'min-w-0'} flex-1`}>
               <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
               <span className="mt-0.5 block break-words text-sm text-texto-suave">
                 {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full dark:brightness-[1.8]" style={{ background: accent }} />}

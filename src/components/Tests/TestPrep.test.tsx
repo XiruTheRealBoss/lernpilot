@@ -35,6 +35,19 @@ describe('Provas', () => {
     expect(screen.queryByText('Nenhuma prova marcada ainda.')).toBeNull();
   });
 
+  it('offers a test again when its plan is over and the lesson still has a day to come, as Início does', () => {
+    const notice = lesson('Prova de álgebra', new Date(2027, 0, 1, 23));
+    const plan = (date: string) => ({ ...exam('Plano', date), sourceTaskId: notice.id });
+    useStudyStore.setState({ tests: [plan('2026-12-28')] });
+    const { unmount } = show([notice]);
+    expect(cardNames()).toEqual(['Plano', 'Prova de Matemática']);
+    expect(pickNextTest([plan('2026-12-28')], [notice], new Date())?.days).toBe(3);
+    unmount();
+    useStudyStore.setState({ tests: [plan('2026-12-29')] });
+    show([notice]);
+    expect(cardNames()).toEqual(['Plano']);
+  });
+
   it('counts down to the test and not to the exercise list for it', () => {
     const list = lesson('Exercícios para a prova', new Date(2026, 11, 30, 23));
     expect(pickNextTest([exam('Matemática', '2027-01-08')], [list], new Date(2026, 11, 29, 10))?.days).toBe(10);
@@ -45,6 +58,9 @@ describe('Provas', () => {
     ['Prova de literatura realista', true], ['Avaliação de Estudos Sociais', true], ['Estudos Sociais: prova na sexta', true],
     ['Prova de Física: Trabalho e Energia', true], ['Prova: lista 3', true], ['O sistema capitalista: prova', true],
     ['Exercícios para a prova', false], ['Estudar para a prova', false], ['Lição: revisar para o teste', false],
+    ['Correção da prova de Física', false], ['Corrigir a prova', false], ['Refazer a prova', false], ['Preparação para a prova', false], ['Questões do simulado', false],
+    ['Trazer a prova assinada', false], ['Prova assinada pelos pais', false], ['Assinar a prova', false], ['Leitura para a prova', false], ['Ler o capítulo 3 para o teste', false],
+    ['Prova sexta, estudem', true], ['Preparem-se: prova na sexta', true], ['Leitura e Produção de Texto: prova', true], ['Assíntotas e limites: prova', true],
   ])('tells a test from homework by what comes before the test word: %s', (title, expected) => {
     expect(looksLikeTest(lesson(title, new Date(2027, 0, 1, 23)))).toBe(expected);
   });

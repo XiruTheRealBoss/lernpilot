@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
-import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { examDate, isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatShortDate, formatTime, formatWeekdayDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
@@ -61,19 +61,6 @@ function calendarDay(now: Date, offset = 0): Date {
   return result;
 }
 
-/** Reject normalized impossible dates instead of silently moving an exam to another month. */
-function examDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const [year, month, day] = value.split('-').map(Number);
-  const result = new Date(0);
-  result.setFullYear(year, month - 1, day);
-  result.setHours(12, 0, 0, 0);
-  return result.getFullYear() === year && result.getMonth() === month - 1 && result.getDate() === day ? result : null;
-}
-
-/** A lesson or notice the student already planned as a test. That test counts instead, on its own day, also once that day is over. */
-const isPlanned = (task: NormalizedTask, tests: TestEvent[]) => tests.some((test) => test.sourceTaskId === task.id && examDate(test.date));
-
 /** Tests the student added and tests found in the lessons, nearest first. `task` is the open lesson or notice each one came from. */
 export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now: Date) {
   const candidates: Array<{ key: string; subject: string; date: Date; task?: NormalizedTask }> = [];
@@ -84,7 +71,7 @@ export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now
     }
   }
   for (const task of pending) {
-    if (!isPlanned(task, tests) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
+    if (!isPlanned(task, tests, now) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
       candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate, task });
     }
   }
@@ -105,6 +92,7 @@ function focusAfter(taskId: string) {
   return () => {
     const back = [...document.querySelectorAll<HTMLElement>('[data-task]')].find((item) => item.dataset.task === taskId)?.querySelector<HTMLElement>('input');
     [...(row ? [next, heading, ...after] : [back]), document.querySelector<HTMLElement>('main')].find((target) => target?.isConnected)?.focus({ preventScroll: true });
+    if (!row) back?.closest('li')?.scrollIntoView({ block: 'nearest' }); // it may come back far from the "Desfazer" button
   };
 }
 
@@ -152,7 +140,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
   const noDate = pending.filter((task) => !task.dueDate);
   const upcoming = upcomingTests(tests, pending, now);
   // A test is never a lesson here: before its day it is in `upcoming`, and after it only Lições still lists it, to be cleared there.
-  const lessons = pending.filter((task) => !isPlanned(task, tests) && !(task.dueDate && looksLikeTest(task)));
+  const lessons = pending.filter((task) => !isPlanned(task, tests, now) && !looksLikeTest(task));
   const selectedLabel = offset === 0 ? t('Hoje') : offset === 1 ? t('Amanhã') : formatWeekdayDate(week[offset].date);
   const rows = (items: NormalizedTask[], done = false) => items.map((task) => <TaskRow key={task.id} task={task} done={done} accent={subjectColor(task.courseName)}
     when={summary && task.dueDate && task.urgency !== 'overdue' ? formatTime(task.dueDate) : undefined} onToggle={toggle} />);
@@ -222,7 +210,7 @@ export function HomeView({
 const Group = ({ title, late, side, children }: { title: string; late?: boolean; side?: ReactNode; children: ReactNode }) => (
   <section>
     <div className="flex min-h-9 items-center justify-between gap-3 border-b border-borda pb-1.5">
-      <h2 tabIndex={-1} className={`text-[15px] font-bold ${late ? 'text-urgente' : 'text-texto'}`}>{title}</h2>
+      <h2 tabIndex={-1} className={`text-[.9375rem] font-bold ${late ? 'text-urgente' : 'text-texto'}`}>{title}</h2>
       {typeof side === 'number' ? side > 1 && <span className="text-sm tabular-nums text-texto-suave">{side}</span> : side}
     </div>
     <ul className="divide-y divide-borda [&>li>div]:-mx-2">{children}</ul>
@@ -242,7 +230,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
     const { task } = test;
     const saved = task?.id !== test.key; // it is already in Provas, with its plan
     const label = saved || test.days === 0 ? t('Ver prova') : t('Planejar');
-    const action = <button type="button" onClick={onStudy} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[15px] font-semibold text-primaria hover:underline">{label}</button>;
+    const action = <button type="button" onClick={onStudy} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[.9375rem] font-semibold text-primaria hover:underline">{label}</button>;
     if (task && task.daysRemaining === test.days) {
       // The checkbox stays where Lições has one too, but not on a test planned in Provas: ticking the lesson would not remove that test.
       const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
@@ -254,7 +242,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           <span className="grid min-h-11 w-11 shrink-0 place-items-center">{pin}</span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center">
             <span className="min-w-0 flex-1 basis-[min-content] py-2.5 pr-2">
-              <span className="block min-w-40 break-words leading-snug text-texto">{testName(test)}</span>
+              <span className="block min-w-[160px] break-words leading-snug text-texto">{testName(test)}</span>
               {test.days > 1 && <span className="mt-0.5 block text-sm text-texto-suave">{t('Faltam {n} dias', { n: test.days })}</span>}
             </span>
             {action}
@@ -292,8 +280,8 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
               <img src={alexHappy} alt="" draggable={false} className="h-[120px] w-auto shrink-0" />
               <div>
                 <p className="font-display text-xl font-semibold">{t('Tudo em dia!')}</p>
-                <p className="mt-1 text-[15px] text-texto-suave">{t('Você não tem nada para entregar nesta semana.')}</p>
-                {undated > 0 && <p className="mt-1 text-[15px] text-texto-suave">{undated === 1 ? t('Você ainda tem uma lição sem data.') : t('Você ainda tem {n} lições sem data.', { n: undated })}</p>}
+                <p className="mt-1 text-[.9375rem] text-texto-suave">{t('Você não tem nada para entregar nesta semana.')}</p>
+                {undated > 0 && <p className="mt-1 text-[.9375rem] text-texto-suave">{undated === 1 ? t('Você ainda tem uma lição sem data.') : t('Você ainda tem {n} lições sem data.', { n: undated })}</p>}
               </div>
             </div>}
             {route.map((item, offset) => {
@@ -312,7 +300,10 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </button>}
           <div className={`${card} divide-y divide-borda`}>
             <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
-              {t('Ver todas as lições')}<Chevron />
+              <span className="py-2">{t('Ver todas as lições')}{' '}
+                {/* a free week says it beside Alex */}
+                {undated > 0 && (!free || day) && <span className="block text-sm font-normal text-texto-suave">{undated === 1 ? t('{n} lição sem data', { n: 1 }) : t('{n} lições sem data', { n: undated })}</span>}
+              </span><Chevron />
             </button>
             {noticeCount > 0 && <button type="button" onClick={() => onOpen('avisos')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
               {noticeCount === 1 ? t('{n} aviso', { n: noticeCount }) : t('{n} avisos', { n: noticeCount })}<Chevron />

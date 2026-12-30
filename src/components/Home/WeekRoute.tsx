@@ -34,9 +34,9 @@ const Plane = () => (
 );
 
 const LABEL = {
-  test: 'whitespace-nowrap font-bold leading-[1.2] text-[15px] lg:text-[18px]',
-  stop: 'whitespace-nowrap font-bold leading-[1.2] text-[13px] lg:text-[14px]',
-  key: 'text-balance text-[13px] leading-[1.3] text-[#9fb2dc]',
+  test: 'whitespace-nowrap font-bold leading-[1.2] text-[.9375rem] lg:text-[1.125rem]',
+  stop: 'whitespace-nowrap font-bold leading-[1.2] text-[.8125rem] lg:text-[.875rem]',
+  key: 'text-balance text-[.8125rem] leading-[1.3] text-[#9fb2dc]',
 };
 
 /** The week as a flight: the plane is today, the higher the line the fuller the day, and the last test is where it lands. */
@@ -51,7 +51,7 @@ export function WeekRoute({ week, title, sub, picked, onPick }: {
     const read = () => {
       const { width, left } = box.current!.getBoundingClientRect();
       const big = innerWidth >= 1024;
-      // text enlarged by the phone's settings is wider than the canvas says
+      // text enlarged by the phone's or the browser's settings is wider than the canvas says
       const zoom = Math.max(1, probe.current!.offsetWidth / measure(probe.current!.textContent!, big ? 14 : 13, true));
       setSize({ w: width, side: left, big, zoom: zoom < 1.05 ? 1 : zoom, text: { w: text.current!.offsetWidth, h: text.current!.offsetHeight } });
     };
@@ -76,9 +76,9 @@ export function WeekRoute({ week, title, sub, picked, onPick }: {
     <section className="lp-design-route mx-[calc(50%-50vw)] -mt-6 bg-[#04102b] px-[calc(50vw-50%)] text-white lg:-mt-9">
       <div ref={box} style={{ height: r ? r.height : 386 }} className="relative isolate">
         <div ref={text} className="w-fit pt-4">
-          {/* only the name of a test makes the title this long */}
-          <h1 className={`line-clamp-4 text-balance break-words font-display font-semibold leading-[1.1] tracking-[-.022em] ${title.length > 45 ? 'max-w-[20ch] text-[23px] lg:text-[32px]' : 'max-w-[15ch] text-[28px] lg:text-[42px]'}`}>{title}</h1>
-          <p className="mt-2 max-w-[42ch] text-[15px] leading-[1.4] text-balance text-[#b9c8ea] lg:max-w-[38ch] lg:text-[16px]">{sub}</p>
+          {/* only the name of a test makes the title this long; enlarged text is never cut */}
+          <h1 className={`${size && size.zoom! > 1 ? '' : 'line-clamp-4'} text-balance break-words font-display font-semibold leading-[1.1] tracking-[-.022em] ${title.length > 45 ? 'max-w-[20ch] text-[1.4375rem] lg:text-[2rem]' : 'max-w-[15ch] text-[1.75rem] lg:text-[2.625rem]'}`}>{title}</h1>
+          <p className="mt-2 max-w-[42ch] text-[.9375rem] leading-[1.4] text-balance text-[#b9c8ea] lg:max-w-[38ch] lg:text-[1rem]">{sub}</p>
         </div>
         <span ref={probe} aria-hidden="true" className={`invisible absolute left-0 top-0 ${LABEL.stop}`}>0123456789</span>
         {r && (
@@ -106,7 +106,7 @@ export function WeekRoute({ week, title, sub, picked, onPick }: {
                 className={`absolute ${LABEL[l.kind]}`}
               >
                 {l.text}
-                {l.sub && <span className="block text-[13px] leading-[1.3] font-normal text-[#b9c8ea] lg:text-[14px]">{l.sub}</span>}
+                {l.sub && <span className="block text-[.8125rem] leading-[1.3] font-normal text-[#b9c8ea] lg:text-[.875rem]">{l.sub}</span>}
               </div>
             ))}
           </div>
@@ -126,10 +126,10 @@ export function WeekRoute({ week, title, sub, picked, onPick }: {
                 // the column above the day, up to the line, answers to the same tap
                 style={r ? ({ '--up': `${r.tabs - r.tops[i] + 20}px` } as CSSProperties) : undefined}
                 // the gap between two days is a clear border inside the button, so it is part of the tap area
-                className={`relative flex min-w-0 flex-col items-center justify-center rounded-t-[14px] border-x-2 border-transparent bg-clip-padding text-[13px] leading-[1.25] before:absolute before:-inset-x-0.5 before:bottom-full before:h-[var(--up)] ${on ? 'bg-[#f4f7fc]' : 'bg-[#152448] hover:bg-[#1f3261]'} ${i ? on ? 'text-[#5b6b88]' : 'text-[#c3d0ee]' : on ? 'font-bold text-[#04102b]' : 'font-bold'}`}
+                className={`relative flex min-w-0 flex-col items-center justify-center rounded-t-[14px] border-x-2 border-transparent bg-clip-padding text-[.8125rem] leading-[1.25] before:absolute before:-inset-x-0.5 before:bottom-full before:h-[var(--up)] ${on ? 'bg-[#f4f7fc]' : 'bg-[#152448] hover:bg-[#1f3261]'} ${i ? on ? 'text-[#5b6b88]' : 'text-[#c3d0ee]' : on ? 'font-bold text-[#04102b]' : 'font-bold'}`}
               >
                 {tight ? initial(d.date) : names[i]}
-                <b className={`font-display text-[19px] font-semibold leading-[1.2] lg:text-[21px] ${on ? 'text-[#04102b]' : 'text-white'}`}>{d.date.getDate()}</b>
+                <b className={`font-display text-[1.1875rem] font-semibold leading-[1.2] lg:text-[1.3125rem] ${on ? 'text-[#04102b]' : 'text-white'}`}>{d.date.getDate()}</b>
               </button>
             );
           })}

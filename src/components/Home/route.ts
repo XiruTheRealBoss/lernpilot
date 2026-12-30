@@ -81,7 +81,7 @@ export const headline = (week: RouteDay[], late: number, tests: UpcomingTest[]) 
 export type RouteSize = { w: number; side: number; big: boolean; text: { w: number; h: number }; zoom?: number };
 type Measure = (text: string, px: number, bold: boolean) => number;
 type Box = { x: number; y: number; w: number; h: number };
-export type RouteLabel = Box & { kind: 'test' | 'stop' | 'key'; text: string; sub?: string; align: 'left' | 'center' | 'right' };
+export type RouteLabel = Box & { kind: 'test' | 'stop' | 'key'; text: string; sub?: string; align: 'left' | 'center' | 'right'; /** Higher up than right over its own pin. */ raised?: boolean };
 export const TABS = 60;
 
 /** The same sums as d3.curveMonotoneX: no step, and never above the height of the day. */
@@ -153,9 +153,11 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
   ];
   const line = [[-side, hy], [0, hy], [hx / 2, hy], ...pieces.slice(0, last).flatMap((x) => x.points)];
   const labels: RouteLabel[] = [];
+  const crosses = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w;
   const fits = (b: Box, more: Box[] = []) =>
     b.x >= 0 && b.x + b.w <= w && b.y >= (big ? 6 : text.h + 4) && b.y + b.h <= tabs - 4 &&
     [...taken, ...more].every((o) => b.x >= o.x + o.w + 5 || o.x >= b.x + b.w + 5 || b.y >= o.y + o.h + 3 || o.y >= b.y + b.h + 3) &&
+    labels.every((o) => !o.raised || b.y < o.y || !crosses(b, o)) &&
     line.every(([x, y]) => x < b.x - 2 || x > b.x + b.w + 2 || y < b.y - 3 || y > b.y + b.h + 3);
   const place = (options: RouteLabel[]) => {
     const box = options.find((option) => fits(option));
@@ -201,9 +203,10 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
     const kind = main ? ('test' as const) : ('stop' as const); // the last test is the destination and gets the large label
     const [size, small] = (main ? (big ? [18, 14] : [15, 13]) : big ? [14, 14] : [13, 13]).map((n) => n * zoom);
     const name = tests.length > 1 ? t('{n} provas', { n: tests.length }) : testName(tests[0]);
+    const subject = tests.length > 1 ? name : tests[0].subject; // the pin already says it is a test
     const more = [tests.length > 1 && tests.map((test) => test.subject).join(', '), tasks.length > 0 && (tasks.length === 1 ? t('e {n} lição', { n: 1 }) : t('e {n} lições', { n: tasks.length }))].filter(Boolean).join(' ');
-    const texts = [w, 320, 240, 180, 130].map((max) => ({ text: cut(name, size, true, max), sub: more ? cut(more, small, false, max) : undefined }));
-    const short = tests.length === 1 ? cut(tests[0].subject, size, true, 130) : t('Prova'); // the pin already says it is a test
+    const texts = [w, 320, 240, 180, 130].map((max) => ({ text: measure(name, size, true) <= max ? name : cut(subject, size, true, max), sub: more ? cut(more, small, false, max) : undefined }));
+    const short = tests.length > 1 ? t('Prova') : cut(subject, size, true, 130);
     const sizes = (choices: { text: string; sub?: string }[]) => choices.map((x) => {
       const width = Math.ceil(Math.max(measure(x.text, size, true), x.sub ? measure(x.sub, small, false) : 0)) + 1;
       const label = { ...x, kind, w: width, h: size * 1.2 + (x.sub ? small * 1.3 : 0) };
@@ -211,12 +214,15 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
       const middle = pin.y - (big ? 21.5 : 23) * pin.k - label.h / 2;
       const reach = 13 * pin.k + 10;
       const up = { ...label, ...over(pin.x, width), y: above };
+      // over another day's pin, or raised over another day's count or name, it would read as that day's
+      const alone = !pins.some((q) => q.i !== pin.i && crosses(up, { x: q.x - 13 * q.k, y: 0, w: 26 * q.k, h: 0 }));
+      const lifted = alone ? [12, 24, 36, 48, 72, 96].map((n) => ({ ...up, y: above - n, raised: true })).filter((b) => ![...numbers, ...labels].some((o) => o.y > b.y && crosses(b, o))) : [];
       const right = { ...label, x: pin.x + reach, y: middle, align: 'left' as const };
       const left = { ...label, x: pin.x - reach - 1 - width, y: middle, align: 'right' as const };
       return {
-        near: !pin.i ? [right, up] : big && main ? [left, right, up] : [up, left, right],
+        near: (!pin.i ? [right, up] : big && main ? [left, right, up] : [up, left, right]).filter((b) => alone || b !== up),
         // under the pin, beside its stem; or higher up in the same column
-        far: [{ ...right, x: pin.x + 8, y: pin.y + 12 }, { ...left, x: pin.x - 8 - width, y: pin.y + 12 }, ...[12, 24, 36, 48, 72, 96].map((n) => ({ ...up, y: above - n }))],
+        far: [{ ...right, x: pin.x + 8, y: pin.y + 12 }, { ...left, x: pin.x - 8 - width, y: pin.y + 12 }, ...lifted],
       };
     });
     const names = [...texts.map((x) => x.text), short];

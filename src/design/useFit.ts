@@ -1,0 +1,21 @@
+import { useLayoutEffect, useRef } from 'react';
+
+/** Enlarged text makes the menu's labels grow only as far as all of them still fit side by side. The label's font size multiplies by --fit. */
+export function useFit() {
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const labels = [...bar.current!.querySelectorAll('span')];
+    const read = () => {
+      const { style, clientWidth } = bar.current!;
+      style.setProperty('--fit', '1');
+      const wide = labels.reduce((sum, label) => sum + label.getBoundingClientRect().width, 0);
+      const room = clientWidth - 9 * labels.length; // 4px of padding at each side, and 1 to spare
+      if (wide > room) style.setProperty('--fit', `${room / wide}`);
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    for (const element of [bar.current!, ...labels]) watch.observe(element);
+    return () => watch.disconnect();
+  }, []);
+  return bar;
+}

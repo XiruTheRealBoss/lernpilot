@@ -32,30 +32,34 @@ describe('week route', () => {
 
   const drawn = (week: RouteDay[], screen: Parameters<typeof drawRoute>[1], letter: number) => drawRoute(week, screen, (text, px) => text.length * px * letter);
 
-  it('never lets a label touch another label, a mark or the edge', () => {
-    const screens: Parameters<typeof drawRoute>[1][] = [
-      ...[288, 328, 358, 700].flatMap((w) => [75, 180].map((h) => ({ w, side: 16, big: false, text: { w: 250, h } }))),
-      { w: 358, side: 16, big: false, text: { w: 340, h: 300 }, zoom: 2 },
-      ...[944, 1160].flatMap((w) => [140, 230].map((h) => ({ w, side: 103, big: true, text: { w: 390, h } }))),
-    ];
+  const screens: Parameters<typeof drawRoute>[1][] = [
+    ...[288, 328, 358, 700].flatMap((w) => [75, 180].map((h) => ({ w, side: 16, big: false, text: { w: 250, h } }))),
+    { w: 358, side: 16, big: false, text: { w: 340, h: 300 }, zoom: 2 },
+    ...[944, 1160].flatMap((w) => [140, 230].map((h) => ({ w, side: 103, big: true, text: { w: 390, h } }))),
+  ];
+  // One test per screen, so that none of them reaches the time limit on a slow machine.
+  it.each(screens)('never lets a label touch another label, a mark or the edge: %j', (screen) => {
     const problems = new Set<string>();
     let seed = 7;
     const dice = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let i = 0; i < 1500; i++) {
       const names = ['Artes', 'Língua Portuguesa, Redação e Literatura Brasileira', 'Matemática'];
       const week = route(Array.from({ length: 7 }, () => [0, 0, 1, 2, 5][dice(5)]), Array.from({ length: dice(4) }, () => [dice(7), names[dice(3)]]));
-      for (const screen of screens) {
-        const r = drawn(week, screen, i % 2 ? 0.56 : 0.75); // 0.75: letters wider than the real ones, only to force collisions
-        const marks = [...r.dots.map((d) => ({ x: d.x - 7, y: d.y - 7, w: 14, h: 14 })), ...r.pins.map((p) => ({ x: p.x - 13 * p.k, y: p.y - 36 * p.k, w: 26 * p.k, h: 36 * p.k })), { x: r.plane.x - 24, y: r.plane.y - 23, w: 48, h: 34 }];
-        const boxes = [...r.labels, ...marks];
-        r.labels.forEach((a, n) => {
-          if (a.x < 0 || a.x + a.w > screen.w || a.y < 0 || a.y + a.h >= r.tabs) problems.add(`outside: ${a.text}`);
-          for (const b of boxes.slice(n + 1)) if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) problems.add(`touches: ${a.text}`);
-        });
-        for (const label of r.labels.filter((x) => /^\d+( li|$)/.test(x.text))) if (!r.dots.some((d) => label.x < d.x + 12 && label.x + label.w > d.x - 12 && label.y + label.h < d.y)) problems.add(`not over its dot: ${label.text}`);
-        if (i % 2 && !screen.zoom && r.labels.some((label) => label.kind === 'test') !== week.some((d) => d.tests.length)) problems.add('the last test has no name');
-        if (![...r.dots, ...r.pins].every((d) => d.y < r.tabs && (screen.big ? d.x > screen.text.w || d.y > screen.text.h : d.y > screen.text.h))) problems.add('a mark over the title');
+      const r = drawn(week, screen, i % 2 ? 0.56 : 0.75); // 0.75: letters wider than the real ones, only to force collisions
+      const marks = [...r.dots.map((d) => ({ x: d.x - 7, y: d.y - 7, w: 14, h: 14 })), ...r.pins.map((p) => ({ x: p.x - 13 * p.k, y: p.y - 36 * p.k, w: 26 * p.k, h: 36 * p.k })), { x: r.plane.x - 24, y: r.plane.y - 23, w: 48, h: 34 }];
+      const boxes = [...r.labels, ...marks];
+      r.labels.forEach((a, n) => {
+        if (a.x < 0 || a.x + a.w > screen.w || a.y < 0 || a.y + a.h >= r.tabs) problems.add(`outside: ${a.text}`);
+        for (const b of boxes.slice(n + 1)) if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) problems.add(`touches: ${a.text}`);
+      });
+      for (const label of r.labels) if (/^Prova de.*…/.test(label.text)) problems.add(`cut: ${label.text}`);
+      for (const a of r.labels.filter((x) => x.raised)) {
+        if (r.pins.filter((p) => a.x < p.x + 13 * p.k && p.x - 13 * p.k < a.x + a.w).length > 1) problems.add(`raised over another pin: ${a.text}`);
+        for (const b of r.labels) if (b.y > a.y && a.x < b.x + b.w && b.x < a.x + a.w) problems.add(`raised over ${b.text}: ${a.text}`);
       }
+      for (const label of r.labels.filter((x) => /^\d+( li|$)/.test(x.text))) if (!r.dots.some((d) => label.x < d.x + 12 && label.x + label.w > d.x - 12 && label.y + label.h < d.y)) problems.add(`not over its dot: ${label.text}`);
+      if (i % 2 && !screen.zoom && r.labels.some((label) => label.kind === 'test') !== week.some((d) => d.tests.length)) problems.add('the last test has no name');
+      if (![...r.dots, ...r.pins].every((d) => d.y < r.tabs && (screen.big ? d.x > screen.text.w || d.y > screen.text.h : d.y > screen.text.h))) problems.add('a mark over the title');
     }
     expect([...problems]).toEqual([]);
   });
@@ -75,6 +79,11 @@ describe('week route', () => {
   it('shortens the lessons at a pin before it drops them', () => {
     const r = drawn(route([5, 2, 1, 0, 2, 1], [[1, 'Física'], [2, 'Matemática']]), { w: 328, side: 16, big: false, text: { w: 252, h: 107 } }, 0.55);
     expect(r.labels.find((label) => label.kind === 'stop' && label.sub)?.sub).toBe('+2');
+  });
+
+  it('uses the short name of a test instead of standing over the day beside it', () => {
+    const r = drawn(route([], [[3, 'Física'], [4, 'História'], [6, 'Artes']]), { w: 288, side: 16, big: false, text: { w: 252, h: 107 } }, 0.55);
+    expect(r.labels.filter((label) => label.kind !== 'key').map((label) => label.text).sort()).toEqual(['Artes', 'História', 'Prova de Física']);
   });
 
   it('gives enlarged text more room and leaves out what does not fit', () => {

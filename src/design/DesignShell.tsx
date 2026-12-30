@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
 import { t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
+import { useFit } from './useFit';
 
 export interface DesignNavItem {
   id: string;
@@ -70,6 +71,7 @@ function NavEntry({ item, current, className, label, children }: {
 /** Presentation only. Callers remain responsible for destinations and account state. */
 export function DesignShell({ active, sections, children, mode, wide = false, account, exit, controls }: DesignShellProps) {
   const contentId = useId();
+  const menu = useFit();
   const demo = mode === 'demo';
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
 
@@ -117,11 +119,11 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
         </footer>
       </div>
       <nav aria-label={t('Seções')} className="lp-design-tabbar">
-        <div style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
+        <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
           {sections.map((section) => (
             <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
               <NavIcon name={section.id} />
-              {section.label}
+              <span>{section.label}</span>
             </NavEntry>
           ))}
         </div>

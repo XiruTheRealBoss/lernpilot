@@ -149,12 +149,32 @@ describe('integrated Home dashboard', () => {
     expect(useStudyStore.getState().tab).toBe('provas');
   });
 
-  it('does not bring back a test whose planned day is over, nor count it as a late lesson', () => {
+  it('shows a test again when only the day planned for it is over, and never as a lesson', () => {
     const notice = task('n1', new Date(2026, 11, 2, 15), { title: 'Prova na quarta', courseName: 'Física', fromAnnouncement: true });
     useStudyStore.setState({ tests: [{ ...exam('Física', '2026-11-26'), sourceTaskId: 'n1' }] });
     render(<Home summary loading={false} tasks={[notice]} />);
+    expect(routeDays()[5]).toHaveAccessibleName('Quarta, 2 de dezembro: Prova de Física');
+    expect(screen.getByRole('button', { name: 'Planejar: Física' })).toBeVisible();
+    act(() => useStudyStore.setState({ tests: [{ ...exam('Física', '2026-11-30'), sourceTaskId: 'n1' }] }));
+    expect(routeDays()[5]).toHaveAccessibleName('Quarta, 2 de dezembro: livre');
+    expect(routeDays()[3]).toHaveAccessibleName('Segunda, 30 de novembro: Prova de Física');
+    vi.setSystemTime(new Date(2026, 11, 3, 12)); // both days are over
+    act(() => window.dispatchEvent(new Event('focus')));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sua semana está livre');
     expect(screen.queryByRole('button', { name: /^Detalhes de |^Estudar para / })).toBeNull();
+  });
+
+  it('keeps late homework about a test', () => {
+    render(<Home summary loading={false} tasks={[task('Correção da prova de Física', new Date(2026, 10, 26, 15))]} />);
+    expect(listed()).toEqual(['Correção da prova de Física']);
+  });
+
+  it('counts undated lessons beside the link to Lições in a week that is not free, but no undated test', () => {
+    render(<Home summary loading={false} tasks={[task('Today', new Date(2026, 10, 27, 15)), task('Undated', null), task('Prova sem dia', null)]} />);
+    expect(screen.getByRole('button', { name: 'Ver todas as lições 1 lição sem data' })).toBeVisible();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "Today" como feita' }));
+    expect(screen.getByText('Você ainda tem uma lição sem data.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver todas as lições' })).toBeVisible();
   });
 
   it('leaves yesterday\'s test out of Início, while Lições still lists it as late', () => {
@@ -170,7 +190,7 @@ describe('integrated Home dashboard', () => {
 
   it('names both tests of the nearest day, and says when undated lessons are left', () => {
     useStudyStore.setState({ tests: [exam('Física', '2026-12-08'), exam('Artes', '2026-12-08'), exam('Química', '2026-12-09')] });
-    render(<Home summary loading={false} tasks={[task('Undated', null)]} />);
+    render(<Home summary loading={false} tasks={[task('Undated', null), task('Prova sem dia', null)]} />);
     const next = screen.getByRole('button', { name: 'Estudar para Física, Artes' });
     expect(next).toHaveTextContent('Prova de FísicaProva de Artes');
     expect(next).not.toHaveTextContent('Química');
@@ -194,6 +214,7 @@ describe('integrated Home dashboard', () => {
     expect(box('B')).toHaveFocus();
     press(screen.getByRole('button', { name: 'Desfazer' }));
     expect(box('A')).toHaveFocus();
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([box('A').closest('li')]);
     press(box('C'));
     expect(screen.getByRole('heading', { name: 'Amanhã, sábado' })).toHaveFocus();
     press(box('A'));

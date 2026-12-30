@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
 import { normalize } from '../utils/announcementParser';
+import { getDaysRemaining } from '../utils/dateUtils';
 
 export type AppTab = 'central' | 'licoes' | 'provas' | 'professores' | 'notas' | 'estatisticas' | 'avisos' | 'privacidade';
 
@@ -114,8 +115,26 @@ export function buildTeacherProfiles(
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" é lição; "Prova sexta, estudem" é prova. */
+/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" e "Prova assinada" são lição; "Prova sexta, estudem" é prova. */
 export const looksLikeTest = (task: NormalizedTask) => {
   const [before, ...rest] = normalize(task.title).split(/\b(?:prova|teste|avaliacao|simulado|recuperacao)\b/);
-  return rest.length > 0 && !/\b(?:exerc|lista|licao|atividade|trabalho|entreg|estud(?!os sociais)|revis|resum|resolv|traz)/.test(before);
+  return rest.length > 0 && !/^ assinad/.test(rest[0])
+    && !/\b(?:exerc|lista|licao|atividade|trabalho|entreg|estud(?!os sociais)|revis|resum|resolv|traz|correc|corrig|refaz|refac|prepara[rct]|quest(?:ao|oes)|assin[ae]|ler\b|leia|leitura(?! e (?:producao|interpretacao)))/.test(before);
 };
+
+/** Reject normalized impossible dates instead of silently moving an exam to another month. */
+export function examDate(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  const result = new Date(0);
+  result.setFullYear(year, month - 1, day);
+  result.setHours(12, 0, 0, 0);
+  return result.getFullYear() === year && result.getMonth() === month - 1 && result.getDate() === day ? result : null;
+}
+
+/** A saved test stands for the lesson or notice it came from. Once its day is over, a source that still has a day to come shows again. */
+export const isPlanned = (task: NormalizedTask, tests: TestEvent[], now: Date) => tests.some((test) => {
+  if (test.sourceTaskId !== task.id) return false;
+  const days = getDaysRemaining(examDate(test.date), now);
+  return days !== null && (days >= 0 || (getDaysRemaining(task.dueDate, now) ?? -1) < 0);
+});

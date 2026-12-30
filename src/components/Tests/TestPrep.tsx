@@ -4,7 +4,7 @@ import '../../design/supporting-pages.css';
 import { validDateInput } from '../../infrastructure/storageValidation';
 import type { NormalizedTask } from '../../types';
 import { formatWeekdayDate, getDaysRemaining } from '../../utils/dateUtils';
-import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { useTasksStore } from '../../hooks/useTasks';
 import { groupTasks } from '../../modules/school-hub/tasks';
 import { useTaskClock } from '../Agenda/Agenda';
@@ -38,9 +38,8 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
   const now = useTaskClock(tasks); // Also redraws the days left when the page stays open past midnight.
   const [editing, setEditing] = useState<TestEvent | null>(null);
 
-  const planned = new Set(tests.map((test) => test.sourceTaskId));
   const { urgent, week, later } = groupTasks(tasks, completedIds, now);
-  const suggestions = [...urgent, ...week, ...later].filter((task) => looksLikeTest(task) && !planned.has(task.id) && (task.daysRemaining ?? 0) >= 0);
+  const suggestions = [...urgent, ...week, ...later].filter((task) => looksLikeTest(task) && !isPlanned(task, tests, now) && (task.daysRemaining ?? 0) >= 0);
   const sorted = [...tests].sort((a, b) => a.date.localeCompare(b.date));
   const fromTask = (task: NormalizedTask): TestEvent => ({
     id: crypto.randomUUID(),

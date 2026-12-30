@@ -82,6 +82,8 @@ export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now
 }
 
 export type UpcomingTest = ReturnType<typeof upcomingTests>[number];
+/** Says it when the lesson or notice of a planned test names another day still to come. */
+export const movedText = ({ moved: days, task }: UpcomingTest) => days !== undefined && (task?.fromAnnouncement ? t('No aviso: {when}', { when: relDay(days) }) : t('Na lição: {when}', { when: relDay(days) }));
 export const pickNextTest = (tests: TestEvent[], pending: NormalizedTask[], now: Date) => upcomingTests(tests, pending, now)[0] ?? null;
 
 /** Where the keyboard goes on after a tick: the next checkbox of the list, else its heading, else what comes next on the page. After "Desfazer", the lesson that came back. */
@@ -228,7 +230,6 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
   const day = route.find((item) => item.date.getTime() === picked); // A day picked before midnight may have left the week.
   const moved = movedInto(upcoming);
   const free = late.length + moved.length === 0 && route.every((item) => !item.work);
-  const movedText = ({ moved: days, task }: UpcomingTest) => days !== undefined && (task?.fromAnnouncement ? t('No aviso: {when}', { when: relDay(days) }) : t('Na lição: {when}', { when: relDay(days) }));
   const movedLine = (test: UpcomingTest) => movedText(test) && <span className="mt-0.5 block text-sm font-normal text-texto-suave">{movedText(test)}</span>;
   const nextTests = upcoming.filter((test) => test.days === upcoming[0].days);
   const pin = <svg aria-hidden="true" viewBox="-14 -37 28 38" className="h-7 w-7"><Pin /></svg>;
@@ -303,9 +304,9 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
         </div>
         <div className="space-y-4">
           {nextTests.length > 0 && <button type="button" onClick={onStudy} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
-            className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
+            className={`${card} flex w-full flex-wrap items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
-            <span className="min-w-0 flex-1">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
+            <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
             <Chevron />
           </button>}
           <div className={`${card} divide-y divide-borda`}>

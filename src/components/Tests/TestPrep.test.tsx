@@ -48,6 +48,13 @@ describe('Provas', () => {
     expect(cardNames()).toEqual(['Plano']);
   });
 
+  it('says it on the card when the lesson of a planned test moved to another day, as Início does', () => {
+    const source = lesson('Prova de álgebra', new Date(2026, 11, 30, 23));
+    useStudyStore.setState({ tests: [{ ...exam('Plano', '2027-01-08'), sourceTaskId: source.id }] });
+    show([source]);
+    expect(screen.getByText('Na lição: amanhã')).toBeTruthy();
+  });
+
   it('counts down to the test and not to the exercise list for it', () => {
     const list = lesson('Exercícios para a prova', new Date(2026, 11, 30, 23));
     expect(pickNextTest([exam('Matemática', '2027-01-08')], [list], new Date(2026, 11, 29, 10))?.days).toBe(10);
@@ -58,7 +65,7 @@ describe('Provas', () => {
     ['Prova de literatura realista', true], ['Avaliação de Estudos Sociais', true], ['Estudos Sociais: prova na sexta', true],
     ['Prova de Física: Trabalho e Energia', true], ['Prova: lista 3', true], ['O sistema capitalista: prova', true],
     ['Prova de Física', true], ['A prova de Matemática foi remarcada para a próxima sexta-feira.', true], ['Prova sexta, estudem', true], ['Preparem-se: prova na sexta', true],
-    ['Matemática - Prova 2', true], ['P2 de Química', true], ['Provas bimestrais', true], ['Klausur Mathematik', true], ['Matemática P2', true], ['Química Prova 1', true], ['Physik Test 2', true], ['Relatório de Física: teste 2', false], ['Sexta tem prova de Física', true], ['2ª prova de História', true],
+    ['Matemática - Prova 2', true], ['P2 de Química', true], ['Provas bimestrais', true], ['Klausur Mathematik', true], ['Matemática P2', true], ['Química Prova 1', true], ['Physik Test 2', true], ['Lembrem da prova de Química', true], ['Não esqueçam da prova', true], ['9º ano prova de Matemática', true], ['Testes 1 a 20 da apostila', false], ['Relatório de Física: teste 2', false], ['Sexta tem prova de Física', true], ['2ª prova de História', true],
     ['Na próxima sexta-feira teremos prova', true], ['Dia 12 de novembro haverá avaliação', true], ['[Física] Simulado', true], ['Projeto de Vida: prova', true],
     ['Leitura e Produção de Texto: prova', true], ['Assíntotas e limites: prova', true],
     ['Relatório do teste de pH', false], ['Projeto: teste de solo', false], ['Terminar a prova em casa', false], ['Mapa mental para a prova', false],

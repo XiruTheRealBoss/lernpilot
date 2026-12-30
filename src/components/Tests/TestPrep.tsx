@@ -8,6 +8,7 @@ import { isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../h
 import { useTasksStore } from '../../hooks/useTasks';
 import { groupTasks } from '../../modules/school-hub/tasks';
 import { useTaskClock } from '../Agenda/Agenda';
+import { movedText, upcomingTests } from '../Home/Home';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
 
@@ -40,6 +41,8 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 
   const { urgent, week, later } = groupTasks(tasks, completedIds, now);
   const suggestions = [...urgent, ...week, ...later].filter((task) => looksLikeTest(task) && !isPlanned(task, tests, now) && (task.daysRemaining ?? 0) >= 0);
+  const upcoming = upcomingTests(tests, [...urgent, ...week, ...later], now);
+  const note = (test: TestEvent) => upcoming.filter((item) => item.key === test.id).map(movedText)[0] || undefined;
   const sorted = [...tests].sort((a, b) => a.date.localeCompare(b.date));
   const fromTask = (task: NormalizedTask): TestEvent => ({
     id: crypto.randomUUID(),
@@ -55,7 +58,7 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
     onCreate={() => setEditing({ id: crypto.randomUUID(), subject: '', teacher: teachers[0] ?? '', date: '', topics: [] })}
     onPlan={(task) => setEditing(fromTask(task))}
     onDone={(test) => { if (test) saveTest(test); setEditing(null); }}
-    renderCard={(test) => <TestCard key={test.id} test={test} onEdit={() => setEditing(test)} />}
+    renderCard={(test) => <TestCard key={test.id} test={test} note={note(test)} onEdit={() => setEditing(test)} />}
   />;
 }
 
@@ -153,17 +156,18 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
 }
 
 /** A prova como cartão de embarque: dados à esquerda, canhoto picotado com os dias que faltam à direita. */
-function TestCard({ test, onEdit }: { test: TestEvent; onEdit: () => void }) {
+function TestCard({ test, note, onEdit }: { test: TestEvent; note?: string; onEdit: () => void }) {
   const saveTest = useStudyStore((s) => s.saveTest);
   const removeTest = useStudyStore((s) => s.removeTest);
   const style = useStudyStore((s) => s.teacherStyles[test.teacher]);
-  return <TestCardView test={test} tips={styleSummary(style)} onEdit={onEdit}
+  return <TestCardView test={test} note={note} tips={styleSummary(style)} onEdit={onEdit}
     onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
     onRemove={() => { if (window.confirm(t('Apagar esta prova?'))) removeTest(test.id); }} />;
 }
 
-function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
+function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
   test: TestEvent;
+  note?: string;
   tips: string[];
   onEdit: () => void;
   onToggleTopic: (index: number) => void;
@@ -184,6 +188,7 @@ function TestCardView({ test, tips, onEdit, onToggleTopic, onRemove }: {
           <p className="text-[13.5px] text-texto-suave first-letter:uppercase">
             {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
           </p>
+          {note && <p className="text-sm font-semibold text-texto">{note}</p>}
         </div>
 
         {test.topics.length > 0 && (

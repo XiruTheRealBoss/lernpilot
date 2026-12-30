@@ -11,3 +11,7 @@
 .dark .lp-core-pages .text-texto { color: #f4f7fc; }
 .dark .lp-core-pages .text-texto-suave { color: #b0c0dc; }
 .dark .lp-core-pages .text-primaria { color: #a9c7ff; }
+.dark .lp-core-pages .text-urgente { color: #ffc0c3; }
+.dark .lp-core-pages .text-ok { color: #8fd6b2; }
+/* The light hover tints would hide light text. */
+.dark .lp-core-pages :is(.hover\:bg-fundo, .hover\:bg-borda\/30, .hover\:bg-borda\/50):hover { background-color: #101e39; }

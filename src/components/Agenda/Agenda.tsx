@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
+import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, getWeekdayName } from '../../utils/dateUtils';
 
@@ -75,10 +76,10 @@ export function Agenda({ tasks, loading }: AgendaProps) {
       <h1 className="font-display text-3xl font-semibold text-texto">Agenda</h1>
       <p className="mb-5 mt-2 text-sm text-texto-suave">
         {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'} · {todayCount} para hoje
-        <span className="block mt-1">Somente tarefas fictícias. Abra uma lição para escrever sua anotação.</span>
+        <span className="block mt-1">Somente lições fictícias. Abra uma lição para escrever sua anotação.</span>
       </p>
       {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {buckets.length === 0 ? <p className="py-8 text-texto-suave">Nenhuma tarefa encontrada.</p> : (
+      {buckets.length === 0 ? <p className="py-8 text-texto-suave">Nenhuma lição encontrada.</p> : (
         <div className="divide-y divide-borda border-y border-borda">
           {buckets.map((bucket) => (
             <Section key={bucket.key} label={bucket.label} count={bucket.tasks.length} urgent={bucket.urgent} defaultOpen={bucket.openByDefault}>
@@ -114,8 +115,8 @@ export function Section({ label, count, urgent, defaultOpen, children }: {
 function whenLabel(task: NormalizedTask): string {
   if (task.status === 'entregue') return 'Entregue';
   if (!task.dueDate) return 'Sem data';
-  if (task.urgency === 'overdue') return task.daysRemaining === 0 ? 'Prazo encerrado hoje' : 'Atrasada';
   const time = `${task.dueDate.getHours()}h${String(task.dueDate.getMinutes()).padStart(2, '0')}`;
+  if (task.urgency === 'overdue') return task.daysRemaining === 0 ? 'Prazo encerrado hoje' : `${formatShortDate(task.dueDate)}, ${time}`;
   if (task.daysRemaining === 0) return `Hoje, ${time}`;
   if (task.daysRemaining === 1) return `Amanhã, ${time}`;
   return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
@@ -145,25 +146,31 @@ export interface TaskRowViewProps {
 export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, onNoteChange }: TaskRowViewProps) {
   const [open, setOpen] = useState(Boolean(note));
   const detailsId = useId();
+  // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
+  const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue'
+    && looksLikeTest(task) && !/exerc|lista|li[çc][ãa]o|atividade|trabalho|entreg|estud|revis|resum|resolv|traz/i.test(task.title);
   return (
     <li className="pl-2 sm:pl-7">
       <div className="flex items-start gap-1">
-        <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
+        {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">Prova</span>
+          : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <input type="checkbox" checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={`Marcar "${task.title}" como feita`}
-            className="h-[18px] w-[18px] cursor-pointer accent-primaria disabled:cursor-default disabled:opacity-60" />
-        </label>
+            className="h-5 w-5 cursor-pointer accent-primaria disabled:cursor-default disabled:opacity-60" />
+        </label>}
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
           aria-label={`Detalhes de "${task.title}"`} className="min-h-11 min-w-0 flex-1 py-2.5 text-left">
-          <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-            <span className={`min-w-0 flex-1 break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
-            <span className={`text-sm sm:shrink-0 ${done ? 'text-ok' : task.urgency === 'overdue' || task.urgency === 'today' ? 'text-urgente' : 'text-texto-suave'}`}>{whenLabel(task)}</span>
+          <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
+          <span className="mt-0.5 block break-words text-sm text-texto-suave">
+            {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}
+            {task.courseName} · <span className={done ? 'text-ok' : task.urgency === 'overdue' || task.urgency === 'today' ? 'text-urgente' : ''}>{whenLabel(task)}</span>
           </span>
-          <span className="mt-0.5 block break-words text-sm text-texto-suave">{accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}{task.courseName}{task.teacherName && ` · ${task.teacherName}`}</span>
         </button>
+        <span aria-hidden="true" className={`self-center px-2 text-texto-suave transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
       </div>
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
         {task.dueDate && <p className="text-texto-suave">Entrega: {formatDueDate(task.dueDate)}</p>}
+        {task.teacherName && <p className="text-texto-suave">{task.teacherName}</p>}
         {task.fromAnnouncement && <p className="text-texto-suave">Encontrada num aviso do professor.</p>}
         {task.description && <p className="whitespace-pre-wrap break-words leading-relaxed text-texto">{task.description}</p>}
         {task.materials.length > 0 && <ul className="space-y-1">{task.materials.map((material, index) => (
@@ -207,13 +214,13 @@ export function WeekCalendarView({ days }: WeekCalendarViewProps) {
   return (
     <section aria-label="Calendário semanal" className="mb-6">
       <h2 className="mb-2 font-display text-xl text-texto">Calendário semanal</h2>
-      <p className="mb-3 text-sm text-texto-suave">O calendário mostra sete dias. A lista completa abaixo inclui todas as tarefas.</p>
+      <p className="mb-3 text-sm text-texto-suave">O calendário mostra sete dias. A lista completa abaixo inclui todas as lições.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {days.map(({ id, weekday, dateLabel, tasks }) => (
           <div key={id} className="min-w-0 rounded-card border border-borda bg-card p-3">
             <h3 className="font-display text-sm font-semibold text-texto">{weekday}</h3>
             <p className="mb-2 text-xs text-texto-suave">{dateLabel}</p>
-            {tasks.length === 0 ? <p className="text-xs text-texto-suave">Sem tarefas</p> : <ul className="space-y-2">{tasks.map((task) => (
+            {tasks.length === 0 ? <p className="text-xs text-texto-suave">Sem lições</p> : <ul className="space-y-2">{tasks.map((task) => (
               <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{task.courseName}</span></li>
             ))}</ul>}
           </div>

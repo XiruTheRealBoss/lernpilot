@@ -13,7 +13,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
   return (
     <div className="space-y-4">
       <DesignPageHead eyebrow="Estilo de prova" title="Professores">
-        Anote como cada professor faz prova. Suas anotações da demonstração ficam neste navegador.
+        Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração ficam neste navegador.
       </DesignPageHead>
       <form
         className="lp-supporting-form"
@@ -29,7 +29,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
       {profiles.length === 0 ? (
         <DesignCard className="!p-6"><p className="lp-supporting-muted">Adicione um professor fictício para testar.</p></DesignCard>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
           {profiles.map((p) => (
             <TeacherCard key={p.name} profile={p} />
           ))}
@@ -45,17 +45,21 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
   const update = (patch: Partial<TeacherStyle>) => setStyle(profile.name, patch);
   const pending = profile.tasks.filter((t) => t.status !== 'entregue').length;
 
+  const summary = styleSummary(style);
+
   return (
-    <section className="lp-design-card flex flex-col gap-3" aria-label={profile.name}>
-      <div>
-        <h2 className="!mb-0">{profile.name}</h2>
-        {profile.courses.length > 0 && <p className="lp-supporting-muted text-[13.5px]">{profile.courses.join(', ')}</p>}
-      </div>
-      {profile.tasks.length > 0 && (
-        <p className="lp-supporting-muted text-[13px]">
-          {profile.tasks.length} {profile.tasks.length === 1 ? 'tarefa' : 'tarefas'}, {pending} {pending === 1 ? 'pendente' : 'pendentes'}
-        </p>
-      )}
+    <details className="lp-design-card">
+      <summary className="min-h-11 cursor-pointer">
+        <h2 className="!mb-0 inline">{profile.name}</h2>
+        {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[13.5px]">{profile.courses.join(', ')}</span>}
+        {profile.tasks.length > 0 && (
+          <span className="lp-supporting-muted block text-[13px]">
+            {profile.tasks.length} {profile.tasks.length === 1 ? 'lição' : 'lições'}, {pending} {pending === 1 ? 'pendente' : 'pendentes'}
+          </span>
+        )}
+        {summary.length > 0 && <span className="mt-1 block truncate text-[13px]">{summary.join(' · ')}</span>}
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>Tipos de questão</span>
         <input value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder="Múltipla escolha, dissertativa, contas..." className={input} />
@@ -81,7 +85,8 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
         <span>Dicas (pegadinhas, o que valoriza na resposta)</span>
         <textarea value={style.notes} onChange={(e) => update({ notes: e.target.value })} rows={3} className={`${input} resize-y`} />
       </label>
-    </section>
+      </div>
+    </details>
   );
 }
 

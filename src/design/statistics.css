@@ -1,26 +1,58 @@
+/* Chart colours. Bar labels (--lp-chart-on) keep 4.5:1 on series, good and bad in both themes. */
+:root {
+  --lp-chart-series: #2563eb;
+  --lp-chart-low: #d9560f;
+  --lp-chart-good: #15803d;
+  --lp-chart-bad: #dc2626;
+  --lp-chart-on: #fff;
+  --lp-chart-grid: #e6ebf4;
+  --lp-chart-axis: #c9d3e4;
+  --lp-chart-ink: #04102b;
+  --lp-chart-mute: #5b6b88;
+  --lp-chart-surface: #fff;
+  --lp-chart-border: #dfe6f2;
+  --lp-chart-warn: #b54b0b;
+  --lp-chart-accent: #1d4ed8;
+}
+
+.dark {
+  --lp-chart-series: #7aa8ff;
+  --lp-chart-low: #fb923c;
+  --lp-chart-good: #4ade80;
+  --lp-chart-bad: #f87171;
+  --lp-chart-on: #04102b;
+  --lp-chart-grid: #2c4066;
+  --lp-chart-axis: #4a5f85;
+  --lp-chart-ink: #f4f7fc;
+  --lp-chart-mute: #b0c0dc;
+  --lp-chart-surface: #172b4b;
+  --lp-chart-border: #35455d;
+  --lp-chart-warn: #ffad78;
+  --lp-chart-accent: #a9c7ff;
+}
+
 .lp-statistics {
-  color: #04102b;
+  color: var(--lp-chart-ink);
   font-family: var(--lp-font-text);
 }
 
-.dark .lp-statistics .lp-design-page-head { color: #f4f7fc; }
-
 .lp-statistics .lp-stat-card {
-  background: #fff;
-  border: 1px solid #dfe6f2;
+  background: var(--lp-chart-surface);
+  border: 1px solid var(--lp-chart-border);
   border-radius: 18px;
   box-shadow: 0 1px 0 rgb(255 255 255 / 90%) inset, 0 12px 32px -18px rgb(7 26 68 / 35%);
 }
+.dark .lp-statistics .lp-stat-card { box-shadow: none; }
 
-.lp-statistics .lp-stat-ink { color: #04102b; }
-.lp-statistics .lp-stat-muted { color: #5b6b88; }
-.lp-statistics .lp-stat-warn { color: #b54b0b; }
-.lp-statistics .lp-stat-overline { color: #1d4ed8; }
-.lp-statistics .lp-stat-border { border-color: #dfe6f2; }
+.lp-statistics .lp-stat-ink { color: var(--lp-chart-ink); }
+.lp-statistics .lp-stat-muted { color: var(--lp-chart-mute); }
+.lp-statistics .lp-stat-warn { color: var(--lp-chart-warn); }
+.lp-statistics .lp-stat-overline { color: var(--lp-chart-accent); }
+.lp-statistics .lp-stat-border { border-color: var(--lp-chart-border); }
 .lp-statistics .lp-stat-decoration { border-color: rgb(242 107 29 / 15%); }
 .lp-statistics .lp-stat-tooltip-bg { background: #04102b; }
 .lp-statistics .lp-stat-tooltip { width: max-content; max-width: min(9rem, 100%); overflow-wrap: anywhere; }
-.lp-statistics .lp-stat-point:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+.lp-statistics .lp-stat-point:focus-visible { outline: 2px solid var(--lp-chart-accent); outline-offset: 1px; }
 .lp-statistics th, .lp-statistics td { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: no-preference) {

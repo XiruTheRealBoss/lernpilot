@@ -75,6 +75,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
       <header className="lp-design-appbar">
         <Brand />
         <div className="lp-design-appbar-actions">
+          {controls}
           {account && (
             <NavEntry item={account} current={active === account.id} className="lp-design-icon-link" label={account.label}>
               <NavIcon name="account" size={20} />
@@ -90,14 +91,13 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
       <div className="lp-design-workspace">
         {demo && (
           <div className="lp-design-demo-banner flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span role="status"><strong>Demonstração.</strong> Somente dados fictícios.</span>
-            <a href="/" className="inline-flex min-h-9 items-center font-semibold text-[#a8410e] underline underline-offset-4">
+            <span role="status"><strong>Demonstração.</strong> Dados inventados: não digite nada real.</span>
+            <a href="/" className="inline-flex min-h-11 items-center font-semibold text-[#a8410e] underline underline-offset-4">
               Sair da demonstração
             </a>
           </div>
         )}
         <main id={contentId} tabIndex={-1} className="lp-design-content">
-          {controls && <div className="lp-design-controls">{controls}</div>}
           {current && current.pages.length > 1 && (
             <nav aria-label={current.label} className="lp-design-subnav">
               {current.pages.map((page) => (

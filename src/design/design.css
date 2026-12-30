@@ -206,7 +206,7 @@
 }
 .lp-design-appbar-actions { display: flex; align-items: center; gap: .25rem; }
 .lp-design-icon-link { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .75rem; color: white; }
-.lp-design-icon-link:hover, .lp-design-icon-link[aria-current] { background: #ffffff1f; }
+.lp-design-icon-link:hover, .lp-design-icon-link[aria-current], .lp-design-icon-link[aria-pressed="true"] { background: #ffffff1f; }
 .lp-design-nav-icon { flex: none; }
 .lp-design-tabbar {
   position: fixed; z-index: 30; inset: auto 0 0; border-top: 1px solid var(--lp-line); background: white;
@@ -244,7 +244,6 @@
   .lp-design-appbar { padding-inline: 2.5rem; }
   .lp-design-content { padding-block: 2.25rem; }
 }
-.lp-design-controls { margin-bottom: 1.5rem; }
 .lp-design-footer { display: flex; align-items: center; gap: .5rem; padding-bottom: 2rem; color: var(--lp-mute); font-size: .75rem; }
 .lp-design-footer svg { width: 1rem; height: 1rem; }
 .lp-design-page-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--lp-line); }

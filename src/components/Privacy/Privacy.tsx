@@ -16,19 +16,19 @@ export function PrivacyPolicy() {
       </DesignPageHead>
       <div className="grid gap-6 lg:grid-cols-2">
         <DesignCard title="O que fica neste navegador" className="space-y-4 text-sm leading-relaxed">
-          <p>Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Isso não é autenticação: quem usa este navegador pode abrir ambos os perfis.</p>
-          <p>Com armazenamento bloqueado, os dados permanecem apenas durante esta sessão. Notas demonstrativas não são persistidas.</p>
+          <p>Provas, anotações, perfis fictícios e preferências ficam neste navegador, separados entre Demo A e Demo B. Os dois perfis não têm senha: quem usa este navegador consegue abrir os dois.</p>
+          <p>Se o navegador bloquear o armazenamento, tudo some quando você fecha. As notas da demonstração nunca são salvas.</p>
           <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">Apagar dados deste perfil</button>
-          <p>Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do LernPilot. Dados de outros aplicativos serão mantidos.</p>
+          <p>Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.</p>
           <button type="button" onClick={() => {
-            if (confirm('Remover os dados locais da versão antiga do LernPilot?')) { removeLegacyData(); location.reload(); }
+            if (confirm('Remover os dados locais da versão antiga do Lernpilot?')) { removeLegacyData(); location.reload(); }
           }} className="lp-supporting-button lp-supporting-danger">Remover dados da versão antiga</button>
         </DesignCard>
 
         <DesignCard title="Como seus dados são tratados" className="space-y-4 text-sm leading-relaxed">
-          <p>Google, Lyceum e demais provedores estão desativados. A demonstração é separada da conta de teste e não consulta dados do servidor.</p>
-          <p>Dados antigos não são importados. Credenciais antigas conhecidas são removidas ao iniciar. O descarte local não revoga permissões concedidas a provedores.</p>
-          <p>Antes de qualquer uso real, a equipe ainda precisa definir responsáveis, contato, consentimento quando aplicável, retenção, exclusão e controles de acesso. Esta tela não comprova autorização para dados reais.</p>
+          <p>Google e Lyceum estão desativados. A demonstração é separada da conta de teste e não busca nada no servidor.</p>
+          <p>Nada da versão antiga é copiado, e os logins antigos são apagados quando o app abre. Isso não tira a permissão que você deu ao Google ou ao Lyceum: faça isso na conta de cada um.</p>
+          <p>Esta é uma versão de teste, ainda sem autorização para dados reais. Não coloque dados reais.</p>
         </DesignCard>
       </div>
     </article>

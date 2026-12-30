@@ -9,16 +9,17 @@ import './statistics.css'
 const numberFormat = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 export const fmt1 = (value: number) => numberFormat.format(value)
 
+// Light and dark values live in statistics.css.
 export const C = {
-  series: '#2563eb',
-  low: '#d9560f', // validated against white (contrast >= 3:1, CVD-separated from the blue)
-  good: '#16a34a',
-  bad: '#dc2626',
-  grid: '#e6ebf4',
-  axis: '#c9d3e4',
-  ink: '#04102b',
-  mute: '#5b6b88',
-  surface: '#ffffff',
+  series: 'var(--lp-chart-series)',
+  low: 'var(--lp-chart-low)',
+  good: 'var(--lp-chart-good)',
+  bad: 'var(--lp-chart-bad)',
+  grid: 'var(--lp-chart-grid)',
+  axis: 'var(--lp-chart-axis)',
+  ink: 'var(--lp-chart-ink)',
+  mute: 'var(--lp-chart-mute)',
+  surface: 'var(--lp-chart-surface)',
 }
 
 const useWidth = <T extends HTMLElement>() => {
@@ -61,7 +62,7 @@ export function ChartCard({ title, note, table, children, className }: { title: 
           <h2 className="text-[17px] font-semibold lp-stat-ink">{title}</h2>
           {note && <p className="mt-0.5 text-[13px] lp-stat-muted">{note}</p>}
         </div>
-        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50">
+        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
           <span aria-hidden="true">▦</span>
           {asTable ? 'Ver gráfico' : 'Ver tabela'}
         </button>
@@ -120,7 +121,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
   return (
     <div ref={ref} className="relative" onPointerLeave={() => setTip(null)}>
       {w > 0 && (
-        <svg width={w} height={h} role="img" aria-label={`Média por matéria, de 0 a 10. ${rows.map((r) => `${r.label} ${fmt1(r.value)}`).join(', ')}.`}>
+        <svg width={w} height={h} role="group" aria-label={`Média por matéria, de 0 a 10. ${rows.map((r) => `${r.label} ${fmt1(r.value)}`).join(', ')}.`}>
           {[0, 2, 4, 6, 8, 10].map((g) => (
             <g key={g}>
               <line x1={x(g)} x2={x(g)} y1={top - 6} y2={h - 16} stroke={g === 0 ? C.axis : C.grid} strokeWidth={1} />
@@ -138,7 +139,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
             const bw = Math.max(2, x(r.value) - labelW)
             const show = (cx: number) => setTip({ x: cx, y: y + 6, value: fmt1(r.value), label: r.note ? `${r.label} · ${r.note}` : r.label })
             return (
-              <g key={r.label} tabIndex={0} aria-label={`${r.label}: ${fmt1(r.value)}`} onPointerMove={() => show(labelW + bw)} onFocus={() => show(labelW + bw)} onBlur={() => setTip(null)} className="lp-stat-point focus-visible:[&>rect]:fill-blue-50">
+              <g key={r.label} role="img" tabIndex={0} aria-label={`${r.label}: ${fmt1(r.value)}`} onPointerMove={() => show(labelW + bw)} onFocus={() => show(labelW + bw)} onBlur={() => setTip(null)} className="lp-stat-point focus-visible:[&>rect]:fill-blue-50 dark:focus-visible:[&>rect]:fill-blue-950">
                 <rect x={0} y={y} width={w} height={rowH} fill="transparent" />
                 <text x={r.low ? 18 : 0} y={y + rowH / 2 + 4} fontSize={13} fill={C.ink}>
                   {r.label.length > (w < 420 ? 11 : 17) ? r.label.slice(0, w < 420 ? 10 : 16) + '…' : r.label}
@@ -186,7 +187,7 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
         <svg
           width={w}
           height={h}
-          role="img"
+          role="group"
           aria-label={`${label}: ${points.map((p) => `${p.x} ${fmt1(p.y)}`).join(', ')}.`}
           onPointerMove={(e) => setActive(nearest(e.clientX, e.currentTarget.getBoundingClientRect()))}
           onPointerLeave={() => setActive(null)}
@@ -214,6 +215,7 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
               fill={C.series}
               stroke={C.surface}
               strokeWidth={2}
+              role="img"
               tabIndex={0}
               aria-label={`${p.x}: ${fmt1(p.y)}`}
               onFocus={() => setActive(i)}
@@ -246,13 +248,13 @@ export function Columns({ cols, label }: { cols: { x: string; value: number; det
   return (
     <div ref={ref} className="relative" onPointerLeave={() => setTip(null)}>
       {w > 0 && (
-        <svg width={w} height={h} role="img" aria-label={`${label}: ${cols.map((c) => `${c.x} ${c.value}`).join(', ')}.`}>
+        <svg width={w} height={h} role="group" aria-label={`${label}: ${cols.map((c) => `${c.x} ${c.value}`).join(', ')}.`}>
           <line x1={0} x2={w} y1={base} y2={base} stroke={C.axis} />
           {cols.map((c, i) => {
             const cx = i * band + band / 2
             const show = () => setTip({ x: cx, y: base - ys(c.value), value: String(c.value), label: c.detail })
             return (
-              <g key={c.x} tabIndex={0} aria-label={`${c.detail}: ${c.value}`} onPointerMove={show} onFocus={show} onBlur={() => setTip(null)} className="lp-stat-point">
+              <g key={c.x} role="img" tabIndex={0} aria-label={`${c.detail}: ${c.value}`} onPointerMove={show} onFocus={show} onBlur={() => setTip(null)} className="lp-stat-point">
                 <rect x={i * band} y={padT - 10} width={band} height={base - padT + 10} fill="transparent" />
                 {c.value > 0 && <path d={vBar(cx - t / 2, base, Math.max(3, ys(c.value)), t)} fill={c.accent ? C.low : C.series} className="lp-stat-grow-y" style={{ animationDelay: `${i * 40}ms` }} />}
                 {c.value > 0 && <text x={cx} y={base - ys(c.value) - 6} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>{c.value}</text>}
@@ -288,7 +290,7 @@ export function SegmentedBar({ parts }: { parts: { label: string; value: number;
               <div
                 key={p.label}
                 title={`${p.label}: ${p.value} (${share})`}
-                className="absolute top-0 flex h-7 items-center rounded-[4px] px-2 text-[12px] font-semibold text-white"
+                className="absolute top-0 flex h-7 items-center rounded-[4px] px-2 text-[12px] font-semibold text-[color:var(--lp-chart-on)]"
                 style={{ left, width: pw, background: p.color }}
               >
                 {pw > share.length * 7.5 + 12 ? share : ''}
@@ -319,7 +321,7 @@ export function MeterList({ rows }: { rows: { label: string; value: number; max:
         return (
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
             <span className="truncate text-[13.5px] lp-stat-ink">{r.label}</span>
-            <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-blue-100 sm:col-span-1 sm:row-start-auto">
+            <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950 sm:col-span-1 sm:row-start-auto">
               <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: r.alert ? C.low : C.series }} />
             </span>
             <span className={r.alert ? 'lp-stat-warn text-right text-sm font-semibold' : 'text-right text-sm font-semibold'}>{r.figure}</span>

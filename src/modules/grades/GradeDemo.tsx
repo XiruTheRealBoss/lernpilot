@@ -54,15 +54,14 @@ export function GradeDemo() {
   return (
     <section className="space-y-4" aria-labelledby="grade-demo-title">
       <div className="bg-card rounded-card shadow-card p-5 space-y-2">
-        <h1 id="grade-demo-title" className="text-xl font-bold text-texto">Notas · demonstração isolada</h1>
-        <p className="text-sm text-texto-suave">Login do Lyceum desativado. Não digite dados reais. Todos os valores são fictícios e ficam apenas na memória desta página.</p>
-        <p className="text-sm text-texto-suave">As regras do protótipo foram preservadas para testes; ainda não são regras confirmadas de uma escola. Isto não é um boletim oficial.</p>
+        <h1 id="grade-demo-title" className="text-xl font-bold text-texto">Notas</h1>
+        <p className="text-sm text-texto-suave">Exemplo, não é boletim oficial.</p>
       </div>
 
       <div className="flex flex-wrap gap-3 items-end">
         <div className="flex gap-2" role="group" aria-label="Período das notas">
           {(['1', '2', 'ano'] as const).map((period) => (
-            <button key={period} aria-pressed={semester === period} onClick={() => setSemester(period)} className={`rounded-lg border px-3 py-2 text-sm ${semester === period ? 'bg-primaria text-white' : 'bg-card text-texto border-borda'}`}>
+            <button key={period} aria-pressed={semester === period} onClick={() => setSemester(period)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm ${semester === period ? 'bg-primaria text-white' : 'bg-card text-texto border-borda'}`}>
               {period === 'ano' ? 'Ano' : `${period}º semestre`}
             </button>
           ))}
@@ -103,9 +102,9 @@ export function GradeDemo() {
 
       <form onSubmit={saveManualDemoGrade} className="bg-card rounded-card shadow-card p-5 flex flex-wrap gap-3 items-end">
         <label className="text-sm text-texto">Nota fictícia da Prova C (vazio remove)
-          <input aria-label="Nota fictícia da Prova C" inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
+          <input aria-label="Nota fictícia da Prova C" inputMode="decimal" value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} className="block mt-1 min-h-11 w-32 rounded-lg border border-borda bg-card px-3 py-2" />
         </label>
-        <button type="submit" className="rounded-lg bg-primaria text-white px-3 py-2 text-sm">Aplicar exemplo</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-primaria text-white px-3 py-2 text-sm">Aplicar exemplo</button>
         <p className="w-full text-xs text-texto-suave">A alteração é manual e fictícia; média e nota necessária são calculadas só como exemplo. Nenhum valor é enviado ou salvo.</p>
       </form>
     </section>

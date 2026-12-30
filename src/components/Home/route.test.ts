@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import type { NormalizedTask } from '../../types';
+import { drawRoute, headline, loadsOf, weekOf, type RouteDay } from './route';
+import type { UpcomingTest } from './Home';
+
+const now = new Date(2026, 11, 30, 12); // a Wednesday
+/** A week written as lessons per day; `tests` as [day, subject]. */
+const testsOf = (tests: [number, string][]) => [...tests].sort((a, b) => a[0] - b[0]).map(([days, subject], i): UpcomingTest => ({ key: `p${i}`, subject, days, date: new Date(2026, 11, 30 + days) }));
+const route = (perDay: number[], tests: [number, string][] = []) => weekOf(
+  perDay.flatMap((n, day) => Array.from({ length: n }, (_, i) => ({ id: `${day}-${i}`, daysRemaining: day, urgency: day ? 'soon' : 'today' }) as NormalizedTask)), testsOf(tests), now);
+const says = (perDay: number[], tests: [number, string][] = [], late = 0) => Object.values(headline(route(perDay, tests), late, testsOf(tests))).join(' | ');
+
+describe('week route', () => {
+  it('counts a lesson as 1 and a test as 2, and scales down a day with more than 4', () => {
+    expect(loadsOf(route([1, 1, 0, 0, 0, 2, 2], [[6, 'Matemática']]))).toEqual([1, 1, 0, 0, 0, 2, 4]);
+    expect(loadsOf(route([0, 3, 8], [[1, 'Física'], [3, 'Física'], [3, 'Química'], [7, 'Artes']]))).toEqual([0, 2.5, 4, 2, 0, 0, 0]);
+    expect(loadsOf(route([1, 20])).slice(0, 2)).toEqual([0.6, 4]);
+  });
+
+  it('says what there is to do and which day is the busiest', () => {
+    expect(says([1, 1, 0, 0, 0, 2, 2], [[6, 'Matemática']], 1)).toBe('Uma lição para hoje e uma atrasada | Terça é o dia mais cheio.');
+    expect(says([3, 1], [], 2)).toBe('3 lições para hoje e 2 atrasadas | Hoje é o dia mais cheio.');
+    expect(says([1])).toBe('Uma lição para hoje | O resto da semana está livre.');
+    expect(says([], [], 1)).toBe('Uma lição atrasada | Nada mais para entregar nos próximos 7 dias.');
+    expect(says([0, 2, 2])).toBe('Nada para entregar hoje | Amanhã é um dos dias mais cheios.');
+    expect(says([1, 1, 1, 1, 1, 1, 1])).toBe('Uma lição para hoje | Nenhum dia tem mais de uma lição.');
+    expect(says([])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova nos próximos 7 dias.');
+    expect(says([], [[9, 'Física']])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova nos próximos 7 dias. Próxima prova: Física, em 9 dias.');
+    expect(says([2], [[0, 'Física']], 1)).toBe('Hoje tem prova de Física | 2 lições para hoje e uma atrasada.');
+    expect(says([], [[0, 'Física'], [0, 'Artes']])).toBe('Hoje tem 2 provas | O resto da semana está livre.');
+  });
+
+  const drawn = (week: RouteDay[], screen: Parameters<typeof drawRoute>[1], letter: number) => drawRoute(week, screen, (text, px) => text.length * px * letter);
+
+  it('never lets a label touch another label, a mark or the edge', () => {
+    const screens: Parameters<typeof drawRoute>[1][] = [
+      ...[288, 328, 358, 700].flatMap((w) => [75, 180].map((h) => ({ w, side: 16, big: false, text: { w: 250, h } }))),
+      { w: 358, side: 16, big: false, text: { w: 340, h: 300 }, zoom: 2 },
+      ...[944, 1160].flatMap((w) => [140, 230].map((h) => ({ w, side: 103, big: true, text: { w: 390, h } }))),
+    ];
+    const problems = new Set<string>();
+    let seed = 7;
+    const dice = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 1500; i++) {
+      const names = ['Artes', 'Língua Portuguesa, Redação e Literatura Brasileira', 'Matemática'];
+      const week = route(Array.from({ length: 7 }, () => [0, 0, 1, 2, 5][dice(5)]), Array.from({ length: dice(4) }, () => [dice(7), names[dice(3)]]));
+      for (const screen of screens) {
+        const r = drawn(week, screen, i % 2 ? 0.56 : 0.75); // 0.75: letters wider than the real ones, only to force collisions
+        const marks = [...r.dots.map((d) => ({ x: d.x - 7, y: d.y - 7, w: 14, h: 14 })), ...r.pins.map((p) => ({ x: p.x - 13 * p.k, y: p.y - 36 * p.k, w: 26 * p.k, h: 36 * p.k })), { x: r.plane.x - 24, y: r.plane.y - 23, w: 48, h: 34 }];
+        const boxes = [...r.labels, ...marks];
+        r.labels.forEach((a, n) => {
+          if (a.x < 0 || a.x + a.w > screen.w || a.y < 0 || a.y + a.h >= r.tabs) problems.add(`outside: ${a.text}`);
+          for (const b of boxes.slice(n + 1)) if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) problems.add(`touches: ${a.text}`);
+        });
+        for (const label of r.labels.filter((x) => /^\d+( li|$)/.test(x.text))) if (!r.dots.some((d) => label.x < d.x + 12 && label.x + label.w > d.x - 12 && label.y + label.h < d.y)) problems.add(`not over its dot: ${label.text}`);
+        if (i % 2 && !screen.zoom && r.labels.some((label) => label.kind === 'test') !== week.some((d) => d.tests.length)) problems.add('the last test has no name');
+        if (![...r.dots, ...r.pins].every((d) => d.y < r.tabs && (screen.big ? d.x > screen.text.w || d.y > screen.text.h : d.y > screen.text.h))) problems.add('a mark over the title');
+      }
+    }
+    expect([...problems]).toEqual([]);
+  });
+
+  it('keeps every label of the approved week and ends the route at the test', () => {
+    const r = drawn(route([1, 1, 0, 0, 0, 2, 2], [[6, 'Matemática']]), { w: 350, side: 20, big: false, text: { w: 252, h: 107 } }, 0.47);
+    expect(r.labels.map((label) => label.text)).toEqual(['Prova de Matemática', '2 lições', '1 lição', 'Quanto mais alta a linha, mais cheio o dia']);
+    expect(r.legs.some((leg) => leg.after)).toBe(false);
+  });
+
+  it('writes a count over its own day only, in words when every day has room and as a number everywhere when one has not', () => {
+    const counts = (w: number) => drawn(route([1, 1, 2, 1, 1]), { w, side: 16, big: false, text: { w: 252, h: 107 } }, 0.5).labels.filter((label) => label.kind === 'stop').map((label) => label.text);
+    expect(counts(700)).toEqual(['2 lições', '1 lição', '1 lição', '1 lição']);
+    expect(counts(358)).toEqual(['2', '1', '1', '1']);
+  });
+
+  it('shortens the lessons at a pin before it drops them', () => {
+    const r = drawn(route([5, 2, 1, 0, 2, 1], [[1, 'Física'], [2, 'Matemática']]), { w: 328, side: 16, big: false, text: { w: 252, h: 107 } }, 0.55);
+    expect(r.labels.find((label) => label.kind === 'stop' && label.sub)?.sub).toBe('+2');
+  });
+
+  it('gives enlarged text more room and leaves out what does not fit', () => {
+    const [normal, large] = [1, 2].map((zoom) => drawn(route([1, 1, 0, 0, 0, 2, 2], [[6, 'Matemática']]), { w: 358, side: 16, big: false, text: { w: 340, h: 300 }, zoom }, 0.5));
+    expect(large.height - large.tabs).toBe(2 * (normal.height - normal.tabs));
+    expect(large.labels.length).toBeLessThan(normal.labels.length);
+    expect(large.labels.every((label) => label.x + label.w <= 358)).toBe(true);
+  });
+
+  it('keeps a day button at least 44 wide down to a 320 px screen', () => {
+    for (const w of [288, 296, 328, 358]) expect(drawn(route([1]), { w, side: 16, big: false, text: { w: 252, h: 107 } }, 0.5).col).toBeGreaterThanOrEqual(44);
+  });
+});

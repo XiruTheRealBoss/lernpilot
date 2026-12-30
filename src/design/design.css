@@ -65,7 +65,7 @@
 
 .lp-design-brand svg { flex: none; }
 .lp-design-landing :focus-visible, .lp-design-shell :focus-visible { outline-color: #b43f00; }
-.lp-design-landing :focus-visible, .lp-design-appbar :focus-visible, .dark .lp-design-shell :focus-visible { outline-color: #ffb27a; }
+.lp-design-landing :focus-visible, .lp-design-appbar :focus-visible, .lp-design-route :focus-visible, .lp-design-wide .lp-design-demo-banner :focus-visible, .dark .lp-design-shell :focus-visible { outline-color: #ffb27a; }
 
 .lp-design-skip:not(:focus) {
   position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
@@ -204,7 +204,7 @@
   position: sticky; z-index: 31; top: 0; display: flex; align-items: center; justify-content: space-between;
   height: 4rem; padding: 0 1rem; color: white; background: #04102b; border-bottom: 1px solid #ffffff1a;
 }
-.lp-design-appbar-actions { display: flex; align-items: center; gap: .25rem; }
+.lp-design-appbar-actions { display: flex; align-items: center; gap: .25rem; margin-right: -.75rem; } /* the icon, not its tap area, ends at the content edge */
 .lp-design-icon-link { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .75rem; color: white; }
 .lp-design-icon-link:hover, .lp-design-icon-link[aria-current], .lp-design-icon-link[aria-pressed="true"] { background: #ffffff1f; }
 .lp-design-nav-icon { flex: none; }
@@ -246,11 +246,15 @@
 }
 @media (min-width: 1024px) {
   .lp-design-workspace { --lp-gutter: 2.5rem; }
-  .lp-design-appbar { padding-inline: 2.5rem; }
+  .lp-design-appbar { padding-inline: max(2.5rem, calc(50% - 36.25rem)); } /* same edges as the 1240px content */
   .lp-design-content { padding-block: 2.25rem; }
 }
 /* The demo has one column, as wide as the tab bar: tabs, titles, content and footer share the same edges. */
 .lp-design-demo :is(.lp-design-content, .lp-design-footer) { max-width: calc(48rem + 2 * var(--lp-gutter)); }
+/* Start page: the navy of the top bar goes on through the demo notice into the week's route, up to both edges of the screen. */
+.lp-design-wide { overflow-x: clip; }
+.lp-design-wide .lp-design-demo-banner { color: #dbe7ff; background: #04102b; border-color: transparent; }
+.lp-design-wide .lp-design-demo-banner a { color: #ffad78; }
 .lp-design-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-bottom: 2rem; color: var(--lp-mute); font-size: .75rem; }
 .lp-design-language { min-height: 2.75rem; border: 1px solid currentColor; border-radius: .5rem; padding-inline: .5rem; background: transparent; color: inherit; font-size: .875rem; }
 .lp-design-language option { background: white; color: #0b1b33; }

@@ -3,7 +3,7 @@ import type { NormalizedTask } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
-import { formatDueDate, formatShortDate, getWeekdayName } from '../../utils/dateUtils';
+import { formatDueDate, formatShortDate, formatTime, getWeekdayName } from '../../utils/dateUtils';
 import { CheckCircle, Chevron } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
 
@@ -117,20 +117,20 @@ export function Section({ label, count, urgent, defaultOpen, children }: {
 function whenLabel(task: NormalizedTask): string {
   if (task.status === 'entregue') return t('Entregue');
   if (!task.dueDate) return t('Sem data');
-  const time = `${task.dueDate.getHours()}h${String(task.dueDate.getMinutes()).padStart(2, '0')}`;
+  const time = formatTime(task.dueDate);
   if (task.urgency === 'overdue') return task.daysRemaining === 0 ? t('Prazo encerrado hoje') : `${formatShortDate(task.dueDate)}, ${time}`;
   if (task.daysRemaining === 0) return t('Hoje, {time}', { time });
   if (task.daysRemaining === 1) return t('Amanhã, {time}', { time });
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
-export function TaskRow({ task, done, accent, onToggle }: { task: NormalizedTask; done: boolean; accent?: string; onToggle?: (taskId: string) => void }) {
+export function TaskRow({ task, done, accent, when, mark, action, onToggle }: Pick<TaskRowViewProps, 'task' | 'done' | 'accent' | 'when' | 'mark' | 'action'> & { onToggle?: (taskId: string) => void }) {
   const isCompleted = useTasksStore((state) => state.isCompleted(task.id));
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
   const note = useTasksStore((state) => state.notes[task.id] ?? '');
   const setNote = useTasksStore((state) => state.setNote);
   return (
-    <TaskRowView task={task} done={done} accent={accent} isCompleted={isCompleted} note={note}
+    <TaskRowView task={task} done={done} accent={accent} when={when} mark={mark} action={action} isCompleted={isCompleted} note={note}
       onToggle={() => (onToggle ?? toggleCompleted)(task.id)} onNoteChange={(value) => setNote(task.id, value)} />
   );
 }
@@ -139,36 +139,47 @@ export interface TaskRowViewProps {
   task: NormalizedTask;
   done: boolean;
   accent?: string;
+  /** In place of the day and time, where a heading already says the day. Empty shows nothing. */
+  when?: string;
+  /** Stands in the place of the checkbox. */
+  mark?: ReactNode;
+  /** A second button before the chevron. The rest of the row still opens the details. */
+  action?: ReactNode;
   isCompleted: boolean;
   note: string;
   onToggle: () => void;
   onNoteChange: (value: string) => void;
 }
 
-export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, onNoteChange }: TaskRowViewProps) {
+export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, action, isCompleted, note, onToggle, onNoteChange }: TaskRowViewProps) {
   const [open, setOpen] = useState(Boolean(note));
   const detailsId = useId();
   // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
   const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && looksLikeTest(task);
   return (
-    <li>
-      <div className="flex items-start gap-1">
-        {examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{t('Prova')}</span>
+    <li data-task={task.id}>
+      <div className="relative flex items-center gap-1">
+        {mark || examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{mark ?? t('Prova')}</span>
           : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <CheckCircle checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })} />
         </label>}
-        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
-          aria-label={t('Detalhes de "{title}"', { title: task.title })} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left">
-          <span className="min-w-0 flex-1">
-            <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
-            <span className="mt-0.5 block break-words text-sm text-texto-suave">
-              {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: accent }} />}
-              {task.courseName} · <span className={done ? 'text-ok' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{whenLabel(task)}</span>
+        {/* the action goes under the text when that would get less than 10rem or a broken word */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center">
+          <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
+            aria-label={t('Detalhes de "{title}"', { title: task.title })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : ''}`}>
+            <span className={`${action ? 'min-w-40' : 'min-w-0'} flex-1`}>
+              <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
+              <span className="mt-0.5 block break-words text-sm text-texto-suave">
+                {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full dark:brightness-[1.8]" style={{ background: accent }} />}
+                {task.courseName}{when && <> · <span className={done ? 'text-ok' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{when}</span></>}
+              </span>
             </span>
-          </span>
-          <Chevron open={open} />
-        </button>
+            {!action && <Chevron open={open} />}
+          </button>
+          {action && <span className="relative z-[1]">{action}</span>}
+        </div>
+        {action && <Chevron open={open} className="mr-2" />}
       </div>
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
         {task.dueDate && <p className="text-texto-suave">{t('Entrega: {date}', { date: formatDueDate(task.dueDate) })}</p>}

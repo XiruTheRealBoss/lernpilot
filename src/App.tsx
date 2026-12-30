@@ -62,7 +62,7 @@ export default function App() {
   }));
   return (
     <MotionConfig reducedMotion="user">
-      <DesignShell mode="demo" active={tab} sections={sections} account={link('privacidade', t('Minha conta'))} controls={
+      <DesignShell mode="demo" wide={tab === 'central'} active={tab} sections={sections} account={link('privacidade', t('Minha conta'))} controls={
         <button type="button" onClick={toggleDarkMode} className="lp-design-icon-link" aria-label={t('Modo escuro')} aria-pressed={darkMode}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></svg>
         </button>}>

@@ -23,6 +23,8 @@ interface DesignShellProps {
   sections: readonly DesignSection[];
   children: ReactNode;
   mode: 'demo' | 'account';
+  /** Demo page with the wide two-column layout and the navy route under the top bar. */
+  wide?: boolean;
   /** Account or profile page, reached from the icon in the top bar. */
   account?: DesignNavItem;
   /** Way out of the app area (top bar icon). The demo already offers it in its banner. */
@@ -66,7 +68,7 @@ function NavEntry({ item, current, className, label, children }: {
 }
 
 /** Presentation only. Callers remain responsible for destinations and account state. */
-export function DesignShell({ active, sections, children, mode, account, exit, controls }: DesignShellProps) {
+export function DesignShell({ active, sections, children, mode, wide = false, account, exit, controls }: DesignShellProps) {
   const contentId = useId();
   const demo = mode === 'demo';
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
@@ -74,7 +76,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
   return (
     <div className="lp-design-shell">
       <a className="lp-design-skip" href={`#${contentId}`}>{t('Pular para o conteúdo')}</a>
-      <header className="lp-design-appbar">
+      <header className={`lp-design-appbar ${wide ? '!border-transparent' : ''}`}>
         <Brand />
         <div className="lp-design-appbar-actions">
           {controls}
@@ -90,7 +92,7 @@ export function DesignShell({ active, sections, children, mode, account, exit, c
           )}
         </div>
       </header>
-      <div className={`lp-design-workspace ${demo ? 'lp-design-demo' : ''}`}>
+      <div className={`lp-design-workspace ${wide ? 'lp-design-wide' : demo ? 'lp-design-demo' : ''}`}>
         {demo && (
           <div className="lp-design-demo-banner">
             <span role="status">{tx('{demo} Dados inventados: não digite nada real.', { demo: <strong className="hidden sm:inline">{t('Demonstração.')}</strong> })}</span>

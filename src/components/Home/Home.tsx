@@ -1,11 +1,14 @@
-import { useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
-import { formatShortDate, formatWeekdayDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
+import { formatShortDate, formatTime, formatWeekdayDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
 import { subjectColor } from './subjectColor';
+import { Pin, WeekRoute } from './WeekRoute';
+import { dayTitle, headline, testName, weekdayName, weekOf, type RouteDay } from './route';
+import alexHappy from './alex-feliz.svg';
 import { Toast } from '../Layout/Toast';
 import { Chevron, DaysTile, DesignPageHead } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
@@ -14,7 +17,7 @@ interface HomeProps {
   tasks: NormalizedTask[];
   loading: boolean;
   view?: ComponentType<HomeViewProps>;
-  /** Start page: only what is late or due today, the next test and links. Saved filters do not apply there. */
+  /** Start page: the week's route, what is late or due in the next 7 days, the next test and links. Saved filters do not apply there. */
   summary?: boolean;
   filterBar?: ReactNode;
   noticeCount?: number;
@@ -24,7 +27,6 @@ export interface HomeViewProps {
   now: Date;
   loading: boolean;
   offset: number;
-  summary: boolean;
   filterBar?: ReactNode;
   activeFilters: number;
   noticeCount: number;
@@ -40,7 +42,11 @@ export interface HomeViewProps {
     done: NormalizedTask[];
   };
   selectedLabel: string;
-  nextTest: ReturnType<typeof pickNextTest>;
+  /** The week on the start page. A lesson that is a test is in `tests` and nowhere else. */
+  route: RouteDay[];
+  late: NormalizedTask[];
+  undated: number;
+  upcoming: UpcomingTest[];
   onSelectDay: (offset: number) => void;
   onComplete: (taskId: string) => void;
   onStudy: () => void;
@@ -65,29 +71,45 @@ function examDate(value: string): Date | null {
   return result.getFullYear() === year && result.getMonth() === month - 1 && result.getDate() === day ? result : null;
 }
 
-/** Tests the student added and tests found in the lessons, nearest first. */
+/** A lesson or notice the student already planned as a test. That test counts instead, on its own day, also once that day is over. */
+const isPlanned = (task: NormalizedTask, tests: TestEvent[]) => tests.some((test) => test.sourceTaskId === task.id && examDate(test.date));
+
+/** Tests the student added and tests found in the lessons, nearest first. `task` is the open lesson or notice each one came from. */
 export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now: Date) {
-  const candidates: Array<{ key: string; subject: string; date: Date }> = [];
-  const representedTasks = new Set<string>();
+  const candidates: Array<{ key: string; subject: string; date: Date; task?: NormalizedTask }> = [];
   for (const test of tests) {
     const date = examDate(test.date);
     if (date && (getDaysRemaining(date, now) ?? -1) >= 0) {
-      candidates.push({ key: test.id, subject: test.subject, date });
-      if (test.sourceTaskId) representedTasks.add(test.sourceTaskId);
+      candidates.push({ key: test.id, subject: test.subject, date, task: pending.find((task) => task.id === test.sourceTaskId) });
     }
   }
   for (const task of pending) {
-    if (!representedTasks.has(task.id) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
-      candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate });
+    if (!isPlanned(task, tests) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
+      candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate, task });
     }
   }
   return candidates.sort((a, b) => a.date.getTime() - b.date.getTime()).map((test) => ({ ...test, days: getDaysRemaining(test.date, now)! }));
 }
 
+export type UpcomingTest = ReturnType<typeof upcomingTests>[number];
 export const pickNextTest = (tests: TestEvent[], pending: NormalizedTask[], now: Date) => upcomingTests(tests, pending, now)[0] ?? null;
 
+/** Where the keyboard goes on after a tick: the next checkbox of the list, else its heading, else what comes next on the page. After "Desfazer", the lesson that came back. */
+function focusAfter(taskId: string) {
+  const used = document.activeElement;
+  const row = used?.closest('li');
+  const boxes = [...document.querySelectorAll<HTMLElement>('li input[type="checkbox"]:enabled')].filter((box) => !box.closest('[hidden]'));
+  const after = row ? boxes.slice(boxes.indexOf(used as HTMLElement) + 1) : [];
+  const heading = row?.closest('section')?.querySelector<HTMLElement>('h2 button, h2[tabindex]');
+  const next = after.find((box) => box.closest('ul') === row?.closest('ul'));
+  return () => {
+    const back = [...document.querySelectorAll<HTMLElement>('[data-task]')].find((item) => item.dataset.task === taskId)?.querySelector<HTMLElement>('input');
+    [...(row ? [next, heading, ...after] : [back]), document.querySelector<HTMLElement>('main')].find((target) => target?.isConnected)?.focus({ preventScroll: true });
+  };
+}
+
 /** Home design from 39e690f; all task state, details and deadlines use the existing foundation. */
-export function Home({ tasks, loading, view: View = HomeView, summary = false, filterBar, noticeCount = 0 }: HomeProps) {
+export function Home({ tasks, loading, summary = false, view: View = summary ? StartView : HomeView, filterBar, noticeCount = 0 }: HomeProps) {
   const filters = useTasksStore((state) => state.filters);
   const completedIds = useTasksStore((state) => state.completedIds);
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
@@ -101,8 +123,18 @@ export function Home({ tasks, loading, view: View = HomeView, summary = false, f
     const timer = window.setTimeout(() => setUndoId(null), 5000);
     return () => window.clearTimeout(timer);
   }, [undoId]);
+  const moveFocus = useRef<(() => void) | null>(null);
   // A ticked lesson leaves its group at once, so offer the way back.
-  const toggle = (taskId: string) => { setUndoId(completedIds.includes(taskId) ? null : taskId); toggleCompleted(taskId); };
+  const toggle = (taskId: string) => {
+    moveFocus.current = focusAfter(taskId);
+    setUndoId(completedIds.includes(taskId) ? null : taskId);
+    toggleCompleted(taskId);
+  };
+  // The checkbox or button just used leaves the page with the change.
+  useLayoutEffect(() => {
+    moveFocus.current?.();
+    moveFocus.current = null;
+  });
   const now = useTaskClock(tasks);
   const fresh = refreshTaskTimes(tasks, now);
   const visible = summary ? fresh : applyFilters(fresh, filters);
@@ -118,18 +150,21 @@ export function Home({ tasks, loading, view: View = HomeView, summary = false, f
     && task.daysRemaining >= 0 && task.daysRemaining <= 6 && task.daysRemaining !== offset);
   const later = pending.filter((task) => task.daysRemaining !== null && task.daysRemaining > 6);
   const noDate = pending.filter((task) => !task.dueDate);
-  const nextTest = pickNextTest(tests, pending, now);
+  const upcoming = upcomingTests(tests, pending, now);
+  // A test is never a lesson here: before its day it is in `upcoming`, and after it only Lições still lists it, to be cleared there.
+  const lessons = pending.filter((task) => !isPlanned(task, tests) && !(task.dueDate && looksLikeTest(task)));
   const selectedLabel = offset === 0 ? t('Hoje') : offset === 1 ? t('Amanhã') : formatWeekdayDate(week[offset].date);
-  const rows = (items: NormalizedTask[], done = false) => items.map((task) => <TaskRow key={task.id} task={task} done={done} accent={subjectColor(task.courseName)} onToggle={toggle} />);
+  const rows = (items: NormalizedTask[], done = false) => items.map((task) => <TaskRow key={task.id} task={task} done={done} accent={subjectColor(task.courseName)}
+    when={summary && task.dueDate && task.urgency !== 'overdue' ? formatTime(task.dueDate) : undefined} onToggle={toggle} />);
 
   return (
     <>
       <View
         now={now} loading={loading} offset={offset} week={week}
-        summary={summary} filterBar={filterBar} activeFilters={activeFilters} noticeCount={noticeCount}
+        filterBar={filterBar} activeFilters={activeFilters} noticeCount={noticeCount}
         viewMode={viewMode} visible={visible} selectedLabel={selectedLabel}
         tasksByDay={{ overdue, selected, otherDays, later, noDate, done: groups.done }}
-        nextTest={nextTest}
+        route={weekOf(lessons, upcoming, now)} late={lessons.filter((task) => task.urgency === 'overdue')} undated={lessons.filter((task) => !task.dueDate).length} upcoming={upcoming}
         onSelectDay={setOffset} onComplete={toggle} onStudy={() => setTab('provas')} onOpen={setTab} renderRows={rows}
       />
       {!loading && <Toast message={undoId && t('Marcada como feita')} actionLabel={t('Desfazer')} onAction={() => { if (undoId) toggle(undoId); }} />}
@@ -140,8 +175,7 @@ export function Home({ tasks, loading, view: View = HomeView, summary = false, f
 const card = 'rounded-card border border-borda bg-card px-3 sm:px-5';
 
 export function HomeView({
-  now, loading, offset, summary, filterBar, activeFilters, noticeCount, week, viewMode, visible, tasksByDay, selectedLabel,
-  nextTest, onSelectDay, onStudy, onOpen, renderRows,
+  now, loading, offset, filterBar, activeFilters, week, viewMode, visible, tasksByDay, selectedLabel, onSelectDay, renderRows,
 }: HomeViewProps) {
   const { overdue, selected, otherDays, later, noDate, done } = tasksByDay;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -150,14 +184,14 @@ export function HomeView({
 
   return (
     <section aria-label={t('Painel de estudos de demonstração')} className="mx-auto w-full max-w-3xl space-y-4 text-texto">
-      <DesignPageHead title={summary ? t('Início') : t('Lições')} action={
-        !summary && filterBar && <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((value) => !value)}
+      <DesignPageHead title={t('Lições')} action={
+        filterBar && <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((value) => !value)}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-borda bg-card px-4 text-sm font-semibold">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" /></svg>
           {activeFilters ? t('Filtrar · {n}', { n: activeFilters }) : t('Filtrar')}
         </button>} />
-      {!summary && filterBar && <div id={filtersId} hidden={!filtersOpen}>{filterBar}</div>}
-      {!summary && <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
+      {filterBar && <div id={filtersId} hidden={!filtersOpen}>{filterBar}</div>}
+      <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={t('{day}, {date}: {n} pendentes', { day: getWeekdayName(day.date), date: formatShortDate(day.date), n: day.count })}
           className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'hover:bg-borda/50'}`}>
@@ -165,37 +199,127 @@ export function HomeView({
           <span className="font-bold">{day.date.getDate()}</span>
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${day.count ? 'bg-[#f26b1d]' : ''}`} />
         </button>)}
-      </nav>}
-      {!summary && viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {!summary && visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
+      </nav>
+      {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
+      {visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
       {overdue.length > 0 && <div className={card}><Section label={t('Atrasadas')} count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section></div>}
       <section aria-label={t('Lições de {day}', { day: selectedLabel })} className={card}>
         <Section key={offset} label={selectedLabel} count={selected.length} defaultOpen>
           {selected.length ? renderRows(selected) : <li className="px-2 pb-2 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</li>}
         </Section>
       </section>
-      {!summary && otherDays.length + later.length + noDate.length + done.length > 0 && <div className={`${card} divide-y divide-borda`}>
+      {otherDays.length + later.length + noDate.length + done.length > 0 && <div className={`${card} divide-y divide-borda`}>
         {otherDays.length > 0 && <Section label={offset === 0 ? t('Resto da semana') : t('Outros dias desta semana')} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
         {later.length > 0 && <Section label={t('Mais tarde')} count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
         {noDate.length > 0 && <Section label={t('Sem data')} count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
         {done.length > 0 && <Section label={t('Feitas')} count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
       </div>}
-      {summary && <>
-        {nextTest && <button type="button" onClick={onStudy} aria-label={t('Estudar para {subject}', { subject: nextTest.subject })}
-          className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
-          <DaysTile days={nextTest.days} />
-          <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{t('Prova de {subject}', { subject: nextTest.subject })}</span><span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTest.date)}</span></span>
-          <Chevron className="mr-2" />
-        </button>}
-        <div className={`${card} divide-y divide-borda`}>
-          <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 px-2 text-left font-semibold">
-            {t('Ver todas as lições')}<Chevron />
-          </button>
-          {noticeCount > 0 && <button type="button" onClick={() => onOpen('avisos')} className="flex min-h-12 w-full items-center justify-between gap-3 px-2 text-left font-semibold">
-            {noticeCount === 1 ? t('{n} aviso', { n: noticeCount }) : t('{n} avisos', { n: noticeCount })}<Chevron />
-          </button>}
+    </section>
+  );
+}
+
+/** A title over a hairline and its rows, with no card around them. The rows' checkboxes and chevrons line up with the title's edges. */
+const Group = ({ title, late, side, children }: { title: string; late?: boolean; side?: ReactNode; children: ReactNode }) => (
+  <section>
+    <div className="flex min-h-9 items-center justify-between gap-3 border-b border-borda pb-1.5">
+      <h2 tabIndex={-1} className={`text-[15px] font-bold ${late ? 'text-urgente' : 'text-texto'}`}>{title}</h2>
+      {typeof side === 'number' ? side > 1 && <span className="text-sm tabular-nums text-texto-suave">{side}</span> : side}
+    </div>
+    <ul className="divide-y divide-borda [&>li>div]:-mx-2">{children}</ul>
+  </section>
+);
+
+/** Start page: the week's route, the lists under it and, beside them on a wide screen, the next test and the links. */
+export function StartView({ loading, route, late, undated, upcoming, noticeCount, onComplete, onStudy, onOpen, renderRows }: HomeViewProps) {
+  const [picked, setPicked] = useState<number | null>(null);
+  if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando o painel…')}</p>;
+
+  const day = route.find((item) => item.date.getTime() === picked); // A day picked before midnight may have left the week.
+  const free = late.length === 0 && route.every((item) => !item.work);
+  const nextTests = upcoming.filter((test) => test.days === upcoming[0].days);
+  const pin = <svg aria-hidden="true" viewBox="-14 -37 28 38" className="h-7 w-7"><Pin /></svg>;
+  const testRow = (test: UpcomingTest) => {
+    const { task } = test;
+    const saved = task?.id !== test.key; // it is already in Provas, with its plan
+    const label = saved || test.days === 0 ? t('Ver prova') : t('Planejar');
+    const action = <button type="button" onClick={onStudy} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[15px] font-semibold text-primaria hover:underline">{label}</button>;
+    if (task && task.daysRemaining === test.days) {
+      // The checkbox stays where Lições has one too, but not on a test planned in Provas: ticking the lesson would not remove that test.
+      const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
+      return <TaskRow key={test.key} task={task} done={false} accent={subjectColor(task.courseName)} when="" mark={tickable ? undefined : pin} action={action} onToggle={onComplete} />;
+    }
+    return (
+      <li key={test.key}>
+        <div className="flex items-center gap-1">
+          <span className="grid min-h-11 w-11 shrink-0 place-items-center">{pin}</span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center">
+            <span className="min-w-0 flex-1 basis-[min-content] py-2.5 pr-2">
+              <span className="block min-w-40 break-words leading-snug text-texto">{testName(test)}</span>
+              {test.days > 1 && <span className="mt-0.5 block text-sm text-texto-suave">{t('Faltam {n} dias', { n: test.days })}</span>}
+            </span>
+            {action}
+          </span>
         </div>
-      </>}
+      </li>
+    );
+  };
+  const rows = (item: RouteDay) => <>{item.tests.map(testRow)}{renderRows(item.tasks)}</>;
+  const lateGroup = late.length > 0 && <Group late title={late.length === 1 ? t('Atrasada') : t('Atrasadas')} side={late.length}>{renderRows(late)}</Group>;
+
+  return (
+    <section aria-label={t('Painel de estudos de demonstração')} className="space-y-5 text-texto">
+      <WeekRoute week={route} {...headline(route, late.length, upcoming)} picked={day} onPick={(item) => setPicked(item === day ? null : item.date.getTime())} />
+      <div className="grid grid-cols-1 gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          {day ? <>
+            <Group title={dayTitle(day.date)} side={
+              <button type="button" className="group -my-1.5 grid min-h-11 shrink-0 place-items-center text-sm font-semibold text-primaria" onClick={() => {
+                document.getElementById(`dia-${day.date.getDate()}`)?.focus({ preventScroll: true }); // This button leaves the page.
+                setPicked(null);
+              }}>
+                <span className="flex min-h-8 items-center gap-1.5 rounded-full border border-current px-3 group-hover:underline">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  {t('Ver a semana toda')}
+                </span>
+              </button>}>
+              {day.work ? rows(day) : <li className="py-3">{t('Nada para entregar neste dia.')}</li>}
+            </Group>
+            {lateGroup}
+          </> : <>
+            {lateGroup}
+            {free && <div className="flex items-center gap-5">
+              {/* Alex, the mascot: a still picture. He is no tutor and no chat, so he is never a button and no text invites the student to talk to him. */}
+              <img src={alexHappy} alt="" draggable={false} className="h-[120px] w-auto shrink-0" />
+              <div>
+                <p className="font-display text-xl font-semibold">{t('Tudo em dia!')}</p>
+                <p className="mt-1 text-[15px] text-texto-suave">{t('Você não tem nada para entregar nesta semana.')}</p>
+                {undated > 0 && <p className="mt-1 text-[15px] text-texto-suave">{undated === 1 ? t('Você ainda tem uma lição sem data.') : t('Você ainda tem {n} lições sem data.', { n: undated })}</p>}
+              </div>
+            </div>}
+            {route.map((item, offset) => {
+              const name = weekdayName(item.date);
+              return item.work > 0 && <Group key={item.date.getTime()} side={item.tasks.length + item.tests.length}
+                title={offset === 0 ? t('Hoje, {day}', { day: name }) : offset === 1 ? t('Amanhã, {day}', { day: name }) : dayTitle(item.date)}>{rows(item)}</Group>;
+            })}
+          </>}
+        </div>
+        <div className="space-y-4">
+          {nextTests.length > 0 && <button type="button" onClick={onStudy} aria-label={t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') })}
+            className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
+            <DaysTile days={nextTests[0].days} />
+            <span className="min-w-0 flex-1">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
+            <Chevron />
+          </button>}
+          <div className={`${card} divide-y divide-borda`}>
+            <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
+              {t('Ver todas as lições')}<Chevron />
+            </button>
+            {noticeCount > 0 && <button type="button" onClick={() => onOpen('avisos')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
+              {noticeCount === 1 ? t('{n} aviso', { n: noticeCount }) : t('{n} avisos', { n: noticeCount })}<Chevron />
+            </button>}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

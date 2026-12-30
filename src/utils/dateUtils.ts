@@ -83,16 +83,19 @@ export function formatDaysRemaining(daysRemaining: number | null): string {
   return t('{n} dias', { n: daysRemaining });
 }
 
+/** "23h59" em português, "23:59" nos outros idiomas. */
+export function formatTime(date: Date): string {
+  return `${date.getHours()}${locale() === 'pt-BR' ? 'h' : ':'}${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 /** Formata uma data no padrão "Quinta, 19 jun · 23h59" em pt-BR. */
 export function formatDueDate(date: Date | null): string {
   if (!date) return t('Sem data de entrega');
   const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(date);
   const day = new Intl.DateTimeFormat(locale(), { day: '2-digit' }).format(date);
   const month = new Intl.DateTimeFormat(locale(), { month: 'short' }).format(date).replace('.', '');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
   const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-  return `${capitalizedWeekday}, ${day} ${month}, ${hours}h${minutes}`;
+  return `${capitalizedWeekday}, ${day} ${month}, ${formatTime(date).padStart(5, '0')}`;
 }
 
 /** Formata uma data curta no padrão "19/06" em pt-BR. */

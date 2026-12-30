@@ -26,7 +26,7 @@ export function CheckCircle(props: InputHTMLAttributes<HTMLInputElement>) {
 /** Days left until a test, as a navy tile. */
 export function DaysTile({ days }: { days: number }) {
   return (
-    <span className="grid h-14 min-w-14 shrink-0 content-center justify-items-center rounded-xl bg-[#071a44] px-1.5 leading-none text-white dark:bg-[#f4f7fc] dark:text-[#04102b]">
+    <span className="grid min-h-14 min-w-14 shrink-0 content-center justify-items-center rounded-xl bg-[#071a44] px-1.5 leading-none text-white dark:bg-[#f4f7fc] dark:text-[#04102b]">
       {days === 0 ? <span className="text-sm font-semibold">{t('Hoje')}</span> : <>
         <span className="font-display text-xl font-semibold tabular-nums">{days}</span>
         <span className="mt-0.5 text-xs">{days === 1 ? t('dia') : t('dias')}</span>

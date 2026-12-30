@@ -81,7 +81,7 @@ No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão la
 
   | Cartão | Lugar | Animação |
   |---|---|---|
-  | Abertura | Pista ao amanhecer, com o avião do logo contra o sol | O sol nasce e o avião chega de longe |
+  | Abertura | Pista ao amanhecer, com o avião do logo em 3D contra o sol | O sol nasce, o avião pousa e vira de lado; a sombra só aparece perto do chão |
   | Mais fortes | Saguão, com o painel de partidas e o avião parado do lado de fora | Letras giram e param uma a uma |
   | Provas | Página do passaporte | Um carimbo por prova, caindo um depois do outro |
   | Mais subiu | Decolagem, da nota do 1º semestre até a do 2º | O avião sobe e deixa o rastro |
@@ -92,6 +92,7 @@ No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão la
   | Resumo | Cartão de embarque (FEV → DEZ) sobre a pista à noite | O cartão entra na tela |
 
   O progresso no topo é uma rota tracejada, com o avião no cartão atual.
+- Aviões: o da abertura é o modelo 3D do logo (`public/models/aviao-preview.glb`, 1,1 MB, carregado só nesse cartão, em `components/landing-plane.tsx`). Sem WebGL ou sem rede, entra o logo plano. No saguão e na decolagem é um avião de linha com as cores do Lernpilot.
 - `pages/Wrapped.tsx`: os cartões passam sozinhos a cada 7,5 segundos, e também com toque nas laterais, setas, botões Voltar e Próximo, Esc para fechar e um botão de pausa. Com reduced-motion, a tela já abre pausada e sem animação.
 - Resumo: as notas vêm **desligadas**. "Compartilhar" manda a imagem do cartão de embarque, sem nome e sem escola, desenhada no aparelho (`lib/passImage.ts`). Onde o navegador não compartilha arquivos, a imagem é baixada.
 - Teste novo em `scripts/selftest-study.ts`.

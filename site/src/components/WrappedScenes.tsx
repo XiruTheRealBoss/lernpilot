@@ -1,6 +1,7 @@
 import { animate, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { LogoMark } from '@/components/brand'
+import { LandingPlane } from '@/components/landing-plane'
 import { todayIso } from '@/lib/dates'
 import { fmt1 } from '@/lib/stats'
 import { cn } from '@/lib/utils'
@@ -33,21 +34,64 @@ const Stage = ({ children, label, align = 'xMidYMid' }: { children: ReactNode; l
 const Head = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn('absolute inset-x-5 top-[max(68px,9.5cqh)] text-balance', className)}>{children}</div>
 const Foot = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn('absolute inset-x-5 bottom-[max(68px,9cqh)] text-[max(16px,2.1cqh)] leading-snug text-pretty', className)}>{children}</div>
 
-/** The logo's plane seen from the side, nose to the right, mortarboard included. 200×90. */
+/** An airliner from the side, nose to the right, in the school's colours with the logo on the fin. 240×66, wheels down to 73. */
 const SidePlane = () => (
   <g>
-    <path d="M82 40 L58 14 H72 L112 40Z" fill="#8fb4ff" />
-    <path d="M192 50 C192 39 170 31 142 31 H54 L32 4 H14 L24 38 C16 44 22 60 44 62 H142 C172 62 192 60 192 50Z" fill="#fff" />
-    <path d="M22 52 C27 59 34 62 44 62 H142 C172 62 191 60 192 51 C160 55 80 55 22 52Z" fill="#f26b1d" />
-    <path d="M32 4 H14 L20 24 H49Z" fill="#f26b1d" />
-    <path d="M160 34 C170 36 178 39 183 43 H161Z" fill="#071a44" />
-    {[0, 1, 2, 3, 4, 5].map((i) => (
-      <circle key={i} cx={66 + i * 15} cy="43" r="3.6" fill="#071a44" />
+    <defs>
+      <linearGradient id="hull" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#fff" />
+        <stop offset=".55" stopColor="#f1f5fc" />
+        <stop offset="1" stopColor="#9fb2d3" />
+      </linearGradient>
+      <linearGradient id="nacelle" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#3b76f0" />
+        <stop offset=".5" stopColor="#1d4ed8" />
+        <stop offset="1" stopColor="#0b2a63" />
+      </linearGradient>
+      <linearGradient id="wing" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#c6d2e8" />
+        <stop offset="1" stopColor="#8296bb" />
+      </linearGradient>
+      <clipPath id="hullcut"><path d={HULL} /></clipPath>
+    </defs>
+    {/* far side: engine and tailplane */}
+    <path d="M128 51 H150 Q154 56 150 61 H130Z" fill="#0b2a63" />
+    <path d="M38 33 L22 27 H14 L22 34Z" fill="#8296bb" />
+    <path d="M62 28 C52 27 47 24 43 18 L25 -13 H8 L16 33Z" fill="#1d4ed8" />
+    <path d="M18 -13 H8 L16 33 L27 32Z" fill="#f26b1d" />
+    <path d="M12 -13 H8 L16 33 L19 32.6Z" fill="#c94e0c" />
+    <g transform="translate(20 1) scale(.95)" color="#fff"><LogoMark size={19} /></g>
+    <path d={HULL} fill="url(#hull)" />
+    <g clipPath="url(#hullcut)">
+      <path d="M0 20 H62 C48 34 36 44 24 60 H0Z" fill="#1d4ed8" />
+      <path d="M62 20 H69 C54 35 43 46 32 60 H24 C36 44 48 34 62 20Z" fill="#f26b1d" />
+    </g>
+    {Array.from({ length: 25 }, (_, i) => (
+      <rect key={i} x={74 + i * 5} y="36" width="2.2" height="3.4" rx="1.1" fill="#12264f" />
     ))}
-    <path d="M122 50 L70 84 H50 L82 50Z" fill="#1d4ed8" />
-    <path d="M139 20 V32 C146 27 158 28 165 34 V20Z" fill="#04102b" />
-    <path d="M152 6 L180 15 L152 24 L124 15Z" fill="#04102b" />
-    <path d="M130 16 V28" stroke="#ff8a3d" strokeWidth="2.5" strokeLinecap="round" />
+    {[64, 204].map((x) => <rect key={x} x={x} y="32.5" width="5.5" height="12" rx="1.5" fill="none" stroke="#7388b0" strokeWidth=".8" />)}
+    <path d="M216 32.5 L223.5 34.3 L228 38 L215.5 37.5Z" fill="#071a44" />
+    <path d="M219.7 33.4 L220.3 37.7" stroke="#dfe6f2" strokeWidth=".8" />
+    <text x="168" y="33.5" fontSize="6.5" fontWeight="700" fill="#1d4ed8" className="font-display">Lernpilot</text>
+    {/* near side: tailplane, engine, wing with its tip turned up */}
+    <path d="M42 36 L18 43 H9 L20 36Z" fill="url(#wing)" />
+    <path d="M118 48 H139 L134 55 H122Z" fill="#8296bb" />
+    <path d="M112 58 L106 60 L112 62.5Z" fill="#5b6b88" />
+    <path d="M112 55 C120 52 134 51.5 143 52.5 V66 C134 67.5 120 66.5 112 63.5Z" fill="url(#nacelle)" />
+    <path d="M141 52.3 L145.5 53 V65.5 L141 66.3Z" fill="#eef3fb" />
+    <ellipse cx="145.5" cy="59.25" rx="1.7" ry="6.2" fill="#04102b" />
+    <path d="M142 46.5 C130 50 96 63 72 71.5 L57 72 C68 64 88 52 98 46.5Z" fill="url(#wing)" />
+    <path d="M142 46.5 C130 50 96 63 72 71.5 L68 71.6 C92 62 122 50 134 46.5Z" fill="#eef3fb" />
+    <path d="M72 71.5 L57 72 L48 55 H53Z" fill="#f26b1d" />
+  </g>
+)
+const HULL = 'M237 44 C236 39 229 33 219 30 C213 28 206 27 198 27 H70 C44 27 22 30 4 33 C1 34 1 37 5 38.5 C28 45 46 53 76 53 H206 C224 53 237 50 237 44Z'
+
+/** Its landing gear, wheels on y = 73. */
+const Gear = () => (
+  <g>
+    <path d="M122 50 V67 M203 50 V67" stroke="#5b6b88" strokeWidth="2.6" />
+    {[117.5, 126.5, 200.5, 205.5].map((x, i) => <g key={x}><circle cx={x} cy={i < 2 ? 68.5 : 69.5} r={i < 2 ? 4.5 : 3.5} fill="#04102b" /><circle cx={x} cy={i < 2 ? 68.5 : 69.5} r="1.5" fill="#8fa3c8" /></g>)}
   </g>
 )
 
@@ -99,9 +143,11 @@ const Tower = ({ x, y, fill }: { x: number; y: number; fill: string }) => (
 
 // ---------------------------------------------------------------- the trip
 
-/** Runway at dawn: the logo's plane comes in head-on, dark against the sun. */
+/** Runway at dawn: the logo's plane, in 3D, comes in to land against the sun. */
 export function Intro() {
   const still = useReducedMotion()
+  const [flat, setFlat] = useState(false)
+  const onFail = useCallback(() => setFlat(true), [])
   return (
     <>
       <Stage align="xMidYMax">
@@ -121,13 +167,14 @@ export function Intro() {
         </g>
         <Tower x={62} y={556} fill="#04102b" />
         <Runway y={580} />
-        <motion.g initial={still ? false : { scale: 0.08, y: -150 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 2.4, delay: 0.2, ease }} style={{ transformOrigin: '195px 500px' }}>
-          <ellipse cx="195" cy="628" rx="92" ry="9" fill="#020a1c" opacity=".7" />
-          <g transform="translate(75 404)" color="#04102b">
-            <LogoMark size={240} />
-          </g>
-        </motion.g>
+        {flat && (
+          <>
+            <ellipse cx="195" cy="622" rx="92" ry="9" fill="#020a1c" opacity=".7" />
+            <g transform="translate(75 404)" color="#04102b"><LogoMark size={240} /></g>
+          </>
+        )}
       </Stage>
+      {!flat && <LandingPlane still={!!still} onFail={onFail} />}
       <Head>
         <h1 className="font-display text-[10cqh] leading-[0.8] font-bold tracking-tighter">{todayIso().slice(0, 4)}</h1>
         <p className="mt-[2.4cqh] max-w-[17ch] font-display text-[3.2cqh] leading-[1.1] font-semibold">Seu ano letivo, do embarque ao pouso.</p>
@@ -178,10 +225,9 @@ export function Top({ subjects }: { subjects: { name: string; avg: number }[] })
         <Tower x={338} y={600} fill="#4f86f7" />
         <rect x="-70" y="598" width="530" height="92" fill="#5b7fbf" />
         <path d="M-70 640 H460" stroke="#ffe6d5" strokeWidth="4" strokeDasharray="26 16" />
-        <g transform="translate(20 492) scale(1.6)">
-          <path d="M70 60 V76 M146 60 V76" stroke="#071a44" strokeWidth="4" />
-          <circle cx="70" cy="78" r="7" fill="#04102b" />
-          <circle cx="146" cy="78" r="7" fill="#04102b" />
+        <ellipse cx="148" cy="630" rx="140" ry="6" fill="#071a44" opacity=".35" />
+        <g transform="translate(3 540) scale(1.2)">
+          <Gear />
           <SidePlane />
         </g>
         {[-2, 128, 258, 388].map((x) => (
@@ -315,15 +361,19 @@ export function Climb({ subject, from, to }: { subject: string; from: number; to
         <path d="M214 700 V672 Q248 650 282 672 V700Z" fill="#071a44" />
         <rect x="-70" y="682" width="530" height="162" fill="#04102b" />
         <path d="M-70 692 H460" stroke="#fff" strokeWidth="4" strokeDasharray="34 20" />
-        <motion.path d="M34 682 C 130 678, 196 596, 236 470" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" initial={{ pathLength: still ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 0.3, ease }} />
+        <motion.path d="M34 682 C 122 680, 164 590, 180 470" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" initial={{ pathLength: still ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 0.3, ease }} />
         <g className="font-display" fill="#fff">
           <rect x="16" y="592" width="104" height="58" rx="8" fill="#071a44" />
           <path d="M34 648 V684" stroke="#071a44" strokeWidth="5" />
           <text x="28" y="618" fontSize="24" fontWeight="700">{fmt1(from)}</text>
           <text x="28" y="638" fontSize="13">1º semestre</text>
         </g>
-        <motion.g initial={still ? false : { x: -210, y: 262, rotate: 8 }} animate={{ x: 0, y: 0, rotate: 0 }} transition={{ duration: 1.7, delay: 0.3, ease }} style={{ transformOrigin: '236px 420px' }}>
-          <g transform="translate(120 462) rotate(-34) scale(1.35)"><SidePlane /></g>
+        <motion.g initial={still ? false : { x: -230, y: 214, rotate: 22 }} animate={{ x: 0, y: 0, rotate: 0 }} transition={{ duration: 1.9, delay: 0.3, ease }} style={{ transformOrigin: '250px 437px' }}>
+          <g transform="translate(98 446) rotate(-22) scale(1.16)">
+            {/* the wheels go up once it is off the ground */}
+            <motion.g initial={{ y: still ? -18 : 0 }} animate={{ y: -18 }} transition={{ duration: 0.6, delay: 1.1 }}><Gear /></motion.g>
+            <SidePlane />
+          </g>
         </motion.g>
         <motion.g className="font-display" initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>
           <rect x="264" y="500" width="110" height="58" rx="8" fill="#f26b1d" />
@@ -415,9 +465,14 @@ export function Presence({ value }: { value: number }) {
         <Cloud x={-10} y={500} s={1.4} drift={36} />
         <Cloud x={110} y={540} s={1.6} drift={20} />
         {/* the wing, with the brand's orange tip */}
-        <path d="M240 590 L92 486 L74 486 L132 604 H240Z" fill="#dfe6f2" />
-        <path d="M240 604 L84 494 L132 604Z" fill="#8fa3c8" />
-        <path d="M92 487 L70 440 H58 L74 487Z" fill="#f26b1d" />
+        <path d="M-30 604 L142 474 L172 472 L212 604Z" fill="url(#skin)" />
+        <path d="M-30 604 L142 474 L147 473.7 L4 604Z" fill="#f4f7fc" />
+        <path d="M150 604 L164 472.5 L172 472 L212 604Z" fill="#a9b9d6" />
+        <path d="M150 604 L164 472.5 M157 538 L191 535 M160 508 L182 506" stroke="#6f84ac" strokeWidth="1.5" />
+        <path d="M112 604 L155 473 M66 604 L149 473.5" stroke="#8fa3c8" strokeWidth="1" opacity=".7" />
+        <path d="M168 572 L176 600 M165 520 L170 540" stroke="#6f84ac" strokeWidth="5" strokeLinecap="round" />
+        <path d="M142 474 L172 472 L188 424 L179 424 C174 448 162 466 142 474Z" fill="#f26b1d" />
+        <path d="M172 472 L188 424 L184.5 424 L164 472.5Z" fill="#c94e0c" />
         <motion.g initial={still ? false : { y: 0 }} animate={{ y: closed - 336 }} transition={{ duration: 1.6, delay: 0.3, ease }}>
           <rect y="268" width="232" height="336" fill="#e6ecf7" />
           {[300, 340, 380, 420, 460, 500, 540].map((y) => <path key={y} d={`M0 ${y} H232`} stroke="#cfd9ec" strokeWidth="2" />)}
@@ -431,6 +486,10 @@ export function Presence({ value }: { value: number }) {
     <>
       <Stage label={`Presença: ${Math.round(value)}% das aulas`}>
         <defs>
+          <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stopColor="#e6ecf7" />
+            <stop offset="1" stopColor="#b4c2dc" />
+          </linearGradient>
           <clipPath id="pane"><rect y="268" width="232" height="336" rx="102" /></clipPath>
         </defs>
         <rect x="-70" width="530" height="844" fill="#dfe6f2" />

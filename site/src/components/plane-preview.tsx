@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 
 /**
  * Temporary preview, only with ?aviao in the URL: the logo's plane (Documents/lernpilot-aviao) flying across the hero,
- * propeller turning. Not part of the site yet; delete this file, public/models/aviao-preview.glb and its two lines in
- * Landing.tsx to drop it.
+ * propeller turning. Not part of the site yet; delete this file and its two lines in
+ * Landing.tsx to drop it (the .glb stays: the Wrapped lands it, landing-plane.tsx).
  */
 export function PlanePreview() {
   const ref = useRef<HTMLCanvasElement>(null)

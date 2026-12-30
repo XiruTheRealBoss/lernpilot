@@ -58,20 +58,33 @@ const busiest = (week: RouteDay[], late: number) => {
   return at === 0 ? t('Hoje é o dia mais cheio.') : at === 1 ? t('Amanhã é o dia mais cheio.') : capital(t('{day} é o dia mais cheio.', { day }));
 };
 
-/** The title says what there is to do; the short line under it, the busiest day and a test that is close but not on the route yet. */
+/** "amanhã", "em 3 dias" */
+export const relDay = (days: number) => new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(days, 'day');
+/** Tests planned for another day than the one this week that their lesson or notice gives now, nearest first. */
+export const movedInto = (tests: UpcomingTest[]) => tests.filter((test) => test.moved !== undefined && test.moved <= 6).sort((a, b) => a.moved! - b.moved!);
+const check = (moved: UpcomingTest[]) => {
+  if (moved.length > 1) return t('Confira estas provas. Na lição ou no aviso: {list}.', { list: moved.map((test) => `${test.subject}, ${relDay(test.moved!)}`).join('; ') });
+  const values = { subject: moved[0].subject, when: relDay(moved[0].moved!) };
+  return moved[0].task?.fromAnnouncement ? t('Confira a prova de {subject}: no aviso, ela é {when}.', values) : t('Confira a prova de {subject}: na lição, ela é {when}.', values);
+};
+
+/** The title says what there is to do; the short line under it, a test to check or the busiest day, and a test that is close but not on the route yet. */
 export const headline = (week: RouteDay[], late: number, tests: UpcomingTest[]) => {
   const { tasks, tests: today } = week[0];
   const homework = tasks.length + late > 0;
+  const moved = movedInto(tests);
   const title = today.length > 1 ? t('Hoje tem {n} provas', { n: today.length })
     : today.length ? t('Hoje tem prova de {subject}', { subject: today[0].subject })
       : homework ? lessonsTitle(tasks.length, late)
+        : moved.length && (moved[0].moved === 0 || week.every((day) => !day.work)) ? moved.length > 1 ? t('{n} provas podem ter mudado de dia', { n: moved.length }) : t('Uma prova pode ter mudado de dia')
         : week.some((day) => day.work) ? t('Nada para entregar hoje') : t('Sua semana está livre');
   const next = tests[0];
   return {
     title,
     sub: [
-      today.length && homework ? `${lessonsTitle(tasks.length, late)}.` : busiest(week, late),
-      next?.days > 6 && next.days <= 14 && t('Próxima prova: {name}, em {n} dias.', { name: next.subject, n: next.days }),
+      today.length && homework ? `${lessonsTitle(tasks.length, late)}.` : !moved.length && busiest(week, late),
+      moved.length > 0 && check(moved),
+      !moved.includes(next) && next?.days > 6 && next.days <= 14 && t('Próxima prova: {name}, em {n} dias.', { name: next.subject, n: next.days }),
     ].filter(Boolean).join(' '),
   };
 };

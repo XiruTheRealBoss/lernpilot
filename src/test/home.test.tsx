@@ -187,12 +187,35 @@ describe('integrated Home dashboard', () => {
     plan('2026-12-03');
     expect(routeDays()[6]).toHaveAccessibleName('Quinta, 3 de dezembro: Prova de Física');
     expect(routeDays()[1]).toHaveAccessibleName('Sábado, 28 de novembro: livre');
-    expect(screen.getByText('Na lição: amanhã')).toBeVisible();
+    expect(screen.getAllByText('Na lição: amanhã')).toHaveLength(2); // its row and the next test's card
     plan('2026-11-28');
     expect(screen.queryByText(/^Na lição/)).toBeNull();
     plan('2026-12-03');
     rerender(<Home summary loading={false} tasks={[{ ...moved, dueDate: new Date(2026, 10, 26, 23) }]} />); // that day is over
     expect(screen.queryByText(/^Na lição/)).toBeNull();
+  });
+
+  it('does not call a week free while a test planned for later has moved into it', () => {
+    const notice = (days: number, id = 'n1', courseName = 'Física') => task(id, new Date(2026, 10, 27 + days, 10), { title: 'Prova remarcada', courseName, fromAnnouncement: true });
+    useStudyStore.setState({ tests: [{ ...exam('Física', '2026-12-07'), sourceTaskId: 'n1' }, { ...exam('Artes', '2026-12-08'), sourceTaskId: 'n2' }] });
+    const { rerender } = render(<Home summary loading={false} tasks={[notice(1)]} />);
+    const title = () => screen.getByRole('heading', { level: 1 });
+    expect(title()).toHaveTextContent('Uma prova pode ter mudado de dia');
+    expect(title().nextSibling).toHaveTextContent(/^Confira a prova de Física: no aviso, ela é amanhã\.$/);
+    expect(screen.queryByText('Tudo em dia!')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Estudar para Física. No aviso: amanhã' })).toHaveTextContent('No aviso: amanhã');
+    expect(screen.getByRole('heading', { name: 'Para conferir' })).toBeVisible();
+    expect(routeDays()[1]).toHaveAccessibleName('Sábado, 28 de novembro: livre'); // the pin stays on the pupil's day
+    rerender(<Home summary loading={false} tasks={[notice(0), task('Later', new Date(2026, 10, 30, 15))]} />); // today, though its hour is over
+    expect(title()).toHaveTextContent('Uma prova pode ter mudado de dia');
+    expect(title().nextSibling).toHaveTextContent('no aviso, ela é hoje.');
+    rerender(<Home summary loading={false} tasks={[notice(2), task('Lesson', new Date(2026, 10, 27, 15)), notice(0, 'n2', 'Artes')]} />);
+    expect(title()).toHaveTextContent('Uma lição para hoje');
+    expect(title().nextSibling).toHaveTextContent('Confira estas provas. Na lição ou no aviso: Artes, hoje; Física, depois de amanhã.');
+    rerender(<Home summary loading={false} tasks={[notice(8)]} />); // not this week: the week is free, the card still says it
+    expect(title()).toHaveTextContent('Sua semana está livre');
+    expect(screen.getByText('Tudo em dia!')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Estudar para Física. No aviso: em 8 dias' })).toBeVisible();
   });
 
   it('leaves yesterday\'s test out of Início, while Lições still lists it as late', () => {

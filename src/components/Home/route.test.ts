@@ -5,7 +5,7 @@ import type { UpcomingTest } from './Home';
 
 const now = new Date(2026, 11, 30, 12); // a Wednesday
 /** A week written as lessons per day; `tests` as [day, subject]. */
-const testsOf = (tests: [number, string][]) => [...tests].sort((a, b) => a[0] - b[0]).map(([days, subject], i): UpcomingTest => ({ key: `p${i}`, subject, days, date: new Date(2026, 11, 30 + days) }));
+const testsOf = (tests: [number, string][]) => [...tests].sort((a, b) => a[0] - b[0]).map(([days, subject], i): UpcomingTest => ({ key: `p${i}`, subject, days, moved: undefined, date: new Date(2026, 11, 30 + days) }));
 const route = (perDay: number[], tests: [number, string][] = []) => weekOf(
   perDay.flatMap((n, day) => Array.from({ length: n }, (_, i) => ({ id: `${day}-${i}`, daysRemaining: day, urgency: day ? 'soon' : 'today' }) as NormalizedTask)), testsOf(tests), now);
 const says = (perDay: number[], tests: [number, string][] = [], late = 0) => Object.values(headline(route(perDay, tests), late, testsOf(tests))).join(' | ');

@@ -64,6 +64,8 @@ describe('Provas', () => {
     ['Relatório do teste de pH', false], ['Projeto: teste de solo', false], ['Terminar a prova em casa', false], ['Mapa mental para a prova', false],
     ['Correção da prova de Física', false], ['Prova de Física: correção', false], ['Refazer a prova', false], ['Questões do simulado', false],
     ['Trazer a prova assinada', false], ['Prova assinada pelos pais', false], ['A prova deve ser assinada', false], ['Exercícios para a prova', false], ['Lista 3 - teste de Bhaskara', false],
+    ['Fazer os exercícios, prova sexta', false], ['Façam a lista - prova sexta', false], ['Copiar o quadro. Prova dia 10', false], ['Escrever um texto - teste diagnóstico', false], ['Vídeo: teste de Turing', false],
+    ['Assistir ao filme, prova sexta', false], ['Página 78: teste 3', false], ['AV1 de Química', true], ['Física - AV4', true],
     ['Estudar para a prova', false], ['Lição: revisar para o teste', false], ['Corrigir a prova', false], ['Preparação para a prova', false], ['Assinar a prova', false],
     ['Leitura para a prova', false], ['Ler o capítulo 3 para o teste', false], ['Sexta não tem prova', false], ['Pré-teste', false],
   ])('tells a test from homework by where the test word stands: %s', (title, expected) => {

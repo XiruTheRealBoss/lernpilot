@@ -7,7 +7,7 @@ import { formatShortDate, formatTime, formatWeekdayDate, getDaysRemaining, getWe
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
 import { subjectColor } from './subjectColor';
 import { Pin, WeekRoute } from './WeekRoute';
-import { dayTitle, headline, testName, weekdayName, weekOf, type RouteDay } from './route';
+import { dayTitle, headline, movedInto, relDay, testName, weekdayName, weekOf, type RouteDay } from './route';
 import alexHappy from './alex-feliz.svg';
 import { Toast } from '../Layout/Toast';
 import { Chevron, DaysTile, DesignPageHead } from '../../design/DesignUi';
@@ -61,7 +61,7 @@ function calendarDay(now: Date, offset = 0): Date {
   return result;
 }
 
-/** Tests the student added and tests found in the lessons, nearest first. `task` is the open lesson or notice each one came from. */
+/** Tests the student added and tests found in the lessons, nearest first. `moved`: days until the other day that lesson or notice gives now. `task` is the open lesson or notice each one came from. */
 export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now: Date) {
   const candidates: Array<{ key: string; subject: string; date: Date; task?: NormalizedTask }> = [];
   for (const test of tests) {
@@ -75,7 +75,10 @@ export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now
       candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate, task });
     }
   }
-  return candidates.sort((a, b) => a.date.getTime() - b.date.getTime()).map((test) => ({ ...test, days: getDaysRemaining(test.date, now)! }));
+  return candidates.sort((a, b) => a.date.getTime() - b.date.getTime()).map((test) => {
+    const [days, source] = [getDaysRemaining(test.date, now)!, getDaysRemaining(test.task?.dueDate ?? null, now)];
+    return { ...test, days, moved: source !== null && source >= 0 && source !== days ? source : undefined };
+  });
 }
 
 export type UpcomingTest = ReturnType<typeof upcomingTests>[number];
@@ -223,7 +226,10 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
   if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando o painel…')}</p>;
 
   const day = route.find((item) => item.date.getTime() === picked); // A day picked before midnight may have left the week.
-  const free = late.length === 0 && route.every((item) => !item.work);
+  const moved = movedInto(upcoming);
+  const free = late.length + moved.length === 0 && route.every((item) => !item.work);
+  const movedText = ({ moved: days, task }: UpcomingTest) => days !== undefined && (task?.fromAnnouncement ? t('No aviso: {when}', { when: relDay(days) }) : t('Na lição: {when}', { when: relDay(days) }));
+  const movedLine = (test: UpcomingTest) => movedText(test) && <span className="mt-0.5 block text-sm font-normal text-texto-suave">{movedText(test)}</span>;
   const nextTests = upcoming.filter((test) => test.days === upcoming[0].days);
   const pin = <svg aria-hidden="true" viewBox="-14 -37 28 38" className="h-7 w-7"><Pin /></svg>;
   const testRow = (test: UpcomingTest) => {
@@ -236,8 +242,6 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
       const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
       return <TaskRow key={test.key} task={task} done={false} accent={subjectColor(task.courseName)} when="" mark={tickable ? undefined : pin} action={action} onToggle={onComplete} />;
     }
-    // The pupil's day wins, but a lesson or notice moved to another day still says so.
-    const moved = task && task.daysRemaining !== null && task.urgency !== 'overdue' && new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(task.daysRemaining, 'day');
     return (
       <li key={test.key}>
         <div className="flex items-center gap-1">
@@ -246,7 +250,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             <span className="min-w-0 flex-1 basis-[min-content] py-2.5 pr-2">
               <span className="block min-w-[160px] break-words leading-snug text-texto">{testName(test)}</span>
               {test.days > 1 && <span className="mt-0.5 block text-sm text-texto-suave">{t('Faltam {n} dias', { n: test.days })}</span>}
-              {moved && <span className="mt-0.5 block text-sm text-texto-suave">{task.fromAnnouncement ? t('No aviso: {when}', { when: moved }) : t('Na lição: {when}', { when: moved })}</span>}
+              {movedLine(test)}
             </span>
             {action}
           </span>
@@ -254,6 +258,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
       </li>
     );
   };
+  const toCheck = moved.filter((test) => test.days > 6); // the others have a row in their day
   const rows = (item: RouteDay) => <>{item.tests.map(testRow)}{renderRows(item.tasks)}</>;
   const lateGroup = late.length > 0 && <Group late title={late.length === 1 ? t('Atrasada') : t('Atrasadas')} side={late.length}>{renderRows(late)}</Group>;
 
@@ -278,6 +283,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             {lateGroup}
           </> : <>
             {lateGroup}
+            {toCheck.length > 0 && <Group title={t('Para conferir')} side={toCheck.length}>{toCheck.map(testRow)}</Group>}
             {free && <div className="flex items-center gap-5">
               {/* Alex, the mascot: a still picture. He is no tutor and no chat, so he is never a button and no text invites the student to talk to him. */}
               <img src={alexHappy} alt="" draggable={false} className="h-[120px] w-auto shrink-0" />
@@ -296,10 +302,10 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </>}
         </div>
         <div className="space-y-4">
-          {nextTests.length > 0 && <button type="button" onClick={onStudy} aria-label={t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') })}
+          {nextTests.length > 0 && <button type="button" onClick={onStudy} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
             className={`${card} flex w-full items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
-            <span className="min-w-0 flex-1">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
+            <span className="min-w-0 flex-1">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
             <Chevron />
           </button>}
           <div className={`${card} divide-y divide-borda`}>

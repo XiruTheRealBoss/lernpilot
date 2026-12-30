@@ -15,7 +15,7 @@ function result(values: (number | null)[]): GradingResult {
   const entries = values.map((value, index): GradeRecord => ({ id: uuid(10 + index), subject_id: scope.subjectId, period_id: scope.periodId,
     label: `Prova ${index + 1}`, value, scale_min: 0, scale_max: 10, weight: 1, recorded_on: '2026-09-01', source: 'manual',
     grading_profile_id: uuid(4), category_id: null, grade_kind: 'assessment', fixture_external_id: null, fixture_version: null,
-    personal_value: null, personal_weight: null, personal_basis_version: null }));
+    personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null }));
   return { profiles: [{ id: uuid(4), subject_id: scope.subjectId, period_id: scope.periodId, based_on: null, origin: 'manual',
     external_version: null, rules, created_at: '2026-08-01T00:00:00Z' }], entries, portalOriginalCalculation: null, conflictedGradeIds: [],
   profileConflict: false, calculation: { profileId: uuid(4), origin: 'personal', ...calculateGrading(rules, entries.map(row => ({

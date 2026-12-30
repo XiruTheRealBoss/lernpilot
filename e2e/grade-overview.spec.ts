@@ -40,7 +40,7 @@ test('account overview spans pages, omits the e-mail and disappears when the ses
     id: uuid(100 + index), subject_id: uuid(2), period_id: uuid(3), label: `Avaliação ${index + 1}${index === 5 ? ' com um nome muito longo'.repeat(6) : ''}`,
     value: index === 3 ? null : 7.1234, scale_min: 0, scale_max: 10, weight: null, recorded_on: '2026-09-01', source: index === 69 ? 'simulated' : 'manual',
     grading_profile_id: uuid(4), category_id: uuid(5), grade_kind: 'assessment', fixture_external_id: null, fixture_version: null,
-    personal_value: null, personal_weight: null, personal_basis_version: null,
+    personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null,
   }));
   const replies: Record<string, unknown> = {
     '/api/v1/auth/me': { user: { id: uuid(1), email }, csrfToken: 'x'.repeat(43) },

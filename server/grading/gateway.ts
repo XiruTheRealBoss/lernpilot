@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { calculateGrading, type GradingInput } from '../../src/modules/grades/engine.ts';
+import { calculateGrading, personalInput, type GradingInput } from '../../src/modules/grades/engine.ts';
 import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
   type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput,
   type SaveGradeTarget, type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
@@ -7,7 +7,7 @@ import type { ProviderSession } from '../types.ts';
 import { ApiError, unavailable } from '../errors.ts';
 
 const profileColumns = 'id,subject_id,period_id,based_on,origin,external_version,rules,created_at';
-const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_basis_version';
+const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_category_id,personal_basis_version';
 const subjectColumns = 'id,name,archived';
 const periodColumns = 'id,name,archived,starts_on,ends_on';
 
@@ -20,10 +20,8 @@ function dbError(error: { code?: string }): never {
   throw unavailable();
 }
 
-function assessment(row: GradeRecord, personal: boolean): GradingInput {
-  return { id: row.id, categoryId: row.category_id, scale: { min: row.scale_min, max: row.scale_max },
-    value: personal ? row.personal_value ?? row.value : row.value,
-    weight: personal ? row.personal_weight ?? row.weight : row.weight };
+function originalInput(row: GradeRecord): GradingInput {
+  return { id: row.id, categoryId: row.category_id, scale: { min: row.scale_min, max: row.scale_max }, value: row.value, weight: row.weight };
 }
 
 async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_periods', owner: string, columns: string) {
@@ -96,13 +94,13 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       calculation: profile?.rules ? {
         profileId: profile.id,
         origin: manualProfile || assessments.some(row => row.fixture_external_id === null ||
-          row.personal_value !== null || row.personal_weight !== null) ? 'personal' as const : 'calculated' as const,
-        ...calculateGrading(profile.rules, assessments.map(row => assessment(row, true))),
+          row.personal_value !== null || row.personal_weight !== null || row.personal_category_id !== null) ? 'personal' as const : 'calculated' as const,
+        ...calculateGrading(profile.rules, assessments.map(row => personalInput(row, profile.rules!.mode))),
       } : null, portalOriginalCalculation: importedProfile?.rules ? {
         profileId: importedProfile.id,
         origin: 'calculated' as const,
         ...calculateGrading(importedProfile.rules,
-          assessments.filter(row => row.fixture_external_id !== null).map(row => assessment(row, false))),
+          assessments.filter(row => row.fixture_external_id !== null).map(originalInput)),
       } : null };
     },
     async saveProfile(session: ProviderSession, input: SaveGradingProfile) {
@@ -159,7 +157,9 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
         ...(input.scale === undefined ? {} : { scale_min: input.scale.min, scale_max: input.scale.max }),
       } : {};
       let query = client(session).from('grade_entries')
-        .update(override ? { personal_value: input.value, personal_weight: input.weight } : { value: input.value, weight: input.weight, ...placement, ...details })
+        .update(input.kind === 'override' ? { personal_value: input.value, personal_weight: input.weight,
+          ...(input.categoryId === undefined ? {} : { personal_category_id: input.categoryId }) }
+          : { value: input.value, weight: input.weight, ...placement, ...details })
         .eq('id', id).eq('owner_id', session.user.id);
       query = override ? query.not('fixture_external_id', 'is', null) : query.is('fixture_external_id', null).eq('source', 'manual');
       const { data, error } = await query.select(gradeColumns).maybeSingle();

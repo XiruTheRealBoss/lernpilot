@@ -60,7 +60,7 @@ Schüler können dadurch weiterhin keine Portalnoten erfinden oder ändern. Eine
 - Leere Prüfungsfelder werden ausgelassen, weil das Boletim auch nie genutzte Felder zeigt.
 - Fehlt das Prüfungsdatum, gilt der letzte Tag des Zeitraums. Die Vorschau weist darauf hin.
 - Werte wie `10/20` oder `Dispensado` werden gemeldet und nicht geraten.
-- Formeln und Kategorien werden nicht übernommen. Importierte Noten haben keine Kategorie und zählen deshalb nur bei Profilen mit direkten Gewichten. Bei Profilen mit Kategorien meldet das Notencenter nicht zugeordnete Bewertungen.
+- Formeln und Kategorien werden nicht übernommen. Importierte Noten kommen ohne Kategorie an. Bei Profilen mit Kategorien ordnet der Schüler sie im Notencenter selbst ein, siehe [Originale und persönliche Änderungen](MANUAL_OVERRIDE_POLICY.md).
 - Lehrkräfte und Fehlzeiten werden nicht übernommen.
 
 ## Lokal ausprobieren

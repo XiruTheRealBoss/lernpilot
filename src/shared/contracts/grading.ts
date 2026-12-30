@@ -57,7 +57,8 @@ export const newGrade = gradeScope.extend({
   .refine(g => g.value === null || (g.value >= g.scale.min && g.value <= g.scale.max));
 export const gradeOverride = z.strictObject({ value: decimal.nullable(), weight: gradeWeight.nullable() });
 export const editGrade = z.discriminatedUnion('kind', [
-  gradeOverride.extend({ kind: z.literal('override') }),
+  /** Leaving out categoryId keeps the student's current category. */
+  gradeOverride.extend({ kind: z.literal('override'), categoryId: storedId.nullable().optional() }),
   gradeOverride.extend({ kind: z.literal('manual'), label: z.string().trim().max(200).optional(),
     recordedOn: calendarDate.optional(), scale: gradeScale.optional(), placement: z.strictObject({
     profileId: storedId.nullable(), categoryId: storedId.nullable(),
@@ -73,7 +74,8 @@ export const gradeRecord = z.strictObject({
   source: z.enum(['manual', 'imported', 'calculated', 'simulated']), grading_profile_id: storedId.nullable(),
   category_id: storedId.nullable(), grade_kind: z.enum(['assessment', 'official_total']),
   fixture_external_id: z.string().nullable(), fixture_version: z.number().int().nullable(),
-  personal_value: z.number().nullable(), personal_weight: z.number().nullable(), personal_basis_version: z.number().int().nullable(),
+  personal_value: z.number().nullable(), personal_weight: z.number().nullable(),
+  personal_category_id: storedId.nullable(), personal_basis_version: z.number().int().nullable(),
 });
 export const gradingSnapshot = z.strictObject({
   profiles: z.array(gradingProfileRecord), entries: z.array(gradeRecord),

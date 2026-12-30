@@ -1,4 +1,4 @@
-import { calculateGrading, type GradingInput } from './engine.ts';
+import { calculateGrading, personalInput, type GradingInput } from './engine.ts';
 import { decimal, type GradingResult, type GradingRules } from '../../shared/contracts/grading.ts';
 
 /**
@@ -22,14 +22,12 @@ export interface NeededBase {
 export function neededBase(result: GradingResult): NeededBase | null {
   const profile = result.profiles.find(row => row.id === result.calculation?.profileId);
   if (!profile?.rules) return null;
+  const { rules } = profile;
   return {
-    rules: profile.rules,
+    rules,
     entries: result.entries
       .filter(row => row.grade_kind === 'assessment' && (row.source === 'manual' || row.source === 'imported'))
-      .map(row => ({
-        id: row.id, categoryId: row.category_id, scale: { min: row.scale_min, max: row.scale_max },
-        value: row.personal_value ?? row.value, weight: row.personal_weight ?? row.weight,
-      })),
+      .map(row => personalInput(row, rules.mode)),
   };
 }
 

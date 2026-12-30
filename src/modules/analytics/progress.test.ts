@@ -13,7 +13,7 @@ const grade = (value: number | null, recordedOn: string, extra: Partial<GradeRec
   id: `44444444-4444-4444-8444-${String(next++).padStart(12, '0')}`, subject_id: subjectId, period_id: periodId,
   label: 'Prova', value, scale_min: 0, scale_max: 10, weight: 1, recorded_on: recordedOn, source: 'manual',
   grading_profile_id: profileId, category_id: null, grade_kind: 'assessment', fixture_external_id: null, fixture_version: null,
-  personal_value: null, personal_weight: null, personal_basis_version: null, ...extra,
+  personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null, ...extra,
 });
 const result = (entries: GradeRecord[], average: number | null, scale = { min: 0, max: 10 }, state: 'complete' | 'provisional' | 'unavailable' = 'complete'): GradingResult => ({
   profiles: [{ id: profileId, subject_id: subjectId, period_id: periodId, based_on: null, origin: 'manual', external_version: null,

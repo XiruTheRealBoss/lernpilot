@@ -47,7 +47,9 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
     subjects: all.some((c) => c.kind === 'top' || c.kind === 'climb'),
     presence: all.some((c) => c.kind === 'presence'),
   }
-  const code = bars(fields.join())
+  // long values shrink instead of wrapping, like in the picture
+  const fit = (text: string, max: number, room: number) => ({ fontSize: Math.min(max, room / text.length) })
+  const code = bars(fields.join() || year)
   const card = useRef<HTMLElement>(null)
   // Drawn ahead of the tap: iOS only opens the share sheet if share() runs right after the tap.
   const key = fields.join() + badge
@@ -93,13 +95,13 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
   return (
     <>
       <NightLanding />
-      <div className="absolute inset-x-5 top-[64px] bottom-[68px] z-20 flex flex-col gap-4 [@media(max-height:740px)]:gap-1">
+      <div className="absolute inset-x-5 top-[64px] bottom-[68px] z-20 flex flex-col gap-4 [@media(max-height:740px)]:gap-1 [@media(max-height:620px)]:overflow-y-auto">
         {/* the pass grows in its own space, so the boxes and the button never move under the finger */}
-        <div className="flex flex-1 flex-col justify-center">
+        <div className="flex flex-1 shrink-0 flex-col justify-center">
         <motion.article
           ref={card}
           // the two half-moon cuts at the tear line are real holes, so the runway shows through
-          className="text-navy-950 [--stub:88px] [@media(max-height:740px)]:[--stub:58px] [mask-composite:intersect] [mask-image:radial-gradient(circle_12px_at_0_calc(100%-var(--stub)),transparent_97%,#000),radial-gradient(circle_12px_at_100%_calc(100%-var(--stub)),transparent_97%,#000)]"
+          className="text-navy-950 [--stub:88px] [@media(max-height:740px)]:[--stub:58px] [@media(max-height:620px)]:[--stub:48px] [mask-composite:intersect] [mask-image:radial-gradient(circle_12px_at_0_calc(100%-var(--stub)),transparent_97%,#000),radial-gradient(circle_12px_at_100%_calc(100%-var(--stub)),transparent_97%,#000)]"
           initial={still ? false : { y: 60, rotate: -4, opacity: 0 }}
           animate={{ y: 0, rotate: 0, opacity: 1 }}
           transition={{ duration: 0.9, ease }}
@@ -121,25 +123,25 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
               </span>
               <p className="font-display text-[min(7.1cqh,15cqw)] leading-[0.8] font-bold tracking-tighter">DEZ</p>
             </div>
-            <div className="mt-2.5 flex justify-between text-[14px] font-medium">
+            <div className="mt-2.5 flex justify-between text-[14px] font-medium [@media(max-height:620px)]:hidden">
               <span>1º dia de aula</span>
               <span>Férias</span>
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 bg-white px-5 py-4 [@media(max-height:740px)]:gap-y-1 [@media(max-height:740px)]:py-2.5">
+          <dl className="grid grid-cols-[2fr_3fr] gap-x-4 gap-y-2.5 bg-white px-5 py-4 [@media(max-height:740px)]:gap-y-1 [@media(max-height:740px)]:py-1.5 [@media(max-height:620px)]:gap-y-0">
             {([['Passageiro', 'Eu'], ...fields] as [string, string][]).map(([k, v]) => (
               <div key={k}>
-                <dt className="text-[13px] text-mute">{k}</dt>
-                <dd className="font-display text-[19px] leading-tight font-bold">{v}</dd>
+                <dt className="text-[13px] text-mute [@media(max-height:740px)]:leading-4">{k}</dt>
+                <dd className="font-display leading-6 font-bold whitespace-nowrap" style={fit(v, 19, 285)}>{v}</dd>
               </div>
             ))}
           </dl>
           <div className="relative flex h-(--stub) items-center justify-between gap-4 rounded-b-2xl bg-white px-5 before:absolute before:inset-x-4 before:top-0 before:border-t-2 before:border-dashed before:border-blue-300">
             <div>
-              <p className="text-[13px] text-mute">Brevê</p>
-              <p className="font-display text-[20px] leading-tight font-bold text-flame-600">{badge}</p>
+              <p className="text-[13px] text-mute [@media(max-height:740px)]:leading-4">Brevê</p>
+              <p className="font-display leading-6 font-bold whitespace-nowrap text-flame-600" style={fit(badge, 20, 255)}>{badge}</p>
             </div>
-            <svg viewBox={`0 0 ${code.reduce((t, w) => t + w + 1.5, -1.5)} 44`} className="h-12 w-32 shrink-0" preserveAspectRatio="none" aria-hidden>
+            <svg viewBox={`0 0 ${code.reduce((t, w) => t + w + 1.5, -1.5)} 44`} className="h-12 w-32 shrink-0 [@media(max-height:740px)]:h-9" preserveAspectRatio="none" aria-hidden>
               {code.reduce<{ x: number; el: ReactNode[] }>(
                 (acc, w, i) => ({ x: acc.x + w + 1.5, el: i % 2 ? acc.el : [...acc.el, <rect key={i} x={acc.x} width={w} height="44" fill="#04102b" />] }),
                 { x: 0, el: [] },
@@ -164,7 +166,7 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
           <button type="button" onClick={share} disabled={!image && !failed} className="disabled:opacity-70 flex min-h-13 w-full [@media(max-height:740px)]:min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 font-display text-[18px] font-bold text-navy-950 hover:bg-blue-100">
             <Share2 className="h-5 w-5" aria-hidden /> {done || (image || failed ? 'Compartilhar imagem' : 'Preparando…')}
           </button>
-          <p className="text-[14px] text-blue-100">{secret ? 'Marque Presença para mostrar seu brevê Presença de ouro.' : 'Notas, matérias e presença só vão se você marcar.'} Seu nome e sua escola nunca vão.</p>
+          <p className="text-[14px] text-blue-100">Notas, matérias e presença{style?.kind === 'style' && style.tellsPresence && ' (com seu brevê de ouro)'} só vão se você marcar. Seu nome e sua escola nunca vão.</p>
         </div>
       </div>
     </>

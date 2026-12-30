@@ -89,7 +89,7 @@ export function LandingPlane({ still }: { still: boolean }) {
       const tones = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat)
       tones.minFilter = tones.magFilter = THREE.NearestFilter
       tones.needsUpdate = true
-      const ink: Record<string, string> = { azul: '#1f48c9', motor: '#f4f7fc', vidro: '#bcd2fa', pneu: '#0b1e44' }
+      const ink: Record<string, string> = { azul: '#1f48c9', motor: '#f4f7fc', vidro: '#bcd2fa', pneu: '#3d5288' } // lighter tyres than the intro's: the runway here is navy
       const outline = new THREE.MeshBasicMaterial({ color: lin('#04102b'), side: THREE.BackSide, toneMapped: false })
       outline.onBeforeCompile = (s) => {
         // pushed out in view space, because the light model's parts each have their own scale
@@ -102,7 +102,25 @@ export function LandingPlane({ still }: { still: boolean }) {
       for (const m of meshes) {
         const name = (m.material as import('three').Material).name
         m.material = new THREE.MeshToonMaterial({ color: lin(tassel.has(m) ? '#ff8a3d' : (ink[name] ?? ink.azul)), gradientMap: tones, toneMapped: false })
-        m.add(new THREE.Mesh(m.geometry, outline))
+        // one averaged normal per corner, so the outline does not split open at hard edges
+        const { position: at, normal } = m.geometry.attributes
+        const corner = (i: number) => `${at.getX(i)},${at.getY(i)},${at.getZ(i)}`
+        const sums = new Map<string, import('three').Vector3>()
+        const n = new THREE.Vector3()
+        for (let i = 0; i < at.count; i++) {
+          n.set(normal.getX(i), normal.getY(i), normal.getZ(i)).normalize()
+          sums.set(corner(i), (sums.get(corner(i)) ?? new THREE.Vector3()).add(n))
+        }
+        const smooth = new Float32Array(at.count * 3)
+        for (let i = 0; i < at.count; i++) {
+          const sum = sums.get(corner(i))!
+          if (sum.length() > 0.01) n.copy(sum).normalize()
+          else n.set(normal.getX(i), normal.getY(i), normal.getZ(i)).normalize()
+          n.toArray(smooth, i * 3)
+        }
+        const hull = m.geometry.clone()
+        hull.setAttribute('normal', new THREE.BufferAttribute(smooth, 3))
+        m.add(new THREE.Mesh(hull, outline))
       }
 
       const shade = document.createElement('canvas')
@@ -110,8 +128,16 @@ export function LandingPlane({ still }: { still: boolean }) {
       const c = shade.getContext('2d')!
       c.fillStyle = c.shadowColor = '#020a1c'
       c.shadowBlur = 24
-      // seen from above, nose down: body, wings, tailplane, then the wheels touching the ground
-      for (const [x, y, w, h] of [[94, 28, 68, 200], [28, 154, 200, 44], [88, 32, 80, 26], [82, 168, 18, 18], [156, 168, 18, 18]]) c.fillRect(x, y, w, h)
+      // seen from above, nose down: body, wings and tailplane in one soft shape, then the wheels, darker where they touch
+      c.globalAlpha = 0.6
+      c.beginPath()
+      c.ellipse(128, 128, 50, 100, 0, 0, Math.PI * 2)
+      c.rect(48, 154, 160, 44)
+      c.rect(88, 32, 80, 26)
+      c.fill()
+      c.globalAlpha = 1
+      c.shadowBlur = 10
+      for (const x of [80, 154]) c.fillRect(x, 166, 22, 22)
       const shape = new THREE.CanvasTexture(shade)
       shape.encoding = THREE.sRGBEncoding
       const shadow = new THREE.Mesh(

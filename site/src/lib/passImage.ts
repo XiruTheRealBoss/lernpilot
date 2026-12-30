@@ -145,7 +145,7 @@ export async function passImage({ year, fields, badge, logo, plane }: PassInput)
   fit(ctx, badge, 700, 56, DISPLAY, 460)
   ctx.fillStyle = C.flameDark
   ctx.fillText(badge, L, tear + 146)
-  const code = bars(fields.join())
+  const code = bars(fields.join() || year)
   const unit = 330 / code.reduce((t, w) => t + w + 1.5, -1.5)
   let bx = R - 330
   ctx.fillStyle = C.night

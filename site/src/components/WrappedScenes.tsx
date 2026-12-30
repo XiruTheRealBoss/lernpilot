@@ -81,7 +81,7 @@ const SidePlane = () => (
     <ellipse cx="145.5" cy="59.25" rx="1.7" ry="6.2" fill="#04102b" />
     <path d="M142 46.5 C130 49 98 59 74 65.5 L63 66 C72 59 88 51 98 46.5Z" fill="url(#wing)" />
     <path d="M142 46.5 C130 49 98 59 74 65.5 L70 65.7 C94 58 122 49.5 134 46.5Z" fill="#eef3fb" />
-    <path d="M74 65.5 L63 66 C57 62 53 56 50 48 H54.5 C58 55 65 61 74 65.5Z" fill="#f26b1d" />
+    <path d="M74 65.5 L63 66 C58 63.5 55.5 60 53 55 H57 C60 60 66 63.5 74 65.5Z" fill="#f26b1d" />
   </g>
 )
 const HULL = 'M237 44 C236 39 229 33 219 30 C213 28 206 27 198 27 H70 C44 27 22 30 4 33 C1 34 1 37 5 38.5 C28 45 46 53 76 53 H206 C224 53 237 50 237 44Z'
@@ -620,8 +620,8 @@ export const NightLanding = () => (
         <stop offset="1" stopColor="#d9560f" />
       </linearGradient>
     </defs>
-    <rect x="-70" width="530" height="550" fill="url(#dusk)" />
-    <rect x="-70" y="540" width="530" height="304" fill="#04102b" />
-    <Runway y={540} night />
+    <rect x="-70" width="530" height="523" fill="url(#dusk)" />
+    <rect x="-70" y="513" width="530" height="331" fill="#04102b" />
+    <Runway y={513} night />
   </Stage>
 )

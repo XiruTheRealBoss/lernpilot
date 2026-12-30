@@ -101,5 +101,5 @@ No branch `design/wrapped-estudo` há uma tela `/wrapped`, aberta pelo botão la
 
 1. Começar já a gravar `study.log` e `deliveredAt`/contador (seção 1, itens 1 e 2). É uma mudança pequena e permite ter o ano inteiro no fim de 2027.
 2. Testar o protótipo com alunos de verdade e ajustar os textos.
-3. Deixar o aluno escolher quais dados entram na imagem compartilhada.
+3. Testar em celular de verdade, principalmente a folha de compartilhar.
 4. Mostrar o botão para todos em dezembro, não só na demo.

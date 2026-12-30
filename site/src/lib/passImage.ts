@@ -1,6 +1,6 @@
 /**
  * Draws the Wrapped boarding pass as a 1080×1920 PNG (story size), on the device. It gets only the fields the
- * card shows, so a grade is in the image only when the student turned "Mostrar minhas notas" on.
+ * card shows, so grades, subjects and attendance are in the image only when the student ticked them.
  */
 export type PassInput = { year: string; fields: [string, string][]; badge: string; logo?: SVGSVGElement | null; plane?: SVGSVGElement | null }
 

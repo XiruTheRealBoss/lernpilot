@@ -14,7 +14,7 @@ export type WrappedCard =
   | { kind: 'exams'; count: number; best: number; bestSubject: string; stamps: { subject: string; code: string }[] }
   | { kind: 'presence'; value: number }
   | { kind: 'delivered'; count: number }
-  | { kind: 'style'; title: string; why: string }
+  | { kind: 'style'; title: string; why: string; tellsPresence?: boolean }
   | { kind: 'summary' }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
@@ -56,7 +56,7 @@ export function wrappedCards(d: StudentData): WrappedCard[] {
   // a fixed rule, never generated text; always something to be proud of
   const style =
     presence !== null && presence >= 95
-      ? { title: 'Presença de ouro', why: 'Você quase não faltou.' }
+      ? { title: 'Presença de ouro', why: 'Você quase não faltou.', tellsPresence: true }
       : climbs.length
         ? { title: 'Virada do ano', why: `Você subiu a média em ${climbs[0].subject}.` }
         : { title: 'Firme até o fim', why: 'Você chegou ao fim do ano.' }

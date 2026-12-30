@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { LogoMark } from '@/components/brand'
+import { cn } from '@/lib/utils'
 
 // The Stage in WrappedScenes: 530×844 units, "xMidYMax slice", horizon at y = 580. The camera is fitted to it.
 const [STAGE_W, STAGE_H, HORIZON] = [530, 844, 580]
@@ -9,17 +11,48 @@ const FAR = 95
 const TOUCH = 15 // distance at touchdown
 const SECONDS = 3.6
 
+/** Where the plane is `t` seconds into the landing. The flat and the 3D plane both follow it, so they can swap mid-air. */
+function pose(t: number) {
+  const p = Math.min(1, t / SECONDS)
+  const dist = NEAR + (FAR - NEAR) * (1 - p) ** 2.6
+  const alt = 24 * Math.max(0, (dist - TOUCH) / (FAR - TOUCH)) ** 1.15
+  return { p, dist, alt, shade: Math.max(0, 1 - alt / 4) }
+}
+
 /**
- * The logo's plane in 3D: comes down out of the dawn, touches the runway and turns a little to the side.
+ * The logo's plane comes down out of the dawn, touches the runway and turns a little to the side. The flat logo flies
+ * from the first frame; the 3D model takes over if and when it loads, and nothing waits for it.
  * The shadow lies on the runway, not under the plane: it only shows up as the plane gets close to the ground.
  */
-export function LandingPlane({ still, onFail }: { still: boolean; onFail: () => void }) {
+export function LandingPlane({ still }: { still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const flat = useRef<SVGGElement>(null)
+  const flatShade = useRef<SVGEllipseElement>(null)
+  const [solid, setSolid] = useState(false) // the 3D plane is on screen
   useEffect(() => {
+    const t0 = performance.now()
+    const drawFlat = (t: number) => {
+      const { dist, alt, shade } = pose(t)
+      const ground = HORIZON + (FOCAL * EYE) / dist
+      const k = (FOCAL * 2.9) / dist / 217 // the 240-unit logo is 217 wide, wheels at y = 222
+      flat.current?.setAttribute('transform', `translate(195 ${ground - (FOCAL * alt) / dist}) scale(${k}) translate(-120 -222)`)
+      flatShade.current?.setAttribute('transform', `translate(195 ${ground}) scale(${k})`)
+      flatShade.current?.setAttribute('opacity', String(0.7 * shade))
+    }
+    let flatRaf = 0
+    const fly = (now: number) => {
+      const t = Math.max(0, now - t0) / 1000
+      drawFlat(t)
+      if (t < SECONDS) flatRaf = requestAnimationFrame(fly)
+    }
+    if (still) drawFlat(SECONDS)
+    else fly(t0)
+
     let raf = 0
     let alive = true
     let cleanup = () => {}
     const start = async () => {
+      if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return // keeps the flat one
       const [THREE, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
         import('three'),
         import('three/examples/jsm/loaders/GLTFLoader.js'),
@@ -84,9 +117,7 @@ export function LandingPlane({ still, onFail }: { still: boolean; onFail: () => 
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
       }
       const draw = (t: number) => {
-        const p = Math.min(1, t / SECONDS)
-        const dist = NEAR + (FAR - NEAR) * (1 - p) ** 2.6
-        const alt = 24 * Math.max(0, (dist - TOUCH) / (FAR - TOUCH)) ** 1.15
+        const { p, dist, alt, shade } = pose(t)
         const fly = Math.min(1, alt / 3) // 1 in the air, 0 on the wheels
         const turn = THREE.MathUtils.smoothstep(p, 0.6, 1)
         plane.position.set(0, alt, -dist)
@@ -94,7 +125,7 @@ export function LandingPlane({ still, onFail }: { still: boolean; onFail: () => 
         shadow.position.set(0, 0.01, -dist)
         shadow.rotation.y = plane.rotation.y
         shadow.scale.setScalar(1 + alt * 0.12)
-        shadow.material.opacity = 0.85 * Math.max(0, 1 - alt / 4)
+        shadow.material.opacity = 0.85 * shade
         if (prop) prop.rotation.z = Math.PI / 6 + (still ? 0 : t * 9)
         renderer.render(scene, camera)
       }
@@ -110,19 +141,31 @@ export function LandingPlane({ still, onFail }: { still: boolean; onFail: () => 
         watch.disconnect()
         dispose()
       }
-      if (still) return draw(SECONDS)
-      const t0 = performance.now()
+      canvas.addEventListener('webglcontextlost', () => setSolid(false)) // back to the flat one
+      draw(still ? SECONDS : (performance.now() - t0) / 1000)
+      setSolid(true)
+      if (still) return
       const frame = (now: number) => {
         draw(Math.max(0, now - t0) / 1000)
         raf = requestAnimationFrame(frame)
       }
       raf = requestAnimationFrame(frame)
     }
-    start().catch(() => alive && onFail()) // no WebGL or no network: the flat logo takes its place
+    start().catch(() => {}) // no WebGL or no network: the flat plane is already there
     return () => {
       alive = false
+      cancelAnimationFrame(flatRaf)
       cleanup()
     }
-  }, [still, onFail])
-  return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
+  }, [still])
+  const layer = cn('pointer-events-none absolute inset-0 h-full w-full', !still && 'transition-opacity duration-300')
+  return (
+    <>
+      <svg viewBox="-70 0 530 844" preserveAspectRatio="xMidYMax slice" className={cn(layer, solid && 'opacity-0')} aria-hidden="true">
+        <ellipse ref={flatShade} rx="96" ry="9" fill="#020a1c" opacity="0" />
+        <g ref={flat} color="#3b76f0"><LogoMark size={240} /></g>
+      </svg>
+      <canvas ref={ref} className={cn(layer, !solid && 'opacity-0')} aria-hidden="true" />
+    </>
+  )
 }

@@ -1,5 +1,5 @@
 import { animate, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LogoMark } from '@/components/brand'
 import { LandingPlane } from '@/components/landing-plane'
 import { todayIso } from '@/lib/dates'
@@ -146,8 +146,6 @@ const Tower = ({ x, y, fill }: { x: number; y: number; fill: string }) => (
 /** Runway at dawn: the logo's plane, in 3D, comes in to land against the sun. */
 export function Intro() {
   const still = useReducedMotion()
-  const [flat, setFlat] = useState(false)
-  const onFail = useCallback(() => setFlat(true), [])
   return (
     <>
       <Stage align="xMidYMax">
@@ -167,14 +165,8 @@ export function Intro() {
         </g>
         <Tower x={62} y={556} fill="#04102b" />
         <Runway y={580} />
-        {flat && (
-          <>
-            <ellipse cx="195" cy="622" rx="92" ry="9" fill="#020a1c" opacity=".7" />
-            <g transform="translate(75 404)" color="#04102b"><LogoMark size={240} /></g>
-          </>
-        )}
       </Stage>
-      {!flat && <LandingPlane still={!!still} onFail={onFail} />}
+      <LandingPlane still={!!still} />
       <Head>
         <h1 className="font-display text-[10cqh] leading-[0.8] font-bold tracking-tighter">{todayIso().slice(0, 4)}</h1>
         <p className="mt-[2.4cqh] max-w-[17ch] font-display text-[3.2cqh] leading-[1.1] font-semibold">Seu ano letivo, do embarque ao pouso.</p>

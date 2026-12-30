@@ -21,27 +21,31 @@ const ease = [0.22, 0.7, 0.2, 1] as const
 // text over the art: navy on the bright scenes; `foot` is the bottom of the screen, which can differ
 const LIGHT: Partial<Record<WrappedCard['kind'], { foot?: boolean }>> = { exams: { foot: true }, average: {}, presence: {} }
 
-/** Boarding pass: the shareable summary. Grades stay off until the student turns them on. */
-function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showGrades: boolean; setShowGrades: (v: boolean) => void }) {
+/** What the student chose to put on the pass. Everything personal starts off. */
+type Show = { grades: boolean; subjects: boolean; presence: boolean }
+const CHOICES: [keyof Show, string][] = [['grades', 'Notas'], ['subjects', 'Matérias'], ['presence', 'Presença']]
+
+/** Boarding pass: the shareable summary, on screen exactly as it is shared. */
+function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setShow: (v: Show) => void }) {
   const still = useReducedMotion()
   const [done, setDone] = useState('')
   const year = todayIso().slice(0, 4)
   const fields: [string, string][] = []
   for (const c of all) {
-    if (c.kind === 'average' && showGrades) fields.push(['Altitude (média)', fmt1(c.value)])
-    if (c.kind === 'top') fields.push(['Destaque', c.subjects[0].name + (showGrades ? ` ${fmt1(c.subjects[0].avg)}` : '')])
-    if (c.kind === 'climb') fields.push(['Decolou', c.subject + (showGrades ? ` +${fmt1(c.to - c.from)}` : '')])
+    if (c.kind === 'average' && show.grades) fields.push(['Altitude (média)', fmt1(c.value)])
+    if (c.kind === 'top' && show.subjects) fields.push(['Destaque', c.subjects[0].name + (show.grades ? ` ${fmt1(c.subjects[0].avg)}` : '')])
+    if (c.kind === 'climb' && show.subjects) fields.push(['Decolou', c.subject + (show.grades ? ` +${fmt1(c.to - c.from)}` : '')])
     if (c.kind === 'exams') fields.push(['Carimbos', `${c.count} provas`])
-    if (c.kind === 'presence') fields.push(['Presença', `${Math.round(c.value)}%`])
+    if (c.kind === 'presence' && show.presence) fields.push(['Presença', `${Math.round(c.value)}%`])
   }
   const style = all.find((c) => c.kind === 'style')
-  const badge = style?.kind === 'style' ? style.title : 'Piloto'
+  const badge = style?.kind === 'style' && (show.presence || !style.tellsPresence) ? style.title : 'Piloto do ano'
   const code = bars(fields.join())
   const card = useRef<HTMLElement>(null)
   // Drawn ahead of the tap: iOS only opens the share sheet if share() runs right after the tap.
   const key = fields.join() + badge
   const [drawn, setDrawn] = useState<{ key: string; file: File } | null>(null)
-  // a picture drawn before the student changed the grades toggle is never shared
+  // a picture drawn before the student changed the choices is never shared
   const image = drawn?.key === key ? drawn.file : null
   useEffect(() => {
     let live = true
@@ -131,10 +135,15 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
           </div>
         </motion.article>
         <div className="space-y-2 [@media(max-height:740px)]:space-y-1">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input type="checkbox" checked={showGrades} onChange={(e) => setShowGrades(e.target.checked)} className="h-5 w-5 accent-flame-500" />
-            Mostrar minhas notas no cartão
-          </label>
+          <fieldset className="flex flex-wrap items-center justify-between">
+            <legend className="text-[15px] font-medium">Mostrar também no cartão:</legend>
+            {CHOICES.map(([k, label]) => (
+              <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="h-5 w-5 accent-flame-500" />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <button type="button" onClick={share} className="flex min-h-13 w-full [@media(max-height:740px)]:min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 font-display text-[18px] font-bold text-navy-950 hover:bg-blue-100">
             <Share2 className="h-5 w-5" aria-hidden /> {done || 'Compartilhar'}
           </button>
@@ -145,7 +154,7 @@ function Summary({ all, showGrades, setShowGrades }: { all: WrappedCard[]; showG
   )
 }
 
-function Body({ card, all, goal, showGrades, setShowGrades }: { card: WrappedCard; all: WrappedCard[]; goal: number; showGrades: boolean; setShowGrades: (v: boolean) => void }) {
+function Body({ card, all, goal, show, setShow }: { card: WrappedCard; all: WrappedCard[]; goal: number; show: Show; setShow: (v: Show) => void }) {
   switch (card.kind) {
     case 'intro':
       return <Intro />
@@ -164,7 +173,7 @@ function Body({ card, all, goal, showGrades, setShowGrades }: { card: WrappedCar
     case 'style':
       return <Style title={card.title} why={card.why} />
     case 'summary':
-      return <Summary all={all} showGrades={showGrades} setShowGrades={setShowGrades} />
+      return <Summary all={all} show={show} setShow={setShow} />
   }
 }
 
@@ -195,7 +204,7 @@ export default function Wrapped() {
   const cards = wrappedCards(data)
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(!!still)
-  const [showGrades, setShowGrades] = useState(false)
+  const [show, setShow] = useState<Show>({ grades: false, subjects: false, presence: false })
   const last = cards.length - 1
   const go = useCallback((n: number) => setI((cur) => Math.max(0, Math.min(last, cur + n))), [last])
 
@@ -241,7 +250,7 @@ export default function Wrapped() {
         </p>
 
         <section key={i} aria-roledescription="cartão" aria-label={`Cartão ${i + 1} de ${cards.length}`} className="absolute inset-0">
-          <Body card={card} all={cards} goal={data.study.goal} showGrades={showGrades} setShowGrades={setShowGrades} />
+          <Body card={card} all={cards} goal={data.study.goal} show={show} setShow={setShow} />
         </section>
 
         {/* tap the left or right of the screen, like stories; the buttons are the keyboard and screen-reader way */}

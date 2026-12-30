@@ -8,7 +8,7 @@ Stand: 27. November 2026. Migration angewendet. Echter API-Lauf mit acht Unterte
 2. PowerShell normal öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "C:\Pfad\zu\lernpilot-integration"
 npm run supabase:start
 ```
 

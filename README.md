@@ -11,7 +11,7 @@ Die ausführliche [Schritt-für-Schritt-Anleitung](docs/START_HERE.md) erklärt 
 Nur Home-Offline-Demo: PowerShell öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "C:\Pfad\zu\lernpilot-integration"
 npm run dev
 ```
 

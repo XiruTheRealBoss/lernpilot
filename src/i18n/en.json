@@ -59,6 +59,8 @@
   "Carregando o painel…": "Loading dashboard…",
   "Carregando…": "Loading…",
   "Categoria": "Category",
+  "Com {grade} na {exam}, o ano fecharia em {average} e chegaria à sua meta de {target}.": "With {grade} in {exam}, your year would end at {average} and reach your goal of {target}.",
+  "Com {grade} na {exam}, o ano fecharia em {average}, abaixo da sua meta de {target}.": "With {grade} in {exam}, your year would end at {average}, below your goal of {target}.",
   "Como funciona": "How it works",
   "Como seus dados são tratados": "How your data is handled",
   "Complete o perfil de avaliação": "Complete the assessment profile",

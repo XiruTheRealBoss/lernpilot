@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
+import { normalize } from '../utils/announcementParser';
 
 export type AppTab = 'central' | 'licoes' | 'provas' | 'professores' | 'notas' | 'estatisticas' | 'avisos' | 'privacidade';
 
@@ -113,6 +114,8 @@ export function buildTeacherProfiles(
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" é lição, não prova. */
-export const looksLikeTest = (task: NormalizedTask) => /\b(prova|teste|avalia[çc][ãa]o|simulado|recupera[çc][ãa]o)\b/i.test(task.title)
-  && !/exerc|lista|li[çc][ãa]o|atividade|trabalho|entreg|estud|revis|resum|resolv|traz/i.test(task.title);
+/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" é lição; "Prova sexta, estudem" é prova. */
+export const looksLikeTest = (task: NormalizedTask) => {
+  const [before, ...rest] = normalize(task.title).split(/\b(?:prova|teste|avaliacao|simulado|recuperacao)\b/);
+  return rest.length > 0 && !/\b(?:exerc|lista|licao|atividade|trabalho|entreg|estud(?!os sociais)|revis|resum|resolv|traz)/.test(before);
+};

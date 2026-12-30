@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { useTasksStore } from '../../hooks/useTasks';
 import type { NormalizedTask } from '../../types';
 import { pickNextTest } from '../Home/Home';
@@ -38,6 +38,15 @@ describe('Provas', () => {
   it('counts down to the test and not to the exercise list for it', () => {
     const list = lesson('Exercícios para a prova', new Date(2026, 11, 30, 23));
     expect(pickNextTest([exam('Matemática', '2027-01-08')], [list], new Date(2026, 11, 29, 10))?.days).toBe(10);
+  });
+
+  it.each([
+    ['Prova de Matemática na sexta, estudem os capítulos 3 e 4.', true], ['Prova sobre o sistema capitalista', true],
+    ['Prova de literatura realista', true], ['Avaliação de Estudos Sociais', true], ['Estudos Sociais: prova na sexta', true],
+    ['Prova de Física: Trabalho e Energia', true], ['Prova: lista 3', true], ['O sistema capitalista: prova', true],
+    ['Exercícios para a prova', false], ['Estudar para a prova', false], ['Lição: revisar para o teste', false],
+  ])('tells a test from homework by what comes before the test word: %s', (title, expected) => {
+    expect(looksLikeTest(lesson(title, new Date(2027, 0, 1, 23)))).toBe(expected);
   });
 
   it('keeps two tests of the same day in place when a topic is ticked', () => {

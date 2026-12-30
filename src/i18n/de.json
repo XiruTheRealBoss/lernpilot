@@ -59,6 +59,8 @@
   "Carregando o painel…": "Übersicht lädt…",
   "Carregando…": "Lädt…",
   "Categoria": "Kategorie",
+  "Com {grade} na {exam}, o ano fecharia em {average} e chegaria à sua meta de {target}.": "Mit {grade} in {exam} würdest du das Jahr mit {average} abschließen und dein Ziel von {target} erreichen.",
+  "Com {grade} na {exam}, o ano fecharia em {average}, abaixo da sua meta de {target}.": "Mit {grade} in {exam} würdest du das Jahr mit {average} abschließen, also unter deinem Ziel von {target}.",
   "Como funciona": "So geht's",
   "Como seus dados são tratados": "Was mit deinen Daten passiert",
   "Complete o perfil de avaliação": "Vervollständige das Bewertungsprofil",

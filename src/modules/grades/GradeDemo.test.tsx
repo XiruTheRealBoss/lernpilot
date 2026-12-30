@@ -40,6 +40,20 @@ describe('isolierte Notenoberfläche', () => {
     expect(screen.queryByText('Meta já garantida')).toBeNull();
   });
 
+  it('sagt bei einer simulierten Note, ob das Jahr das Ziel erreicht', () => {
+    render(<GradeDemo />);
+    const grade = screen.getByRole('textbox', { name: 'Testar uma nota na Prova C' });
+    fireEvent.change(grade, { target: { value: '1' } });
+    expect(screen.getByText('Com 1 na Prova C, o ano fecharia em 5,63, abaixo da sua meta de 6.')).toBeInTheDocument();
+    expect(screen.queryByText('Todas as notas deste semestre já saíram.')).toBeNull();
+    // 6,11 is met exactly, but the floating point average is 6.109999999999999.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Meta do ano' }), { target: { value: '6,11' } });
+    fireEvent.change(grade, { target: { value: '4,88' } });
+    expect(screen.getByText('Com 4,88 na Prova C, o ano fecharia em 6,11 e chegaria à sua meta de 6,11.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '1º semestre' }));
+    expect(screen.getByText('Todas as notas deste semestre já saíram.')).toBeInTheDocument();
+  });
+
   it('übernimmt ausschließlich gültige fiktive Nachtragsnoten und speichert nichts', () => {
     const persist = vi.spyOn(Storage.prototype, 'setItem');
     render(<GradeDemo />);

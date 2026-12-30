@@ -34,6 +34,14 @@ function explanation(status: SemesterStatus, target: number, exam: string): stri
   return status.estado === 'andamento' ? t('Sem cálculo disponível') : t('Todas as notas deste semestre já saíram.');
 }
 
+/** After trying a grade in the open test: where the year would end, and whether that reaches the target. */
+function simulation(grade: number, average: number, target: number, exam: string): string {
+  const values = { exam, grade: display(grade), average: format(average), target: display(target) };
+  // 1e-9: an average that meets the target exactly can come out as 6.109999999999999.
+  return average >= target - 1e-9 ? t('Com {grade} na {exam}, o ano fecharia em {average} e chegaria à sua meta de {target}.', values)
+    : t('Com {grade} na {exam}, o ano fecharia em {average}, abaixo da sua meta de {target}.', values);
+}
+
 /** No network or browser persistence: only synthetic examples, reset on remount. */
 export function GradeDemo() {
   const [subjects, setSubjects] = useState(demoSubjects);
@@ -85,6 +93,7 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
   const badge = current && target !== null ? pill(current) : null;
   const pending = pendentesReais(subject, semester === 'ano' ? '2' : semester)[0];
   const average = current ? current.media : annual.media;
+  const tried = num(subject.provas?.find((item) => item.codigoProva === 'P2_2')?.nota);
   // The only grade that can change is Prova C, so a second semester or year without an open test is a simulation.
   const origin = current?.origin === 'imported' ? t('importada') : pending ? t('parcial') : t('simulada');
   const rows = semester === 'ano'
@@ -111,7 +120,8 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
         {open && <>
           <p aria-live="polite" className="text-[15px] leading-relaxed first-letter:uppercase">
             {!current ? annual.complete ? t('dois semestres concluídos no exemplo') : t('estimativa parcial, sem previsão de aprovação')
-              : target !== null && explanation(current, target, pending?.nomeProva ?? '')}
+              : target !== null && (semester === '2' && tried !== null && annual.media !== null ? simulation(tried, annual.media, target, 'Prova C')
+                : explanation(current, target, pending?.nomeProva ?? ''))}
           </p>
           <dl className="divide-y divide-borda border-y border-borda">
             {rows.map(({ id, label, value }) => (
@@ -120,7 +130,7 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
               </div>
             ))}
           </dl>
-          {semester === '2' && <TargetField label={t('Testar uma nota na {exam}', { exam: 'Prova C' })} initial={num(subject.provas?.find((item) => item.codigoProva === 'P2_2')?.nota)}
+          {semester === '2' && <TargetField label={t('Testar uma nota na {exam}', { exam: 'Prova C' })} initial={tried}
             scale={demoScale} onChange={onSimulate} />}
           <GradeOverviewButton overview={demoOverview(subject, semester, usedTarget)} />
         </>}

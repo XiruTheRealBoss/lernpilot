@@ -56,7 +56,7 @@ function byRules({ text, creationTime }: NormalizedAnnouncement, today: Date): D
     .filter(sentence => ACTION.test(normalize(sentence)) && !CALLED_OFF.test(normalize(sentence)));
   if (!actions.length) return { label: 'info', reason: reasonFor(text), dueDate: null };
   // Only a date in the same sentence counts: the day of the trip is not the deadline for the signature.
-  // A date before the notice itself was misread ("até 10/02" written in December); no deadline beats a wrong one.
+  // A date before the notice itself was misread ("até 10/11" written in December); no deadline beats a wrong one.
   const found = actions.map(sentence => ({ sentence, date: parseDateFromText(sentence, creationTime) }))
     .filter((row): row is { sentence: string; date: Date } => row.date !== null && !(creationTime && row.date < startOfDay(creationTime)))
     .sort((a, b) => a.date.getTime() - b.date.getTime());

@@ -39,7 +39,8 @@ describe('rules', () => {
   });
   it('folds passed deadlines, but never guesses one from before the notice', () => {
     expect(one('Entreguem a tarefa até 28/11.', {}, new Date(2026, 10, 20)).group).toBe('past');
-    expect(one('Entreguem a tarefa até 10/02.')).toMatchObject({ group: 'todo', due: null });
+    expect(one('Entreguem a tarefa até 10/11.')).toMatchObject({ group: 'todo', due: null });
+    expect(one('Entreguem a tarefa até 10/02.')).toMatchObject({ group: 'todo', due: '10/2' });
     expect(one('Entreguem a tarefa hoje.')).toMatchObject({ group: 'todo', due: '1/12' });
   });
 });

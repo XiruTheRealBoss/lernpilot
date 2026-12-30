@@ -57,11 +57,16 @@ describe('Provas', () => {
     ['Prova de Matemática na sexta, estudem os capítulos 3 e 4.', true], ['Prova sobre o sistema capitalista', true],
     ['Prova de literatura realista', true], ['Avaliação de Estudos Sociais', true], ['Estudos Sociais: prova na sexta', true],
     ['Prova de Física: Trabalho e Energia', true], ['Prova: lista 3', true], ['O sistema capitalista: prova', true],
-    ['Exercícios para a prova', false], ['Estudar para a prova', false], ['Lição: revisar para o teste', false],
-    ['Correção da prova de Física', false], ['Corrigir a prova', false], ['Refazer a prova', false], ['Preparação para a prova', false], ['Questões do simulado', false],
-    ['Trazer a prova assinada', false], ['Prova assinada pelos pais', false], ['Assinar a prova', false], ['Leitura para a prova', false], ['Ler o capítulo 3 para o teste', false],
-    ['Prova sexta, estudem', true], ['Preparem-se: prova na sexta', true], ['Leitura e Produção de Texto: prova', true], ['Assíntotas e limites: prova', true],
-  ])('tells a test from homework by what comes before the test word: %s', (title, expected) => {
+    ['Prova de Física', true], ['A prova de Matemática foi remarcada para a próxima sexta-feira.', true], ['Prova sexta, estudem', true], ['Preparem-se: prova na sexta', true],
+    ['Matemática - Prova 2', true], ['P2 de Química', true], ['Provas bimestrais', true], ['Klausur Mathematik', true], ['Matemática P2', true], ['Química Prova 1', true], ['Physik Test 2', true], ['Relatório de Física: teste 2', false], ['Sexta tem prova de Física', true], ['2ª prova de História', true],
+    ['Na próxima sexta-feira teremos prova', true], ['Dia 12 de novembro haverá avaliação', true], ['[Física] Simulado', true], ['Projeto de Vida: prova', true],
+    ['Leitura e Produção de Texto: prova', true], ['Assíntotas e limites: prova', true],
+    ['Relatório do teste de pH', false], ['Projeto: teste de solo', false], ['Terminar a prova em casa', false], ['Mapa mental para a prova', false],
+    ['Correção da prova de Física', false], ['Prova de Física: correção', false], ['Refazer a prova', false], ['Questões do simulado', false],
+    ['Trazer a prova assinada', false], ['Prova assinada pelos pais', false], ['A prova deve ser assinada', false], ['Exercícios para a prova', false], ['Lista 3 - teste de Bhaskara', false],
+    ['Estudar para a prova', false], ['Lição: revisar para o teste', false], ['Corrigir a prova', false], ['Preparação para a prova', false], ['Assinar a prova', false],
+    ['Leitura para a prova', false], ['Ler o capítulo 3 para o teste', false], ['Sexta não tem prova', false], ['Pré-teste', false],
+  ])('tells a test from homework by where the test word stands: %s', (title, expected) => {
     expect(looksLikeTest(lesson(title, new Date(2027, 0, 1, 23)))).toBe(expected);
   });
 

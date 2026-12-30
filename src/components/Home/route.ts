@@ -127,19 +127,29 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
   const last = end <= 0 ? 7 : Math.max(end, loads.map((v) => v > 0).lastIndexOf(true));
   const stops = p.map((_, i) => i).filter((i) => i <= last && (!i || i === last || i === end || loads[i]));
   const trim = (i: number) => (!i ? 5 * k + 6 : i > 6 ? 0 : week[i].tests.length ? 9 : loads[i] ? 14 : 0);
+  const [hx, hy] = p[0];
+  const pins = week.flatMap((d, i) => (d.tests.length ? [{ i, x: p[i][0], y: i ? p[i][1] : hy - 24.5 * k - 12, k: i === end ? pinK : pinK * 0.8 }] : []));
+  const lengths = (points: number[][]) => points.slice(1).map((q, i) => Math.hypot(q[0] - points[i][0], q[1] - points[i][1]));
+  const sum = (all: number[]) => all.reduce((x, y) => x + y, 0);
+  /** How far a leg stays off its end: as designed, or until it is out of the head of a pin it climbs past. */
+  const gap = (i: number, points: number[][]) => {
+    const pin = i ? pins.find((q) => q.i === i) : undefined;
+    const inside = pin ? points.map(([x, y]) => Math.hypot(x - pin.x, y - pin.y + 23 * pin.k) < 13 * pin.k + 5).lastIndexOf(true) : -1;
+    return Math.max(trim(i), sum(lengths(points.slice(0, inside + 2))));
+  };
   const legs = stops.slice(1).flatMap((b, j) => {
     const a = stops[j];
     const line = pieces.slice(a, b);
-    const length = line.flatMap(({ points }) => points.slice(1).map((q, i) => Math.hypot(q[0] - points[i][0], q[1] - points[i][1]))).reduce((x, y) => x + y, 0) - trim(a) - trim(b);
+    const points = line.flatMap((x) => x.points);
+    const from = gap(a, points);
+    const length = sum(lengths(points)) - from - gap(b, [...points].reverse());
     if (length < 4) return [];
     const after = end > 0 && a >= end; // past the last test there is no route, only a thin line that keeps the days readable; with the test today the line is still the week ahead
     const n = after ? 1 : Math.max(1, Math.round((length + 7) / 15)); // each leg starts and ends with a whole dash
     const dash = n < 2 ? `${length} 9999` : `${Array(n).fill(8).join(` ${(length - 8 * n) / (n - 1)} `)} 9999`;
-    return [{ d: `M${path[a]}${line.map((x) => x.d).join('')}`, dash, offset: -trim(a), after }];
+    return [{ d: `M${path[a]}${line.map((x) => x.d).join('')}`, dash, offset: -from, after }];
   });
 
-  const [hx, hy] = p[0];
-  const pins = week.flatMap((d, i) => (d.tests.length ? [{ i, x: p[i][0], y: i ? p[i][1] : hy - 24.5 * k - 12, k: i === end ? pinK : pinK * 0.8 }] : []));
   const dots = week.flatMap((d, i) => (i && d.tasks.length && !d.tests.length ? [{ i, x: p[i][0], y: p[i][1] }] : []));
   const stems = week.flatMap((d, i) => (i && loads[i] ? [{ x: p[i][0], y: p[i][1] + (d.tests.length ? 8 : 12), to: tabs - 8, test: d.tests.length > 0 }] : []));
 
@@ -204,8 +214,10 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
     const [size, small] = (main ? (big ? [18, 14] : [15, 13]) : big ? [14, 14] : [13, 13]).map((n) => n * zoom);
     const name = tests.length > 1 ? t('{n} provas', { n: tests.length }) : testName(tests[0]);
     const subject = tests.length > 1 ? name : tests[0].subject; // the pin already says it is a test
-    const more = [tests.length > 1 && tests.map((test) => test.subject).join(', '), tasks.length > 0 && (tasks.length === 1 ? t('e {n} lição', { n: 1 }) : t('e {n} lições', { n: tasks.length }))].filter(Boolean).join(' ');
-    const texts = [w, 320, 240, 180, 130].map((max) => ({ text: measure(name, size, true) <= max ? name : cut(subject, size, true, max), sub: more ? cut(more, small, false, max) : undefined }));
+    const list = tests.length > 1 && tests.map((test) => test.subject).join(', ');
+    const plus = tasks.length ? `+${tasks.length}` : '';
+    const more = [list, tasks.length > 0 && (tasks.length === 1 ? t('e {n} lição', { n: 1 }) : t('e {n} lições', { n: tasks.length }))].filter(Boolean).join(' ');
+    const texts = [w, 320, 240, 180, 130].map((max) => ({ text: measure(name, size, true) <= max ? name : cut(subject, size, true, max), sub: !more || measure(more, small, false) <= max ? more : [list && cut(list, small, false, max - measure(` ${plus}`, small, false)), plus].filter(Boolean).join(' ') }));
     const short = tests.length > 1 ? t('Prova') : cut(subject, size, true, 130);
     const sizes = (choices: { text: string; sub?: string }[]) => choices.map((x) => {
       const width = Math.ceil(Math.max(measure(x.text, size, true), x.sub ? measure(x.sub, small, false) : 0)) + 1;
@@ -229,7 +241,8 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
     // the lessons of the day are worth more than a place right at the pin
     place([
       sizes([...texts, { text: short, sub: texts[4].sub }]),
-      tasks.length ? sizes(names.map((text) => ({ text, sub: `+${tasks.length}` }))) : [],
+      plus ? sizes(names.map((text) => ({ text, sub: plus }))) : [],
+      plus ? sizes(names.map((text) => ({ text: `${text} ${plus}` }))) : [], // where a second line has no room
       sizes([...names, t('Prova')].map((text) => ({ text }))),
     ].flatMap((o) => [...o.flatMap((x) => x.near), ...o.flatMap((x) => x.far)]));
   }

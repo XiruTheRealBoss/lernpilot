@@ -115,11 +115,17 @@ export function buildTeacherProfiles(
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" e "Prova assinada" são lição; "Prova sexta, estudem" é prova. */
-export const looksLikeTest = (task: NormalizedTask) => {
-  const [before, ...rest] = normalize(task.title).split(/\b(?:prova|teste|avaliacao|simulado|recuperacao)\b/);
-  return rest.length > 0 && !/^ assinad/.test(rest[0])
-    && !/\b(?:exerc|lista|licao|atividade|trabalho|entreg|estud(?!os sociais)|revis|resum|resolv|traz|correc|corrig|refaz|refac|prepara[rct]|quest(?:ao|oes)|assin[ae]|ler\b|leia|leitura(?! e (?:producao|interpretacao)))/.test(before);
+/** What may come before the test word: "Sexta tem prova", "2ª prova", "A prova", "Matemática P2". */
+const DAY = String.raw`\d\S*(?: feira)?|dia|hoje|amanha|depois|proxim[ao]|semana|que vem|primeira|terceira|ultima|(?:segunda|terca|quarta|quinta|sexta)(?:-?feira| feira)?|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|heute|morgen|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch`;
+const SUBJECT = String.raw`matematica|algebra|geometria|fisica|quimica|biologia|ciencias|historia|geografia|portugues|lingua portuguesa|literatura|redacao|ingles|alemao|espanhol|filosofia|sociologia|artes?|educacao fisica|informatica|mathe(?:matik)?|physik|chemie|bio(?:logie)?|geschichte|geographie|erdkunde|deutsch|englisch|spanisch|portugiesisch|philosophie|kunst|musik|informatik|math|english`;
+const LEAD = String.raw`(?:${SUBJECT}|(?:(?:n[ao]|nest[ae]|em|de|am) )?(?:${DAY})|[ao]s?|uma?|nossa|sua|tem|temos|tera|teremos|ha|havera|vai ter|vamos ter|die|eine)`;
+const TEST_CLAUSE = new RegExp(String.raw`^\W*(?:${LEAD}\s+){0,6}(?:provas?|avaliac(?:ao|oes)|testes?|tests?|simulados?|recuperac(?:ao|oes)|p[1-4]|exames?|klausur(?:en)?|klassenarbeit(?:en)?|prufung(?:en)?)\b`);
+const HOMEWORK_TITLE = /^\W*(?:[ao]s? )?(?:exerc|lista|licao|licoes|tarefa|ativid|trabalh|projeto(?! de vida)|projekt|relatorio|experi|pesquisa|seminario|apresentac|entreg|estud(?!os\b)|revis|resum|resolv|traz|prepara[rct]|quest(?:ao|oes)|ler\b|leia|leitura(?! e )|ubung|aufgabe|hausaufgabe|vorbereit)/;
+const HOMEWORK_ABOUT_TEST = /\b(?:correc|corrig|korr|berichtig|refaz|refac|refeit|assina[rd]|assine|unterschr|termin(?:ar|e|ad)|finaliz|acabar)/;
+/** By the title: a test word opens it or one of its clauses. When in doubt it is a lesson, which stays visible when late. */
+export const looksLikeTest = (task: Pick<NormalizedTask, 'title'>) => {
+  const title = normalize(task.title);
+  return !HOMEWORK_TITLE.test(title) && !HOMEWORK_ABOUT_TEST.test(title) && title.split(/[:;,.|!?()[\]]|\s[-–—]|[-–—]\s/).some((clause) => TEST_CLAUSE.test(clause));
 };
 
 /** Reject normalized impossible dates instead of silently moving an exam to another month. */

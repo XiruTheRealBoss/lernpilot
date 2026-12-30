@@ -169,12 +169,30 @@ describe('integrated Home dashboard', () => {
     expect(listed()).toEqual(['Correção da prova de Física']);
   });
 
-  it('counts undated lessons beside the link to Lições in a week that is not free, but no undated test', () => {
+  it('counts undated lessons beside the link to Lições in a week that is not free, and undated tests apart', () => {
     render(<Home summary loading={false} tasks={[task('Today', new Date(2026, 10, 27, 15)), task('Undated', null), task('Prova sem dia', null)]} />);
-    expect(screen.getByRole('button', { name: 'Ver todas as lições 1 lição sem data' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver todas as lições 1 lição sem data, 1 prova sem data' })).toBeVisible();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "Today" como feita' }));
     expect(screen.getByText('Você ainda tem uma lição sem data.')).toBeVisible();
+    expect(screen.getByText('Você ainda tem uma prova sem data.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ver todas as lições' })).toBeVisible();
+    act(() => useStudyStore.setState({ tests: [{ ...exam('Física', '2026-12-10'), sourceTaskId: 'Prova sem dia' }] })); // planned: it has a day now
+    expect(screen.queryByText('Você ainda tem uma prova sem data.')).toBeNull();
+  });
+
+  it('keeps the day the pupil planned and says when the lesson has moved to another day', () => {
+    const moved = task('Prova de Física', new Date(2026, 10, 28, 23));
+    const plan = (date: string) => act(() => useStudyStore.setState({ tests: [{ ...exam('Física', date), sourceTaskId: moved.id }] }));
+    const { rerender } = render(<Home summary loading={false} tasks={[moved]} />);
+    plan('2026-12-03');
+    expect(routeDays()[6]).toHaveAccessibleName('Quinta, 3 de dezembro: Prova de Física');
+    expect(routeDays()[1]).toHaveAccessibleName('Sábado, 28 de novembro: livre');
+    expect(screen.getByText('Na lição: amanhã')).toBeVisible();
+    plan('2026-11-28');
+    expect(screen.queryByText(/^Na lição/)).toBeNull();
+    plan('2026-12-03');
+    rerender(<Home summary loading={false} tasks={[{ ...moved, dueDate: new Date(2026, 10, 26, 23) }]} />); // that day is over
+    expect(screen.queryByText(/^Na lição/)).toBeNull();
   });
 
   it('leaves yesterday\'s test out of Início, while Lições still lists it as late', () => {

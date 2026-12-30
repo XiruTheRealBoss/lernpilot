@@ -45,7 +45,7 @@ export interface HomeViewProps {
   /** The week on the start page. A lesson that is a test is in `tests` and nowhere else. */
   route: RouteDay[];
   late: NormalizedTask[];
-  undated: number;
+  undated: { lessons: number; tests: number };
   upcoming: UpcomingTest[];
   onSelectDay: (offset: number) => void;
   onComplete: (taskId: string) => void;
@@ -152,7 +152,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
         filterBar={filterBar} activeFilters={activeFilters} noticeCount={noticeCount}
         viewMode={viewMode} visible={visible} selectedLabel={selectedLabel}
         tasksByDay={{ overdue, selected, otherDays, later, noDate, done: groups.done }}
-        route={weekOf(lessons, upcoming, now)} late={lessons.filter((task) => task.urgency === 'overdue')} undated={lessons.filter((task) => !task.dueDate).length} upcoming={upcoming}
+        route={weekOf(lessons, upcoming, now)} late={lessons.filter((task) => task.urgency === 'overdue')} undated={{ lessons: lessons.filter((task) => !task.dueDate).length, tests: noDate.filter((task) => looksLikeTest(task) && !isPlanned(task, tests, now)).length }} upcoming={upcoming}
         onSelectDay={setOffset} onComplete={toggle} onStudy={() => setTab('provas')} onOpen={setTab} renderRows={rows}
       />
       {!loading && <Toast message={undoId && t('Marcada como feita')} actionLabel={t('Desfazer')} onAction={() => { if (undoId) toggle(undoId); }} />}
@@ -236,6 +236,8 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
       const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
       return <TaskRow key={test.key} task={task} done={false} accent={subjectColor(task.courseName)} when="" mark={tickable ? undefined : pin} action={action} onToggle={onComplete} />;
     }
+    // The pupil's day wins, but a lesson or notice moved to another day still says so.
+    const moved = task && task.daysRemaining !== null && task.urgency !== 'overdue' && new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(task.daysRemaining, 'day');
     return (
       <li key={test.key}>
         <div className="flex items-center gap-1">
@@ -244,6 +246,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             <span className="min-w-0 flex-1 basis-[min-content] py-2.5 pr-2">
               <span className="block min-w-[160px] break-words leading-snug text-texto">{testName(test)}</span>
               {test.days > 1 && <span className="mt-0.5 block text-sm text-texto-suave">{t('Faltam {n} dias', { n: test.days })}</span>}
+              {moved && <span className="mt-0.5 block text-sm text-texto-suave">{task.fromAnnouncement ? t('No aviso: {when}', { when: moved }) : t('Na lição: {when}', { when: moved })}</span>}
             </span>
             {action}
           </span>
@@ -281,7 +284,8 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
               <div>
                 <p className="font-display text-xl font-semibold">{t('Tudo em dia!')}</p>
                 <p className="mt-1 text-[.9375rem] text-texto-suave">{t('Você não tem nada para entregar nesta semana.')}</p>
-                {undated > 0 && <p className="mt-1 text-[.9375rem] text-texto-suave">{undated === 1 ? t('Você ainda tem uma lição sem data.') : t('Você ainda tem {n} lições sem data.', { n: undated })}</p>}
+                {undated.lessons > 0 && <p className="mt-1 text-[.9375rem] text-texto-suave">{undated.lessons === 1 ? t('Você ainda tem uma lição sem data.') : t('Você ainda tem {n} lições sem data.', { n: undated.lessons })}</p>}
+                {undated.tests > 0 && <p className="mt-1 text-[.9375rem] text-texto-suave">{undated.tests === 1 ? t('Você ainda tem uma prova sem data.') : t('Você ainda tem {n} provas sem data.', { n: undated.tests })}</p>}
               </div>
             </div>}
             {route.map((item, offset) => {
@@ -302,7 +306,10 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
               <span className="py-2">{t('Ver todas as lições')}{' '}
                 {/* a free week says it beside Alex */}
-                {undated > 0 && (!free || day) && <span className="block text-sm font-normal text-texto-suave">{undated === 1 ? t('{n} lição sem data', { n: 1 }) : t('{n} lições sem data', { n: undated })}</span>}
+                {undated.lessons + undated.tests > 0 && (!free || day) && <span className="block text-sm font-normal text-texto-suave">{[
+                  undated.lessons > 0 && (undated.lessons === 1 ? t('{n} lição sem data', { n: 1 }) : t('{n} lições sem data', { n: undated.lessons })),
+                  undated.tests > 0 && (undated.tests === 1 ? t('{n} prova sem data', { n: 1 }) : t('{n} provas sem data', { n: undated.tests })),
+                ].filter(Boolean).join(', ')}</span>}
               </span><Chevron />
             </button>
             {noticeCount > 0 && <button type="button" onClick={() => onOpen('avisos')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">

@@ -81,6 +81,40 @@ describe('week route', () => {
     expect(r.labels.find((label) => label.kind === 'stop' && label.sub)?.sub).toBe('+2');
   });
 
+  it('writes "+5" and never a cut "e 5…", on the name\'s own line where a second one has no room', () => {
+    const text = { w: 252, h: 107 };
+    for (const zoom of [1, 2]) for (let day = 1; day < 7; day++) for (const w of [288, 328, 358, 700]) {
+      const r = drawn(route([1, 2, 1, 5, 5, 5, 5], [[day, 'Física'], [6, 'Matemática']]), { w, side: 16, big: false, text, zoom }, 0.55);
+      expect(r.labels.map((label) => label.sub ?? '').filter((sub) => /\be [\d…]*…/.test(sub))).toEqual([]);
+    }
+    const low = drawn(route([1, 1, 5, 0, 1, 0, 0], [[2, 'Matemática']]), { w: 944, side: 80, big: true, text: { w: 820, h: 280 }, zoom: 2 }, 0.5);
+    expect(low.labels.map((label) => label.text)).toContain('Prova de Matemática +5');
+  });
+
+  it('keeps the dashes off the head of every pin, also between tests on neighbouring days', () => {
+    const inside: string[] = [];
+    for (let a = 1; a < 6; a++) for (const load of [0, 1, 3, 5]) for (const w of [288, 358, 700]) {
+      const r = drawn(route([1, 2, 1, 0, 0, 1, 2].map((n, i) => (i === a ? load : n)), [[a, 'Física'], [a + 1, 'Artes']]), { w, side: 16, big: false, text: { w: 252, h: 107 } }, 0.5);
+      for (const leg of r.legs) {
+        const [start, ...curves] = leg.d.slice(1).split('C').map((part) => part.split(/[ ,]/).map(Number));
+        let [from, walked] = [start, 0];
+        const shown = leg.dash.replace(' 9999', '').split(' ').reduce((sum, n) => sum + Number(n), 0);
+        for (const [x1, y1, x2, y2, x, y] of curves) {
+          let last = from;
+          for (let n = 1; n <= 60; n++) {
+            const [u, v] = [n / 60, 1 - n / 60];
+            const at = [0, 1].map((k) => v ** 3 * from[k] + 3 * v * v * u * [x1, y1][k] + 3 * v * u * u * [x2, y2][k] + u ** 3 * [x, y][k]);
+            walked += Math.hypot(at[0] - last[0], at[1] - last[1]);
+            last = at;
+            if (walked > -leg.offset && walked < shown - leg.offset && r.pins.some((pin) => Math.hypot(at[0] - pin.x, at[1] - pin.y + 23 * pin.k) < 13 * pin.k)) inside.push(`${a} ${load} ${w}`);
+          }
+          from = [x, y];
+        }
+      }
+    }
+    expect(inside).toEqual([]);
+  });
+
   it('uses the short name of a test instead of standing over the day beside it', () => {
     const r = drawn(route([], [[3, 'Física'], [4, 'História'], [6, 'Artes']]), { w: 288, side: 16, big: false, text: { w: 252, h: 107 } }, 0.55);
     expect(r.labels.filter((label) => label.kind !== 'key').map((label) => label.text).sort()).toEqual(['Artes', 'História', 'Prova de Física']);

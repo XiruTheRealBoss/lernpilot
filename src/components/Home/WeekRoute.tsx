@@ -76,8 +76,8 @@ export function WeekRoute({ week, title, sub, picked, onPick }: {
     <section className="lp-design-route mx-[calc(50%-50vw)] -mt-6 bg-[#04102b] px-[calc(50vw-50%)] text-white lg:-mt-9">
       <div ref={box} style={{ height: r ? r.height : 386 }} className="relative isolate">
         <div ref={text} className="w-fit pt-4">
-          {/* only the name of a test makes the title this long; enlarged text is never cut */}
-          <h1 className={`${size && size.zoom! > 1 ? '' : 'line-clamp-4'} text-balance break-words font-display font-semibold leading-[1.1] tracking-[-.022em] ${title.length > 45 ? 'max-w-[20ch] text-[1.4375rem] lg:text-[2rem]' : 'max-w-[15ch] text-[1.75rem] lg:text-[2.625rem]'}`}>{title}</h1>
+          {/* only the name of a test makes the title this long; enlarged text is never cut. The padding keeps the tail of a "g" whole */}
+          <h1 className={`${size && size.zoom! > 1 ? '' : '-mb-[.1em] line-clamp-4 pb-[.1em]'} text-balance break-words font-display font-semibold leading-[1.1] tracking-[-.022em] ${title.length > 45 ? 'max-w-[20ch] text-[1.4375rem] lg:text-[2rem]' : 'max-w-[15ch] text-[1.75rem] lg:text-[2.625rem]'}`}>{title}</h1>
           <p className="mt-2 max-w-[42ch] text-[.9375rem] leading-[1.4] text-balance text-[#b9c8ea] lg:max-w-[38ch] lg:text-[1rem]">{sub}</p>
         </div>
         <span ref={probe} aria-hidden="true" className={`invisible absolute left-0 top-0 ${LABEL.stop}`}>0123456789</span>

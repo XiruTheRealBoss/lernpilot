@@ -53,12 +53,11 @@ export function LandingPlane({ still }: { still: boolean }) {
     let cleanup = () => {}
     const start = async () => {
       if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return // keeps the flat one
-      const [THREE, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
+      const [THREE, { GLTFLoader }] = await Promise.all([
         import('three'),
         import('three/examples/jsm/loaders/GLTFLoader.js'),
-        import('three/examples/jsm/environments/RoomEnvironment.js'),
       ])
-      const model = (await new GLTFLoader().loadAsync('/models/aviao-preview.glb')).scene
+      const model = (await new GLTFLoader().loadAsync('/models/aviao-leve.glb')).scene
       const canvas = ref.current
       if (!alive || !canvas) return
 
@@ -66,20 +65,16 @@ export function LandingPlane({ still }: { still: boolean }) {
       renderer.setPixelRatio(Math.min(2, devicePixelRatio))
       renderer.physicallyCorrectLights = true
       renderer.outputEncoding = THREE.sRGBEncoding
-      renderer.toneMapping = THREE.ACESFilmicToneMapping
-      const pmrem = new THREE.PMREMGenerator(renderer)
       cleanup = () => {
         cancelAnimationFrame(raf)
-        pmrem.dispose()
         renderer.dispose()
       }
       const scene = new THREE.Scene()
-      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-      const key = new THREE.DirectionalLight(0xffffff, 2.4)
-      key.position.set(-3, 4, 5)
-      const sun = new THREE.DirectionalLight(0xff8a3d, 7) // the sun is behind the plane
-      sun.position.set(2.5, 2, -5)
-      scene.add(key, sun)
+      const key = new THREE.DirectionalLight(0xffffff, 3)
+      key.position.set(-0.6, 1, 1.4)
+      const sun = new THREE.DirectionalLight(0xff8a3d, 3) // the sun is behind the plane
+      sun.position.set(1, 0.4, -1.2)
+      scene.add(key, sun, new THREE.AmbientLight(0xffffff, 0.9))
 
       // wheels on y = 0, turning around the middle of the plane
       const box = new THREE.Box3().setFromObject(model)
@@ -89,12 +84,34 @@ export function LandingPlane({ still }: { still: boolean }) {
       const plane = new THREE.Group().add(model)
       const prop = model.getObjectByName('helice')
 
+      // The same cartoon look as the site's intro (intro.tsx): three flat tones, navy outline, orange tassel.
+      const lin = (hex: string) => new THREE.Color(hex).convertSRGBToLinear()
+      const tones = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat)
+      tones.minFilter = tones.magFilter = THREE.NearestFilter
+      tones.needsUpdate = true
+      const ink: Record<string, string> = { azul: '#1f48c9', motor: '#f4f7fc', vidro: '#bcd2fa', pneu: '#0b1e44' }
+      const outline = new THREE.MeshBasicMaterial({ color: lin('#04102b'), side: THREE.BackSide, toneMapped: false })
+      outline.onBeforeCompile = (s) => {
+        // pushed out in view space, because the light model's parts each have their own scale
+        s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  mvPosition.xyz += normalize(normalMatrix * normal) * 0.035;\n  gl_Position = projectionMatrix * mvPosition;')
+      }
+      const tassel = new Set<object>()
+      model.getObjectByName('borla')?.traverse((o) => tassel.add(o))
+      const meshes: import('three').Mesh[] = []
+      model.traverse((o) => (o as import('three').Mesh).isMesh && meshes.push(o as import('three').Mesh))
+      for (const m of meshes) {
+        const name = (m.material as import('three').Material).name
+        m.material = new THREE.MeshToonMaterial({ color: lin(tassel.has(m) ? '#ff8a3d' : (ink[name] ?? ink.azul)), gradientMap: tones, toneMapped: false })
+        m.add(new THREE.Mesh(m.geometry, outline))
+      }
+
       const shade = document.createElement('canvas')
       shade.width = shade.height = 256
       const c = shade.getContext('2d')!
       c.fillStyle = c.shadowColor = '#020a1c'
-      c.shadowBlur = 16
-      for (const [x, y, w, h] of [[108, 34, 40, 188], [26, 138, 204, 42], [84, 42, 88, 24]]) c.fillRect(x, y, w, h) // seen from above, nose down
+      c.shadowBlur = 24
+      // seen from above, nose down: body, wings, tailplane, then the wheels touching the ground
+      for (const [x, y, w, h] of [[94, 28, 68, 200], [28, 154, 200, 44], [88, 32, 80, 26], [82, 168, 18, 18], [156, 168, 18, 18]]) c.fillRect(x, y, w, h)
       const shape = new THREE.CanvasTexture(shade)
       shape.encoding = THREE.sRGBEncoding
       const shadow = new THREE.Mesh(
@@ -163,7 +180,10 @@ export function LandingPlane({ still }: { still: boolean }) {
     <>
       <svg viewBox="-70 0 530 844" preserveAspectRatio="xMidYMax slice" className={cn(layer, solid && 'opacity-0')} aria-hidden="true">
         <ellipse ref={flatShade} rx="96" ry="9" fill="#020a1c" opacity="0" />
-        <g ref={flat} color="#3b76f0"><LogoMark size={240} /></g>
+        <g ref={flat} color="#2f62e8">
+          <circle cx="120" cy="132" r="38" fill="#dbe7ff" />
+          <LogoMark size={240} />
+        </g>
       </svg>
       <canvas ref={ref} className={cn(layer, !solid && 'opacity-0')} aria-hidden="true" />
     </>

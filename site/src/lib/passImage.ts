@@ -9,7 +9,7 @@ const DISPLAY = "'Schibsted Grotesk', 'Public Sans', system-ui, sans-serif"
 const SANS = "'Public Sans', system-ui, sans-serif"
 
 // same deterministic barcode as the card on screen
-export const bars = (s: string) => Array.from({ length: 34 }, (_, i) => 1 + ((s.charCodeAt(i % s.length) * (i + 3)) % 4))
+export const bars = (s: string) => Array.from({ length: 33 }, (_, i) => 1 + ((s.charCodeAt(i % s.length) * (i + 3)) % 4))
 
 const svgImage = (svg?: SVGSVGElement | null) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -57,7 +57,7 @@ function landing(ctx: CanvasRenderingContext2D, W: number, H: number) {
     const [w0, w1] = [half(y0) * 0.05, half(y1) * 0.05]
     poly(W / 2 - w0, y0, W / 2 + w0, y0, W / 2 + w1, y1, W / 2 - w1, y1)
   }
-  for (const t of [0.2, 0.34, 0.48, 0.62, 0.77, 0.92])
+  for (const t of [0.2, 0.34, 0.48, 0.62, 0.77])
     for (const side of [-1, 1]) {
       const y = at(t)
       const x = W / 2 + side * (half(y) + 10)
@@ -80,7 +80,7 @@ export async function passImage({ year, fields, badge, logo, plane }: PassInput)
     cv.height = h
     return [cv, cv.getContext('2d')!] as const
   }
-  const all: [string, string][] = [['Passageiro', 'Você'], ...fields]
+  const all: [string, string][] = [['Passageiro', 'Eu'], ...fields]
   const rows = Math.ceil(all.length / 2)
   const TOP = 400, STUB = 220
   const tear = TOP + 40 + rows * 126
@@ -146,7 +146,7 @@ export async function passImage({ year, fields, badge, logo, plane }: PassInput)
   ctx.fillStyle = C.flameDark
   ctx.fillText(badge, L, tear + 146)
   const code = bars(fields.join())
-  const unit = 330 / code.reduce((t, w) => t + w + 1.5, 0)
+  const unit = 330 / code.reduce((t, w) => t + w + 1.5, -1.5)
   let bx = R - 330
   ctx.fillStyle = C.night
   code.forEach((w, i) => {

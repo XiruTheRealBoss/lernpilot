@@ -19,7 +19,7 @@ Estado em 29/12/2026: **primeira fatia pronta na demo**. O Icaro decidiu que est
 | Média e meta por matéria, de [Meu progresso](PROGRESS.md) | Mostrar primeiro a matéria abaixo da meta |
 | Correções do aluno e botão ligado/desligado | Respeitar a escolha dele |
 
-O Alex não envia nada disso: a conta é feita no aparelho. Só são usados dados que o app já tem. A turma fica de fora porque o app ainda não a conhece.
+O Alex não envia nada disso: a conta é feita no aparelho. Só são usados dados que o app já tem. A turma fica de fora: o Icaro decidiu em 30/12/2026 que o Alex usa só os dados desta tabela.
 
 ## O que ele decide
 
@@ -46,9 +46,8 @@ Limite: as regras procuram palavras em português. Um pedido escrito de um jeito
 - **Desligar:** o botão "Alex organiza os avisos" volta para a lista simples, com tudo, do mais novo para o mais antigo.
 - **Apagar:** as escolhas ficam no aparelho e somem com "Apagar dados deste perfil".
 
-## Decisões em aberto
+## Antes de usar avisos reais
 
-1. **O que o Alex sabe do aluno.** Proposta: só provas marcadas, médias, metas e as correções. Incluir a turma exige pedir um dado novo.
-2. **Antes de usar avisos reais:** autorização dos pais, atualização da política de privacidade e revisão com adultos responsáveis, como pede a [Constitution](../CONSTITUTION.md).
+Faltam a autorização dos pais, a atualização da política de privacidade e a revisão com adultos responsáveis, como pede a [Constitution](../CONSTITUTION.md).
 
 Código: `src/modules/alex/`. Textos da tela: `src/modules/alex/alexText.ts`.

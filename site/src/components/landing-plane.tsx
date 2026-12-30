@@ -132,7 +132,7 @@ export function LandingPlane({ still }: { still: boolean }) {
       c.globalAlpha = 0.6
       c.beginPath()
       c.ellipse(128, 128, 50, 100, 0, 0, Math.PI * 2)
-      c.rect(48, 154, 160, 44)
+      c.rect(64, 154, 128, 44)
       c.rect(88, 32, 80, 26)
       c.fill()
       c.globalAlpha = 1

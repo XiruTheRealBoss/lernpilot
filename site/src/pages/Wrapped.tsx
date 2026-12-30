@@ -95,13 +95,14 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
   return (
     <>
       <NightLanding />
-      <div className="absolute inset-x-5 top-[64px] bottom-[68px] z-20 flex flex-col gap-4 [@media(max-height:740px)]:gap-1 [@media(max-height:620px)]:overflow-y-auto">
+      <div className="absolute inset-x-5 top-[64px] bottom-[68px] z-20 flex flex-col gap-4 [@media(max-height:740px)]:gap-1">
         {/* the pass grows in its own space, so the boxes and the button never move under the finger */}
-        <div className="flex flex-1 shrink-0 flex-col justify-center">
+        {/* on a very short screen only the pass scrolls: the choices and the privacy line stay in sight */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [@media(min-height:621px)]:overflow-visible">
         <motion.article
           ref={card}
           // the two half-moon cuts at the tear line are real holes, so the runway shows through
-          className="text-navy-950 [--stub:88px] [@media(max-height:740px)]:[--stub:58px] [@media(max-height:620px)]:[--stub:48px] [mask-composite:intersect] [mask-image:radial-gradient(circle_12px_at_0_calc(100%-var(--stub)),transparent_97%,#000),radial-gradient(circle_12px_at_100%_calc(100%-var(--stub)),transparent_97%,#000)]"
+          className="my-auto shrink-0 text-navy-950 [--stub:88px] [@media(max-height:740px)]:[--stub:58px] [@media(max-height:620px)]:[--stub:48px] [mask-composite:intersect] [mask-image:radial-gradient(circle_12px_at_0_calc(100%-var(--stub)),transparent_97%,#000),radial-gradient(circle_12px_at_100%_calc(100%-var(--stub)),transparent_97%,#000)]"
           initial={still ? false : { y: 60, rotate: -4, opacity: 0 }}
           animate={{ y: 0, rotate: 0, opacity: 1 }}
           transition={{ duration: 0.9, ease }}
@@ -150,7 +151,7 @@ function Summary({ all, show, setShow }: { all: WrappedCard[]; show: Show; setSh
           </div>
         </motion.article>
         </div>
-        <div className="space-y-2 [@media(max-height:740px)]:space-y-1">
+        <div className="relative isolate space-y-2 before:absolute before:-inset-x-5 before:-top-1 before:-z-10 before:-bottom-[68px] before:bg-navy-950 before:content-[''] [@media(min-height:741px)]:before:hidden [@media(max-height:740px)]:space-y-1">
           <fieldset className="flex flex-wrap items-center justify-between">
             <legend className="text-[16px] font-semibold">Incluir na imagem:</legend>
             {CHOICES.filter(([k]) => has[k]).map(([k, label]) => (

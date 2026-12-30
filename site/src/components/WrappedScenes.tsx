@@ -32,6 +32,8 @@ const Stage = ({ children, label, align = 'xMidYMid' }: { children: ReactNode; l
   </svg>
 )
 const Head = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn('absolute inset-x-5 top-[max(68px,9.5cqh)] text-balance', className)}>{children}</div>
+/** The floor of the scene starts right above the caption, so no drawing crosses the text on a short screen. */
+const FLOOR = "isolate before:absolute before:-inset-x-5 before:-top-1 before:-z-10 before:bottom-[calc(-1*max(68px,9cqh))] before:bg-navy-950 before:content-['']"
 const Foot = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn('absolute inset-x-5 bottom-[max(68px,9cqh)] text-[max(16px,2.1cqh)] leading-snug text-pretty', className)}>{children}</div>
 
 /** An airliner from the side, nose to the right, in the school's colours with the logo on the fin. 240×66, wheels down to 73. */
@@ -201,9 +203,18 @@ function FlapRow({ text, start, hot }: { text: string; start: number; hot?: bool
   )
 }
 
+/** A subject in the board's 10 letters: known long names are shortened, the others end at a whole word. */
+const BOARD: Record<string, string> = { 'EDUCACAO FISICA': 'ED. FISICA', 'LINGUA PORTUGUESA': 'PORTUGUES', 'LINGUA INGLESA': 'INGLES', 'LINGUA ALEMA': 'ALEMAO', 'LINGUA ESPANHOLA': 'ESPANHOL', 'ENSINO RELIGIOSO': 'RELIGIAO' }
+function boardName(name: string) {
+  const s = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
+  if (BOARD[s]) return BOARD[s]
+  const cut = s.slice(0, 11).lastIndexOf(' ')
+  return s.length <= 10 ? s : cut > 3 ? s.slice(0, cut) : s.slice(0, 9) + '.'
+}
+
 /** Terminal: the departures board hangs from the ceiling; outside the glass, the plane waits. */
 export function Top({ subjects }: { subjects: { name: string; avg: number }[] }) {
-  const pad = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 10).padEnd(10, ' ')
+  const pad = (s: string) => boardName(s).padEnd(10, ' ')
   const rows = [...subjects, ...Array<null>(5 - subjects.length).fill(null)]
   return (
     <>
@@ -259,7 +270,7 @@ export function Top({ subjects }: { subjects: { name: string; avg: number }[] })
           </ol>
         </div>
       </div>
-      <Foot>{subjects.length > 1 ? `${subjects[0].name} sai na frente: sua maior média do ano.` : `${subjects[0].name} ficou acima da meta.`}</Foot>
+      <Foot className={FLOOR}>{subjects.length > 1 ? `${subjects[0].name} sai na frente: sua maior média do ano.` : `${subjects[0].name} ficou acima da meta.`}</Foot>
     </>
   )
 }
@@ -351,7 +362,7 @@ export function Climb({ subject, from, to }: { subject: string; from: number; to
         <Tower x={322} y={700} fill="#071a44" />
         <path d="M214 700 V672 Q248 650 282 672 V700Z" fill="#071a44" />
         <rect x="-70" y="682" width="530" height="162" fill="#04102b" />
-        <path d="M-70 692 H460" stroke="#fff" strokeWidth="4" strokeDasharray="34 20" />
+        <path className="[@media(max-height:740px)]:hidden" d="M-70 692 H460" stroke="#fff" strokeWidth="4" strokeDasharray="34 20" />
         <defs>
           <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="-60" x2="126" y1="0" y2="0">
             <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -383,7 +394,7 @@ export function Climb({ subject, from, to }: { subject: string; from: number; to
         <p className="font-display text-[12.3cqh] leading-[0.8] font-bold tracking-tighter">+{fmt1(delta)}</p>
         <h2 className="mt-[2.4cqh] font-display text-[3.5cqh] leading-[1.05] font-bold">{subject} decolou.</h2>
       </Head>
-      <Foot>Foi a matéria que mais subiu do 1º para o 2º semestre.</Foot>
+      <Foot className={FLOOR}>Foi a matéria que mais subiu do 1º para o 2º semestre.</Foot>
     </>
   )
 }
@@ -439,7 +450,7 @@ export function Average({ value, goal }: { value: number; goal: number }) {
         <p className="font-display text-[13.2cqh] leading-[0.8] font-bold tracking-tighter">{fmt1(v)}</p>
         <h2 className="mt-[2.4cqh] font-display text-[3cqh] leading-[1.05] font-bold">foi sua altitude média no ano</h2>
       </Head>
-      <Foot>{value >= goal ? `A marca laranja é a sua meta, ${goal}. Você voou ${fmt1(value - goal)} acima dela.` : `A marca laranja é a sua meta, ${goal}. O boletim mostra onde dá para ganhar altura.`}</Foot>
+      <Foot className={cn(FLOOR, 'before:bg-navy-800')}>{value >= goal ? `A marca laranja é a sua meta, ${goal}. Você voou ${fmt1(value - goal)} acima dela.` : `A marca laranja é a sua meta, ${goal}. O boletim mostra onde dá para ganhar altura.`}</Foot>
     </>
   )
 }
@@ -508,7 +519,7 @@ export function Presence({ value }: { value: number }) {
         <p className="font-display text-[11.4cqh] leading-[0.8] font-bold tracking-tighter">{Math.round(v)}%</p>
         <h2 className="mt-[1.9cqh] font-display text-[2.85cqh] leading-[1.05] font-bold">das aulas, e você no lugar da janela</h2>
       </Head>
-      <Foot className="bottom-[max(62px,8cqh)] text-[16px]">{value >= 90 ? 'Quase nunca perdeu o voo.' : 'A persiana abre no tanto de aulas que você viu.'}</Foot>
+      <Foot className={cn(FLOOR, 'bottom-[max(62px,8cqh)] text-[16px] before:bg-navy-900')}>{value >= 90 ? 'Quase nunca perdeu o voo.' : 'A persiana abre no tanto de aulas que você viu.'}</Foot>
     </>
   )
 }

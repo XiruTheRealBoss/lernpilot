@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { profileStorage } from '../infrastructure/profileStorage';
+import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
 
 export type AppTab = 'central' | 'licoes' | 'provas' | 'professores' | 'notas' | 'estatisticas' | 'avisos' | 'privacidade';
@@ -65,7 +65,8 @@ export const useStudyStore = create<StudyState>()(
       addTeacher: (name) => set((s) => (s.extraTeachers.includes(name) ? s : { extraTeachers: [...s.extraTeachers, name] })),
 
       tests: [],
-      saveTest: (test) => set((s) => ({ tests: [...s.tests.filter((t) => t.id !== test.id), test] })),
+      // In place: moving a saved test to the end would swap two cards of the same day under the student's finger.
+      saveTest: (test) => set((s) => ({ tests: s.tests.some((t) => t.id === test.id) ? s.tests.map((t) => (t.id === test.id ? test : t)) : [...s.tests, test] })),
       removeTest: (id) => set((s) => ({ tests: s.tests.filter((t) => t.id !== id) })),
 
       tab: 'licoes',
@@ -78,6 +79,7 @@ export const useStudyStore = create<StudyState>()(
     },
   ),
 );
+followOtherTabs('study', () => useStudyStore.persist.rehydrate());
 
 export interface TeacherProfile {
   name: string;
@@ -111,5 +113,6 @@ export function buildTeacherProfiles(
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Tarefas do Classroom que parecem prova (pelo título). */
-export const looksLikeTest = (task: NormalizedTask) => /\b(prova|teste|avalia[çc][ãa]o|simulado|recupera[çc][ãa]o)\b/i.test(task.title);
+/** Tarefas do Classroom que parecem prova (pelo título). "Exercícios para a prova" é lição, não prova. */
+export const looksLikeTest = (task: NormalizedTask) => /\b(prova|teste|avalia[çc][ãa]o|simulado|recupera[çc][ãa]o)\b/i.test(task.title)
+  && !/exerc|lista|li[çc][ãa]o|atividade|trabalho|entreg|estud|revis|resum|resolv|traz/i.test(task.title);

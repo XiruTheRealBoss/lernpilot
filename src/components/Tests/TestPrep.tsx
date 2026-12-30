@@ -5,6 +5,9 @@ import { validDateInput } from '../../infrastructure/storageValidation';
 import type { NormalizedTask } from '../../types';
 import { formatWeekdayDate, getDaysRemaining } from '../../utils/dateUtils';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { useTasksStore } from '../../hooks/useTasks';
+import { groupTasks } from '../../modules/school-hub/tasks';
+import { useTaskClock } from '../Agenda/Agenda';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
 
@@ -31,10 +34,13 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 }) {
   const tests = useStudyStore((s) => s.tests);
   const saveTest = useStudyStore((s) => s.saveTest);
+  const completedIds = useTasksStore((s) => s.completedIds);
+  const now = useTaskClock(tasks); // Also redraws the days left when the page stays open past midnight.
   const [editing, setEditing] = useState<TestEvent | null>(null);
 
   const planned = new Set(tests.map((test) => test.sourceTaskId));
-  const suggestions = tasks.filter((task) => looksLikeTest(task) && !planned.has(task.id) && (task.daysRemaining ?? 0) >= 0);
+  const { urgent, week, later } = groupTasks(tasks, completedIds, now);
+  const suggestions = [...urgent, ...week, ...later].filter((task) => looksLikeTest(task) && !planned.has(task.id) && (task.daysRemaining ?? 0) >= 0);
   const sorted = [...tests].sort((a, b) => a.date.localeCompare(b.date));
   const fromTask = (task: NormalizedTask): TestEvent => ({
     id: crypto.randomUUID(),
@@ -57,8 +63,8 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
   // Tests found in the lessons count as tests: one list, nearest first, undated ones at the end.
   const rows = [
-    ...suggestions.map((task) => ({ date: toDateInput(task.dueDate) || '9999', card: <FoundTest key={task.id} task={task} onPlan={() => onPlan(task)} /> })),
     ...tests.map((test) => ({ date: test.date, card: renderCard(test) })),
+    ...suggestions.map((task) => ({ date: toDateInput(task.dueDate) || '9999', card: <FoundTest key={task.id} task={task} onPlan={() => onPlan(task)} /> })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
@@ -112,7 +118,9 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       onSubmit={(e) => {
         e.preventDefault();
         if (!draft.subject.trim() || !validDateInput(draft.date)) { setError(t('Informe matéria e data válidas.')); return; }
-        const done = new Map(test.topics.map((topic) => [topic.text, topic.done]));
+        // The card below stays usable while the form is open, so the ticks come from the saved test.
+        const saved = useStudyStore.getState().tests.find((item) => item.id === test.id) ?? test;
+        const done = new Map(saved.topics.map((topic) => [topic.text, topic.done]));
         const list = topics.split('\n').map((s) => s.trim()).filter(Boolean);
         onDone({ ...draft, subject: draft.subject.trim(), topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
       }}
@@ -121,11 +129,11 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs text-texto-suave space-y-1 block">
           <span>{t('Matéria')}</span>
-          <input required value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={input} />
+          <input required maxLength={200} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={input} />
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
           <span>{t('Professor')}</span>
-          <input list="teachers" value={draft.teacher} onChange={(e) => setDraft({ ...draft, teacher: e.target.value })} className={input} />
+          <input list="teachers" maxLength={200} value={draft.teacher} onChange={(e) => setDraft({ ...draft, teacher: e.target.value })} className={input} />
           <datalist id="teachers">{teachers.map((name) => <option key={name} value={name} />)}</datalist>
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
@@ -135,7 +143,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       </div>
       <label className="text-xs text-texto-suave space-y-1 block">
         <span>{t('Conteúdos (um por linha)')}</span>
-        <textarea value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={t('Equação do 2º grau\nBhaskara\nGráfico da parábola')} className={`${input} resize-y`} />
+        <textarea maxLength={10_000} value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={t('Equação do 2º grau\nBhaskara\nGráfico da parábola')} className={`${input} resize-y`} />
       </label>
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">{t('Cancelar')}</button>

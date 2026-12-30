@@ -67,6 +67,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
         <input
           type="search"
           aria-label={t('Buscar lição')}
+          maxLength={200}
           value={filters.search}
           onChange={(event) => onFiltersChange({ search: event.target.value })}
           placeholder={t('Buscar lição...')}

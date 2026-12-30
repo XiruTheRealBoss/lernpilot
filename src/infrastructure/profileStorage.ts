@@ -36,6 +36,16 @@ export function createProfileStorage(profile: DemoProfileId): StateStorage {
 
 export const profileStorage = createProfileStorage(getDemoProfileId());
 
+/** Every save writes the whole state, so a tab has to pick up what another tab saved or it would write its old copy back. */
+export function followOtherTabs(name: string, rehydrate: () => unknown) {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== `${PREFIX}${getDemoProfileId()}:${name}`) return;
+    // Erased in the other tab: start again here too, or the next change would bring the erased data back.
+    if (event.newValue === null) window.location.reload();
+    else rehydrate();
+  });
+}
+
 export function clearDemoProfile(profile = getDemoProfileId()) {
   const storage = createProfileStorage(profile);
   storage.removeItem('tasks');

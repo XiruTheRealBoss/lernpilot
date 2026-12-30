@@ -1,0 +1,83 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { useTasksStore } from '../../hooks/useTasks';
+import type { NormalizedTask } from '../../types';
+import { pickNextTest } from '../Home/Home';
+import { TeacherProfiles } from '../Teachers/TeacherProfiles';
+import { FilterBar } from '../Filters/FilterBar';
+import { TestPrep } from './TestPrep';
+
+const exam = (subject: string, date: string, ...topics: string[]): TestEvent =>
+  ({ id: subject, subject, teacher: '', date, topics: topics.map((text) => ({ text, done: false })) });
+const lesson = (title: string, dueDate: Date, courseName = 'Matemática'): NormalizedTask => ({
+  id: title, type: 'tarefa', title, description: '', courseId: courseName, courseName, teacherName: 'Profa. Demo', dueDate,
+  alternateLink: '#demo', materials: [], status: 'pendente', urgency: 'none', daysRemaining: 99, creationTime: null });
+const show = (tasks: NormalizedTask[] = []) => render(<TestPrep tasks={tasks} teachers={[]} />);
+const cardNames = () => screen.getAllByRole('article').map((card) => within(card).getByRole('heading').textContent);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 29, 22));
+  useStudyStore.setState({ tests: [] });
+  useTasksStore.setState({ completedIds: [] });
+});
+afterEach(() => { vi.useRealTimers(); });
+
+describe('Provas', () => {
+  it('agrees with Início: detected tests with date and days, no homework, nothing already done', () => {
+    const tasks = [lesson('Exercícios para a prova', new Date(2026, 11, 30, 23)), lesson('Prova de álgebra', new Date(2027, 0, 1, 23)),
+      lesson('Teste oral', new Date(2026, 11, 31, 23), 'Inglês')];
+    useTasksStore.setState({ completedIds: ['Teste oral'] });
+    show(tasks);
+    expect(cardNames()).toEqual(['Prova de Matemática']);
+    expect(screen.getByRole('article')).toHaveTextContent('3diasProva de MatemáticaSexta-feira, 01/01');
+    expect(screen.queryByText('Nenhuma prova marcada ainda.')).toBeNull();
+  });
+
+  it('counts down to the test and not to the exercise list for it', () => {
+    const list = lesson('Exercícios para a prova', new Date(2026, 11, 30, 23));
+    expect(pickNextTest([exam('Matemática', '2027-01-08')], [list], new Date(2026, 11, 29, 10))?.days).toBe(10);
+  });
+
+  it('keeps two tests of the same day in place when a topic is ticked', () => {
+    useStudyStore.setState({ tests: [exam('Matemática', '2027-01-08', 'Frações'), exam('História', '2027-01-08', 'Roma')] });
+    show();
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    expect(cardNames()).toEqual(['Matemática', 'História']);
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    expect(useStudyStore.getState().tests.flatMap((test) => test.topics.map((topic) => topic.done))).toEqual([false, false]);
+  });
+
+  it('keeps a topic ticked while the form of the same test is open', () => {
+    useStudyStore.setState({ tests: [exam('Matemática', '2027-01-08', 'Frações', 'Potências')] });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Frações' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(useStudyStore.getState().tests[0].topics.map((topic) => topic.done)).toEqual([true, false]);
+  });
+
+  it('counts the days again when the page stays open overnight', () => {
+    useStudyStore.setState({ tests: [exam('Matemática', '2026-12-30')] });
+    show();
+    expect(screen.getByRole('article')).toHaveTextContent('1dia');
+    vi.setSystemTime(new Date(2026, 11, 30, 8));
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(screen.getByRole('article')).toHaveTextContent('Hoje');
+  });
+});
+
+it('limits every stored text below the size that storage validation rejects', () => {
+  const { container } = render(<>
+    <TeacherProfiles profiles={[{ name: 'Bia', courses: [], tasks: [], announcements: [] }]} />
+    <TestPrep tasks={[]} teachers={[]} /><FilterBar courses={[]} />
+  </>);
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
+  const boxes = [...container.querySelectorAll<HTMLInputElement>('input:not([type="date"]), textarea')];
+  expect(boxes).toHaveLength(9);
+  for (const box of boxes) {
+    expect(box.maxLength).toBeGreaterThan(0);
+    expect(box.maxLength).toBeLessThanOrEqual(20_000);
+  }
+});

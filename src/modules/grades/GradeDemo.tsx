@@ -17,9 +17,9 @@ const selectedPill = 'bg-[#071a44] text-white border-[#071a44] dark:bg-[#f4f7fc]
 const neededGrade = (precisa: number) => decimals(Math.ceil(precisa * 10 - 1e-6) / 10, 1);
 
 function pill(status: SemesterStatus): { text: string; className: string } | null {
-  if (status.estado === 'precisa' && status.precisa !== undefined) return { text: t('Precisa de {grade}', { grade: neededGrade(status.precisa) }), className: 'bg-[#ffe6d5] text-[#7a2e05]' };
-  if (status.estado === 'garantido') return { text: t('Meta já garantida'), className: 'bg-[#dcf5e5] text-[#14532d]' };
-  if (status.estado === 'impossivel') return { text: t('Meta fora de alcance'), className: 'bg-[#fde3e4] text-[#8a1c22]' };
+  if (status.estado === 'precisa' && status.precisa !== undefined) return { text: t('Precisa de {grade}', { grade: neededGrade(status.precisa) }), className: 'bg-[#ffe6d5] text-[#7a2e05] dark:bg-[#4d3224] dark:text-[#ffcfae]' };
+  if (status.estado === 'garantido') return { text: t('Meta já garantida'), className: 'bg-[#dcf5e5] text-[#14532d] dark:bg-[#1d4a3d] dark:text-[#b5ecc9]' };
+  if (status.estado === 'impossivel') return { text: t('Meta fora de alcance'), className: 'bg-[#fde3e4] text-[#8a1c22] dark:bg-[#452c3e] dark:text-[#ffc0c3]' };
   return null;
 }
 
@@ -83,10 +83,10 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
   const annual = mediaAnual(subject, usedTarget);
   const current = semester === 'ano' ? null : statusSemestre(subject, semester, usedTarget);
   const badge = current && target !== null ? pill(current) : null;
-  const pending = semester === 'ano' ? undefined : pendentesReais(subject, semester)[0];
+  const pending = pendentesReais(subject, semester === 'ano' ? '2' : semester)[0];
   const average = current ? current.media : annual.media;
-  // The only grade that can change is Prova C, so a second semester without an open test is a simulation.
-  const origin = current?.origin === 'imported' ? t('importada') : pending || !current ? t('parcial') : t('simulada');
+  // The only grade that can change is Prova C, so a second semester or year without an open test is a simulation.
+  const origin = current?.origin === 'imported' ? t('importada') : pending ? t('parcial') : t('simulada');
   const rows = semester === 'ano'
     ? (['1', '2'] as const).map((period) => ({ id: period, label: t('{n}º semestre', { n: period }), value: statusSemestre(subject, period, usedTarget).media }))
     : (subject.provas ?? []).filter((item) => item.periodo?.subPeriodo?.codSubPeriodo === semester)

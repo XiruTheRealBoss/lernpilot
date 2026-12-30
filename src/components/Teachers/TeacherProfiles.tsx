@@ -24,7 +24,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
           setName('');
         }}
       >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Nome do professor')} aria-label={t('Nome do professor')} className={input} />
+        <input maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Nome do professor')} aria-label={t('Nome do professor')} className={input} />
         <button className="lp-supporting-button">{t('Adicionar')}</button>
       </form>
       {profiles.length === 0 ? (
@@ -66,7 +66,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
       <div className="mt-3 flex flex-col gap-3">
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>{t('Tipos de questão')}</span>
-        <input value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder={t('Múltipla escolha, dissertativa, contas...')} className={input} />
+        <input maxLength={1000} value={style.questionTypes} onChange={(e) => update({ questionTypes: e.target.value })} placeholder={t('Múltipla escolha, dissertativa, contas...')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>{t('Dificuldade')}</span>
@@ -79,15 +79,15 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>{t('Temas que sempre caem')}</span>
-        <input value={style.typicalTopics} onChange={(e) => update({ typicalTopics: e.target.value })} placeholder={t('Gráficos, interpretação de texto...')} className={input} />
+        <input maxLength={1000} value={style.typicalTopics} onChange={(e) => update({ typicalTopics: e.target.value })} placeholder={t('Gráficos, interpretação de texto...')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>{t('Pontos por parte')}</span>
-        <input value={style.pointsPerSection} onChange={(e) => update({ pointsPerSection: e.target.value })} placeholder={t('Parte A: 4 pts, Parte B: 6 pts')} className={input} />
+        <input maxLength={1000} value={style.pointsPerSection} onChange={(e) => update({ pointsPerSection: e.target.value })} placeholder={t('Parte A: 4 pts, Parte B: 6 pts')} className={input} />
       </label>
       <label className="lp-supporting-muted block space-y-1 text-[12.5px] font-medium">
         <span>{t('Dicas (pegadinhas, o que valoriza na resposta)')}</span>
-        <textarea value={style.notes} onChange={(e) => update({ notes: e.target.value })} rows={3} className={`${input} resize-y`} />
+        <textarea maxLength={10_000} value={style.notes} onChange={(e) => update({ notes: e.target.value })} rows={3} className={`${input} resize-y`} />
       </label>
       </div>
     </details>

@@ -149,8 +149,7 @@ export function TaskRowView({ task, done, accent, isCompleted, note, onToggle, o
   const [open, setOpen] = useState(Boolean(note));
   const detailsId = useId();
   // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
-  const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue'
-    && looksLikeTest(task) && !/exerc|lista|li[çc][ãa]o|atividade|trabalho|entreg|estud|revis|resum|resolv|traz/i.test(task.title);
+  const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && looksLikeTest(task);
   return (
     <li>
       <div className="flex items-start gap-1">

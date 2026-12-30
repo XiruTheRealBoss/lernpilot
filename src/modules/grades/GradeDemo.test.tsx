@@ -43,10 +43,14 @@ describe('isolierte Notenoberfläche', () => {
   it('übernimmt ausschließlich gültige fiktive Nachtragsnoten und speichert nichts', () => {
     const persist = vi.spyOn(Storage.prototype, 'setItem');
     render(<GradeDemo />);
-    const input = screen.getByRole('textbox', { name: 'Testar uma nota na Prova C' });
+    let input = screen.getByRole('textbox', { name: 'Testar uma nota na Prova C' });
     fireEvent.change(input, { target: { value: '8' } });
     expect(row('Matemática').getByText('8,00')).toBeInTheDocument();
     expect(row('Matemática').getByText('simulada')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ano' }));
+    expect(row('Matemática').getByText('simulada')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2º semestre' }));
+    input = screen.getByRole('textbox', { name: 'Testar uma nota na Prova C' });
     fireEvent.change(input, { target: { value: '<img src=x onerror=alert(1)>' } });
     fireEvent.blur(input);
     expect(screen.getByRole('alert')).toHaveTextContent('Digite um número de 0 a 10.');

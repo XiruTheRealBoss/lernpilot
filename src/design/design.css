@@ -198,7 +198,7 @@
 .lp-design-landing-footer { border-top: 1px solid #ffffff30; flex-wrap: wrap; }
 
 .lp-design-shell { min-height: 100svh; color: var(--lp-navy); background: var(--lp-paper); }
-.dark .lp-design-shell { --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
+.dark .lp-design-shell { color-scheme: dark; --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
 /* Top bar: brand and account; the five sections live in the tab bar at the bottom on every screen size. */
 .lp-design-appbar {
   position: sticky; z-index: 31; top: 0; display: flex; align-items: center; justify-content: space-between;
@@ -257,6 +257,8 @@
 .lp-design-footer svg { width: 1rem; height: 1rem; }
 .lp-design-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
 .lp-design-page-head h1 { font-size: 1.5rem; font-weight: 600; }
+/* Beside the action, so a long summary does not push the button to a second row. */
+@media (min-width: 640px) { .lp-design-page-head > div { flex: 1; } }
 @media (min-width: 1024px) { .lp-design-page-head h1 { font-size: 1.75rem; } }
 .lp-design-page-summary { max-width: 42rem; margin-top: .375rem; color: var(--lp-mute); font-size: .9375rem; }
 /* Cards: a white sheet with a hairline border; no soft shadow, no lift on hover. */

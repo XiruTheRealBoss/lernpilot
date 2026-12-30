@@ -114,7 +114,7 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     value: grade.personal_value ?? grade.value,
     weight: grade.personal_weight ?? grade.weight,
     personallyEdited: grade.personal_value !== null || grade.personal_weight !== null,
-    origin: grade.fixture_external_id ? 'Importação fictícia' : grade.source === 'manual' ? 'Registro manual' : 'Outro registro',
+    origin: grade.fixture_external_id ? (grade.fixture_external_id.startsWith('fixture') ? 'Importação fictícia' : 'Importado do Lyceum') : grade.source === 'manual' ? 'Registro manual' : 'Outro registro',
     conflicted: data.conflictedGradeIds.includes(grade.id),
   })) ?? [];
 

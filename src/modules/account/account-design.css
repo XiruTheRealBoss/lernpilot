@@ -379,3 +379,8 @@
     transform: translateY(-1px);
   }
 }
+
+.lp-session-check {
+  padding: 1.5rem;
+  text-align: center;
+}

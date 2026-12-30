@@ -50,3 +50,5 @@ Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassun
 npm run test:database startet echte API-/RLS-Tests, npm run test:browser:local reale Browserfälle. Launcher übernehmen Schlüssel ausschließlich im Arbeitsspeicher. Kein manueller privilegierter Schlüsselimport nötig. Seeds getrennt, nicht automatisch.
 
 Abschließende Datenbankkontrolle: Migration 20261127125248 angewendet, alle acht Tabellen mit RLS und auth.users = 0 nach der Testbereinigung. Keine DB-Backup-/Restore-, Last-/Mehrinstanz- oder Produktionsfreigabe. [Testanleitung](../tests/database/README.md), [Prüfstatus](VALIDATION.md), [Start](START_HERE.md).
+
+Portalimport (Migration 20261224100000): `portal_deliveries` enthält je Konto die letzte gelieferte Lesung, `portal_links` die Zuordnung von Portalfächern und Portalzeiträumen zu eigenen Einträgen. Beide Tabellen sind für das eigene Konto nur lesbar. Ablauf und Grenzen: `docs/grades/LYCEUM_IMPORT.md`.

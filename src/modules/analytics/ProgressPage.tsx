@@ -119,7 +119,7 @@ export function ProgressPage({ user, tasks, onError, onLogout, now = () => new D
   if (catalogFailed) return <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Meu progresso">{head}
     <p role="alert">Não foi possível carregar as matérias e os períodos. Recarregue a página para tentar de novo.</p></section>;
   if (!catalog) return <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Meu progresso">{head}
-    <p role="status">Carregando…</p></section>;
+    <p role="status" className="lp-loading">Carregando…</p></section>;
   if (!catalog.periods.length || !catalog.subjects.some(subject => !subject.archived)) return (
     <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Meu progresso">{head}
       <p>Cadastre pelo menos uma matéria e um período no <a href="/account/grades">Boletim</a> para ver seu progresso.</p>
@@ -130,18 +130,18 @@ export function ProgressPage({ user, tasks, onError, onLogout, now = () => new D
   return (
     <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label="Meu progresso">
       {head}
-      <label className="flex flex-wrap items-center gap-2">
+      <label className="lp-appear flex flex-wrap items-center gap-2">
         <span>Período</span>
         <select value={periodId} onChange={event => setPeriodId(event.target.value)} className="rounded-lg border border-borda bg-white px-3 py-2 text-texto">
           {catalog.periods.map(row => <option key={row.id} value={row.id}>{row.name}{row.archived ? ' (arquivado)' : ''}</option>)}
         </select>
       </label>
-      {loaded ? <Content loaded={loaded} work={work} taskCount={tasks.length} exams={exams} today={today} />
+      {loaded ? <div className="lp-appear space-y-6"><Content loaded={loaded} work={work} taskCount={tasks.length} exams={exams} today={today} /></div>
         : failedPeriod === periodId ? <div className="space-y-3">
           <p role="alert">Não foi possível carregar o progresso de {period?.name ?? 'este período'}.</p>
           <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>
         </div>
-          : <p role="status">Carregando {period?.name ?? 'período'}…</p>}
+          : <p role="status" className="lp-loading">Carregando {period?.name ?? 'período'}…</p>}
     </section>
   );
 }
@@ -153,7 +153,7 @@ function ExamWeeks({ exams, today }: { exams: ExamState; today: string }) {
   return (
     <ChartCard title="Provas por semana" note="Esta semana e as próximas sete, de segunda a domingo"
       table={{ head: ['Semana', 'Provas'], rows: weeks.map(week => [detail(week), week.count]) }}>
-      {exams === null ? <p role="status" className="lp-stat-muted text-sm">Carregando provas…</p>
+      {exams === null ? <p role="status" className="lp-loading lp-stat-muted text-sm">Carregando provas…</p>
         : exams === 'failed' ? <p className="lp-stat-muted text-sm">Não foi possível carregar as provas.</p>
           : total ? <Columns cols={weeks.map((week, index) => ({ x: shortDate(week.start, today), value: week.count, detail: detail(week), accent: index === 0 && week.count > 0 }))} label="Provas por semana" />
             : <p className="lp-stat-muted text-sm">Nenhuma prova nas próximas oito semanas. Marque suas provas em <a href="/account/exams">Provas</a>.</p>}

@@ -87,6 +87,7 @@ export function GradeCenterView({
   email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, target, targetError, rules,
   profileId, editedGrade, deleting, editor, entries, actions,
 }: GradeCenterViewProps) {
+  const waiting = (!catalog && !error) || Boolean(subject && period && !data && !loadError);
   return <div className="lp-core-pages mx-auto max-w-5xl space-y-5 text-texto">
     <DesignPageHead eyebrow="Boletim" title="Minhas notas" action={
       <button type="button" className={secondary} onClick={actions.logout}>Sair</button>
@@ -96,7 +97,7 @@ export function GradeCenterView({
     {error && <p role="alert" className={card}>{error}</p>}
     <fieldset className="min-w-0 space-y-4 disabled:opacity-70" disabled={busy}>
       <legend className="sr-only">Gerenciar notas</legend>
-      {catalog ? <>
+      {catalog ? <div className="lp-appear space-y-4">
         <div className={card + ' grid gap-3 sm:grid-cols-2'}>
           <label>Disciplina<select className={field} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">Selecione</option>{catalog.subjects.map(row =>
             <option value={row.id} key={row.id}>{row.name}{row.archived ? ' (arquivada)' : ''}</option>)}</select></label>
@@ -105,11 +106,11 @@ export function GradeCenterView({
         </div>
         <CatalogEditor key={revision} subject={subject} period={period}
           onSubject={actions.saveSubject} onPeriod={actions.savePeriod} />
-      </> : !error && <p role="status">Carregando disciplinas e períodos…</p>}
+      </div> : !error && <p role="status" className="lp-loading">Carregando disciplinas e períodos…</p>}
       {catalog && (!subject || !period) && <p>Crie ou selecione uma disciplina e um período para começar.</p>}
       {subject && period && !data && (loadError
-        ? <p role="alert">{loadError}</p> : <p role="status">Carregando notas…</p>)}
-      {data && <>
+        ? <p role="alert">{loadError}</p> : <p role="status" className="lp-loading">Carregando notas…</p>)}
+      {data && <div className="lp-appear space-y-4">
         {archived && <p role="status">Seleção arquivada. Restaure a disciplina ou o período para editar.</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
         {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
@@ -146,8 +147,8 @@ export function GradeCenterView({
             })}
           </ul>
         </section>
-      </>}
-      <button type="button" className={primary} onClick={actions.refresh}>Atualizar dados</button>
+      </div>}
+      <button type="button" className={`${primary}${waiting ? ' lp-loading' : ''}`} onClick={actions.refresh}>Atualizar dados</button>
     </fieldset>
   </div>;
 }

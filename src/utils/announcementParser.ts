@@ -3,8 +3,8 @@
  * Detecta menções a lições, entregas, provas e datas dentro do texto livre de anúncios.
  */
 
-import type { CourseInfo, NormalizedAnnouncement, NormalizedTask } from '../types/index.ts';
-import { getDaysRemaining, getUrgencyLevel } from './dateUtils.ts';
+import type { CourseInfo, NormalizedAnnouncement, NormalizedTask } from '../types';
+import { getDaysRemaining, getUrgencyLevel } from './dateUtils';
 
 // ---- Constantes de detecção ----
 

@@ -6,7 +6,7 @@ import type { NoticeLabel } from '../../shared/contracts/alex';
 interface AlexState {
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
-  /** The student's own choice per notice. It always wins over rules and model. */
+  /** The student's own choice per notice. It always wins over the rules. */
   corrections: Record<string, NoticeLabel>;
   correct: (noticeId: string, label: NoticeLabel) => void;
 }

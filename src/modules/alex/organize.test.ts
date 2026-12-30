@@ -16,7 +16,7 @@ const one = (text: string, options: Partial<Parameters<typeof organizeNotices>[1
   return { group, reason: found.reason, due: found.dueDate && `${found.dueDate.getDate()}/${found.dueDate.getMonth() + 1}` };
 };
 
-describe('rules without AI', () => {
+describe('rules', () => {
   it('separates what needs action from news and marketing', () => {
     expect(one('Façam o trabalho em parceria com um colega e entreguem na sexta.')).toEqual({ group: 'todo', reason: 'homework', due: '4/12' });
     expect(one('A prova foi remarcada para 10/12.')).toEqual({ group: 'todo', reason: 'exam', due: '10/12' });
@@ -41,25 +41,6 @@ describe('rules without AI', () => {
     expect(one('Entreguem a tarefa até 28/11.', {}, new Date(2026, 10, 20)).group).toBe('past');
     expect(one('Entreguem a tarefa até 10/02.')).toMatchObject({ group: 'todo', due: null });
     expect(one('Entreguem a tarefa hoje.')).toMatchObject({ group: 'todo', due: '1/12' });
-  });
-});
-
-describe('server suggestions', () => {
-  const suggest = (text: string, suggestion: NonNullable<Parameters<typeof organizeNotices>[1]['suggestions']>[string]) => {
-    const item = notice(text);
-    return organizeNotices([item], { profile: nobody, now, suggestions: { [item.id]: suggestion } });
-  };
-  it('uses a validated suggestion', () => {
-    expect(suggest('Levem o casaco na quinta.', { label: 'todo', reason: 'other', dueOn: '2026-12-03' }).todo[0].dueDate?.getDate()).toBe(3);
-  });
-  it('never lets the model fold away something that could matter', () => {
-    const groups = suggest('Entreguem o trabalho sexta.', { label: 'promo', reason: 'promo', dueOn: null });
-    expect(groups.promo).toEqual([]);
-    expect(groups.todo[0].dueDate?.getDate()).toBe(4);
-    expect(suggest('Assinem a ficha até 10/12.', { label: 'promo', reason: 'promo', dueOn: null }).promo).toEqual([]);
-  });
-  it('does not let one passed date from the model hide a later one', () => {
-    expect(suggest('Tarefa para hoje. Prova em 10/12.', { label: 'todo', reason: 'homework', dueOn: '2026-11-30' }).past).toEqual([]);
   });
 });
 

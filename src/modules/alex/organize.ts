@@ -1,12 +1,12 @@
 import type { NormalizedAnnouncement } from '../../types';
-import type { NoticeLabel, NoticeReason, NoticeSuggestion } from '../../shared/contracts/alex';
+import type { NoticeLabel, NoticeReason } from '../../shared/contracts/alex';
 import type { SubjectProgress } from '../analytics/progress';
 import { normalize, parseDateFromText } from '../../utils/announcementParser';
-import { isPromo, isProtected } from '../school-hub/notices';
+import { isPromo } from '../school-hub/notices';
 
 /**
- * Alex sorts notices and adapts the order to the student. Pure: no network, no storage, no AI call.
- * The student's data stays here; the server only ever sees the notices. See docs/analytics/ALEX.md.
+ * Alex sorts notices and adapts the order to the student. Pure rules: no network, no storage, no AI.
+ * Everything stays on the student's device. See docs/analytics/ALEX.md.
  */
 export interface StudentProfile {
   /** Exams the student entered. */
@@ -65,15 +65,6 @@ function byRules({ text, creationTime }: NormalizedAnnouncement, today: Date): D
   return { label: 'todo', reason: reasonFor(next?.sentence ?? actions[0]), dueDate: next?.date ?? null };
 }
 
-function decide(notice: NormalizedAnnouncement, today: Date, suggestion?: Omit<NoticeSuggestion, 'ref'>): Decision {
-  const rules = byRules(notice, today);
-  // The model may show more than the rules would, but never hide something that could matter.
-  if (!suggestion || (suggestion.label === 'promo' && (rules.label === 'todo' || isProtected(notice)))) return rules;
-  const dueDate = suggestion.dueOn ? localDay(suggestion.dueOn) : null;
-  if (dueDate && dueDate < today && rules.dueDate && rules.dueDate >= today) return rules;
-  return { label: suggestion.label, reason: suggestion.reason, dueDate };
-}
-
 function relevance(notice: NormalizedAnnouncement, profile: StudentProfile, now: Date): ForYou | null {
   const subject = normalize(notice.courseName).trim();
   const days = profile.exams.filter(exam => normalize(exam.subject).trim() === subject)
@@ -90,17 +81,15 @@ const order = (a: OrganizedNotice, b: OrganizedNotice) =>
   || time(b.notice.creationTime, 0) - time(a.notice.creationTime, 0);
 
 /** Every notice lands in exactly one group; nothing is ever dropped. */
-export function organizeNotices(notices: readonly NormalizedAnnouncement[], { profile, corrections = {}, suggestions = {}, now = new Date() }: {
+export function organizeNotices(notices: readonly NormalizedAnnouncement[], { profile, corrections = {}, now = new Date() }: {
   profile: StudentProfile;
   corrections?: Readonly<Record<string, NoticeLabel>>;
-  /** Validated server answers by notice id; missing ones fall back to the rules. */
-  suggestions?: Readonly<Record<string, Omit<NoticeSuggestion, 'ref'>>>;
   now?: Date;
 }): OrganizedNotices {
   const groups: OrganizedNotices = { todo: [], info: [], past: [], promo: [] };
   for (const notice of notices) {
     const own = corrections[notice.id] as NoticeLabel | undefined;
-    const decision = decide(notice, startOfDay(now), suggestions[notice.id]);
+    const decision = byRules(notice, startOfDay(now));
     const item: OrganizedNotice = { notice, ...decision, label: own ?? decision.label, corrected: own !== undefined,
       forYou: relevance(notice, profile, now) };
     const past = item.label === 'todo' && !item.corrected && item.dueDate !== null && item.dueDate < startOfDay(now);

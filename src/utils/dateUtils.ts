@@ -1,4 +1,4 @@
-import type { RawDueDate, RawTimeOfDay, UrgencyLevel } from '../types/index.ts';
+import type { RawDueDate, RawTimeOfDay, UrgencyLevel } from '../types';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 

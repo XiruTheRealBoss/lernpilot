@@ -39,7 +39,7 @@ describe('simulationBase: same engine input as the server', () => {
   const record = (id: string, patch: Partial<GradeRecord>): GradeRecord => ({
     id, subject_id: 's', period_id: 't', label: id, value: 5, scale_min: 0, scale_max: 10, weight: 1, recorded_on: '2026-12-01',
     source: 'manual', grading_profile_id: null, category_id: null, grade_kind: 'assessment', fixture_external_id: null,
-    fixture_version: null, personal_value: null, personal_weight: null, personal_basis_version: null, ...patch,
+    fixture_version: null, personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null, ...patch,
   });
   const result = (profiles: ReturnType<typeof profile>[], entries: GradeRecord[], profileId: string) =>
     ({ profiles, entries, calculation: { profileId }, portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false }) as unknown as GradingResult;

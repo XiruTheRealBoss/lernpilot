@@ -8,6 +8,8 @@ import { SupabaseGateway } from '../../server/supabase-gateway.ts';
 import { acceptTutorEvidence, toClientEvidence, type EvidenceDto } from '../../server/analytics/evidence.ts';
 import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
 import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter, portalScopeKey, reconcilePortal } from '../../server/grading/portal-import.ts';
+import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
+import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
 import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
 import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
 import {
@@ -58,7 +60,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     completedRealRefreshes++;
     return refreshed;
   };
-  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams,
+  const server = createApiServer({ gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal,
     frontendOrigin, now: () => Date.now() + serverClockOffset });
   const accounts: TestAccount[] = [];
   const registrationEmail = `lernpilot-api-register-${randomUUID()}@example.test`;
@@ -522,6 +524,123 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       assert.deepEqual((await (await request(path, 'GET', sessionA)).json()).data.exams.map((item: { id: string }) => item.id), [exam.id]);
       assert.equal((await request(`${path}/${exam.id}`, 'DELETE', sessionA)).status, 200);
       assert.deepEqual((await a.client.from('exams').select('id').eq('id', exam.id)).data, []);
+    });
+    await t.test('portal import: trusted delivery, confirmation, kept adjustments and account isolation', async () => {
+      const path = '/api/v1/portal-import';
+      const admin = fixtureAdmin(database);
+      const deliver = (corrected: boolean, owner = a.id, change: Record<string, unknown> = {}) => {
+        const { batch, notices } = translateLyceumReport(fictionalReport(corrected), fictionalOptions(corrected ? 2 : 1));
+        return { p_owner: owner, p_batch: { ...batch, ...change }, p_notices: notices };
+      };
+      const preview = async (session: BrowserSession) => {
+        const response = await request(path, 'GET', session);
+        assert.equal(response.status, 200);
+        return (await response.json()).data.preview;
+      };
+      const confirm = (session: BrowserSession, revision: number, subjects: unknown[] = [], periods: unknown[] = []) =>
+        request(path, 'POST', session, { revision, subjects, periods });
+      const imported = async () => (await a.client.from('grade_entries').select('id,label,value,personal_value,fixture_version,subject_id,period_id')
+        .like('fixture_external_id', 'fixture-lyceum:%').order('fixture_external_id')).data!;
+      const newPeriod = [{ externalId: '1', id: null }];
+
+      assert.equal((await request(path)).status, 401);
+      assert.equal(await preview(sessionA), null);
+      assert.equal((await confirm(sessionA, 1)).status, 409);
+      // Students can neither deliver a reading nor write the import tables.
+      assert.equal((await a.client.rpc('deliver_portal_batch', deliver(false))).error?.code, '42501');
+      assert.equal((await a.client.from('portal_deliveries').insert({ owner_id: a.id, connection: 'fixture-x', revision: 1, batch: {} })).error?.code, '42501');
+      assert.equal((await a.client.from('portal_links').delete().eq('owner_id', a.id)).error?.code, '42501');
+      for (const name of ['read_portal_import', 'confirm_portal_import']) {
+        const parameters = name === 'read_portal_import' ? {} : { p_revision: 1, p_subjects: [], p_periods: [] };
+        assert.equal((await databaseClient(database).rpc(name, parameters)).error?.code, '42501');
+      }
+      // Anything but a fictional connection, and rules we do not import yet, are refused.
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '23514');
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
+
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, true);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, false);
+      const own = (await a.client.from('subjects').insert({ owner_id: a.id, name: 'Importfach' }).select('id').single()).data!.id as string;
+      const foreign = (await b.client.from('subjects').insert({ owner_id: b.id, name: 'Fremdes Importfach' }).select('id').single()).data!.id as string;
+      assert.equal((await preview(sessionA)).grades.length, 4);
+      assert.equal(await preview(sessionB), null);
+      assert.equal((await confirm(sessionB, 1)).status, 409);
+      assert.equal((await confirm(sessionA, 2)).status, 409);
+      assert.equal((await confirm(sessionA, 1, [{ externalId: 'MAT-01', id: foreign }], newPeriod)).status, 400);
+      assert.deepEqual(await imported(), []);
+      assert.deepEqual((await a.client.from('portal_links').select('kind')).data, []); // The failed attempt left nothing behind.
+
+      // Portuguese is left out for now; mathematics goes to an existing subject.
+      const first = await confirm(sessionA, 1, [{ externalId: 'MAT-01', id: own }], newPeriod);
+      assert.deepEqual(await first.json(), { data: { created: 3, updated: 0 } });
+      let rows = await imported();
+      assert.ok(rows.every(row => row.subject_id === own && row.fixture_version === 1));
+      assert.deepEqual(await (await confirm(sessionA, 1)).json(), { data: { created: 0, updated: 0 } });
+      const test1 = rows.find(row => row.label === 'Prova 1')!;
+      assert.ok((await a.client.from('grade_entries').update({ value: 10 }).eq('id', test1.id)).error);
+      assert.equal((await request(`/api/v1/grades/${test1.id}`, 'PATCH', sessionA, { kind: 'override', value: 9, weight: null })).status, 200);
+
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(true))).data, true);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, false);
+      const status = (await preview(sessionA)).grades.map((row: { label: string; status: string }) => [row.label, row.status]);
+      assert.deepEqual(status, [['Prova 1', 'conflict'], ['Prova 2', 'new'], ['Trabalho', 'unchanged'], ['Média oficial', 'changed'], ['Redação', 'new']]);
+      assert.equal((await confirm(sessionA, 1)).status, 409);
+      // An archived subject blocks its grades without failing the rest.
+      assert.equal((await a.client.from('subjects').update({ archived: true }).eq('id', own)).error, null);
+      assert.deepEqual(await (await confirm(sessionA, 2, [{ externalId: 'POR-01', id: null }])).json(), { data: { created: 1, updated: 0 } });
+      assert.equal((await a.client.from('subjects').update({ archived: false }).eq('id', own)).error, null);
+      assert.deepEqual(await (await confirm(sessionA, 2)).json(), { data: { created: 1, updated: 2 } });
+      rows = await imported();
+      const corrected = rows.find(row => row.id === test1.id)!;
+      assert.deepEqual([corrected.value, corrected.personal_value, corrected.fixture_version], [7.5, 9, 2]);
+      const scope = new URLSearchParams({ subjectId: own, periodId: corrected.period_id });
+      const snapshot = (await (await request(`/api/v1/grades?${scope}`, 'GET', sessionA)).json()).data;
+      assert.deepEqual(snapshot.conflictedGradeIds, [test1.id]);
+      assert.ok((await preview(sessionA)).grades.every((row: { status: string }) => row.status === 'unchanged'));
+
+      // The student sorts imported grades into own categories; the original stays untouched.
+      const readResult = async (response: Response, status: number) => {
+        assert.equal(response.status, status);
+        return (await response.json()).data;
+      };
+      const category = randomUUID();
+      const saveRules = async (percent: number, basedOn: string | null, mode = 'categories') => (await readResult(await request('/api/v1/grades/profiles', 'POST', sessionA, {
+        subjectId: own, periodId: corrected.period_id, basedOn, rules: { mode, scale: { min: 0, max: 10 }, rounding: { places: 2, method: 'half-away-from-zero' },
+          allowProvisional: true, missingWeight: 'equal', categories: mode === 'direct' ? [] : [{ id: category, name: 'Provas', percent }] },
+      }), 201)).id as string;
+      const read = async () => readResult(await request(`/api/v1/grades?${scope}`, 'GET', sessionA), 200);
+      const patch = (id: string, body: unknown, session = sessionA) => request(`/api/v1/grades/${id}`, 'PATCH', session, body);
+      const profile = await saveRules(100, null);
+      assert.ok((await read()).calculation.problems.includes('unassigned_grade'));
+      const assessments = (await read()).entries.filter((entry: { grade_kind: string }) => entry.grade_kind === 'assessment');
+      const total = (await read()).entries.find((entry: { grade_kind: string }) => entry.grade_kind === 'official_total');
+      const assign = { kind: 'override', value: null, weight: null, categoryId: category };
+      assert.equal((await patch(test1.id, { ...assign, categoryId: randomUUID() })).status, 400);
+      assert.equal((await patch(test1.id, assign, sessionB)).status, 404);
+      assert.equal((await patch(total.id, assign)).status, 400);
+      assert.ok((await a.client.from('grade_entries').update({ category_id: category, grading_profile_id: profile }).eq('id', test1.id)).error);
+      for (const entry of assessments) await readResult(await patch(entry.id, { ...assign, value: entry.personal_value }), 200);
+      const sorted = await read();
+      assert.deepEqual(sorted.calculation.problems.filter((problem: string) => problem === 'unassigned_grade'), []);
+      assert.notEqual(sorted.calculation.average, null);
+      // Leaving the category out keeps it, and a new profile revision or a direct profile still works.
+      await readResult(await patch(test1.id, { kind: 'override', value: 8, weight: null }), 200);
+      const direct = await saveRules(100, await saveRules(100, profile), 'direct');
+      const last = await read();
+      assert.equal(last.calculation.profileId, direct);
+      assert.deepEqual(last.calculation.problems, []);
+      const kept = last.entries.find((entry: { id: string }) => entry.id === test1.id);
+      assert.deepEqual([kept.value, kept.personal_value, kept.category_id, kept.personal_category_id], [7.5, 8, null, category]);
+      // A later correction by the portal keeps the student's category.
+      const { p_batch: batch } = deliver(true);
+      const grades = batch.grades.map(grade => grade.label === 'Prova 1' ? { ...grade, value: 6 } : grade);
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(true, a.id, { revision: 3, grades }))).data, true);
+      assert.deepEqual(await (await confirm(sessionA, 3)).json(), { data: { created: 0, updated: 1 } });
+      const updated = (await read()).entries.find((entry: { id: string }) => entry.id === test1.id);
+      assert.deepEqual([updated.value, updated.personal_value, updated.personal_category_id], [6, 8, category]);
+      assert.ok((await preview(sessionA)).grades.every((row: { status: string }) => row.status === 'unchanged'));
+      assert.deepEqual((await b.client.from('portal_deliveries').select('owner_id')).data, []);
+      assert.deepEqual((await b.client.from('portal_links').select('owner_id')).data, []);
     });
     await t.test('authenticated task creation reaches the database with the ordinary owner identity', async () => {
       for (const [session, owner, title] of [

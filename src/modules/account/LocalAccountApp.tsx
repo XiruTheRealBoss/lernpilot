@@ -6,6 +6,7 @@ import { accountClient, ApiError, type AccountTask, type AccountUser } from './c
 import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
 import { ExamsPage } from '../exams/ExamsPage';
+import { PortalImportPage } from '../grades/PortalImportPage';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
 const accountNavigation: readonly DesignSection[] = [
@@ -13,14 +14,24 @@ const accountNavigation: readonly DesignSection[] = [
   { id: 'notas', label: 'Notas', pages: [
     { id: 'notas', label: 'Boletim', href: '/account/grades' },
     { id: 'progresso', label: 'Meu progresso', href: '/account/progress' },
+    { id: 'importar', label: 'Importar', href: '/account/import' },
   ] },
   { id: 'provas', label: 'Provas', pages: [{ id: 'provas', label: 'Provas', href: '/account/exams' }] },
 ];
 const leaveAccountArea = { label: 'Página inicial', href: '/' };
-const gradesPage = () => window.location.pathname.replace(/\/$/, '') === '/account/grades';
-const progressPage = () => window.location.pathname.replace(/\/$/, '') === '/account/progress';
-const examsPage = () => window.location.pathname.replace(/\/$/, '') === '/account/exams';
-const activePage = () => gradesPage() ? 'notas' : progressPage() ? 'progresso' : examsPage() ? 'provas' : 'tasks';
+const accountPages: Record<string, string> = Object.fromEntries(
+  accountNavigation.flatMap((section) => section.pages.map((page) => [page.href, page.id])));
+const pageAt = (pathname: string) => accountPages[pathname.replace(/\/$/, '')];
+const currentPage = () => pageAt(window.location.pathname) ?? 'tasks';
+const showsTasks = (page: string) => page === 'tasks' || page === 'progresso';
+/** The account page a plain click on a link opens; new tabs, downloads and anchors stay with the browser. */
+function linkedPage(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (!link?.href || link.target || link.hasAttribute('download')) return undefined;
+  const url = new URL(link.href);
+  return url.origin === window.location.origin && !url.hash && pageAt(url.pathname) ? url.pathname : undefined;
+}
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
@@ -29,7 +40,8 @@ export default function LocalAccountApp({
   authView: AuthView = AccountAuthView,
 }: { authView?: ComponentType<AccountAuthViewProps> } = {}) {
   const [user, setUser] = useState<AccountUser | null>(null);
-  const [tasks, setTasks] = useState<AccountTask[]>([]);
+  const [tasks, setTasks] = useState<AccountTask[] | null>(null);
+  const [page, setPage] = useState(currentPage);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +50,10 @@ export default function LocalAccountApp({
   const [password, setPassword] = useState('');
   const [title, setTitle] = useState('');
   const generation = useRef(0);
+  // Counts task changes so that a slower reading never replaces a newer state.
+  const taskVersion = useRef(0);
+  // Set when the session check has just delivered the tasks for the page on screen.
+  const tasksFresh = useRef(false);
   const identity = useRef<AccountUser | null>(null);
   // Protected content stays hidden while locked; it is unlocked only after the server confirms the same identity.
   const [locked, setLocked] = useState(false);
@@ -47,8 +63,8 @@ export default function LocalAccountApp({
   // Identity that was shown before a pending signal check; survives repeated signals so a burst cannot adopt another account.
   const signalPrevious = useRef<AccountUser | null>(null);
   const clearAccount = useCallback(() => {
-    generation.current += 1; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks([]); setPassword(''); setTitle(''); setEmail(''); setLocked(false); setLoading(false);
+    generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setLocked(false); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -90,9 +106,9 @@ export default function LocalAccountApp({
         const current = await accountClient.me();
         if (expectedGeneration !== generation.current) return;
         if (previous && current.id !== previous.id) { setError(accountChanged); return; }
-        const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
+        const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
         if (expectedGeneration !== generation.current) return;
-        identity.current = current; setTasks(owned); setUser(current); setError('');
+        identity.current = current; tasksFresh.current = owned !== null; setTasks(owned); setUser(current); setError('');
       } catch (failure) {
         if (expectedGeneration !== generation.current) return;
         if (!previous && failure instanceof ApiError && failure.status === 401) return;
@@ -112,8 +128,8 @@ export default function LocalAccountApp({
     const initialize = async () => {
       try {
         const current = await accountClient.me();
-        const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
-        if (active && expectedGeneration === generation.current) { identity.current = current; setUser(current); setTasks(owned); }
+        const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
+        if (active && expectedGeneration === generation.current) { identity.current = current; tasksFresh.current = owned !== null; setUser(current); setTasks(owned); }
       } catch (failure) {
         if (active && expectedGeneration === generation.current && !(failure instanceof ApiError && failure.status === 401)) handleError(failure);
       } finally { if (active && expectedGeneration === generation.current) setLoading(false); }
@@ -141,6 +157,42 @@ export default function LocalAccountApp({
       document.removeEventListener('resume', confirmSession);
     };
   }, [lock, confirmSession]);
+  // Pages change without loading the document again, so the signed-in area never gives way to the sign-in view.
+  useEffect(() => {
+    let shown = currentPage();
+    const show = () => {
+      const next = currentPage();
+      if (next === shown) return;
+      shown = next;
+      setPage(next); setError(''); setTitle('');
+    };
+    const click = (event: MouseEvent) => {
+      const target = identity.current && !lockedRef.current ? linkedPage(event) : undefined;
+      if (!target) return;
+      event.preventDefault();
+      if (pageAt(target) !== currentPage()) {
+        window.history.pushState(null, '', target);
+        document.documentElement.scrollTop = 0;
+        show();
+      }
+      // As with a full load, every change of page asks the server who is signed in.
+      confirmSession();
+    };
+    const back = () => { show(); confirmSession(); };
+    document.addEventListener('click', click);
+    window.addEventListener('popstate', back);
+    return () => { document.removeEventListener('click', click); window.removeEventListener('popstate', back); };
+  }, [confirmSession]);
+  // Tasks already on screen stay visible while the current ones are read.
+  useEffect(() => {
+    if (!user || !showsTasks(page)) return;
+    if (tasksFresh.current) { tasksFresh.current = false; return; }
+    const expectedGeneration = generation.current;
+    const version = ++taskVersion.current;
+    accountClient.tasks(user.id).then((owned) => {
+      if (expectedGeneration === generation.current && version === taskVersion.current) setTasks(owned);
+    }).catch((failure: unknown) => { if (expectedGeneration === generation.current && version === taskVersion.current) handleError(failure); });
+  }, [user, page, handleError]);
   async function action(work: (active: () => boolean, expectedUserId?: string) => Promise<void>, verifyIdentity = true) {
     const expectedGeneration = generation.current;
     const active = () => expectedGeneration === generation.current;
@@ -165,8 +217,6 @@ export default function LocalAccountApp({
       if (!active()) return;
       signalPrevious.current = null;
       identity.current = current; setPassword(''); setUser(current);
-      const owned = gradesPage() ? [] : await accountClient.tasks(current.id);
-      if (active()) setTasks(owned);
     });
   }
   function createTask(event: FormEvent) {
@@ -174,7 +224,7 @@ export default function LocalAccountApp({
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
       const created = await accountClient.create(title, expectedUserId);
-      if (active()) { setTasks((existing) => [created, ...existing]); setTitle(''); }
+      if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); }
     });
   }
   const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
@@ -186,7 +236,7 @@ export default function LocalAccountApp({
     if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
   }
   if (user && !loading && locked) return (
-    <DesignShell active={activePage()} sections={accountNavigation} exit={leaveAccountArea} mode="account">
+    <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account">
       <section aria-label="Verificação de sessão" className="lp-protected-card space-y-4">
         <p role="status">Confirmando a sessão antes de mostrar dados protegidos…</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -198,19 +248,25 @@ export default function LocalAccountApp({
     </DesignShell>
   );
   if (user && !loading) {
-    if (gradesPage()) return (
+    if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
       </DesignShell>
     );
-    if (examsPage()) return (
+    if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
         <ExamsPage key={user.id} user={user} onError={handleError} onLogout={logout} />
       </DesignShell>
     );
-    if (progressPage()) return (
+    if (page === 'importar') return (
+      <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account">
+        <PortalImportPage key={user.id} user={user} onError={handleError} onLogout={logout} />
+      </DesignShell>
+    );
+    if (page === 'progresso') return (
       <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={logout} />
+        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={logout} />
+          : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
       </DesignShell>
     );
     return (
@@ -226,22 +282,23 @@ export default function LocalAccountApp({
             <form onSubmit={createTask} className="space-y-2">
               <label htmlFor="task-title">Título fictício</label>
               <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={field} disabled={busy} />
-              <button disabled={busy || !title.trim()} className={button}>Criar tarefa</button>
+              <button disabled={busy || !tasks || !title.trim()} className={button}>Criar tarefa</button>
             </form>
-            {tasks.length === 0 && <p>Nenhuma tarefa. Crie uma tarefa fictícia para verificar o fluxo.</p>}
+            {!tasks && !error && <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
+            {tasks?.length === 0 && <p>Nenhuma tarefa. Crie uma tarefa fictícia para verificar o fluxo.</p>}
             <ul className="space-y-2">
-              {tasks.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-borda p-3">
+              {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-borda p-3">
                 <label className="flex min-w-0 flex-1 items-center gap-2">
                   <input type="checkbox" checked={task.completedAt !== null} disabled={busy} onChange={() => void action(async (active, expectedUserId) => {
                     if (!expectedUserId) return;
                     const updated = await accountClient.complete(task.id, task.completedAt ? null : new Date().toISOString(), expectedUserId);
-                    if (active()) setTasks((existing) => existing.map((item) => item.id === updated.id ? updated : item));
+                    if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === updated.id ? updated : item)); }
                   })} />
                   <span className={`break-words ${task.completedAt ? 'line-through' : ''}`}>{task.title}</span>
                 </label>
                 <button disabled={busy} className="text-urgente underline" aria-label={`Excluir ${task.title}`} onClick={() => void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
-                  await accountClient.remove(task.id, expectedUserId); if (active()) setTasks((existing) => existing.filter((item) => item.id !== task.id));
+                  await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }
                 })}>Excluir</button>
               </li>)}
             </ul>
@@ -252,6 +309,8 @@ export default function LocalAccountApp({
       </DesignShell>
     );
   }
+  // Neither area is shown before the server has answered.
+  if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
   return (
     <AuthView
       mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}

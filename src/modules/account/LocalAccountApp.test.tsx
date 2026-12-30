@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
 import type { AccountAuthViewProps } from './AccountAuthView';
-import { accountClient, ApiError, examClient, gradingClient, type AccountTask } from './client';
+import { accountClient, ApiError, examClient, gradingClient, portalClient, type AccountTask } from './client';
 
 const a = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test' };
 const b = { id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test' };
@@ -117,6 +117,20 @@ describe('separate local account surface', () => {
       expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
     } finally { window.history.pushState({}, '', '/'); }
   });
+  it('opens Importar inside Notas and signs out on an ended session', async () => {
+    window.history.pushState({}, '', '/account/import');
+    try {
+      const load = vi.spyOn(portalClient, 'preview').mockResolvedValue(null);
+      const view = render(<LocalAccountApp />);
+      expect(await screen.findByRole('heading', { name: 'Importar notas', level: 1 })).toBeInTheDocument();
+      expect(load).toHaveBeenCalledWith(a.id);
+      expect(within(screen.getByRole('navigation', { name: 'Notas' })).getByRole('link', { name: 'Importar' })).toHaveAttribute('aria-current', 'page');
+      view.unmount();
+      load.mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+      render(<LocalAccountApp />);
+      expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    } finally { window.history.pushState({}, '', '/'); }
+  });
   it('signs out when the progress page meets an ended session', async () => {
     window.history.pushState({}, '', '/account/progress');
     try {
@@ -142,5 +156,64 @@ describe('separate local account surface', () => {
       expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Provas', level: 1 })).not.toBeInTheDocument();
     } finally { window.history.pushState({}, '', '/'); }
+  });
+
+  describe('changing pages', () => {
+    const sections = () => within(screen.getByRole('navigation', { name: 'Seções' }));
+    beforeEach(() => {
+      window.history.pushState({}, '', '/account');
+      vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
+      vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+    });
+    afterEach(() => { window.history.pushState({}, '', '/'); });
+
+    it('shows no sign-in or session view between pages while the server is still answering', async () => {
+      render(<LocalAccountApp />);
+      expect(await screen.findByText(owned.title)).toBeInTheDocument();
+      const menu = screen.getByRole('navigation', { name: 'Seções' });
+      vi.mocked(accountClient.me).mockReturnValue(new Promise(() => {}));
+      fireEvent.click(sections().getByRole('link', { name: 'Provas' }));
+      expect(screen.getByRole('heading', { name: 'Provas', level: 1 })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/account/exams');
+      expect(screen.getByRole('navigation', { name: 'Seções' })).toBe(menu);
+      expect(screen.queryByRole('region', { name: 'Autenticação de teste' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Verificando sessão…')).not.toBeInTheDocument();
+      fireEvent.click(sections().getByRole('link', { name: 'Tarefas' }));
+      expect(screen.getByText(owned.title)).toBeInTheDocument();
+      await waitFor(() => expect(accountClient.tasks).toHaveBeenCalledTimes(2));
+      window.history.pushState({}, '', '/account/exams');
+      fireEvent.popState(window);
+      expect(await screen.findByRole('heading', { name: 'Provas', level: 1 })).toBeInTheDocument();
+    });
+
+    it('asks the server on every change and removes everything when the account is another one', async () => {
+      render(<LocalAccountApp />);
+      expect(await screen.findByText(owned.title)).toBeInTheDocument();
+      vi.mocked(accountClient.me).mockResolvedValue(b);
+      fireEvent.click(sections().getByRole('link', { name: 'Provas' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('conta mudou');
+      expect(screen.queryByRole('heading', { name: 'Provas', level: 1 })).not.toBeInTheDocument();
+    });
+
+    it('loads the tasks when the first page did not need them and never claims there are none before', async () => {
+      window.history.pushState({}, '', '/account/exams');
+      render(<LocalAccountApp />);
+      expect(await screen.findByRole('heading', { name: 'Provas', level: 1 })).toBeInTheDocument();
+      expect(accountClient.tasks).not.toHaveBeenCalled();
+      fireEvent.click(sections().getByRole('link', { name: 'Tarefas' }));
+      expect(screen.queryByText(/Nenhuma tarefa/)).not.toBeInTheDocument();
+      expect(await screen.findByText(owned.title)).toBeInTheDocument();
+    });
+
+    it('leaves clicks for a new tab to the browser', async () => {
+      render(<LocalAccountApp />);
+      expect(await screen.findByText(owned.title)).toBeInTheDocument();
+      let handled = true;
+      window.addEventListener('click', (event) => { handled = event.defaultPrevented; event.preventDefault(); }, { once: true });
+      fireEvent.click(sections().getByRole('link', { name: 'Provas' }), { ctrlKey: true });
+      expect(handled).toBe(false);
+      expect(window.location.pathname).toBe('/account');
+      expect(screen.getByText(owned.title)).toBeInTheDocument();
+    });
   });
 });

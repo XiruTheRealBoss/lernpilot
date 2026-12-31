@@ -27,7 +27,7 @@ test('Space after a click never ticks another lesson', async ({ page }) => {
   await expect(open.first()).toBeVisible();
   const before = await open.count();
   await open.first().click();
-  await page.waitForTimeout(900); // the list moves only when the taps stop
+  await page.waitForTimeout(1500); // the list moves only when the taps stop
   await page.keyboard.press('Space');
   await expect(open).toHaveCount(before - 1);
 });
@@ -48,7 +48,7 @@ test('a grade off the scale is explained while it is typed', async ({ page }) =>
   await expect(page.getByText('Digite um número de 0 a 10.')).toBeVisible();
 });
 
-test('quick ticks on different lessons all count', async ({ page }) => {
+for (const [pace, wait] of [['quick', 250], ['slow', 900]] as const) test(`${pace} ticks on different lessons all count`, async ({ page }) => {
   await page.goto('/tarefas');
   const open = page.locator('main input[type=checkbox]:enabled:not(:checked)');
   await expect(open.nth(2)).toBeVisible();
@@ -62,7 +62,7 @@ test('quick ticks on different lessons all count', async ({ page }) => {
   }
   for (const box of spots) {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(wait);
   }
   await expect(open).toHaveCount(before - 3);
   for (const name of names) await expect(open.and(page.getByLabel(name, { exact: true }))).toHaveCount(0);

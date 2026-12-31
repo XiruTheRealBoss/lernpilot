@@ -212,44 +212,47 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
   min-width: 0; min-height: 4rem; padding-inline: 4px; color: var(--lp-mute); font-size: calc(.75rem * var(--fit, 1)); font-weight: 500;
 }
-.lp-design-tabbar :is(a, button):hover { color: var(--lp-navy); }
+@media (hover: hover) { .lp-design-tabbar :is(a, button):hover { color: var(--lp-navy); } }
 .lp-design-tabbar [aria-current] { color: #1d4ed8; box-shadow: inset 0 2px 0 var(--lp-flame); }
 .dark .lp-design-tabbar { background: #101e39; }
 .dark .lp-design-tabbar :is(a, button) { color: #8fa1c2; }
-.dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; }
+@media (hover: hover) { .dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; } }
 .dark .lp-design-tabbar [aria-current] { color: white; }
-/* On a phone the bar floats as a round piece of glass, as Apple asks of tab bars: the page shows through and fades out under it. */
+/* On a phone the bar floats as a round piece of glass, as Apple asks of tab bars: the page shows through it. */
 @media (max-width: 639px) {
-  .lp-design-tabbar {
-    border: 0; background: linear-gradient(to top, var(--lp-paper) 25%, transparent); pointer-events: none;
-    padding: 24px 12px max(12px, env(safe-area-inset-bottom, 0px));
-  }
+  .lp-design-tabbar { border: 0; background: none; pointer-events: none; padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)); }
   .lp-design-tabbar > div {
-    --glass: #ffffffa6; --glass-solid: #fff; --glass-ink: #26334f; --glass-pill: #dbe7ffe6;
-    isolation: isolate; pointer-events: auto; padding-inline: 8px; border-radius: 32px; background: var(--glass-solid);
-    box-shadow: 0 0 0 1px #04102b14, inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff99, 0 8px 24px -6px #04102b40;
+    --glass: #ffffffb3; --glass-solid: #fff; --glass-ink: #26334f; --glass-on: #1d4ed8; --glass-pill: #dbe7ffe6;
+    --glass-edge: 0 0 0 1px #04102b14, inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff99, 0 8px 24px -6px #04102b40;
+    isolation: isolate; pointer-events: auto; padding-inline: 4px; border-radius: 32px; outline: 1px solid transparent; /* the outline is what high contrast shows */
+    background: var(--glass-solid); box-shadow: var(--glass-edge);
   }
-  .lp-design-tabbar :is(a, button) { position: relative; -webkit-tap-highlight-color: transparent; transition: color .2s; min-height: 60px; gap: 4px; line-height: 1.3; color: var(--glass-ink); box-shadow: none; }
+  .lp-design-tabbar :is(a, button) {
+    position: relative; min-height: 60px; gap: 4px; line-height: 1.3; color: var(--glass-ink); box-shadow: none;
+    -webkit-tap-highlight-color: transparent; transition: color .2s .08s; /* the colour arrives with the pill */
+  }
   .lp-design-tabbar :is(a, button):focus-visible { border-radius: 32px; outline-offset: -3px; }
-  .lp-design-tabbar svg { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .lp-design-tabbar svg { stroke-width: 1.8; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
   .lp-design-tabbar :is(a, button):active svg { transform: scale(.84); }
-  .lp-design-tabbar [aria-current] { color: #1d4ed8; box-shadow: none; }
+  .lp-design-tabbar [aria-current] { color: var(--glass-on); box-shadow: none; }
+  .lp-design-tabbar [aria-current] svg { fill: currentColor; fill-opacity: .16; }
   .lp-design-tabbar [aria-current]::before {
-    content: ''; position: absolute; z-index: -1; inset: 4px 0; height: auto; border: 1px solid transparent; /* the border is what high contrast shows */
-    border-radius: 32px; background: var(--glass-pill);
+    content: ''; position: absolute; z-index: -1; inset: 4px 0; height: auto; border: 1px solid transparent; border-radius: 32px; background: var(--glass-pill);
   }
+  .dark .lp-design-tabbar { background: none; }
   .dark .lp-design-tabbar > div {
-    --glass: #172b4bbd; --glass-solid: #172b4b; --glass-ink: #dbe5f5; --glass-pill: #ffffff29;
-    box-shadow: 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff2e, 0 8px 24px -6px #000000a6;
+    --glass: #172b4bc7; --glass-solid: #172b4b; --glass-ink: #dbe5f5; --glass-on: #dbe7ff; --glass-pill: #274a8fe6;
+    --glass-edge: 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff2e, 0 8px 24px -6px #000000a6;
   }
   .dark .lp-design-tabbar :is(a, button) { color: var(--glass-ink); }
-  .dark .lp-design-tabbar [aria-current] { color: white; }
-}
-@media (max-width: 639px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  .dark .lp-design-tabbar [aria-current] { color: var(--glass-on); }
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .lp-design-tabbar > div { background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8); }
   }
 }
+/* asked for one by one, as Safari does not know the first and would drop the glass with it */
+@media (max-width: 639px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
+@media (max-width: 639px) and (prefers-contrast: more) { .lp-design-tabbar > div { background: var(--glass-solid); } }
 .lp-design-subnav { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -.25rem 1.5rem; padding: 0 .25rem .25rem; }
 .lp-design-subnav :is(a, button) {
   display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--lp-line);

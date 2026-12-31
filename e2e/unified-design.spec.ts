@@ -131,10 +131,19 @@ test('the menu pill flows to the section just opened, and stays still when motio
   const moves = async (name: string) => {
     await page.locator('.lp-design-tabbar').getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.lp-design-tabbar [aria-current]')).toHaveText(name);
-    return page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement === '::before').length);
+    return page.evaluate(() => document.querySelector('.lp-design-tabbar [aria-current]')!.getAnimations({ subtree: true })
+      .filter((a) => (a.effect as KeyframeEffect).pseudoElement === '::before' && !(a instanceof CSSTransition)).length);
   };
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await moves('Notas')).toBeGreaterThan(0);
+  expect(await moves('Notas')).toBe(2);
+  // glass, with nothing solid behind it, in both themes
+  for (const dark of [false, true]) {
+    await page.evaluate((on) => document.documentElement.classList.toggle('dark', on), dark);
+    expect(await page.locator('.lp-design-tabbar').evaluate((bar) => {
+      const [strip, glass] = [bar, bar.firstElementChild!].map((element) => getComputedStyle(element));
+      return [strip.backgroundColor, strip.backgroundImage, glass.backdropFilter.startsWith('blur'), /, 0\.\d+\)$/.test(glass.backgroundColor)];
+    })).toEqual(['rgba(0, 0, 0, 0)', 'none', true, true]);
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await moves('Provas')).toBe(0);
 });

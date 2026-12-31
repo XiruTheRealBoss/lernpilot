@@ -12,12 +12,12 @@ function flow(menu: HTMLElement) {
   const left = from.offsetLeft - to.offsetLeft;
   const right = to.offsetWidth - from.offsetWidth - left;
   const move = (edge: 'left' | 'right', px: number, front: boolean) =>
-    to.animate({ [edge]: [`${px}px`, '0px'] }, { duration: front ? 240 : 380, easing: 'cubic-bezier(.2, .8, .2, 1)', pseudoElement: '::before' });
+    to.animate({ [edge]: [`${px}px`, '0px'] }, { duration: front ? 240 : 320, easing: 'cubic-bezier(.2, .8, .2, 1)', pseudoElement: '::before' });
   move('left', left, left > 0);
   move('right', right, left < 0);
 }
 
-/** Enlarged text makes the menu's labels grow only as far as all of them still fit side by side. The label's font size multiplies by --fit. */
+/** Enlarged text makes the menu's labels grow only as far as the longest still fits its column. The label's font size multiplies by --fit. */
 export function useFit(current?: string) {
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -26,8 +26,8 @@ export function useFit(current?: string) {
     const read = () => {
       const { style } = menu;
       style.setProperty('--fit', '1');
-      const wide = labels.reduce((sum, label) => sum + label.getBoundingClientRect().width, 0);
-      const room = menu.clientWidth - 2 * parseFloat(getComputedStyle(menu).paddingLeft) - 9 * labels.length; // 4px of padding at each side, and 1 to spare
+      const wide = Math.max(...labels.map((label) => label.getBoundingClientRect().width));
+      const room = (menu.clientWidth - 2 * parseFloat(getComputedStyle(menu).paddingLeft)) / labels.length - 6; // 3px free at each side of a label
       if (wide > room) style.setProperty('--fit', `${room / wide}`);
     };
     read();

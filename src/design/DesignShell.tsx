@@ -34,13 +34,15 @@ interface DesignShellProps {
   controls?: ReactNode;
 }
 
+const CALENDAR = 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M3 9h18 M8 2v3 M16 2v3 M9 15l2 2 4-4';
 const ICON_PATHS = {
-  central: 'M3 11l9-8 9 8 M5 9.5V21h5v-6h4v6h5V9.5',
-  licoes: 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 15l2 2 5-5',
-  tasks: 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 15l2 2 5-5',
-  provas: 'M9 3h6v4H9z M8 5H5v16h14V5h-3 M8 11h8 M8 15h8',
-  notas: 'M3 5a10 10 0 0 1 9 2 10 10 0 0 1 9-2v14a10 10 0 0 0-9 2 10 10 0 0 0-9-2z M12 7v14',
-  avisos: 'M3 10v4h4l10 4V6L7 10H3z M7 14l2 5',
+  // Lucide (ISC), the same as on the site
+  central: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  licoes: CALENDAR,
+  tasks: CALENDAR,
+  provas: 'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01',
+  notas: 'M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z',
+  avisos: 'M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8',
   account: 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
   exit: 'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h11',
 } satisfies Record<string, string>;
@@ -49,7 +51,7 @@ function NavIcon({ name, size = 22 }: { name: string; size?: number }) {
   const path = ICON_PATHS[name as keyof typeof ICON_PATHS] ?? ICON_PATHS.central;
   return (
     <svg aria-hidden="true" className="lp-design-nav-icon" viewBox="0 0 24 24" width={size} height={size} fill="none"
-      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={path} />
     </svg>
   );
@@ -105,7 +107,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
       </header>
       {/* before the page, so that the keyboard reaches the sections first; it stays fixed at the bottom */}
       <nav aria-label={t('Seções')} className="lp-design-tabbar">
-        <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
+        <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
           {sections.map((section) => (
             <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
               <NavIcon name={section.id} />

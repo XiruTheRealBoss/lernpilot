@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
@@ -124,6 +124,17 @@ function whenLabel(task: NormalizedTask): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
+/** A ticked lesson leaves its list, so the second tap of a double tap would tick the next one. The keyboard has no such taps (detail 0). */
+let lastTap = 0;
+const dropSecondTap = (e: MouseEvent) => {
+  const gap = e.timeStamp - lastTap;
+  if (!e.detail) return;
+  lastTap = e.timeStamp;
+  if (gap < 20 || gap > 400) return; // under 20 ms it is the same tap, passed on from the label to its box
+  e.preventDefault();
+  e.stopPropagation();
+};
+
 export function TaskRow({ task, done, accent, when, mark, action, onToggle }: Pick<TaskRowViewProps, 'task' | 'done' | 'accent' | 'when' | 'mark' | 'action'> & { onToggle?: (taskId: string) => void }) {
   const isCompleted = useTasksStore((state) => state.isCompleted(task.id));
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
@@ -160,7 +171,7 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
     <li data-task={task.id} className="scroll-my-20">
       <div className="relative flex items-center gap-1">
         {mark || examNotice ? <span className="grid min-h-11 w-11 shrink-0 place-items-center text-xs font-bold text-primaria">{mark ?? t('Prova')}</span>
-          : <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center">
+          : <label onClickCapture={dropSecondTap} className="grid min-h-11 w-[44px] shrink-0 cursor-pointer place-items-center">
           <CheckCircle checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })} />
         </label>}

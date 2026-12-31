@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { t } from '../../i18n'
 import * as THREE from 'three'
 import { disposeObjects, loadLocalModel } from './modelLifecycle'
 
@@ -313,7 +314,7 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
           </span>
         </div>
       </div>
-      {!out && <button type="button" className="lp-landing-intro-skip" onClick={() => setStage('out')}>Pular introdução</button>}
+      {!out && <button type="button" className="lp-landing-intro-skip" onClick={() => setStage('out')}>{t('Pular introdução')}</button>}
     </div>
   )
 }

@@ -139,7 +139,10 @@ function DevicePreview() {
 
 /** Hero and steps follow the scroll timing of the approved reference. */
 function HeroCopy({ children }: { children: ReactNode }) {
-  const still = useReducedMotion();
+  const copy = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false); // with large text the buttons are below the fold: they must not fade on the way to them
+  useEffect(() => setTall(copy.current!.offsetHeight > window.innerHeight * 0.8), []);
+  const still = useReducedMotion() || tall;
   const { scrollY } = useScroll();
   const opacity = useTransform(scrollY, [0, 420], [1, 0]);
   const y = useTransform(scrollY, [0, 420], [0, -110]);
@@ -147,7 +150,7 @@ function HeroCopy({ children }: { children: ReactNode }) {
 
   return (
     <div className="lp-design-hero-copy">
-      <motion.div className="lp-landing-hero-content" style={still ? undefined : { opacity, y, scale }}>
+      <motion.div ref={copy} className="lp-landing-hero-content" style={still ? undefined : { opacity, y, scale }}>
         {children}
       </motion.div>
     </div>

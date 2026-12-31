@@ -214,7 +214,7 @@ export function HomeView({
 /** A title over a hairline and its rows, with no card around them. The rows' checkboxes and chevrons line up with the title's edges. */
 const Group = ({ title, late, side, children }: { title: string; late?: boolean; side?: ReactNode; children: ReactNode }) => (
   <section>
-    <div className="flex min-h-9 items-center justify-between gap-3 border-b border-borda pb-1.5">
+    <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 border-b border-borda pb-1.5">
       <h2 tabIndex={-1} className={`text-[.9375rem] font-bold ${late ? 'text-urgente' : 'text-texto'}`}>{title}</h2>
       {typeof side === 'number' ? side > 1 && <span className="text-sm tabular-nums text-texto-suave">{side}</span> : side}
     </div>
@@ -274,7 +274,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
                 document.getElementById(`dia-${day.date.getDate()}`)?.focus({ preventScroll: true }); // This button leaves the page.
                 setPicked(null);
               }}>
-                <span className="flex min-h-8 items-center gap-1.5 rounded-full border border-current px-3 group-hover:underline">
+                <span className="flex min-h-8 items-center gap-1.5 rounded-full border border-current px-3 text-left group-hover:underline">
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
                   {t('Ver a semana toda')}
                 </span>

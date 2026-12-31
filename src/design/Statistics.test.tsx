@@ -1,9 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { mockTasks } from '../data/mockTasks';
 import { useStudyStore } from '../hooks/useStudy';
 import { useTasksStore } from '../hooks/useTasks';
 import { Statistics } from './Statistics';
+
+// The demo's lessons are due at 23:59 and get their dates on import: in the last minute of the day two are late, not one.
+vi.hoisted(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) }));
+afterAll(() => { vi.useRealTimers(); });
 
 const tile = (label: string) => screen.getAllByText(label)[0].parentElement!;
 

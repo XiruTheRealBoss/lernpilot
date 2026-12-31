@@ -124,13 +124,15 @@ function whenLabel(task: NormalizedTask): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
-/** A ticked lesson leaves its list, so the second tap of a double tap would tick the next one. The keyboard has no such taps (detail 0). */
-let lastTap = 0;
+/** A ticked lesson leaves its list, so the second tap of a double tap, on the same spot, would tick the next one. The keyboard has no such taps (detail 0). */
+let lastTap = { timeStamp: 0, clientX: 0, clientY: 0 };
 const dropSecondTap = (e: MouseEvent) => {
-  const gap = e.timeStamp - lastTap;
   if (!e.detail) return;
-  lastTap = e.timeStamp;
-  if (gap < 20 || gap > 400) return; // under 20 ms it is the same tap, passed on from the label to its box
+  const { timeStamp, clientX, clientY } = e;
+  const gap = timeStamp - lastTap.timeStamp;
+  const sameSpot = Math.hypot(clientX - lastTap.clientX, clientY - lastTap.clientY) < 22;
+  lastTap = { timeStamp, clientX, clientY };
+  if (!sameSpot || gap < 20 || gap > 500) return; // under 20 ms it is the same tap, passed on from the label to its box
   e.preventDefault();
   e.stopPropagation();
 };

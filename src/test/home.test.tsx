@@ -44,7 +44,7 @@ describe('integrated Home dashboard', () => {
     expect(screen.getAllByRole('button', { name: /^Detalhes de / })).toHaveLength(8);
   });
 
-  it('offers undo for five seconds after a lesson is ticked', () => {
+  it('offers undo for eight seconds after a lesson is ticked', () => {
     render(<Home loading={false} tasks={[task('Today', new Date(2026, 10, 27, 15))]} />);
     const tick = () => fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar "Today" como feita' }));
     tick();
@@ -53,7 +53,7 @@ describe('integrated Home dashboard', () => {
     expect(useTasksStore.getState().completedIds).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     tick();
-    act(() => { vi.advanceTimersByTime(5000); });
+    act(() => { vi.advanceTimersByTime(8000); });
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     expect(useTasksStore.getState().completedIds).toEqual(['Today']);
   });

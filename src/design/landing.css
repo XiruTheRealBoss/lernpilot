@@ -115,6 +115,9 @@
   80% { stroke-dashoffset: 0; opacity: .65; }
   100% { opacity: 0; }
 }
+.lp-landing-language { position: relative; }
+.lp-landing-language .lp-design-language { border-color: #ffffff42; }
+.lp-landing-language > span { display: none; }
 @media (max-width: 1023px) {
   .lp-landing-resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -123,7 +126,8 @@
   .lp-landing-resource-grid { column-gap: 1rem; }
   .lp-design-topbar { flex-wrap: wrap; gap: .5rem; padding-inline: 1rem; }
   .lp-design-topbar .lp-design-button { padding-inline: .875rem; }
-  .lp-design-topbar .lp-design-language { width: 5rem; padding-inline: .25rem; }
+  .lp-design-topbar .lp-design-language { width: 3.5rem; appearance: none; -webkit-text-fill-color: transparent; }
+  .lp-landing-language > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .125rem; font-size: .875rem; font-weight: 600; pointer-events: none; }
   .lp-design-landing-footer .lp-design-brand { display: flex; width: max-content; }
   /* A phone has no computer to open. */
   .lp-design-landing #tela { display: none; }

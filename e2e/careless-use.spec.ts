@@ -36,3 +36,15 @@ test('a grade off the scale is explained while it is typed', async ({ page }) =>
   await page.getByLabel(/Testar uma nota/).fill('-5');
   await expect(page.getByText('Digite um número de 0 a 10.')).toBeVisible();
 });
+
+test('quick ticks on different lessons all count', async ({ page }) => {
+  await page.goto('/tarefas');
+  const open = page.locator('main input[type=checkbox]:enabled:not(:checked)');
+  await expect(open.nth(2)).toBeVisible();
+  const before = await open.count();
+  // from the last to the first: a ticked lesson then moves none of those still to tick
+  const spots = [];
+  for (const i of [2, 1, 0]) spots.push((await open.nth(i).boundingBox())!);
+  for (const box of spots) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(open).toHaveCount(before - 3);
+});

@@ -113,7 +113,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
   const [undoId, setUndoId] = useState<string | null>(null);
   useEffect(() => {
     if (!undoId) return;
-    const timer = window.setTimeout(() => setUndoId(null), 5000);
+    const timer = window.setTimeout(() => setUndoId(null), 8000);
     return () => window.clearTimeout(timer);
   }, [undoId]);
   const moveFocus = useRef<(() => void) | null>(null);
@@ -270,7 +270,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
         <div className="space-y-6">
           {day ? <>
             <Group title={dayTitle(day.date)} side={
-              <button type="button" className="group -my-1.5 grid min-h-11 shrink-0 place-items-center text-sm font-semibold text-primaria" onClick={() => {
+              <button type="button" className="group -my-1.5 grid min-h-11 place-items-center text-sm font-semibold text-primaria" onClick={() => {
                 document.getElementById(`dia-${day.date.getDate()}`)?.focus({ preventScroll: true }); // This button leaves the page.
                 setPicked(null);
               }}>

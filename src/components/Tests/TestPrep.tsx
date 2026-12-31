@@ -96,9 +96,9 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
 function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void }) {
   const days = getDaysRemaining(task.dueDate);
   return (
-    <article className="flex items-center gap-3 rounded-card border border-borda bg-card p-3 sm:px-5">
+    <article className="flex flex-wrap items-center gap-3 rounded-card border border-borda bg-card p-3 sm:px-5">
       {days !== null && <DaysTile days={days} />}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="break-words font-semibold text-texto">{t('Prova de {subject}', { subject: task.courseName })}</h2>
         <p className="text-sm text-texto-suave">{task.dueDate ? formatWeekdayDate(task.dueDate) : t('Sem data')}</p>
         <p className="break-words text-sm text-texto-suave">{task.fromAnnouncement ? t('Encontrada num aviso do professor.') : task.title}</p>

@@ -5,7 +5,7 @@ import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
 import './landing.css';
-import { t, tx } from '../i18n';
+import { language, t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
 
 const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
@@ -197,7 +197,14 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
             <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <LanguageSelect className="lp-design-language" />
+            {/* On a phone only the code of the language shows ("PT"): its full name does not fit beside the brand. */}
+            <span className="lp-landing-language">
+              <LanguageSelect className="lp-design-language" />
+              <span aria-hidden="true">
+                {language().slice(0, 2).toUpperCase()}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+              </span>
+            </span>
             <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
           </div>
         </nav>

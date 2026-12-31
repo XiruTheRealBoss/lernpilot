@@ -64,7 +64,7 @@ export function TargetField({ label = t('Meta'), initial, scale, disabled, onCha
       }}
       onBlur={commit}
       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(); } }} />
-    {invalid && <p id={`${id}-error`} role="alert" className="text-sm">{t('Digite um número de {min} a {max}.', { min: display(scale.min), max: display(scale.max) })}</p>}
+    {invalid && <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-urgente">{t('Digite um número de {min} a {max}.', { min: display(scale.min), max: display(scale.max) })}</p>}
   </div>;
 }
 

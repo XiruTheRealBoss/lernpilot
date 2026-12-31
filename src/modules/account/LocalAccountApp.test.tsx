@@ -85,8 +85,42 @@ describe('separate local account surface', () => {
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você ainda não saiu');
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
+    vi.mocked(accountClient.logout).mockResolvedValue();
+    fireEvent.click(screen.getByRole('button', { name: 'Sair de novo' }));
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(accountClient.logout).toHaveBeenLastCalledWith(a.id);
+  });
+
+  it('treats a refused sign-out as done only when the server knows nobody any more', async () => {
+    vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(403, 'CSRF_DENIED', 'x'));
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByRole('button', { name: 'Sair de novo' })).toBeEnabled();
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'SESSION_EXPIRED', 'x'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair de novo' }));
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+  });
+
+  it('deletes the account only with the box ticked and the password, then shows nothing of it', async () => {
+    const remove = vi.spyOn(accountClient, 'deleteAccount').mockRejectedValueOnce(new ApiError(403, 'PASSWORD_WRONG', 'A senha não está certa.')).mockResolvedValue();
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    const data = screen.getByRole('region', { name: 'Seus dados' });
+    const form = within(data).getByRole('checkbox', { hidden: true }).closest('form')!;
+    const password = form.querySelector<HTMLInputElement>('input[type=password]')!;
+    expect(within(form).getByRole('checkbox', { hidden: true })).toBeRequired();
+    fireEvent.change(password, { target: { value: 'errada' } });
+    fireEvent.submit(form);
+    expect(await within(data).findByRole('alert')).toHaveTextContent('A senha não está certa.');
+    expect(password).toHaveValue('');
+    fireEvent.change(password, { target: { value: 'certa' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText('A conta e os dados dela foram apagados.')).toBeInTheDocument();
+    expect(remove).toHaveBeenLastCalledWith('certa', a.id);
+    expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
   });
 
   it('ignores a late mutation result after another tab changes the account', async () => {

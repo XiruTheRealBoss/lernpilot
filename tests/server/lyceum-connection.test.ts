@@ -5,7 +5,7 @@ import { createLyceumConnection } from '../../server/grading/lyceum-connection.t
 
 const credentials = { username: 'aluno@example.test', password: 'SEGREDO' };
 const minutes = (count: number) => count * 60_000;
-const read = (changed = true) => ({ state: 'read', grades: 4, undated: 2, seconds: 3.1, changed });
+const read = (changed = true) => ({ state: 'read', grades: 4, undated: 2, seconds: 3.1, changed, student: '•••345' });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -101,4 +101,21 @@ it('macht nach drei falschen Passwörtern eine Pause und versucht nie von selbst
   vi.advanceTimersByTime(minutes(16));
   expect(launch).toHaveBeenCalledTimes(3);
   expect(signIn()).toEqual({ state: 'signing_in' });
+});
+
+it('zählt jeden Versuch vor dem Absenden, auch abgebrochene und über Konten hinweg', () => {
+  const { children, launch, lyceum } = setup();
+  const attempt = (owner: string, username: string) => lyceum.signIn(owner, { username, password: 'x' }, () => true);
+  for (const owner of ['a', 'b', 'c']) { attempt(owner, 'Ana.Teste'); lyceum.cancel(owner); }
+  expect(() => attempt('d', ' ana.teste ')).toThrow(expect.objectContaining({ code: 'PORTAL_PAUSED' }));
+  expect(launch).toHaveBeenCalledTimes(3);
+  for (let index = 0; index < 3; index += 1) { attempt('e', `login-${index}`); lyceum.cancel('e'); }
+  expect(() => attempt('e', 'login-9')).toThrow(expect.objectContaining({ code: 'PORTAL_PAUSED' }));
+  // A right password gives the attempt back.
+  for (let index = 0; index < 5; index += 1) {
+    attempt('f', 'richtig');
+    children.at(-1)!.emit('message', { state: 'reading' });
+    lyceum.cancel('f');
+  }
+  expect(launch).toHaveBeenCalledTimes(11);
 });

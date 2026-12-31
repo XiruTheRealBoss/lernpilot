@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
+import { AccountData } from './AccountData';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
@@ -34,6 +35,7 @@ function linkedPage(event: MouseEvent) {
 }
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
+const notSignedOut = 'Você ainda não saiu: o servidor não respondeu. Não deixe este computador assim. Tente sair de novo.';
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
 export default function LocalAccountApp({
@@ -49,6 +51,8 @@ export default function LocalAccountApp({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [title, setTitle] = useState('');
+  /** Account whose sign-out the server has not confirmed yet. */
+  const [leaving, setLeaving] = useState<string>();
   const generation = useRef(0);
   // Counts task changes so that a slower reading never replaces a newer state.
   const taskVersion = useRef(0);
@@ -230,10 +234,21 @@ export default function LocalAccountApp({
   const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
   const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
   function logout() {
-    const expectedUserId = identity.current?.id;
+    const expectedUserId = identity.current?.id ?? leaving;
     clearAccount(); signalPrevious.current = null;
     signal.current?.publish('signed-out');
-    if (expectedUserId) void action(async () => { await accountClient.logout(expectedUserId); }, false);
+    if (expectedUserId) void action(async () => {
+      try { await accountClient.logout(expectedUserId); } catch (failure) {
+        const code = failure instanceof ApiError ? failure.code : '';
+        // The server has already ended this session; only the login service did not answer.
+        if (code === 'LOGOUT_REVOCATION_UNCONFIRMED') { setLeaving(undefined); setError('Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.'); return; }
+        // Refused as expired or changed: ask who is signed in, which also renews the protection code.
+        const current = sessionInvalid(failure) || code === 'CSRF_DENIED'
+          ? await accountClient.me().catch((next: unknown) => sessionInvalid(next) ? null : undefined) : undefined;
+        if (current === undefined || current?.id === expectedUserId) { setLeaving(expectedUserId); setError(notSignedOut); return; }
+      }
+      setLeaving(undefined);
+    }, false);
   }
   if (user && !loading && locked) return (
     <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account">
@@ -303,12 +318,25 @@ export default function LocalAccountApp({
               </li>)}
             </ul>
           </section>
+          <AccountData owner={user.id} onError={handleError} onDeleted={() => {
+            clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
+            setError('A conta e os dados dela foram apagados.');
+          }} />
           <p className="text-sm">Somente dados fictícios.</p>
           <a href="/?demo">Abrir demonstração offline separada</a>
         </div>
       </DesignShell>
     );
   }
+  if (leaving) return (
+    <main className="mx-auto max-w-xl p-6">
+      <section aria-label="Saída não confirmada" className="lp-protected-card space-y-4">
+        <h1 className="text-xl font-semibold">Você ainda não saiu</h1>
+        {error && <p role="alert" className="lp-account-error">{error}</p>}
+        <button className={button} disabled={busy} onClick={logout}>{busy ? 'Aguarde…' : 'Sair de novo'}</button>
+      </section>
+    </main>
+  );
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
   return (

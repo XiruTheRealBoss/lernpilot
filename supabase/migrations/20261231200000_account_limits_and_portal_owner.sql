@@ -1,0 +1,134 @@
+begin;
+
+-- A reading belongs to one student of the portal. The connection carries a slow, salted fingerprint
+-- of the student code in the report card's address, never the code itself.
+alter table public.portal_deliveries drop constraint portal_deliveries_connection_check;
+alter table public.portal_deliveries add constraint portal_deliveries_connection_check
+  check (connection ~ '^(fixture-[a-z0-9-]{1,40}|lyceum-local|lyceum-[0-9a-f]{24})$');
+
+-- Set with the first confirmed import and kept, also when its subjects are deleted later.
+alter table public.portal_deliveries add column bound boolean not null default false;
+update public.portal_deliveries d set bound = true
+  where d.connection <> 'lyceum-local' and exists (select 1 from public.portal_links l where l.owner_id = d.owner_id);
+create function private.bind_portal_student() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.portal_deliveries set bound = true where owner_id = new.owner_id and not bound;
+  return null;
+end;
+$$;
+revoke all on function private.bind_portal_student() from public, anon, authenticated, service_role;
+create trigger bind_portal_student after insert on public.portal_links
+  for each row execute function private.bind_portal_student();
+
+-- Same as before, except for the end: a reading of another student replaces one that was never
+-- confirmed, and is refused with its own code afterwards. The row lock puts it in line with a confirmation.
+create or replace function public.deliver_portal_batch(p_owner uuid, p_batch jsonb, p_notices jsonb default '[]'::jsonb)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if p_batch->>'schemaVersion' is distinct from '1'
+    or jsonb_typeof(p_batch->'subjects') is distinct from 'array'
+    or jsonb_typeof(p_batch->'periods') is distinct from 'array'
+    or jsonb_typeof(p_batch->'grades') is distinct from 'array'
+    -- Portal rules and categories are not imported yet; refuse them instead of dropping them.
+    or p_batch->'profiles' is distinct from '[]'::jsonb
+  then raise exception using errcode = '22023', message = 'Unsupported portal batch'; end if;
+  if jsonb_array_length(p_batch->'grades') > 1000 or exists (
+    select 1 from jsonb_array_elements(p_batch->'grades') g
+    where g->'category' is distinct from 'null'::jsonb
+      or coalesce(char_length((p_batch->>'connection') || ':' || (g->>'externalId')), 121) > 120
+  ) or exists (
+    select 1 from jsonb_array_elements(p_batch->'grades') g group by g->>'externalId' having count(*) > 1
+  ) then raise exception using errcode = '22023', message = 'Unsupported portal grade'; end if;
+  insert into public.portal_deliveries as d (owner_id, connection, revision, batch, notices)
+  values (p_owner, p_batch->>'connection', (p_batch->>'revision')::integer, p_batch, p_notices)
+  on conflict (owner_id) do update
+    set connection = excluded.connection, revision = excluded.revision, batch = excluded.batch,
+      notices = excluded.notices, received_at = now()
+    where d.revision < excluded.revision and (d.connection = excluded.connection or not d.bound);
+  if found then return true; end if;
+  if exists (select 1 from public.portal_deliveries d where d.owner_id = p_owner and d.bound
+    and d.connection <> p_batch->>'connection') then
+    raise exception using errcode = '55006', message = 'Portal delivery belongs to another student';
+  end if;
+  return false;
+end;
+$$;
+
+-- The older checks measured the trimmed text only, so spaces could make a name of any size.
+-- "not valid": rows saved before keep working, every new or changed one is checked.
+alter table public.profiles add constraint profiles_display_name_size check (char_length(display_name) <= 80) not valid;
+alter table public.subjects add constraint subjects_name_size check (char_length(name) <= 120) not valid;
+alter table public.school_periods add constraint school_periods_name_size check (char_length(name) <= 120) not valid;
+alter table public.grade_entries add constraint grade_entries_label_size check (char_length(label) <= 200) not valid;
+alter table public.tasks add constraint tasks_title_size check (char_length(title) <= 200) not valid;
+alter table public.exams add constraint exams_title_size check (char_length(title) <= 200) not valid;
+alter table public.calendar_events add constraint calendar_events_title_size check (char_length(title) <= 200) not valid;
+
+-- How many rows one student may keep. Counted once per statement; the lock makes parallel requests wait in line.
+create function private.limit_rows() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid; v_count bigint;
+begin
+  for v_owner in select distinct owner_id from added loop
+    perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || v_owner::text, 0));
+    execute format('select count(*) from public.%I where owner_id = $1', tg_table_name) into v_count using v_owner;
+    if v_count > tg_argv[0]::bigint then
+      raise exception using errcode = '54000', message = 'Row limit reached';
+    end if;
+  end loop;
+  return null;
+end;
+$$;
+revoke all on function private.limit_rows() from public, anon, authenticated, service_role;
+
+do $$
+declare v_limit record;
+begin
+  for v_limit in select * from (values ('subjects', 200), ('school_periods', 100), ('grade_entries', 5000), ('tasks', 2000),
+    ('exams', 1000), ('calendar_events', 2000), ('learning_evidence', 10000), ('grading_profiles', 1000)) as t(name, rows) loop
+    execute format('create trigger limit_rows after insert on public.%I referencing new table as added
+      for each statement execute function private.limit_rows(%L)', v_limit.name, v_limit.rows);
+  end loop;
+end;
+$$;
+
+-- Everything stored about the signed-in student. Row level security decides what that is.
+create function public.export_own_data() returns jsonb language plpgsql stable security invoker set search_path = '' as $$
+declare v_result jsonb := '{}'::jsonb; v_rows jsonb; v_table text;
+begin
+  if (select auth.uid()) is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  foreach v_table in array array['subjects', 'school_periods', 'grade_entries', 'grading_profiles', 'grade_targets', 'tasks',
+    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from public.%I t where t.owner_id = $1', v_table)
+      into v_rows using (select auth.uid());
+    v_result := v_result || jsonb_build_object(v_table, v_rows);
+  end loop;
+  select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) into v_rows from public.profiles p;
+  return v_result || jsonb_build_object('profiles', v_rows);
+end;
+$$;
+revoke all on function public.export_own_data() from public, anon, authenticated, service_role;
+grant execute on function public.export_own_data() to authenticated;
+
+-- Deletes the signed-in student's own account, and every row with it. It takes no name or id: only
+-- the caller can be deleted, and only with the password typed in the last five minutes.
+create function public.delete_own_account() returns void language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select auth.uid());
+begin
+  if v_owner is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  if not exists (select 1 from auth.sessions s where s.id = ((select auth.jwt())->>'session_id')::uuid
+    and s.user_id = v_owner and s.created_at > now() - interval '5 minutes')
+    or not exists (select 1 from jsonb_array_elements(coalesce((select auth.jwt())->'amr', '[]'::jsonb)) a
+      where a->>'method' = 'password' and (a->>'timestamp')::bigint > extract(epoch from now()) - 300) then
+    raise exception using errcode = '42501', message = 'Sign in again first';
+  end if;
+  delete from auth.users where id = v_owner;
+end;
+$$;
+revoke all on function public.delete_own_account() from public, anon, authenticated, service_role;
+grant execute on function public.delete_own_account() to authenticated;
+
+commit;

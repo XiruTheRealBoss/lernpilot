@@ -59,9 +59,9 @@ export const portalConnection = z.discriminatedUnion('state', [
   z.strictObject({ state: z.enum(['unavailable', 'idle', 'signing_in', 'reading']) }),
   /** Signed in to the portal until the student leaves LernPilot. changedAt moves only when the report card changed. */
   z.strictObject({ state: z.literal('connected'), grades: z.number().int().min(0), undated: z.number().int().min(0),
-    seconds: z.number().min(0).nullable(), checkedAt: z.iso.datetime(), changedAt: z.iso.datetime() }),
+    seconds: z.number().min(0).nullable(), /** Last characters of the student's code. */ student: z.string().max(8), checkedAt: z.iso.datetime(), changedAt: z.iso.datetime() }),
   z.strictObject({ state: z.literal('failed'),
-    reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'database', 'stopped']) }),
+    reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'other_student', 'database', 'stopped']) }),
 ]);
 export type PortalConnection = z.infer<typeof portalConnection>;
 /** Used once to sign in to the portal. Never stored, logged or sent back. */

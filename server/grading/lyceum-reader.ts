@@ -1,3 +1,4 @@
+import { scryptSync } from 'node:crypto';
 import type { Browser, BrowserContext, Locator, Response } from '@playwright/test';
 import type { LyceumOptions, LyceumReport } from './lyceum-format.ts';
 
@@ -23,7 +24,7 @@ export function isReadable(portal: string, method: string, address: string): boo
 /** Names of the fields without any value, to compare the real format with our assumption. */
 export function fieldNames(value: unknown, depth = 0): unknown {
   if (Array.isArray(value)) return value.length ? [fieldNames(value[0], depth + 1)] : [];
-  if (isObject(value)) return depth > 6 ? '…' : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fieldNames(item, depth + 1)]));
+  if (isObject(value)) return depth > 6 ? '…' : Object.fromEntries(Object.entries(value).map(([key, item]) => [/^\w{1,40}$/.test(key) ? key : '#', fieldNames(item, depth + 1)]));
   return value === null ? 'null' : typeof value;
 }
 
@@ -32,12 +33,14 @@ export function maskedPath(portal: string, method: string, address: string): str
   const url = new URL(address);
   const base = new URL(portal);
   if (method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}apix/`)) return null;
-  return url.pathname.slice(base.pathname.length).split('/').map(part => /^[A-Za-z-]{1,40}$/.test(part) ? part : '#').join('/');
+  // What follows a person's own address may be a login made of letters only.
+  return url.pathname.slice(base.pathname.length).split('/')
+    .map((part, index, all) => /^[A-Za-z-]{1,40}$/.test(part) && !/^(?:alunos?|pessoas?|usuarios?)$/i.test(all[index - 1] ?? '') ? part : '#').join('/');
 }
 
 /** Keeps what the portal itself sent to the student's window, in memory only. */
 export class LyceumCapture {
-  private reports: unknown[] = [];
+  private reports: { student: string | null; body: unknown }[] = [];
   private evaluations = new Map<string, Raw[]>();
   /** Masked addresses only, to find out where the portal keeps the test dates. */
   readonly paths = new Set<string>();
@@ -54,13 +57,19 @@ export class LyceumCapture {
     const { pathname } = new URL(address);
     const evaluation = EVALUATIONS.exec(pathname);
     if (evaluation) this.evaluations.set(decodeURIComponent(evaluation[1]), rows(body));
-    else if (REPORT.test(pathname)) this.reports.push(body);
+    else if (REPORT.test(pathname)) this.reports.push({ student: decodeURIComponent(/\/alunos\/([^/]{1,60})\//.exec(pathname)?.[1] ?? '') || null, body });
   }
   hasReport(): boolean { return this.report() !== null; }
   /** Several requests look like a report card. The newest one that lists the most tests is used. */
-  report(): LyceumReport | null {
+  private best() {
     const tests = (body: unknown) => rows(body).reduce((sum, row) => sum + (row.nomeDisciplina ? rows(row.provas).length : 0), 0);
-    const boletim = this.reports.reduce<unknown>((best, body) => tests(body) > 0 && tests(body) >= tests(best) ? body : best, null);
+    return this.reports.reduce<{ student: string | null; body: unknown } | null>((best, item) =>
+      tests(item.body) > 0 && tests(item.body) >= tests(best?.body) ? item : best, null);
+  }
+  /** Whose report card it is: the code in its own address. One portal login can hold several students. */
+  student(): string | null { return this.best()?.student ?? null; }
+  report(): LyceumReport | null {
+    const boletim = this.best()?.body;
     if (!boletim) return null;
     const provas = rows(boletim).flatMap(row => {
       const items = this.evaluations.get(String(row.codDisciplina ?? rows(row.provas)[0]?.codDisciplina ?? ''));
@@ -77,7 +86,7 @@ export class LyceumCapture {
   }
   get evaluatedSubjects(): number { return this.evaluations.size; }
   structure() {
-    return { reports: this.reports.map(body => fieldNames(body)), evaluations: fieldNames([...this.evaluations.values()][0] ?? []) };
+    return { reports: this.reports.map(({ body }) => fieldNames(body)), evaluations: fieldNames([...this.evaluations.values()][0] ?? []) };
   }
 }
 
@@ -107,13 +116,12 @@ async function find(context: BrowserContext, wanted: RegExp): Promise<Locator[]>
   return found;
 }
 
-/** Names of school-related controls without digits, to adapt the search if the portal uses other words. */
+/** Which school words the controls use, to adapt the search. Only these words and the code's own names, never the text itself. */
 async function describeControls(context: BrowserContext): Promise<string[]> {
   const names = await Promise.all(context.pages().flatMap(page => page.frames()).map(frame => frame.locator(CONTROLS).evaluateAll(elements =>
-    elements.map(element => [element.textContent, element.getAttribute('title'), element.getAttribute('aria-label'),
-      /^[\w.$]+/.exec(element.getAttribute('ng-click') ?? '')?.[0], element.querySelector('i, span')?.className]
-      .map(part => String(part ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
-      .filter(label => label.length <= 120 && !/\d/.test(label) && /avalia|prova|nota|boletim|calend|detalh|disciplina/i.test(label))).catch(() => [])));
+    elements.map(element => [...new Set([element.textContent, element.getAttribute('title'), element.getAttribute('aria-label')].join(' ')
+      .toLowerCase().match(/avalia|prova|nota|boletim|calend|detalh|disciplina/g) ?? []), /^[\w.$]+/.exec(element.getAttribute('ng-click') ?? '')?.[0]]
+      .filter(Boolean).join(' | ')).filter(label => label && !/\d/.test(label))).catch(() => [])));
   return [...new Set(names.flat())].slice(0, 40);
 }
 
@@ -170,7 +178,10 @@ function refusal(status: number): LyceumFailureReason | null {
  */
 export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, signInTime = 25_000, readTime = 45_000 }: LyceumOptionsForWindow = {}): Promise<LyceumWindow> {
   const home = new URL(portal);
-  const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, acceptDownloads: false });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, acceptDownloads: false, serviceWorkers: 'block' });
+  // The page that sees the password talks to the portal and to nobody else.
+  await context.route(url => url.origin !== home.origin, route => route.abort());
+  await context.routeWebSocket(url => url.host !== home.host, socket => { void socket.close(); });
   const page = await context.newPage();
   let capture = new LyceumCapture();
   let submitted = false;
@@ -237,7 +248,7 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
         if (again && atSignIn()) throw new LyceumFailure('expired');
         if (now - started > readTime) {
           capture.controls = await describeControls(context);
-          throw new LyceumFailure('no_report', new URL(page.url()).hash.replace(/\d+/g, '#').split('?')[0]);
+          throw new LyceumFailure('no_report', new URL(page.url()).hash.split('?')[0].split('/').map(part => /^#?[a-z-]{0,30}$/.test(part) ? part : '#').join('/'));
         }
         // The portal sends the report card only after its page was opened.
         if (!direct && now - started > 700) {
@@ -255,7 +266,7 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
       await pause(1000);
       if (dates) await openEvaluations(context, capture, Date.now() + 60_000);
       if (dates && !capture.evaluatedSubjects) capture.controls = await describeControls(context);
-      await Promise.all(pending);
+      await Promise.race([Promise.all(pending), pause(5000)]);
       capture.seconds = Math.round((Date.now() - (capture.signedInAt ?? started)) / 100) / 10;
       return capture;
     },
@@ -263,11 +274,20 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
   };
 }
 
+/** Browser start options: no other host even gets an address. */
+export const onlyPortal = (portal = LYCEUM_PORTAL) => [`--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE ${new URL(portal).hostname}`];
+
+/** The same student of the portal always gives the same name to the same account, and the code cannot be read from it. */
+export const connectionName = (owner: string, student: string) =>
+  `lyceum-${scryptSync(student.toLowerCase(), `lernpilot:${owner}`, 12).toString('hex')}`;
+/** Enough for the student to recognise the own code, too little to use it. */
+export const maskedStudent = (student: string) => `•••${student.slice(student.length < 6 ? -1 : -3)}`;
+
 /** Calendar halves: the portal gives no dates. The student can connect them to own periods in the preview. */
-export const localReadingOptions = (year: number, now: Date): LyceumOptions => ({
-  connection: 'lyceum-local', revision: Math.floor(now.getTime() / 1000), scale: { min: 0, max: 10 },
+export const localReadingOptions = (connection: string, year: number, now: Date): LyceumOptions => ({
+  connection, revision: Math.floor(now.getTime() / 1000), scale: { min: 0, max: 10 },
   periods: [
-    { code: '1', name: `1º Semestre ${year}`, startsOn: `${year}-01-01`, endsOn: `${year}-06-30` },
-    { code: '2', name: `2º Semestre ${year}`, startsOn: `${year}-07-01`, endsOn: `${year}-12-31` },
+    { code: '1', id: `${year}-1`, name: `1º Semestre ${year}`, startsOn: `${year}-01-01`, endsOn: `${year}-06-30` },
+    { code: '2', id: `${year}-2`, name: `2º Semestre ${year}`, startsOn: `${year}-07-01`, endsOn: `${year}-12-31` },
   ],
 });

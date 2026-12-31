@@ -1,7 +1,7 @@
 import { createClient, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -20,11 +20,15 @@ function providerDto(session: Session | null): ProviderSession {
     expiresAt: session.expires_at * 1000, user: userDto(session.user) };
 }
 
+/** Too many requests say nothing about the password or the session. */
+const outage = ({ status }: { status?: number }) => !status || status === 429 || status >= 500;
+
 function databaseError(error: { code?: string } | null): never {
   switch (error?.code) {
     case '23503': case '23514': case '22007': case '22P02':
       throw new ApiError(400, 'INVALID_REFERENCE', 'Os dados ou os registros ligados a eles não são válidos.');
     case '23505': throw new ApiError(409, 'CONFLICT', 'Este registro já existe.');
+    case LIMIT_CODE: throw limitReached();
     case '42501': throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
     case 'PGRST301': case 'PGRST303': throw unauthenticated();
     default: throw unavailable();
@@ -78,7 +82,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   async register(credentials: Credentials): Promise<ProviderSession | null> {
     const { data, error } = await this.client().auth.signUp(credentials);
     if (error) {
-      if (!error.status || error.status >= 500) throw unavailable();
+      if (outage(error)) throw unavailable();
       throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');
     }
     return data.session ? providerDto(data.session) : null;
@@ -87,7 +91,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   async login(credentials: Credentials): Promise<ProviderSession> {
     const { data, error } = await this.client().auth.signInWithPassword(credentials);
     if (error) {
-      if (!error.status || error.status >= 500) throw unavailable();
+      if (outage(error)) throw unavailable();
       throw new ApiError(401, 'LOGIN_FAILED', 'Não foi possível entrar. Confira o e-mail e a senha de teste.');
     }
     return providerDto(data.session);
@@ -96,7 +100,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   async refresh(refreshToken: string): Promise<ProviderSession> {
     const { data, error } = await this.client().auth.refreshSession({ refresh_token: refreshToken });
     if (error) {
-      if (!error.status || error.status >= 500) throw unavailable();
+      if (outage(error)) throw unavailable();
       throw unauthenticated();
     }
     return providerDto(data.session);
@@ -106,7 +110,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     const client = this.client(accessToken);
     const { data, error } = await client.auth.getUser(accessToken);
     if (error) {
-      if (!error.status || error.status >= 500) throw unavailable();
+      if (outage(error)) throw unavailable();
       throw unauthenticated();
     }
     const user = userDto(data.user);
@@ -116,6 +120,17 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (profile.error) databaseError(profile.error);
     if (!profile.data) throw unauthenticated();
     return user;
+  }
+
+  async exportAccount(session: ProviderSession): Promise<Record<string, unknown>> {
+    const { data, error } = await this.client(session.accessToken).rpc('export_own_data');
+    if (error) databaseError(error);
+    return data as Record<string, unknown>;
+  }
+
+  async deleteAccount(session: ProviderSession): Promise<void> {
+    const { error } = await this.client(session.accessToken).rpc('delete_own_account');
+    if (error) databaseError(error);
   }
 
   async logout(session: ProviderSession): Promise<void> {

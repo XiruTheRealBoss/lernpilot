@@ -171,7 +171,7 @@ describe('Q3: cross-tab session invalidation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(protectedArea()).not.toBeInTheDocument();
     await waitFor(() => expect(heard).toEqual([{ type: 'lp-session-invalidated', kind: 'signed-out' }]));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você saiu neste aparelho');
     expect(screen.queryByDisplayValue('Rascunho privado')).not.toBeInTheDocument();
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
     for (const input of screen.getAllByRole('textbox')) expect(input).toHaveValue('');

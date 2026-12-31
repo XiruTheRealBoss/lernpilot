@@ -12,6 +12,10 @@ export interface InfrastructureGateway {
   refresh(refreshToken: string): Promise<ProviderSession>;
   verify(accessToken: string): Promise<AuthUser>;
   logout(session: ProviderSession): Promise<void>;
+  /** Everything stored about this account. */
+  exportAccount(session: ProviderSession): Promise<Record<string, unknown>>;
+  /** The account and every row with it. Only with a sign-in from the last minutes. */
+  deleteAccount(session: ProviderSession): Promise<void>;
   listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]>;
   createTask(session: ProviderSession, input: CreateTaskInput): Promise<TaskDto>;
   updateTask(session: ProviderSession, id: string, input: UpdateTaskInput): Promise<TaskDto | null>;

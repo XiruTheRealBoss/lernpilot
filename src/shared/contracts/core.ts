@@ -7,9 +7,14 @@ export const credentialsSchema = z.object({
   password: z.string().min(12).max(128),
 }).strict();
 
+/** Taking the data away or deleting the account needs the password again. */
+export const accountExportSchema = z.object({ password: z.string().min(1).max(128) }).strict();
+export const accountDeleteSchema = accountExportSchema.extend({ confirm: z.literal(true) }).strict();
+
 export const uuidSchema = z.string().uuid();
 const instantSchema = z.string().datetime({ offset: true })
-  .refine(value => Number.isFinite(Date.parse(value)), 'Invalid timestamp.');
+  // The offset can push the year out of what the database can write.
+  .refine(value => { const year = new Date(value).getUTCFullYear(); return year >= 1 && year <= 9999; }, 'Invalid timestamp.');
 const taskFields = {
   title: z.string().trim().min(1).max(200),
   description: z.string().max(4000),

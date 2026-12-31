@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { LyceumFailure, localReadingOptions, openLyceum } from '../server/grading/lyceum-reader.ts';
+import { connectionName, LyceumFailure, localReadingOptions, maskedStudent, onlyPortal, openLyceum } from '../server/grading/lyceum-reader.ts';
 import { readerCommand, type ReaderCommand, type ReaderMessage } from '../server/grading/lyceum-connection.ts';
 import { requireLocalUrl } from '../server/config.ts';
 import { uuidSchema } from '../src/shared/contracts/core.ts';
@@ -58,7 +58,7 @@ process.on('message', message => {
 // Without LernPilot nobody may keep the portal session.
 process.on('disconnect', stop);
 
-const browser = await chromium.launch({ headless: true, channel: 'msedge' }).catch(() => fail('browser'));
+const browser = await chromium.launch({ headless: true, channel: 'msedge', args: onlyPortal(portal) }).catch(() => fail('browser'));
 shut = () => browser.close();
 if (stopping) stop();
 const lyceum = await openLyceum(browser, { portal });
@@ -68,8 +68,11 @@ async function deliver(dates: boolean) {
   await tell({ state: 'reading' });
   const capture = await lyceum.read(dates);
   if (dates && !capture.evaluatedSubjects) describe();
+  // A report card that does not say whose it is, is never stored.
+  const student = capture.student();
+  if (!student) throw new LyceumFailure('no_report', 'student');
   const now = new Date();
-  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(now.getFullYear(), now));
+  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(connectionName(owner, student), now.getFullYear(), now));
   if (!batch.grades.length) await fail('no_grades');
   // An unchanged report card is not delivered again: an open preview stays valid.
   const content = createHash('sha256').update(JSON.stringify([{ ...batch, revision: 0 }, notices])).digest('hex');
@@ -77,11 +80,13 @@ async function deliver(dates: boolean) {
   if (changed) {
     const admin = await database.catch(() => fail('database'));
     const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
+    // The database keeps to the student whose grades were imported first.
+    if (error?.code === '55006') await fail('other_student');
     if (error || !data) await fail('database');
     delivered = content;
   }
   await tell({ state: 'read', grades: batch.grades.length, undated: notices.find(({ code }) => code === 'no_date')?.count ?? 0,
-    seconds: capture.seconds, changed });
+    seconds: capture.seconds, changed, student: maskedStudent(student) });
 }
 
 /** Field names, control names and masked addresses only. Never values or identifiers. */

@@ -6,7 +6,7 @@ import { LyceumConnect } from './LyceumConnect';
 
 const at = (minute: number) => `2027-05-01T12:${String(minute).padStart(2, '0')}:00.000Z`;
 const connected = (changed: number, checked = changed): PortalConnection =>
-  ({ state: 'connected', grades: 206, undated: 149, seconds: 4.5, changedAt: at(changed), checkedAt: at(checked) });
+  ({ state: 'connected', grades: 206, undated: 149, seconds: 4.5, student: '•••345', changedAt: at(changed), checkedAt: at(checked) });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 const tick = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });

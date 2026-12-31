@@ -11,7 +11,7 @@ export interface LyceumOptions {
   connection: string;
   revision: number;
   /** The report card names a semester only by its code. Name and dates come from the school year, never from a guess. */
-  periods: readonly { code: string; name: string; startsOn: string; endsOn: string }[];
+  periods: readonly { code: string; /** The portal's codes start again every year. With an id, last year's grades stay apart. */ id?: string; name: string; startsOn: string; endsOn: string }[];
   /** Scale of the report card, or null when it is not confirmed. An evaluation's own maximum wins. */
   scale: Scale | null;
 }
@@ -102,7 +102,7 @@ export function translateLyceumReport(report: LyceumReport, options: LyceumOptio
       if (value === undefined) return notice('invalid_grade', where);
       const period = periods.get(input.period);
       if (!period) return notice('unknown_period', where);
-      const externalId = `${subject}:${key(input.id)}`;
+      const externalId = `${subject}:${period.id ? `${key(period.id)}:` : ''}${key(input.id)}`;
       if (options.connection.length + 1 + externalId.length > KEY_LIMIT) return notice('invalid_code', where);
       if (grades.has(externalId)) return notice('duplicate', where);
       const max = grade(input.detail?.notaMaxima);
@@ -112,7 +112,7 @@ export function translateLyceumReport(report: LyceumReport, options: LyceumOptio
       if (!date && input.kind === 'assessment') notice('no_date', where);
       subjects.set(subject, { externalId: subject, name });
       usedPeriods.add(period.code);
-      grades.set(externalId, { externalId, subject, period: key(period.code), category: null, label: input.label,
+      grades.set(externalId, { externalId, subject, period: key(period.id ?? period.code), category: null, label: input.label,
         kind: input.kind, value, scale, weight: null, recordedOn: date ?? period.endsOn });
     };
 
@@ -137,7 +137,7 @@ export function translateLyceumReport(report: LyceumReport, options: LyceumOptio
     schemaVersion: 1, connection: options.connection, revision: options.revision,
     subjects: [...subjects.values()],
     periods: options.periods.filter(period => usedPeriods.has(period.code))
-      .map(({ code, ...period }) => ({ externalId: key(code), ...period })),
+      .map(({ code, id, ...period }) => ({ externalId: key(id ?? code), ...period })),
     // The portal's formula is not translated: a wrong rule would be worse than none.
     profiles: [], grades: [...grades.values()],
   });

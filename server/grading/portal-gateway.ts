@@ -4,7 +4,7 @@ import { periodRecord, subjectRecord } from '../../src/shared/contracts/grading.
 import { portalImportResult, portalNotice, portalPreview, type ConfirmPortalImport, type PortalImportResult,
   type PortalPreview, type PortalPreviewGrade } from '../../src/shared/contracts/portal-import.ts';
 import { portalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
-import { ApiError, unauthenticated, unavailable } from '../errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unauthenticated, unavailable } from '../errors.ts';
 import type { ProviderSession } from '../types.ts';
 import { comparable } from './lyceum-format.ts';
 
@@ -87,6 +87,7 @@ function dbError(error: { code?: string }): never {
   if (error.code === '55000') throw new ApiError(409, 'PORTAL_CHANGED', 'Os dados do portal mudaram. Recarregue a prévia.');
   if (error.code === '23505') throw new ApiError(409, 'PORTAL_CHANGED', 'Esta ligação já foi alterada. Recarregue a prévia.');
   if (['23503', '23514'].includes(error.code ?? '')) throw new ApiError(400, 'INVALID_REFERENCE', 'Esta ligação não é válida.');
+  if (error.code === LIMIT_CODE) throw limitReached();
   if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   if (error.code === 'PGRST301' || error.code === 'PGRST303') throw unauthenticated();
   throw unavailable();

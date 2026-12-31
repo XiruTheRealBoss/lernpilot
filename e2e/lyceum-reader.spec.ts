@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { isReadable, localReadingOptions, LYCEUM_PORTAL, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
+import { connectionName, isReadable, localReadingOptions, LYCEUM_PORTAL, maskedStudent, onlyPortal, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
 import { inventedPortal, inventedSignIn, type InventedPortal } from '../tests/fixtures/lyceum-portal.ts';
 
 test.skip(({ isMobile }) => isMobile, 'One browser is enough.');
@@ -14,7 +14,7 @@ async function withPortal(options: InventedPortal, open: (portal: string) => Pro
   const lyceum = await open(`http://127.0.0.1:${(server.address() as { port: number }).port}/aluno/`);
   try { await run(lyceum, requests); } finally { await lyceum.close(); server.closeAllConnections(); server.close(); }
 }
-const translate = (lyceum: LyceumWindow) => translateLyceumReport(lyceum.capture().report()!, localReadingOptions(2027, new Date('2027-07-01T12:00:00Z'))).batch;
+const translate = (lyceum: LyceumWindow) => translateLyceumReport(lyceum.capture().report()!, localReadingOptions(connectionName('ana', lyceum.capture().student()!), 2027, new Date('2027-07-01T12:00:00Z'))).batch;
 
 test('signs in once, reads only the report card and reads it again without the password', async ({ browser }) => {
   const options: InventedPortal = {};
@@ -25,9 +25,14 @@ test('signs in once, reads only the report card and reads it again without the p
     expect(JSON.stringify([capture, [...capture.paths]])).not.toMatch(/SEGREDO|AVISO PRIVADO|ficticio/);
     expect(JSON.stringify(capture.structure())).not.toMatch(/6,5|MATEM|DOCENTE/);
     const batch = translate(lyceum);
-    expect(batch.connection).toBe('lyceum-local');
+    expect(batch.connection).toMatch(/^lyceum-[0-9a-f]{24}$/);
+    const student = capture.student()!;
+    expect(connectionName('ana', student)).toBe(batch.connection);
+    expect([connectionName('ana', `${student}1`), connectionName('bia', student)]).not.toContain(batch.connection);
+    expect(maskedStudent('A2027012345')).toBe('•••345');
+    expect(onlyPortal()).toEqual(['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE colegiohumboldt.lyceum.com.br']);
     expect(batch.grades.map(grade => [grade.externalId, grade.value])).toEqual([
-      ['MAT-01:P1_1', 6.5], ['MAT-01:D1_1', 9], ['MAT-01:media:1', 7.75], ['POR-01:P1_1', 8.25]]);
+      ['MAT-01:2027-1:P1_1', 6.5], ['MAT-01:2027-1:D1_1', 9], ['MAT-01:2027-1:media:1', 7.75], ['POR-01:2027-1:P1_1', 8.25]]);
     options.corrected = true;
     await lyceum.read();
     expect(translate(lyceum).grades).not.toEqual(batch.grades);

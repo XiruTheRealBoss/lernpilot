@@ -209,7 +209,7 @@
   "Modo claro": "Light mode",
   "Modo escuro": "Dark mode",
   "Mostrar senha": "Show password",
-  "Muitas tentativas com login errado. Espere 15 minutos.": "Too many wrong sign-ins. Wait 15 minutes.",
+  "Muitas tentativas de entrar no portal. Espere 15 minutos.": "Too many attempts to sign in to the portal. Wait 15 minutes.",
   "Muitas tentativas. Aguarde antes de tentar novamente.": "Too many attempts. Wait before trying again.",
   "Máximo possível: {grade}": "Highest possible: {grade}",
   "Média": "Average",

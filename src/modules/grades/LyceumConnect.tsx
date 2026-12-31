@@ -12,6 +12,7 @@ const failedText: Record<Extract<PortalConnection, { state: 'failed' }>['reason'
   expired: 'O Lyceum encerrou a sua sessão. Entre de novo para continuar atualizando.',
   no_report: 'O Boletim não foi encontrado no Lyceum. Nada foi alterado.',
   no_grades: 'O Boletim do Lyceum ainda não tem notas para importar.',
+  other_student: 'Este boletim é de outro aluno. Esta conta já guarda as notas de quem importou primeiro. Nada foi alterado.',
   database: 'As notas foram lidas, mas não puderam ser guardadas neste computador.',
   stopped: 'A leitura foi interrompida. Nada foi alterado.',
 };
@@ -61,7 +62,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
       setConnection(await action());
     } catch (failure) {
       setProblem(failure instanceof ApiError && failure.code === 'PORTAL_PAUSED'
-        ? 'Muitas senhas erradas. Espere 15 minutos para o Lyceum não bloquear a sua conta.' : 'Não foi possível falar com o servidor local.');
+        ? 'Muitas tentativas de entrar. Espere 15 minutos para o Lyceum não bloquear a sua conta.' : 'Não foi possível falar com o servidor local.');
       onError(failure);
     } finally { setAsking(false); }
   }
@@ -85,6 +86,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
   if (connection.state === 'connected') return <section aria-label="Lyceum" className={`${card} lp-appear`}>
     <h2 className="font-semibold">Lyceum conectado</h2>
     <p role="status">{connection.grades} nota(s) lida(s){connection.seconds === null ? '' : ` em ${connection.seconds.toLocaleString('pt-BR')} segundos`}{connection.undated > 0 && `, ${connection.undated} sem data no portal`}. Última leitura às {time(connection.checkedAt)}.</p>
+    <p>Boletim do aluno com código terminado em <strong>{connection.student}</strong>. Se não for o seu, desconecte e não salve.</p>
     {alerts}
     <p className="text-sm text-texto-suave">Atualiza sozinho a cada 15 minutos. Ao sair do LernPilot, a conexão termina.</p>
     <div className="flex flex-wrap gap-3">
@@ -98,7 +100,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
     {connection.state === 'failed' && <p role="alert">{failedText[connection.reason]}</p>}
     {alerts}
     <form className="space-y-3" autoComplete="off" onSubmit={signIn}>
-      <label className="block space-y-1"><span>E-mail, matrícula ou CPF do Lyceum</span>
+      <label className="block space-y-1"><span>E-mail ou matrícula do Lyceum</span>
         <input className={field} name="lyceum-user" type="text" required maxLength={200} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
       <label className="block space-y-1"><span>Senha do Lyceum</span>
         <input className={field} name="lyceum-pass" type="password" required maxLength={200} autoComplete="off" /></label>

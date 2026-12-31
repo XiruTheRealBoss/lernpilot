@@ -7,6 +7,7 @@ import { display } from './gradeText';
 import { demoOverview } from './overview';
 import { Chevron, DesignPageHead } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 const decimals = (value: number, places: number) => value.toLocaleString(locale(), { minimumFractionDigits: places, maximumFractionDigits: places });
 const format = (value: number | null): string => value == null ? t('Sem nota') : decimals(value, 2);
@@ -105,7 +106,7 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
       <h2>
         <button type="button" aria-expanded={open} aria-controls={detailsId} onClick={onToggle} className="flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2.5 text-left">
           <span className="flex min-w-0 flex-1 basis-40 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="min-w-0 break-words font-semibold">{subject.nomeDisciplina}</span>
+            <span className="min-w-0 break-words font-semibold">{subjectName(subject.nomeDisciplina ?? '')}</span>
             {badge && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>{badge.text}</span>}
           </span>
           <span className="ml-auto flex items-center gap-3">

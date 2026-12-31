@@ -6,6 +6,7 @@ import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, formatTime, getWeekdayName } from '../../utils/dateUtils';
 import { CheckCircle, Chevron } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 interface AgendaProps {
   tasks: NormalizedTask[];
@@ -197,7 +198,7 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
               <span className={`block break-words leading-snug ${done || isCompleted ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
               <span className="mt-0.5 block break-words text-sm text-texto-suave">
                 {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full dark:brightness-[1.8]" style={{ background: accent }} />}
-                {task.courseName}{when && <> · <span className={done ? 'text-ok' : isCompleted ? '' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{when}</span></>}
+                {subjectName(task.courseName)}{when && <> · <span className={done ? 'text-ok' : isCompleted ? '' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{when}</span></>}
               </span>
             </span>
             {!action && <Chevron open={open} className="ml-auto" />}
@@ -259,7 +260,7 @@ export function WeekCalendarView({ days }: WeekCalendarViewProps) {
             <h3 className="font-display text-sm font-semibold text-texto">{weekday}</h3>
             <p className="mb-2 text-xs text-texto-suave">{dateLabel}</p>
             {tasks.length === 0 ? <p className="text-xs text-texto-suave">{t('Sem lições')}</p> : <ul className="space-y-2">{tasks.map((task) => (
-              <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{task.courseName}</span></li>
+              <li key={task.id} className="break-words text-xs text-texto">{task.title}<span className="block text-texto-suave">{subjectName(task.courseName)}</span></li>
             ))}</ul>}
           </div>
         ))}

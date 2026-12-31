@@ -1,6 +1,7 @@
 import type { CourseInfo, SubmissionStatus, TaskFilters, ViewMode } from '../../types';
 import { useTasksStore } from '../../hooks/useTasks';
 import { t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 interface FilterBarProps {
   courses: CourseInfo[];
@@ -58,7 +59,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
                 : 'border-borda text-texto-suave hover:bg-fundo'
             }`}
           >
-            {course.name}
+            {subjectName(course.name)}
           </button>
         ))}
       </div>

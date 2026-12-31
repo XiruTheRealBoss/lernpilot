@@ -12,6 +12,7 @@ import alexHappy from './alex-feliz.svg';
 import { Toast } from '../Layout/Toast';
 import { Chevron, DaysTile, DesignPageHead } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 interface HomeProps {
   tasks: NormalizedTask[];
@@ -231,7 +232,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
     const { task } = test;
     const saved = task?.id !== test.key; // it is already in Provas, with its plan
     const label = saved || test.days === 0 ? t('Ver prova') : t('Planejar');
-    const action = <button type="button" onClick={() => onStudy(saved || test.days === 0 ? undefined : test.key)} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[.9375rem] font-semibold text-primaria hover:underline">{label}</button>;
+    const action = <button type="button" onClick={() => onStudy(saved || test.days === 0 ? undefined : test.key)} aria-label={`${label}: ${subjectName(test.subject)}`} className="min-h-11 pr-2 text-[.9375rem] font-semibold text-primaria hover:underline">{label}</button>;
     if (task && task.daysRemaining === test.days) {
       // The checkbox stays where Lições has one too, but not on a test planned in Provas: ticking the lesson would not remove that test.
       const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
@@ -297,7 +298,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </>}
         </div>
         <div className="space-y-4">
-          {nextTests.length > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
+          {nextTests.length > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => subjectName(test.subject)).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
             className={`${card} flex w-full flex-wrap items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
             <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>

@@ -4,6 +4,7 @@ import { PrintBrandMark } from '../../design/Brand';
 import type { GradeOverview } from './overview';
 import './overview-print.css';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 /** Required on every page (docs/CONSTITUTION.md): the overview must never pass for a school document. */
 export const unofficialNotice = t('Visão geral não oficial das notas. Não é um boletim nem um documento da escola.');
@@ -30,7 +31,7 @@ function Sheet({ overview }: { overview: GradeOverview }) {
     <tbody><tr><td>
       <div className="lp-overview-hero">
         <div>
-          <h1>{overview.subject}</h1>
+          <h1>{subjectName(overview.subject)}</h1>
           <p className="lp-overview-period">{overview.period}</p>
           <p className="lp-overview-soft">{overview.periodRange && `${overview.periodRange} · `}{t('Criado em {date}', { date: overview.createdOn })}</p>
         </div>

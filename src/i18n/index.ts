@@ -1,4 +1,5 @@
 import { Fragment, createElement, type ReactNode } from 'react';
+import { subjectName } from './subjects';
 
 /** Languages of the interface, each named in its own language. Portuguese is the source text and needs no dictionary. */
 export const LANGUAGES = { 'pt-BR': 'Português', en: 'English', de: 'Deutsch', es: 'Español' } as const;
@@ -42,10 +43,10 @@ export function chooseLanguage(next: Language) {
   window.location.reload();
 }
 
-/** The Portuguese text is the key. `{name}` marks a value: t('Faltam {n} dias', { n: 3 }). */
+/** The Portuguese text is the key. `{name}` marks a value: t('Faltam {n} dias', { n: 3 }). A value called `subject` is translated too. */
 export function t(text: string, values?: Record<string, string | number>): string {
   const translated = dictionary[text] ?? text;
-  return values ? translated.replace(/\{(\w+)\}/g, (mark, name: string) => String(values[name] ?? mark)) : translated;
+  return values ? translated.replace(/\{(\w+)\}/g, (mark, name: string) => name === 'subject' && values.subject !== undefined ? subjectName(String(values.subject)) : String(values[name] ?? mark)) : translated;
 }
 
 /** Like t, for a sentence with elements inside: tx('Leia a {link}.', { link: <a href="/privacidade">…</a> }). */

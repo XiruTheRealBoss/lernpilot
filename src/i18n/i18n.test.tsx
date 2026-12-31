@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { collect, problems } from '../../scripts/i18n-keys.mjs';
 import { formatDueDate, formatTime } from '../utils/dateUtils';
 import { language, loadLanguage, locale, t, tx } from '.';
+import { subjectName } from './subjects';
 
 vi.mock('./en.json', () => ({ default: { 'Faltam {n} dias': '{n} days left', 'Leia a {link}.': 'Read the {link}.' } }));
 afterEach(async () => { localStorage.clear(); await loadLanguage('pt-BR'); });
@@ -32,6 +33,16 @@ describe('idiomas', () => {
     localStorage.setItem('lernpilot:idioma', 'xx');
     await loadLanguage();
     expect(language()).toBe('pt-BR');
+  });
+
+  it('traduz a matéria e deixa como está a que não conhece', async () => {
+    const names = ['Inglês', 'LÍNGUA PORTUGUESA', 'Física / Physik', 'Matemática II', 'Robótica'];
+    expect(names.map(subjectName)).toEqual(names);
+    await loadLanguage('de');
+    const german = ['Englisch', 'Portugiesisch', 'Physik', 'Mathe II', 'Robótica'];
+    expect(names.map(subjectName)).toEqual(german);
+    expect(german.map(subjectName)).toEqual(german);
+    expect(t('Prova de {subject}', { subject: 'Inglês' })).toContain('Englisch');
   });
 
   it('tem todos os textos nos três idiomas', () => expect(problems()).toEqual([]));

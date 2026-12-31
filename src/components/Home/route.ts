@@ -1,6 +1,7 @@
 /** The week's route on top of Início: what each of the 7 days holds, the sentences, and where the line and its labels go. */
 import type { NormalizedTask } from '../../types';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 import { examDate, isPlanned, looksLikeTest, type TestEvent } from '../../hooks/useStudy';
 import { getDaysRemaining } from '../../utils/dateUtils';
 
@@ -89,7 +90,7 @@ export const relDay = (days: number) => new Intl.RelativeTimeFormat(locale(), { 
 /** Tests planned for another day than the one this week that their lesson or notice gives now, nearest first. */
 export const movedInto = (tests: UpcomingTest[]) => tests.filter((test) => test.moved !== undefined && test.moved <= 6).sort((a, b) => a.moved! - b.moved!);
 const check = (moved: UpcomingTest[]) => {
-  if (moved.length > 1) return t('Confira estas provas. Na lição ou no aviso: {list}.', { list: moved.map((test) => `${test.subject}, ${relDay(test.moved!)}`).join('; ') });
+  if (moved.length > 1) return t('Confira estas provas. Na lição ou no aviso: {list}.', { list: moved.map((test) => `${subjectName(test.subject)}, ${relDay(test.moved!)}`).join('; ') });
   const values = { subject: moved[0].subject, when: relDay(moved[0].moved!) };
   return moved[0].task?.fromAnnouncement ? t('Confira a prova de {subject}: no aviso, ela é {when}.', values) : t('Confira a prova de {subject}: na lição, ela é {when}.', values);
 };
@@ -110,7 +111,7 @@ export const headline = (week: RouteDay[], late: number, tests: UpcomingTest[]) 
     sub: [
       today.length && homework ? `${lessonsTitle(tasks.length, late)}.` : !moved.length && busiest(week, late),
       moved.length > 0 && check(moved),
-      !moved.includes(next) && next?.days > 6 && next.days <= 14 && t('Próxima prova: {name}, em {n} dias.', { name: next.subject, n: next.days }),
+      !moved.includes(next) && next?.days > 6 && next.days <= 14 && t('Próxima prova: {name}, em {n} dias.', { name: subjectName(next.subject), n: next.days }),
     ].filter(Boolean).join(' '),
   };
 };
@@ -258,8 +259,8 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
     const kind = main ? ('test' as const) : ('stop' as const); // the last test is the destination and gets the large label
     const [size, small] = (main ? (big ? [18, 14] : [15, 13]) : big ? [14, 14] : [13, 13]).map((n) => n * zoom);
     const name = tests.length > 1 ? t('{n} provas', { n: tests.length }) : testName(tests[0]);
-    const subject = tests.length > 1 ? name : tests[0].subject; // the pin already says it is a test
-    const list = tests.length > 1 && tests.map((test) => test.subject).join(', ');
+    const subject = tests.length > 1 ? name : subjectName(tests[0].subject); // the pin already says it is a test
+    const list = tests.length > 1 && tests.map((test) => subjectName(test.subject)).join(', ');
     const plus = tasks.length ? `+${tasks.length}` : '';
     const more = [list, tasks.length > 0 && (tasks.length === 1 ? t('e {n} lição', { n: 1 }) : t('e {n} lições', { n: tasks.length }))].filter(Boolean).join(' ');
     const texts = [w, 320, 240, 180, 130].map((max) => ({ text: measure(name, size, true) <= max ? name : cut(subject, size, true, max), sub: !more || measure(more, small, false) <= max ? more : [list && cut(list, small, false, max - measure(` ${plus}`, small, false)), plus].filter(Boolean).join(' ') }));

@@ -11,6 +11,7 @@ import { useTaskClock } from '../Agenda/Agenda';
 import { movedText, upcomingTests } from '../Home/route';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave/80';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
@@ -137,7 +138,7 @@ function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void 
         <p className="text-sm text-texto-suave">{task.dueDate ? formatWeekdayDate(task.dueDate) : t('Sem data')}</p>
         <p className="break-words text-sm text-texto-suave">{task.fromAnnouncement ? t('Encontrada num aviso do professor.') : task.title}</p>
       </div>
-      <button type="button" onClick={onPlan} aria-label={t('Planejar') + ': ' + task.courseName} className="ml-auto min-h-11 shrink-0 px-2 text-sm font-bold text-primaria hover:underline">
+      <button type="button" onClick={onPlan} aria-label={t('Planejar') + ': ' + subjectName(task.courseName)} className="ml-auto min-h-11 shrink-0 px-2 text-sm font-bold text-primaria hover:underline">
         {t('Planejar')}
       </button>
     </article>
@@ -174,10 +175,11 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       className="lp-design-card space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const subject = draft.subject.trim();
+        const typed = draft.subject.trim();
+        const subject = typed === subjectName(test.subject) ? test.subject : typed; // the school's name is kept, the translation is only shown
         if (!subject) { setError(t('Digite a matéria da prova.')); return; }
         if (!validDateInput(draft.date)) { setError(t('Escolha uma data válida para a prova.')); return; }
-        const twin = tests.some((item) => item.id !== test.id && item.date === draft.date && item.subject.toLowerCase() === subject.toLowerCase());
+        const twin = tests.some((item) => item.id !== test.id && item.date === draft.date && subjectName(item.subject).toLowerCase() === subjectName(subject).toLowerCase());
         if (twin && !window.confirm(t('Você já marcou uma prova de {subject} neste dia. Salvar outra?', { subject }))) return;
         // The card below stays usable while the form is open, so the ticks come from the saved test.
         const saved = useStudyStore.getState().tests.find((item) => item.id === test.id) ?? test;
@@ -191,7 +193,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="min-w-0 text-xs text-texto-suave space-y-1 block">
           <span>{t('Matéria')}</span>
-          <input required maxLength={200} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={input} />
+          <input required maxLength={200} value={draft.subject === test.subject ? subjectName(test.subject) : draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={input} />
         </label>
         <label className="min-w-0 text-xs text-texto-suave space-y-1 block">
           <span>{t('Professor')}</span>
@@ -250,7 +252,7 @@ function TestCardView({ test, note, saved, tips, onEdit, onToggleTopic, onRemove
         <div className="flex flex-wrap items-center gap-3">
           {days !== null && <DaysTile days={days} />}
           <div className="min-w-0 flex-1 basis-40">
-            <h2 tabIndex={-1} className="break-words font-semibold text-texto outline-none">{test.subject}</h2>
+            <h2 tabIndex={-1} className="break-words font-semibold text-texto outline-none">{subjectName(test.subject)}</h2>
             <p className="break-words text-sm text-texto-suave first-letter:uppercase">
               {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
             </p>

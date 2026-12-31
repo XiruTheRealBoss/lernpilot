@@ -1,4 +1,5 @@
 import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 import type { NormalizedAnnouncement } from '../../types';
 import { Chevron } from '../../design/DesignUi';
 import '../../design/design.css';
@@ -21,7 +22,7 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
         <span className="min-w-0">
           <span className="line-clamp-3 whitespace-pre-line break-words font-semibold group-open:line-clamp-none group-open:font-normal">{announcement.text}</span>
           <span className="lp-supporting-muted mt-1 block text-xs tabular-nums">
-            {announcement.courseName}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
+            {subjectName(announcement.courseName)}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
           </span>
         </span>
         <Chevron className="group-open:rotate-90" />

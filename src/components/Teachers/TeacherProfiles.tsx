@@ -3,6 +3,7 @@ import { Chevron, DesignCard, DesignPageHead } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
 import { EMPTY_STYLE, useStudyStore, type TeacherProfile, type TeacherStyle } from '../../hooks/useStudy';
 import { t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 const input = 'lp-supporting-field';
 
@@ -53,7 +54,7 @@ function TeacherCard({ profile }: { profile: TeacherProfile }) {
       <summary className="flex min-h-11 cursor-pointer items-center gap-3 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <h2 className="!mb-0">{profile.name}</h2>
-          {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[.84375rem]">{profile.courses.join(', ')}</span>}
+          {profile.courses.length > 0 && <span className="lp-supporting-muted block text-[.84375rem]">{profile.courses.map(subjectName).join(', ')}</span>}
           {profile.tasks.length > 0 && (
             <span className="lp-supporting-muted block text-[.8125rem]">
               {profile.tasks.length === 1 ? t('{n} lição', { n: profile.tasks.length }) : t('{n} lições', { n: profile.tasks.length })}, {pending === 1 ? t('{n} pendente', { n: pending }) : t('{n} pendentes', { n: pending })}

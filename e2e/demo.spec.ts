@@ -51,7 +51,8 @@ test('isolated demo works across tabs without external requests or credentials',
   await selectSection(page, 'Provas');
   await page.getByRole('button', { name: 'Marcar prova' }).click();
   await page.getByLabel('Matéria', { exact: true }).fill('Prova fictícia A');
-  await page.getByLabel('Data', { exact: true }).fill('2026-12-10');
+  // always ahead: the form refuses a test in the past
+  await page.getByLabel('Data', { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
   await selectProfile(page, 'demo-b');

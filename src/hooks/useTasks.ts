@@ -76,7 +76,7 @@ export function holdPlaces() {
   clearTimeout(release);
   useHeld.getState().ids ??= useTasksStore.getState().completedIds; // no setState: drawing again in the middle of a tap would lose the tick
   release = setTimeout(() => {
-    movedAt = performance.now();
+    if (String(useHeld.getState().ids) !== String(useTasksStore.getState().completedIds)) movedAt = performance.now();
     useHeld.setState({ ids: null });
   }, 600);
 }

@@ -33,7 +33,12 @@ export function useFit(current?: string) {
     read();
     const watch = new ResizeObserver(read);
     for (const element of [menu, ...labels]) watch.observe(element);
-    return () => watch.disconnect();
+    const top = (event: Event) => { // the open section, tapped again, goes back to its top
+      if (!(event.target as Element).closest('[aria-current]')) return;
+      scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    menu.addEventListener('click', top);
+    return () => { watch.disconnect(); menu.removeEventListener('click', top); };
   }, []);
   useLayoutEffect(() => {
     if (bar.current) flow(bar.current);

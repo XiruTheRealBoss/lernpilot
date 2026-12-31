@@ -252,7 +252,16 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 }
 /* asked for one by one, as Safari does not know the first and would drop the glass with it */
 @media (max-width: 639px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
-@media (max-width: 639px) and (prefers-contrast: more) { .lp-design-tabbar > div { background: var(--glass-solid); } }
+@media (max-width: 639px) and (prefers-contrast: more) {
+  .lp-design-tabbar > div { background: var(--glass-solid); }
+  .lp-design-tabbar [aria-current] { font-weight: 700; }
+  .lp-design-tabbar [aria-current]::before { border: 2px solid var(--glass-on); }
+}
+@media (max-width: 639px) and (forced-colors: active) {
+  .lp-design-tabbar > div { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lp-design-tabbar [aria-current], .dark .lp-design-tabbar [aria-current] { forced-color-adjust: none; color: HighlightText; }
+  .lp-design-tabbar [aria-current]::before { background: Highlight; }
+}
 .lp-design-subnav { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -.25rem 1.5rem; padding: 0 .25rem .25rem; }
 .lp-design-subnav :is(a, button) {
   display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--lp-line);

@@ -72,11 +72,11 @@ function NavEntry({ item, current, className, label, children }: {
 /** Presentation only. Callers remain responsible for destinations and account state. */
 export function DesignShell({ active, sections, children, mode, wide = false, account, exit, controls }: DesignShellProps) {
   const contentId = useId();
-  const menu = useFit();
+  const current = sections.find((section) => section.pages.some((page) => page.id === active));
+  const menu = useFit(current?.id);
   const demo = mode === 'demo';
   const { unsaved } = useUnsaved();
   const home = sections[0]?.pages[0];
-  const current = sections.find((section) => section.pages.some((page) => page.id === active));
 
   return (
     <div className="lp-design-shell">

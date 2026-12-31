@@ -125,6 +125,20 @@ test('demo pages stay readable, ordered and easy to tap in both themes', async (
   expect(problems).toEqual([]);
 });
 
+test('the menu pill flows to the section just opened, and stays still when motion is reduced', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'the pill only exists on phones');
+  await page.goto('/central');
+  const moves = async (name: string) => {
+    await page.locator('.lp-design-tabbar').getByRole('button', { name, exact: true }).click();
+    await expect(page.locator('.lp-design-tabbar [aria-current]')).toHaveText(name);
+    return page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement === '::before').length);
+  };
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await moves('Notas')).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await moves('Provas')).toBe(0);
+});
+
 test('text at 200% keeps the menu labels apart, the title whole and the route labels as large as the rest', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'text-size-adjust only exists on phones');
   await page.emulateMedia({ reducedMotion: 'reduce' });

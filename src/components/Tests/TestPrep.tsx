@@ -188,7 +188,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
         onDone({ ...draft, subject, topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
       }}
     >
-      <h2 ref={title} tabIndex={-1} className="break-words text-lg font-semibold text-texto outline-none">{test.subject ? t('O que cai na prova de {subject}', { subject: test.subject }) : t('Marcar prova')}</h2>
+      <h2 ref={title} tabIndex={-1} className="break-words text-lg font-semibold text-texto outline-none">{test.subject ? t('O que cai na prova de {subject}', { subject: subjectName(test.subject) }) : t('Marcar prova')}</h2>
       {error && <p role="alert" className="text-sm font-semibold text-urgente">{error}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="min-w-0 text-xs text-texto-suave space-y-1 block">
@@ -225,7 +225,7 @@ function TestCard({ test, note, saved, onEdit }: { test: TestEvent; note?: strin
   return <TestCardView test={test} note={note} saved={saved} tips={styleSummary(style)} onEdit={onEdit}
     onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
     onRemove={() => {
-      if (!window.confirm(t('Apagar a prova de {subject}?', { subject: test.subject }))) return;
+      if (!window.confirm(t('Apagar a prova de {subject}?', { subject: subjectName(test.subject) }))) return;
       removeTest(test.id);
       document.getElementById('new-test')?.focus(); // the button that had the focus is gone
     }} />;

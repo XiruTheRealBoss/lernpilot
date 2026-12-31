@@ -11,12 +11,13 @@ import { groupTasks } from '../modules/school-hub/tasks';
 import type { NormalizedTask } from '../types';
 import { formatShortDate, formatWeekdayDate } from '../utils/dateUtils';
 import { t } from '../i18n';
+import { subjectName } from '../i18n/subjects';
 
 // Lessons, tests and averages come from the same demo data as the other screens. Only absences exist nowhere else.
-const subjects = demoSubjects.map((subject) => ({ label: subject.nomeDisciplina ?? '', value: statusSemestre(subject, '2', 0).media ?? 0 }));
+const subjects = demoSubjects.map((subject) => ({ label: subjectName(subject.nomeDisciplina ?? ''), value: statusSemestre(subject, '2', 0).media ?? 0 }));
 const average = subjects.reduce((sum, subject) => sum + subject.value, 0) / subjects.length;
 const attendance = [['Matemática', 2, 18], ['Português', 0, 20], ['História', 1, 16], ['Inglês', 3, 14]].map(([label, value, total]) => (
-  { label: String(label), value: Number(value), max: Number(total), figure: t('{n} de {total}', { n: value, total }) }));
+  { label: subjectName(String(label)), value: Number(value), max: Number(total), figure: t('{n} de {total}', { n: value, total }) }));
 
 function Tile({ label, value, note }: { label: string; value: ReactNode; note: string }) {
   return (

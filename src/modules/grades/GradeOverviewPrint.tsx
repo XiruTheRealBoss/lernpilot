@@ -78,7 +78,7 @@ export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
   useEffect(() => {
     if (!printing) return;
     const title = document.title;
-    document.title = t('Visão geral não oficial - {subject}', { subject: overview.subject });
+    document.title = t('Visão geral não oficial - {subject}', { subject: subjectName(overview.subject) });
     const done = () => setPrinting(false);
     window.addEventListener('afterprint', done);
     return () => { window.removeEventListener('afterprint', done); document.title = title; };
@@ -90,7 +90,7 @@ export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
     window.print();
   }
   return <div>
-    <button type="button" className="min-h-11 text-sm font-semibold text-primaria underline underline-offset-4" onClick={print}>{t('Salvar {subject} em PDF', { subject: overview.subject })}</button>
+    <button type="button" className="min-h-11 text-sm font-semibold text-primaria underline underline-offset-4" onClick={print}>{t('Salvar {subject} em PDF', { subject: subjectName(overview.subject) })}</button>
     <p className="text-xs text-texto-suave">{t('Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o Lernpilot não pode apagá-lo.')}</p>
     {printing && createPortal(<Sheet overview={overview} />, document.body)}
   </div>;

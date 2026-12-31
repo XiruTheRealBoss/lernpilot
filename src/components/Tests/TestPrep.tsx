@@ -60,7 +60,7 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 
   return <View
     suggestions={suggestions} editing={editing} teachers={teachers} tests={sorted}
-    onCreate={() => setEditing({ id: crypto.randomUUID(), subject: '', teacher: '', date: '', topics: [] })}
+    onCreate={() => setEditing((open) => open && !open.subject ? open : { id: crypto.randomUUID(), subject: '', teacher: '', date: '', topics: [] })} // a second tap keeps what was typed
     onPlan={(task) => setEditing(fromTask(task))}
     onDone={(test) => { if (test) saveTest(test); setEditing(null); }}
     renderCard={(test) => <TestCard key={test.id} test={test} note={note(test)} onEdit={() => setEditing(test)} />}
@@ -79,7 +79,7 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <DesignPageHead eyebrow={t('Provas')} title={t('Próximas provas')} action={
-        <button ref={create} type="button" onClick={onCreate}
+        <button ref={create} id="new-test" type="button" onClick={onCreate}
           className="lp-supporting-button">
           {t('Marcar prova')}
         </button>
@@ -181,7 +181,11 @@ function TestCard({ test, note, onEdit }: { test: TestEvent; note?: string; onEd
   const style = useStudyStore((s) => s.teacherStyles[test.teacher]);
   return <TestCardView test={test} note={note} tips={styleSummary(style)} onEdit={onEdit}
     onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
-    onRemove={() => { if (window.confirm(t('Apagar esta prova?'))) removeTest(test.id); }} />;
+    onRemove={() => {
+      if (!window.confirm(t('Apagar esta prova?'))) return;
+      removeTest(test.id);
+      document.getElementById('new-test')?.focus(); // the button that had the focus is gone
+    }} />;
 }
 
 function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {

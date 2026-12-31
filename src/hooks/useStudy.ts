@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
-import { normalize } from '../utils/announcementParser';
+import { normalize, isCalledOff } from '../utils/announcementParser';
 import { getDaysRemaining } from '../utils/dateUtils';
 
 export type AppTab = 'central' | 'licoes' | 'provas' | 'professores' | 'notas' | 'estatisticas' | 'avisos' | 'privacidade';
@@ -123,14 +123,11 @@ const SUBJECT = String.raw`mat|port|hist|geo|fis|quim|matematica|algebra|geometr
 const LEAD = String.raw`(?:${SUBJECT}|(?:(?:n[ao]|nest[ae]|em|de|am) )?(?:${DAY})|lembr\w*(?:-se)?|nao (?:se )?esquec\w*|d?[ao]s?|uma?|nossa|sua|tem|temos|tera|teremos|ha|havera|vai ter|vamos ter|die|eine)`;
 const TEST_CLAUSE = new RegExp(String.raw`^\W*(?:${LEAD}\s+){0,6}(?:provas?|avaliac(?:ao|oes)|teste|test|simulados?|recuperac(?:ao|oes)|p[1-4]|av[1-4]|exames?|klausur(?:en)?|klassenarbeit(?:en)?|prufung(?:en)?)\b`);
 const HOMEWORK_TITLE = /^\W*(?:[ao]s? )?(?:exerc|lista|licao|licoes|tarefa|ativid|trabalh|projeto(?! de vida)|projekt|relatorio|experi|pesquisa|seminario|apresentac|entreg|estud(?!os\b)|revis|resum|resolv|traz|prepara[rct]|quest(?:ao|oes)|faz(?:er|em)?\b|faca|copi|escrev|assist|video|pagina|ler\b|leia|leitura(?! e )|ubung|aufgabe|hausaufgabe|vorbereit)/;
-const HOMEWORK_ABOUT_TEST = /\b(?:correc|corrig|korr|berichtig|refaz|refac|refeit|assina[rd]|assine|unterschr|termin(?:ar|e|ad)|finaliz|acabar|gabarito|resultados? d|notas? (?:ja )?(?:publicad|lancad|disponive))|: *resultad/;
-/** Called off, unless the same text gives it another day. */
-const TEST_OFF = /\bnao (?:ha|havera|tem|tera|teremos|vai ter) (?:a |mais )?(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)\b|\b(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)\b[^,;.!?]*\b(?:cancelad|suspens|abgesagt|entfallt|fallt aus)|\bcancelad\w* (?:a |o )?(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)\b/;
-const isOff = (title: string) => TEST_OFF.test(title) && !/remarc|adiad|transferid|nova data|verschoben/.test(title);
+const HOMEWORK_ABOUT_TEST = /\b(?:correc|corrig|korr|berichtig|refaz|refac|refeit|assina[rd]|assine|unterschr|termin(?:ar|e|ad)|finaliz|acabar|notas? (?:ja )?(?:publicad|lancad|disponive))|^\W*(?:gabarito|resultado)|\b(?:gabaritos?|resultados?) d[aeo]s? (?:\w+ )?(?:prova|avaliac|teste|simulado|exame|p[1-4]\b|av[1-4]\b)|\bgabaritos?\W*$|[:(–—-] *(?:gabaritos?|resultados?)(?: (?:ja )?(?:oficia|disponive|publicad|lancad|comentad)\w*)?\W*$/;
 /** By the title: a test word opens it or one of its clauses. When in doubt it is a lesson, which stays visible when late. */
 export const looksLikeTest = (task: Pick<NormalizedTask, 'title'>) => {
   const title = normalize(task.title);
-  return !HOMEWORK_TITLE.test(title) && !HOMEWORK_ABOUT_TEST.test(title) && !isOff(title) && title.split(/[:;,.|!?()[\]]|\s[-–—]|[-–—]\s/).some((clause) => TEST_CLAUSE.test(clause));
+  return !HOMEWORK_TITLE.test(title) && !HOMEWORK_ABOUT_TEST.test(title) && !isCalledOff(title) && title.split(/[:;,.|!?()[\]]|\s[-–—]|[-–—]\s/).some((clause) => TEST_CLAUSE.test(clause));
 };
 
 /** Reject normalized impossible dates instead of silently moving an exam to another month. */

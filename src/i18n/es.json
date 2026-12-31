@@ -454,5 +454,6 @@
   "{n} provas sem data": "{n} exámenes sin fecha",
   "{n}º semestre": "Semestre {n}",
   "{value} ({min} a {max})": "{value} ({min} a {max})",
-  "{when}, com {teacher}": "{when}, con {teacher}"
+  "{when}, com {teacher}": "{when}, con {teacher}",
+  "Não deu para salvar neste navegador. O que você mudou agora some quando esta página fechar ou recarregar.": "No se pudo guardar en este navegador. Lo que acabas de cambiar desaparece cuando esta página se cierre o se recargue."
 }

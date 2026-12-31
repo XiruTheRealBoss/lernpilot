@@ -131,8 +131,44 @@ describe('notices published on Tuesday, 29/12/2026', () => {
     'Tragam o caderno de desenho na sexta-feira.',
     'Entreguem a folha assinada na sexta.',
     'Estudem o capítulo 3 para sexta.',
+    'Façam as páginas 30 e 31 para amanhã.',
+    'Leiam o texto do livro para sexta.',
   ])('finds plural and imperative homework: %s', (text) => {
     expect(extractTasksFromAnnouncementText(text, published)).toHaveLength(1);
+  });
+
+  it.each([
+    ['Exercícios 3/4 da página 20 para sexta', '1/1/2027'],
+    ['Fazer a atividade na segunda parte do caderno para sexta', '1/1/2027'],
+    ['Lista da aula do dia 3 para amanhã', '30/12/2026'],
+    ['Tragam amanhã a lista do dia 3', '30/12/2026'],
+    ['Conforme falamos hoje, a prova é dia 15', '15/1/2027'],
+    ['Hoje vimos frações, prova na sexta', '1/1/2027'],
+    ['A prova que seria hoje passou para 15/01', '15/1/2027'],
+    ['Entregar para sexta-feira, 08/01', '8/1/2027'],
+    ['Prova hoje', '29/12/2026'],
+    ['Entregar a quinta lista de exercícios', null],
+  ])('reads the deadline, not another number or day: %s', (text, expected) => {
+    expect(day(parseDateFromText(text, published))).toBe(expected);
+  });
+
+  it('gives no deadline to a day that is over', () => {
+    const january = new Date(2027, 0, 5, 10);
+    expect(day(parseDateFromText('Vista da prova de 15/12', january))).toBe('15/12/2026');
+    expect(extractTasksFromAnnouncementText('Vista da prova de 15/12', january)[0].dueDate).toBeNull();
+  });
+
+  it('asks for nothing when a test is called off, but keeps the homework beside it', () => {
+    expect(extractTasksFromAnnouncementText('A prova de sexta foi cancelada.', published)).toEqual([]);
+    expect(extractTasksFromAnnouncementText('A prova de sexta não foi cancelada.', published)).toHaveLength(1);
+    expect(extractTasksFromAnnouncementText('A prova de sexta foi cancelada e a lista de exercícios fica para segunda.', published)
+      .map(({ dueDate }) => day(dueDate))).toEqual(['4/1/2027']);
+  });
+
+  it('finds a third lesson only when it has its own day', () => {
+    const three = 'Lista 1 de exercícios para segunda.\nRedação sobre férias para quarta.\n';
+    expect(extractTasksFromAnnouncementText(`${three}Trabalho de História para sexta.`, published)).toHaveLength(3);
+    expect(extractTasksFromAnnouncementText(`${three}O trabalho deve ter capa.`, published)).toHaveLength(2);
   });
 
   it('keeps two lessons that start alike, but not an exact repetition', () => {

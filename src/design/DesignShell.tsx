@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
 import { t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
+import { useUnsaved } from '../infrastructure/profileStorage';
 import { useFit } from './useFit';
 
 export interface DesignNavItem {
@@ -73,6 +74,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
   const contentId = useId();
   const menu = useFit();
   const demo = mode === 'demo';
+  const { unsaved } = useUnsaved();
   const home = sections[0]?.pages[0];
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
 
@@ -119,6 +121,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
             <a href="/" aria-label={t('Sair da demonstração')}>{t('Sair')}</a>
           </div>
         )}
+        {unsaved && <p role="alert" className="mx-4 mb-3 rounded-card border border-borda bg-card p-3 text-sm text-texto">{t('Não deu para salvar neste navegador. O que você mudou agora some quando esta página fechar ou recarregar.')}</p>}
         <main id={contentId} tabIndex={-1} className="lp-design-content">
           {current && current.pages.length > 1 && (
             <nav aria-label={current.label} className="lp-design-subnav">

@@ -454,5 +454,6 @@
   "{n} provas sem data": "{n} Prüfungen ohne Datum",
   "{n}º semestre": "{n}. Halbjahr",
   "{value} ({min} a {max})": "{value} ({min} bis {max})",
-  "{when}, com {teacher}": "{when}, bei {teacher}"
+  "{when}, com {teacher}": "{when}, bei {teacher}",
+  "Não deu para salvar neste navegador. O que você mudou agora some quando esta página fechar ou recarregar.": "Speichern hat in diesem Browser nicht geklappt. Deine letzte Änderung geht verloren, wenn du die Seite schließt oder neu lädst."
 }

@@ -3,7 +3,7 @@ import type { GradingResult, GradingRules } from '../../shared/contracts/grading
 import { num } from './engine';
 import { display, problemLabels } from './gradeText';
 import { isTarget, neededBase, neededGrade, type NeededGrade } from './neededGrade';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 
 const profileProblems = new Set(['invalid_profile', 'incomplete_profile', 'unknown_category_weight', 'invalid_category_weight_sum']);
 
@@ -39,7 +39,7 @@ export function TargetField({ label = t('Meta'), initial, scale, disabled, onCha
   onChange: (value: number | null) => void; onCommit?: (value: number | null) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(initial === null ? '' : String(initial).replace('.', ','));
+  const [text, setText] = useState(initial === null ? '' : initial.toLocaleString(locale(), { useGrouping: false, maximumFractionDigits: 4 }));
   const [invalid, setInvalid] = useState(false);
   const parse = (value: string): number | null | undefined => {
     try {

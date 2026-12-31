@@ -71,11 +71,18 @@ export function applyFilters(tasks: NormalizedTask[], filters: TaskFilters): Nor
 /** While the pupil is tapping, the lists stay as they were: a list that moves up would put another lesson under the next tap. */
 const useHeld = create<{ ids: string[] | null }>(() => ({ ids: null }));
 let release: ReturnType<typeof setTimeout> | undefined;
+let movedAt = -Infinity;
 export function holdPlaces() {
   clearTimeout(release);
   useHeld.getState().ids ??= useTasksStore.getState().completedIds; // no setState: drawing again in the middle of a tap would lose the tick
-  release = setTimeout(() => useHeld.setState({ ids: null }), 600);
+  release = setTimeout(() => {
+    movedAt = performance.now();
+    useHeld.setState({ ids: null });
+  }, 600);
 }
+
+/** The list moved a moment ago: this tap was aimed at what stood there before. */
+export const justMoved = (timeStamp: number) => timeStamp - movedAt < 300;
 
 /** The completed lessons as the lists show them; a lesson just tapped is saved at once, but moves only when the taps stop. */
 export function useListedIds() {

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
-import { applyFilters, holdPlaces, useListedIds, useTasksStore } from '../../hooks/useTasks';
+import { applyFilters, holdPlaces, justMoved, useListedIds, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, formatTime, getWeekdayName } from '../../utils/dateUtils';
@@ -128,6 +128,11 @@ function whenLabel(task: NormalizedTask): string {
 let lastTap = { timeStamp: 0, clientX: 0, clientY: 0 };
 const dropSecondTap = (e: MouseEvent) => {
   if (!e.detail) return;
+  if (justMoved(e.timeStamp)) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   holdPlaces();
   const { timeStamp, clientX, clientY } = e;
   const gap = timeStamp - lastTap.timeStamp;

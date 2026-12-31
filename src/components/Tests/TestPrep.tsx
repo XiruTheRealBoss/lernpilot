@@ -103,7 +103,7 @@ function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void 
         <p className="text-sm text-texto-suave">{task.dueDate ? formatWeekdayDate(task.dueDate) : t('Sem data')}</p>
         <p className="break-words text-sm text-texto-suave">{task.fromAnnouncement ? t('Encontrada num aviso do professor.') : task.title}</p>
       </div>
-      <button type="button" onClick={onPlan} aria-label={t('Planejar') + ': ' + task.courseName} className="min-h-11 shrink-0 px-2 text-sm font-bold text-primaria hover:underline">
+      <button type="button" onClick={onPlan} aria-label={t('Planejar') + ': ' + task.courseName} className="ml-auto min-h-11 shrink-0 px-2 text-sm font-bold text-primaria hover:underline">
         {t('Planejar')}
       </button>
     </article>

@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
-import { applyFilters, useTasksStore } from '../../hooks/useTasks';
+import { applyFilters, useListedIds, useTasksStore } from '../../hooks/useTasks';
 import { examDate, isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatShortDate, formatTime, formatWeekdayDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
@@ -105,6 +105,7 @@ function focusAfter(taskId: string) {
 export function Home({ tasks, loading, summary = false, view: View = summary ? StartView : HomeView, filterBar, noticeCount = 0 }: HomeProps) {
   const filters = useTasksStore((state) => state.filters);
   const completedIds = useTasksStore((state) => state.completedIds);
+  const listedIds = useListedIds();
   const toggleCompleted = useTasksStore((state) => state.toggleCompleted);
   const viewMode = useTasksStore((state) => state.viewMode);
   const tests = useStudyStore((state) => state.tests);
@@ -132,7 +133,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
   const fresh = refreshTaskTimes(tasks, now);
   const visible = summary ? fresh : applyFilters(fresh, filters);
   const activeFilters = [filters.courseId !== 'todas', filters.status !== 'todos', filters.search.trim() !== ''].filter(Boolean).length;
-  const groups = groupTasks(visible, completedIds, now);
+  const groups = groupTasks(visible, listedIds, now);
   const pending = [...groups.urgent, ...groups.week, ...groups.later];
   const week = Array.from({ length: 7 }, (_, dayOffset) => ({ date: calendarDay(now, dayOffset), offset: dayOffset,
     count: pending.filter((task) => task.daysRemaining === dayOffset).length }));
@@ -214,7 +215,7 @@ export function HomeView({
 /** A title over a hairline and its rows, with no card around them. The rows' checkboxes and chevrons line up with the title's edges. */
 const Group = ({ title, late, side, children }: { title: string; late?: boolean; side?: ReactNode; children: ReactNode }) => (
   <section>
-    <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 border-b border-borda pb-1.5">
+    <div className="flex min-h-9 flex-wrap items-center justify-between gap-3 border-b border-borda pb-1.5">
       <h2 tabIndex={-1} className={`text-[.9375rem] font-bold ${late ? 'text-urgente' : 'text-texto'}`}>{title}</h2>
       {typeof side === 'number' ? side > 1 && <span className="text-sm tabular-nums text-texto-suave">{side}</span> : side}
     </div>

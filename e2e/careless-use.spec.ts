@@ -42,9 +42,17 @@ test('quick ticks on different lessons all count', async ({ page }) => {
   const open = page.locator('main input[type=checkbox]:enabled:not(:checked)');
   await expect(open.nth(2)).toBeVisible();
   const before = await open.count();
-  // from the last to the first: a ticked lesson then moves none of those still to tick
+  // from the top down: the list must not move up between two taps, or another lesson gets the tick
   const spots = [];
-  for (const i of [2, 1, 0]) spots.push((await open.nth(i).boundingBox())!);
-  for (const box of spots) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const names = [];
+  for (const i of [0, 1, 2]) {
+    spots.push((await open.nth(i).boundingBox())!);
+    names.push((await open.nth(i).getAttribute('aria-label'))!);
+  }
+  for (const box of spots) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(250);
+  }
   await expect(open).toHaveCount(before - 3);
+  for (const name of names) await expect(open.and(page.getByLabel(name, { exact: true }))).toHaveCount(0);
 });

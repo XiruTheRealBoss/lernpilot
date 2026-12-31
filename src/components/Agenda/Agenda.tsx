@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
-import { applyFilters, useTasksStore } from '../../hooks/useTasks';
+import { applyFilters, holdPlaces, useListedIds, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, formatTime, getWeekdayName } from '../../utils/dateUtils';
@@ -62,7 +62,7 @@ export function useTaskClock(tasks: NormalizedTask[]): Date {
 export function Agenda({ tasks, loading }: AgendaProps) {
   const filters = useTasksStore((state) => state.filters);
   const viewMode = useTasksStore((state) => state.viewMode);
-  const completedIds = useTasksStore((state) => state.completedIds);
+  const completedIds = useListedIds();
   const now = useTaskClock(tasks);
 
   // Recalculate before filtering: a deadline can expire while the overdue filter is selected.
@@ -124,10 +124,11 @@ function whenLabel(task: NormalizedTask): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 
-/** A ticked lesson leaves its list, so the second tap of a double tap, on the same spot, would tick the next one. The keyboard has no such taps (detail 0). */
+/** The second tap of a double tap would untick the lesson. The keyboard has no such taps (detail 0). */
 let lastTap = { timeStamp: 0, clientX: 0, clientY: 0 };
 const dropSecondTap = (e: MouseEvent) => {
   if (!e.detail) return;
+  holdPlaces();
   const { timeStamp, clientX, clientY } = e;
   const gap = timeStamp - lastTap.timeStamp;
   const sameSpot = Math.hypot(clientX - lastTap.clientX, clientY - lastTap.clientY) < 22;

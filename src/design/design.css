@@ -106,7 +106,7 @@
   align-content: center;
   justify-items: center;
   gap: 1.5rem;
-  padding: 3rem 1.5rem;
+  padding: 3rem min(1.5rem, 7.5vw);
   text-align: center;
   animation: lp-design-rise .7s cubic-bezier(.22,.7,.2,1) both;
 }
@@ -114,13 +114,13 @@
   font-family: var(--lp-font-display);
   font-weight: 700; line-height: 1.06; letter-spacing: -.03em;
 }
-.lp-design-hero h1 { max-width: 16ch; font-size: clamp(2.5rem, 6vw, 4.75rem); text-shadow: 0 2px 50px #020a1c; }
+.lp-design-hero h1 { max-width: 16ch; font-size: clamp(min(2.5rem, 17vw), 6vw, 4.75rem); text-shadow: 0 2px 50px #020a1c; }
 .lp-design-hero p { max-width: 36rem; font-size: clamp(1rem, 2vw, 1.1875rem); color: #dbe7ff; }
 .lp-design-landing em { color: #ffad78; font-style: normal; }
 .lp-design-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .875rem; margin-top: .75rem; }
 .lp-design-button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 48px; padding: .5rem 1.5rem; border: 1px solid #ffffff42; border-radius: 100vw;
+  min-height: 48px; padding: .5rem min(1.5rem, 7.5vw); border: 1px solid #ffffff42; border-radius: 100vw;
   color: #fff; background: #ffffff0e; backdrop-filter: blur(10px);
   font-weight: 650; transition: background .2s, translate .2s;
 }

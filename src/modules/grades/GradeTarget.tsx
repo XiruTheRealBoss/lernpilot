@@ -58,7 +58,8 @@ export function TargetField({ label = t('Meta'), initial, scale, disabled, onCha
       onChange={event => {
         setText(event.target.value);
         const value = parse(event.target.value);
-        if (value !== undefined) setInvalid(false);
+        // "7," is still being typed; anything else that is no grade is said at once
+        setInvalid(value === undefined && !/^\d+[.,]$/.test(event.target.value));
         onChange(value ?? null);
       }}
       onBlur={commit}

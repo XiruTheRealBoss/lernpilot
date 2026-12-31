@@ -64,8 +64,9 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
   // Tests found in the lessons count as tests: one list, nearest first, undated ones at the end.
+  const today = toDateInput(new Date());
   const rows = [
-    ...tests.map((test) => ({ date: test.date, card: renderCard(test) })),
+    ...tests.map((test) => ({ date: test.date < today ? `99${test.date}` : test.date, card: renderCard(test) })), // past ones go last
     ...suggestions.map((task) => ({ date: toDateInput(task.dueDate) || '9999', card: <FoundTest key={task.id} task={task} onPlan={() => onPlan(task)} /> })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -112,6 +113,7 @@ function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void 
 function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: string[]; onDone: (t: TestEvent | null) => void }) {
   const [draft, setDraft] = useState(test);
   const [error, setError] = useState('');
+  const today = toDateInput(new Date());
   const [topics, setTopics] = useState(test.topics.map((topic) => topic.text).join('\n'));
 
   return (
@@ -140,7 +142,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
         </label>
         <label className="text-xs text-texto-suave space-y-1 block">
           <span>{t('Data')}</span>
-          <input required type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className={input} />
+          <input required type="date" min={test.date && test.date < today ? undefined : today} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className={input} />
         </label>
       </div>
       <label className="text-xs text-texto-suave space-y-1 block">
@@ -178,14 +180,14 @@ function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
   const close = days !== null && days >= 0 && days <= 3;
   const done = test.topics.filter((topic) => topic.done).length;
   const pct = test.topics.length ? Math.round((done / test.topics.length) * 100) : 0;
-  const when = test.date ? new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(parseDate(test.date)!) : '';
+  const when = test.date ? new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: test.date.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric' }).format(parseDate(test.date)!) : '';
 
   return (
     <article className={`flex flex-col overflow-hidden rounded-card border border-borda bg-card shadow-card sm:flex-row ${past ? 'opacity-60' : ''}`}>
       <div className="flex-1 p-5 space-y-4 min-w-0">
         <div>
-          <h2 className="text-xl font-semibold text-texto">{test.subject}</h2>
-          <p className="text-[13.5px] text-texto-suave first-letter:uppercase">
+          <h2 className="break-words text-xl font-semibold text-texto">{test.subject}</h2>
+          <p className="break-words text-[13.5px] text-texto-suave first-letter:uppercase">
             {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
           </p>
           {note && <p className="text-sm font-semibold text-texto">{note}</p>}
@@ -198,7 +200,7 @@ function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
                 <li key={i}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-texto">
                     <CheckCircle checked={topic.done} onChange={() => onToggleTopic(i)} />
-                    <span className={topic.done ? 'line-through text-texto-suave' : ''}>{topic.text}</span>
+                    <span className={`min-w-0 break-words ${topic.done ? 'line-through text-texto-suave' : ''}`}>{topic.text}</span>
                   </label>
                 </li>
               ))}

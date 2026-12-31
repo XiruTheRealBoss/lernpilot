@@ -7,7 +7,7 @@ import { t } from '../i18n';
 const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
 
 type Stage = 'fly' | 'name' | 'out';
-const SESSION_KEY = 'lernpilot:landing-intro';
+export const SESSION_KEY = 'lernpilot:landing-intro';
 const FLIGHT_MS = 3200;
 const NAME_MS = 1695;
 const EXIT_MS = 1000;

@@ -4,9 +4,10 @@ import { useLayoutEffect, useRef } from 'react';
 export function useFit() {
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const labels = [...bar.current!.querySelectorAll('span')];
+    const menu = bar.current!; // kept here: on leaving, the menu goes before the last measure
+    const labels = [...menu.querySelectorAll('span')];
     const read = () => {
-      const { style, clientWidth } = bar.current!;
+      const { style, clientWidth } = menu;
       style.setProperty('--fit', '1');
       const wide = labels.reduce((sum, label) => sum + label.getBoundingClientRect().width, 0);
       const room = clientWidth - 9 * labels.length; // 4px of padding at each side, and 1 to spare
@@ -14,7 +15,7 @@ export function useFit() {
     };
     read();
     const watch = new ResizeObserver(read);
-    for (const element of [bar.current!, ...labels]) watch.observe(element);
+    for (const element of [menu, ...labels]) watch.observe(element);
     return () => watch.disconnect();
   }, []);
   return bar;

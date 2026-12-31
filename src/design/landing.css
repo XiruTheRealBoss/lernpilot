@@ -121,9 +121,9 @@
 @media (max-width: 640px) {
   .lp-landing-steps, .lp-landing-privacy-grid { grid-template-columns: minmax(0, 1fr); }
   .lp-landing-resource-grid { column-gap: 1rem; }
-  .lp-design-topbar { gap: .5rem; padding-inline: 1rem; }
+  .lp-design-topbar { flex-wrap: wrap; gap: .5rem; padding-inline: 1rem; }
   .lp-design-topbar .lp-design-button { padding-inline: .875rem; }
-  .lp-design-topbar .lp-design-language { min-width: 0; padding-inline: .25rem; }
+  .lp-design-topbar .lp-design-language { width: 5rem; padding-inline: .25rem; }
   .lp-design-landing-footer .lp-design-brand { display: flex; width: max-content; }
   /* A phone has no computer to open. */
   .lp-design-landing #tela { display: none; }

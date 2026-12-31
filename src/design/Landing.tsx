@@ -193,7 +193,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
           <div className="lp-design-top-links">
             <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <LanguageSelect className="lp-design-language" />
             <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
           </div>

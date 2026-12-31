@@ -40,7 +40,7 @@ describe('Provas', () => {
     const plan = (date: string) => ({ ...exam('Plano', date), sourceTaskId: notice.id });
     useStudyStore.setState({ tests: [plan('2026-12-28')] });
     const { unmount } = show([notice]);
-    expect(cardNames()).toEqual(['Plano', 'Prova de Matemática']);
+    expect(cardNames()).toEqual(['Prova de Matemática', 'Plano']); // what is over goes last
     expect(pickNextTest([plan('2026-12-28')], [notice], new Date())?.days).toBe(3);
     unmount();
     useStudyStore.setState({ tests: [plan('2026-12-29')] });

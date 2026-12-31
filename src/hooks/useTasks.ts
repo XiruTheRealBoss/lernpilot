@@ -78,7 +78,7 @@ export function holdPlaces() {
   release = setTimeout(() => {
     if (String(useHeld.getState().ids) !== String(useTasksStore.getState().completedIds)) movedAt = performance.now();
     useHeld.setState({ ids: null });
-  }, 1200); // a pupil going down the list one by one taps about once a second
+  }, 2000); // a pupil going down the list one by one taps about once a second
 }
 
 /** The list moved a moment ago: this tap was aimed at what stood there before. */

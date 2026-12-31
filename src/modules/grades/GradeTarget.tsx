@@ -31,6 +31,8 @@ export function GradeTargetRow({ average, target, needed, note }: { average: Rea
   </div>;
 }
 
+const showOnce = (message: HTMLElement | null) => message?.scrollIntoView({ block: 'nearest' }); // the tab bar may cover the line under the field
+
 /** Reports every valid value while typing and again when the student leaves the field or presses Enter. */
 export function TargetField({ label = t('Meta'), initial, scale, disabled, onChange, onCommit }: {
   label?: string; initial: number | null; scale: NonNullable<GradingRules['scale']>; disabled?: boolean;
@@ -64,7 +66,7 @@ export function TargetField({ label = t('Meta'), initial, scale, disabled, onCha
       }}
       onBlur={commit}
       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(); } }} />
-    {invalid && <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-urgente">{t('Digite um número de {min} a {max}.', { min: display(scale.min), max: display(scale.max) })}</p>}
+    {invalid && <p ref={showOnce} id={`${id}-error`} role="alert" className="mt-2 text-sm text-urgente">{t('Digite um número de {min} a {max}.', { min: display(scale.min), max: display(scale.max) })}</p>}
   </div>;
 }
 

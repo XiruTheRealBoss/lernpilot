@@ -104,21 +104,23 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
   return (
     <li>
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={detailsId} onClick={onToggle} className="flex min-h-16 w-full items-center gap-3 px-2 py-2.5 text-left">
-          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="font-semibold">{subject.nomeDisciplina}</span>
+        <button type="button" aria-expanded={open} aria-controls={detailsId} onClick={onToggle} className="flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2.5 text-left">
+          <span className="flex min-w-0 flex-1 basis-40 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="min-w-0 break-words font-semibold">{subject.nomeDisciplina}</span>
             {badge && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>{badge.text}</span>}
           </span>
-          <span className="shrink-0 text-right">
+          <span className="ml-auto flex items-center gap-3">
+          <span className="text-right">
             <span className="block font-display text-xl font-semibold leading-tight">{format(average)}</span>
             <span className="block text-xs font-normal text-texto-suave">{origin}</span>
           </span>
           <Chevron open={open} />
+          </span>
         </button>
       </h2>
       <div id={detailsId} hidden={!open} className="space-y-3 px-2 pb-4 text-sm">
         {open && <>
-          <p aria-live="polite" className="text-[15px] leading-relaxed first-letter:uppercase">
+          <p aria-live="polite" className="text-[.9375rem] leading-relaxed first-letter:uppercase">
             {!current ? annual.complete ? t('dois semestres concluídos no exemplo') : t('estimativa parcial, sem previsão de aprovação')
               : target !== null && (semester === '2' && tried !== null && annual.media !== null ? simulation(tried, annual.media, target, 'Prova C')
                 : explanation(current, target, pending?.nomeProva ?? ''))}

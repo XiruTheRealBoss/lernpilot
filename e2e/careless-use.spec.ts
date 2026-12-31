@@ -27,7 +27,7 @@ test('Space after a click never ticks another lesson', async ({ page }) => {
   await expect(open.first()).toBeVisible();
   const before = await open.count();
   await open.first().click();
-  await page.waitForTimeout(1500); // the list moves only when the taps stop
+  await page.waitForTimeout(2500); // the list moves only when the taps stop
   await page.keyboard.press('Space');
   await expect(open).toHaveCount(before - 1);
 });
@@ -48,7 +48,7 @@ test('a grade off the scale is explained while it is typed', async ({ page }) =>
   await expect(page.getByText('Digite um número de 0 a 10.')).toBeVisible();
 });
 
-for (const [pace, wait] of [['quick', 250], ['slow', 900]] as const) test(`${pace} ticks on different lessons all count`, async ({ page }) => {
+for (const [pace, wait] of [['quick', 250], ['slow', 1500]] as const) test(`${pace} ticks on different lessons all count`, async ({ page }) => {
   await page.goto('/tarefas');
   const open = page.locator('main input[type=checkbox]:enabled:not(:checked)');
   await expect(open.nth(2)).toBeVisible();
@@ -66,4 +66,32 @@ for (const [pace, wait] of [['quick', 250], ['slow', 900]] as const) test(`${pac
   }
   await expect(open).toHaveCount(before - 3);
   for (const name of names) await expect(open.and(page.getByLabel(name, { exact: true }))).toHaveCount(0);
+});
+
+test('"Planejar" on Início opens the form of that test, and a new test has no teacher yet', async ({ page }) => {
+  await page.goto('/central');
+  await page.getByRole('button', { name: /^Planejar: / }).first().click();
+  await expect(page.getByRole('heading', { name: /^O que cai na prova de / })).toBeFocused();
+  await expect(page.getByLabel('Matéria')).not.toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Marcar prova' }).click();
+  await expect(page.getByRole('combobox', { name: /Professor/ })).toHaveValue('');
+});
+
+test('the message about a ticked lesson names it and stays on the screen', async ({ page }) => {
+  await page.goto('/tarefas');
+  const box = page.getByRole('checkbox', { name: /resolver os exercícios/ });
+  await box.click();
+  const message = page.getByRole('status').filter({ hasText: 'Marcada como feita' });
+  await expect(message).toContainText('resolver os exercícios');
+  const area = (await message.locator('> div').boundingBox())!;
+  expect(area.x).toBeGreaterThanOrEqual(0);
+  expect(area.x + area.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('the logo of the demo leads to Início', async ({ page }) => {
+  await page.goto('/notas');
+  await page.locator('header .lp-design-brand').click();
+  await expect(page).toHaveURL(/\/central/);
 });

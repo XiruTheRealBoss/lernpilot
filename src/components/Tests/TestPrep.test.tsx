@@ -99,6 +99,20 @@ describe('Provas', () => {
     expect(useStudyStore.getState().tests[0].topics.map((topic) => topic.done)).toEqual([true, false]);
   });
 
+  it('opens the form of the test chosen on Início, unless it is already planned', () => {
+    const notice = lesson('Prova de álgebra', new Date(2027, 0, 1, 23));
+    useStudyStore.getState().setTab('provas', notice.id);
+    const { unmount } = show([notice]);
+    expect(screen.getByRole('heading', { name: 'O que cai na prova de Matemática' })).toHaveFocus();
+    expect(screen.getByLabelText('Data')).toHaveValue('2027-01-01');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    unmount();
+    show([notice]);
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
+    useStudyStore.getState().setTab('licoes');
+    expect(useStudyStore.getState().planId).toBeUndefined();
+  });
+
   it('counts the days again when the page stays open overnight', () => {
     useStudyStore.setState({ tests: [exam('Matemática', '2026-12-30')] });
     show();

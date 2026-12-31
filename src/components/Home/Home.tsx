@@ -49,7 +49,8 @@ export interface HomeViewProps {
   upcoming: UpcomingTest[];
   onSelectDay: (offset: number) => void;
   onComplete: (taskId: string) => void;
-  onStudy: () => void;
+  /** Opens Provas; with a lesson or notice, its test is ready to be planned there. */
+  onStudy: (planId?: string) => void;
   onOpen: (tab: 'licoes' | 'avisos') => void;
   renderRows: (tasks: NormalizedTask[], done?: boolean) => ReactNode;
 }
@@ -136,9 +137,9 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
         viewMode={viewMode} visible={visible} selectedLabel={selectedLabel}
         tasksByDay={{ overdue, selected, otherDays, later, noDate, done: groups.done }}
         route={weekOf(lessons, upcoming, now)} late={lessons.filter((task) => task.urgency === 'overdue')} undated={{ lessons: lessons.filter((task) => !task.dueDate).length, tests: noDate.filter((task) => looksLikeTest(task) && !isPlanned(task, tests, now)).length }} upcoming={upcoming}
-        onSelectDay={setOffset} onComplete={toggle} onStudy={() => setTab('provas')} onOpen={setTab} renderRows={rows}
+        onSelectDay={setOffset} onComplete={toggle} onStudy={(planId) => setTab('provas', planId)} onOpen={setTab} renderRows={rows}
       />
-      {!loading && <Toast message={undoId && t('Marcada como feita')} actionLabel={t('Desfazer')} onAction={() => { if (undoId) toggle(undoId); }} />}
+      {!loading && <Toast message={undoId && t('Marcada como feita')} detail={tasks.find((task) => task.id === undoId)?.title} actionLabel={t('Desfazer')} onAction={() => { if (undoId) toggle(undoId); }} />}
     </>
   );
 }
@@ -166,7 +167,7 @@ export function HomeView({
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={t('{day}, {date}: {n} pendentes', { day: getWeekdayName(day.date), date: formatShortDate(day.date), n: day.count })}
           className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'hover:bg-borda/50'}`}>
-          <span className="text-xs">{new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day.date).replace('.', '')}</span>
+          <span className="text-[min(.75rem,4.2vw)]">{new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day.date).replace('.', '')}</span>
           <span className="font-bold">{day.date.getDate()}</span>
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${day.count ? 'bg-[#f26b1d]' : ''}`} />
         </button>)}
@@ -215,7 +216,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
     const { task } = test;
     const saved = task?.id !== test.key; // it is already in Provas, with its plan
     const label = saved || test.days === 0 ? t('Ver prova') : t('Planejar');
-    const action = <button type="button" onClick={onStudy} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[.9375rem] font-semibold text-primaria hover:underline">{label}</button>;
+    const action = <button type="button" onClick={() => onStudy(saved || test.days === 0 ? undefined : test.key)} aria-label={`${label}: ${test.subject}`} className="min-h-11 pr-2 text-[.9375rem] font-semibold text-primaria hover:underline">{label}</button>;
     if (task && task.daysRemaining === test.days) {
       // The checkbox stays where Lições has one too, but not on a test planned in Provas: ticking the lesson would not remove that test.
       const tickable = !saved && (!task.fromAnnouncement || task.urgency === 'overdue');
@@ -281,7 +282,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </>}
         </div>
         <div className="space-y-4">
-          {nextTests.length > 0 && <button type="button" onClick={onStudy} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
+          {nextTests.length > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => test.subject).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
             className={`${card} flex w-full flex-wrap items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
             <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>

@@ -197,6 +197,7 @@
 .lp-design-how li::before { content: '✓'; color: #ffad78; margin-right: .65rem; }
 .lp-design-landing-footer { border-top: 1px solid #ffffff30; flex-wrap: wrap; }
 
+html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the focus must not end up under the two fixed bars */
 .lp-design-shell { min-height: 100svh; color: var(--lp-navy); background: var(--lp-paper); }
 .dark .lp-design-shell { color-scheme: dark; --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
 /* Top bar: brand and account; the five sections live in the tab bar at the bottom on every screen size. */

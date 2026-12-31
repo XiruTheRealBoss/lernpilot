@@ -48,8 +48,8 @@ const Tooltip = ({ tip }: { tip: Tip }) =>
       className="lp-stat-tooltip pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg lp-stat-tooltip-bg px-2.5 py-1.5 text-center shadow-lg"
       style={{ left: `clamp(72px, ${tip.x}px, calc(100% - 72px))`, top: tip.y }}
     >
-      <span className="block text-[14px] leading-tight font-semibold text-white">{tip.value}</span>
-      <span className="block text-[11.5px] text-blue-200">{tip.label}</span>
+      <span className="block text-[.875rem] leading-tight font-semibold text-white">{tip.value}</span>
+      <span className="block text-[.71875rem] text-blue-200">{tip.label}</span>
     </div>
   ) : null
 
@@ -58,21 +58,21 @@ export function ChartCard({ title, note, table, children, className }: { title: 
   const [asTable, setAsTable] = useState(false)
   return (
     <section className={`lp-stat-card min-w-0 p-5 ${className ?? ''}`} aria-label={title}>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold lp-stat-ink">{title}</h2>
-          {note && <p className="mt-0.5 text-[13px] lp-stat-muted">{note}</p>}
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-32">
+          <h2 className="text-[1.0625rem] font-semibold lp-stat-ink">{title}</h2>
+          {note && <p className="mt-0.5 text-[.8125rem] lp-stat-muted">{note}</p>}
         </div>
-        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="-mr-2.5 -mt-2.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
+        <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="-mr-2.5 -mt-2.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[.78125rem] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16" /></svg>
           {asTable ? t('Ver gráfico') : t('Ver tabela')}
         </button>
       </div>
       {asTable ? (
         <div className="overflow-x-auto">
-          <table aria-label={title} className="w-full text-left text-[13.5px]">
+          <table aria-label={title} className="w-full text-left text-[.84375rem]">
             <thead>
-              <tr className="border-b lp-stat-border text-[12px] lp-stat-muted">
+              <tr className="border-b lp-stat-border text-[.75rem] lp-stat-muted">
                 {table.head.map((h) => (
                   <th scope="col" key={h} className="py-2 pr-4 font-medium">{h}</th>
                 ))}
@@ -291,7 +291,7 @@ export function SegmentedBar({ parts }: { parts: { label: string; value: number;
               <div
                 key={p.label}
                 title={`${p.label}: ${p.value} (${share})`}
-                className="absolute top-0 flex h-7 items-center rounded-[4px] px-2 text-[12px] font-semibold text-[color:var(--lp-chart-on)]"
+                className="absolute top-0 flex h-7 items-center rounded-[4px] px-2 text-[.75rem] font-semibold text-[color:var(--lp-chart-on)]"
                 style={{ left, width: pw, background: p.color }}
               >
                 {pw > share.length * 7.5 + 12 ? share : ''}
@@ -299,7 +299,7 @@ export function SegmentedBar({ parts }: { parts: { label: string; value: number;
             )
           })}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] lp-stat-ink">
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[.8125rem] lp-stat-ink">
         {parts.map((p) => (
           <li key={p.label} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} />
@@ -321,7 +321,7 @@ export function MeterList({ rows }: { rows: { label: string; value: number; max:
         const pct = Math.min(100, (r.value / Math.max(1, whole)) * 100)
         return (
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
-            <span className="truncate text-[13.5px] lp-stat-ink">{r.label}</span>
+            <span className="truncate text-[.84375rem] lp-stat-ink">{r.label}</span>
             <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950 sm:col-span-1 sm:row-start-auto">
               <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: r.alert ? C.low : C.series }} />
             </span>

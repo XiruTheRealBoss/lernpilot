@@ -73,13 +73,20 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
   const contentId = useId();
   const menu = useFit();
   const demo = mode === 'demo';
+  const home = sections[0]?.pages[0];
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
 
   return (
     <div className="lp-design-shell">
       <a className="lp-design-skip" href={`#${contentId}`}>{t('Pular para o conteúdo')}</a>
       <header className={`lp-design-appbar ${wide ? '!border-transparent' : ''}`}>
-        <Brand />
+        {/* inside the demo the brand goes to Início, not out to the public page; that is what "Sair" is for */}
+        {demo && home ? <Brand href={home.href} onClick={(event) => {
+          if (!home.onSelect || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          home.onSelect();
+          document.documentElement.scrollTop = 0;
+        }} /> : <Brand />}
         <div className="lp-design-appbar-actions">
           {controls}
           {account && (
@@ -94,6 +101,17 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
           )}
         </div>
       </header>
+      {/* before the page, so that the keyboard reaches the sections first; it stays fixed at the bottom */}
+      <nav aria-label={t('Seções')} className="lp-design-tabbar">
+        <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
+          {sections.map((section) => (
+            <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
+              <NavIcon name={section.id} />
+              <span>{section.label}</span>
+            </NavEntry>
+          ))}
+        </div>
+      </nav>
       <div className={`lp-design-workspace ${wide ? 'lp-design-wide' : demo ? 'lp-design-demo' : ''}`}>
         {demo && (
           <div className="lp-design-demo-banner">
@@ -118,16 +136,6 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
           <LanguageSelect className={`lp-design-language ${demo ? 'sm:ml-auto' : 'ml-auto'}`} />
         </footer>
       </div>
-      <nav aria-label={t('Seções')} className="lp-design-tabbar">
-        <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, auto)` }}>
-          {sections.map((section) => (
-            <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
-              <NavIcon name={section.id} />
-              <span>{section.label}</span>
-            </NavEntry>
-          ))}
-        </div>
-      </nav>
     </div>
   );
 }

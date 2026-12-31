@@ -50,7 +50,7 @@ export function Statistics({ tasks }: { tasks: NormalizedTask[] }) {
         {t('As contas usam as lições, provas e notas inventadas desta demonstração.')}
       </DesignPageHead>
 
-      <section aria-label={t('Resumo fictício')} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+      <section aria-label={t('Resumo fictício')} className="grid grid-cols-[repeat(auto-fit,minmax(max(8rem,34%),1fr))] gap-3 sm:gap-4 md:grid-cols-4">
         <Tile label={t('Média geral')} value={fmt1(average)} note={t('{n} matérias no 2º semestre', { n: subjects.length })} />
         <Tile label={t('Lições pendentes')} value={pending.length} note={overdue === 1 ? t('{n} atrasada', { n: overdue }) : t('{n} atrasadas', { n: overdue })} />
         <Tile label={t('Próximas provas')} value={tests.length} note={tests.length ? formatWeekdayDate(tests[0].date) : t('Nenhuma prova marcada ainda.')} />

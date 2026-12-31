@@ -105,7 +105,7 @@ export function Section({ label, count, urgent, defaultOpen, children }: {
         <button type="button" aria-label={`${label} ${count}`} aria-expanded={open} aria-controls={contentId} onClick={() => setOpen((value) => !value)}
           className="flex min-h-12 w-full items-center gap-3 px-2 text-left">
           <Chevron open={open} />
-          <span className={`font-display text-[17px] font-semibold ${urgent ? 'text-urgente' : 'text-texto'}`}>{label}</span>
+          <span className={`font-display text-[1.0625rem] font-semibold ${urgent ? 'text-urgente' : 'text-texto'}`}>{label}</span>
           <span className="ml-auto text-sm text-texto-suave tabular-nums">{count}</span>
         </button>
       </h2>
@@ -186,15 +186,15 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
         {/* the action goes under the text when that would get less than 160px or a broken word */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center">
           <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId}
-            aria-label={t('Detalhes de "{title}"', { title: task.title })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : ''}`}>
-            <span className={`${action ? 'min-w-[160px]' : 'min-w-0'} flex-1`}>
+            aria-label={t('Detalhes de "{title}"', { title: task.title })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : 'flex-wrap'}`}>
+            <span className={`${action ? 'min-w-[160px]' : 'min-w-0 basis-32'} flex-1`}>
               <span className={`block break-words leading-snug ${done ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
               <span className="mt-0.5 block break-words text-sm text-texto-suave">
                 {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full dark:brightness-[1.8]" style={{ background: accent }} />}
                 {task.courseName}{when && <> · <span className={done ? 'text-ok' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{when}</span></>}
               </span>
             </span>
-            {!action && <Chevron open={open} />}
+            {!action && <Chevron open={open} className="ml-auto" />}
           </button>
           {action && <span className="relative z-[1]">{action}</span>}
         </div>

@@ -51,7 +51,9 @@ interface StudyState {
 
   // navegação (não persiste)
   tab: AppTab;
-  setTab: (tab: AppTab) => void;
+  /** The lesson or notice whose test Provas opens ready to be planned. */
+  planId?: string;
+  setTab: (tab: AppTab, planId?: string) => void;
 }
 
 export const useStudyStore = create<StudyState>()(
@@ -72,7 +74,7 @@ export const useStudyStore = create<StudyState>()(
       removeTest: (id) => set((s) => ({ tests: s.tests.filter((t) => t.id !== id) })),
 
       tab: 'licoes',
-      setTab: (tab) => set({ tab }),
+      setTab: (tab, planId) => set({ tab, planId }),
     }),
     {
       name: 'study',

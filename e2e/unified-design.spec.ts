@@ -146,7 +146,7 @@ test('the menu pill flows to the section just opened, and stays still when motio
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await moves('Provas')).toBe(0);
-  await page.evaluate(() => scrollTo(0, 300));
+  await page.evaluate(() => { document.body.style.minHeight = '3000px'; scrollTo(0, 300); });
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await page.locator('.lp-design-tabbar').getByRole('button', { name: 'Provas', exact: true }).click();
   expect(await page.evaluate(() => scrollY)).toBe(0);

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Home, pickNextTest } from '../components/Home/Home';
+import { Home } from '../components/Home/Home';
+import { pickNextTest } from '../components/Home/route';
 import { FilterBar } from '../components/Filters/FilterBar';
 import { useTasksStore } from '../hooks/useTasks';
 import { useStudyStore, type TestEvent } from '../hooks/useStudy';

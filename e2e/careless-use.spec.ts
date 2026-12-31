@@ -21,6 +21,17 @@ test('a double click ticks one lesson, not the next one too', async ({ page }) =
   await expect(open).toHaveCount(before - 1);
 });
 
+test('Space after a click never ticks another lesson', async ({ page }) => {
+  await page.goto('/tarefas');
+  const open = page.locator('main input[type=checkbox]:enabled:not(:checked)');
+  await expect(open.first()).toBeVisible();
+  const before = await open.count();
+  await open.first().click();
+  await page.waitForTimeout(900); // the list moves only when the taps stop
+  await page.keyboard.press('Space');
+  await expect(open).toHaveCount(before - 1);
+});
+
 test('a new test cannot be in the past', async ({ page }) => {
   await page.goto('/provas');
   await page.getByRole('button', { name: 'Marcar prova' }).click();

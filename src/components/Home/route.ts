@@ -1,9 +1,35 @@
 /** The week's route on top of Início: what each of the 7 days holds, the sentences, and where the line and its labels go. */
 import type { NormalizedTask } from '../../types';
 import { locale, t } from '../../i18n';
-import type { UpcomingTest } from './Home';
+import { examDate, isPlanned, looksLikeTest, type TestEvent } from '../../hooks/useStudy';
+import { getDaysRemaining } from '../../utils/dateUtils';
 
 export interface RouteDay { date: Date; tasks: NormalizedTask[]; tests: UpcomingTest[]; work: number }
+
+/** Tests the student added and tests found in the lessons, nearest first. `moved`: days until the other day that lesson or notice gives now. `task` is the open lesson or notice each one came from. */
+export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now: Date) {
+  const candidates: Array<{ key: string; subject: string; date: Date; task?: NormalizedTask }> = [];
+  for (const test of tests) {
+    const date = examDate(test.date);
+    if (date && (getDaysRemaining(date, now) ?? -1) >= 0) {
+      candidates.push({ key: test.id, subject: test.subject, date, task: pending.find((task) => task.id === test.sourceTaskId) });
+    }
+  }
+  for (const task of pending) {
+    if (!isPlanned(task, tests, now) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
+      candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate, task });
+    }
+  }
+  return candidates.sort((a, b) => a.date.getTime() - b.date.getTime()).map((test) => {
+    const [days, source] = [getDaysRemaining(test.date, now)!, getDaysRemaining(test.task?.dueDate ?? null, now)];
+    return { ...test, days, moved: source !== null && source >= 0 && source !== days ? source : undefined };
+  });
+}
+
+export type UpcomingTest = ReturnType<typeof upcomingTests>[number];
+/** Says it when the lesson or notice of a planned test names another day still to come. */
+export const movedText = ({ moved: days, task }: UpcomingTest) => days !== undefined && (task?.fromAnnouncement ? t('No aviso: {when}', { when: relDay(days) }) : t('Na lição: {when}', { when: relDay(days) }));
+export const pickNextTest = (tests: TestEvent[], pending: NormalizedTask[], now: Date) => upcomingTests(tests, pending, now)[0] ?? null;
 
 /** Seven days from today on. A pending lesson weighs 1 and a test 2; late lessons are not on the route. */
 export const weekOf = (pending: NormalizedTask[], tests: UpcomingTest[], now: Date): RouteDay[] =>
@@ -47,7 +73,7 @@ const lessonsTitle = (n: number, late: number) => {
 
 const busiest = (week: RouteDay[], late: number) => {
   const most = Math.max(...week.map((d) => d.work));
-  if (most === 0) return late ? t('Nada mais para entregar nos próximos 7 dias.') : t('Nenhuma lição e nenhuma prova nos próximos 7 dias.');
+  if (most === 0) return late ? t('Nada mais para entregar até {day}.', { day: weekdayName(week[6].date) }) : t('Nenhuma lição e nenhuma prova até {day}.', { day: weekdayName(week[6].date) });
   if (week.every((d, i) => !i === d.work > 0)) return t('O resto da semana está livre.');
   if (most === 1) return t('Nenhum dia tem mais de uma lição.');
   const at = week.findIndex((d) => d.work === most);

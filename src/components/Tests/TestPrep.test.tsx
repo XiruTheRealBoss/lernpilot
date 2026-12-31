@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { useTasksStore } from '../../hooks/useTasks';
 import type { NormalizedTask } from '../../types';
-import { pickNextTest } from '../Home/Home';
+import { pickNextTest } from '../Home/route';
 import { TeacherProfiles } from '../Teachers/TeacherProfiles';
 import { FilterBar } from '../Filters/FilterBar';
 import { TestPrep } from './TestPrep';
@@ -75,6 +75,8 @@ describe('Provas', () => {
     ['Assistir ao filme, prova sexta', false], ['Página 78: teste 3', false], ['AV1 de Química', true], ['Física - AV4', true],
     ['Estudar para a prova', false], ['Lição: revisar para o teste', false], ['Corrigir a prova', false], ['Preparação para a prova', false], ['Assinar a prova', false],
     ['Leitura para a prova', false], ['Ler o capítulo 3 para o teste', false], ['Sexta não tem prova', false], ['Pré-teste', false],
+    ['A prova de sexta foi cancelada.', false], ['Prova de Física: cancelada', false], ['Prova de Física cancelada, nova data 10/02', true], ['Prova na sexta, aula de quinta cancelada', true],
+    ['Prova: gabarito', false], ['Prova de Física: notas publicadas', false], ['Prova de Física: resultado', false], ['Prova de Física: não tem consulta', true], ['Klausur Mathematik abgesagt', false],
   ])('tells a test from homework by where the test word stands: %s', (title, expected) => {
     expect(looksLikeTest(lesson(title, new Date(2027, 0, 1, 23)))).toBe(expected);
   });

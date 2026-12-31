@@ -27,26 +27,26 @@ const MONTHS: Record<string, number> = {
 /** Indicadores de que a frase contém uma tarefa/lição. */
 const TASK_PATTERNS = [
   /li[çc][aã]o\s+de\s+casa/i,
-  /\bli[çc][aã]o\b/i,
+  /\bli[çc](?:[aã]o|[oõ]es)\b/i,
   /exerc[ií]cios?/i,
-  /\batividade\b/i,
-  /\btrabalho\b/i,
-  /\btarefa\b/i,
-  /reda[çc][aã]o/i,
+  /\batividades?\b/i,
+  /\btrabalhos?\b/i,
+  /\btarefas?\b/i,
+  /reda[çc](?:[aã]o|[oõ]es)/i,
   /\blista\s+de\b/i,
   /relat[oó]rio/i,
-  /\bpesquisa\b/i,
-  /\bprojeto\b/i,
-  /\bprova\b/i,
-  /\btest[ae]\b/i,
-  /\bentregar\b/i,
-  /\bentrega\b/i,
-  /\bprazo\b/i,
+  /\bpesquisas?\b/i,
+  /\bprojetos?\b/i,
+  /\bprovas?\b/i,
+  /\btest[ae]s?\b/i,
+  /\bentreg(?:ar|uem?)\b/i,
+  /\bentregas?\b/i,
+  /\bprazos?\b/i,
   /\bfazer\s+(os?\s+)?(exerc|ativ|lista|quest)/i,
-  /\bresolver\b/i,
-  /\bresponder\b/i,
-  /\btrazer\b/i,
-  /\bestud[ae]r\b/i,
+  /\bresolv(?:er|am?)\b/i,
+  /\brespond(?:er|am?)\b/i,
+  /\btra(?:zer|gam?)\b/i,
+  /\bestud(?:[ae]r|em?)\b/i,
 ];
 
 // ---- Parsing de datas ----
@@ -76,6 +76,13 @@ function calendarDate(year: number, month: number, day: number): Date | null {
   return result.getFullYear() === year && result.getMonth() === month && result.getDate() === day ? result : null;
 }
 
+/** A date without a year: "10/01" in a notice from December is next January, not eleven months ago. */
+function dateWithoutYear(month: number, day: number, reference: Date): Date | null {
+  const date = calendarDate(reference.getFullYear(), month, day);
+  return date && reference.getTime() - date.getTime() > 183 * 86_400_000
+    ? calendarDate(reference.getFullYear() + 1, month, day) : date;
+}
+
 /** Inferred dates remain suggestions; null publication time prevents guessing relative dates. */
 export function parseDateFromText(text: string, reference: Date | null = new Date()): Date | null {
   const norm = normalize(text);
@@ -84,18 +91,30 @@ export function parseDateFromText(text: string, reference: Date | null = new Dat
   // An explicit date takes precedence over weekday/relative words in the same message.
   const dmMatch = norm.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
   if (dmMatch) {
-    if (!dmMatch[3] && !validReference) return null;
-    if (dmMatch[3] && ![2, 4].includes(dmMatch[3].length)) return null;
-    let year = dmMatch[3] ? Number(dmMatch[3]) : validReference!.getFullYear();
-    if (year < 100) year += 2000;
-    return calendarDate(year, Number(dmMatch[2]) - 1, Number(dmMatch[1]));
+    const [day, month] = [Number(dmMatch[1]), Number(dmMatch[2]) - 1];
+    if (!dmMatch[3]) return validReference && dateWithoutYear(month, day, validReference);
+    if (![2, 4].includes(dmMatch[3].length)) return null;
+    const year = Number(dmMatch[3]);
+    return calendarDate(year < 100 ? year + 2000 : year, month, day);
   }
 
   for (const [monthName, monthIdx] of Object.entries(MONTHS)) {
-    const match = norm.match(new RegExp('(\\d{1,2})\\s+de\\s+' + monthName + '\\b'));
-    if (match) return validReference ? calendarDate(validReference.getFullYear(), monthIdx, Number(match[1])) : null;
+    const match = norm.match(new RegExp('(\\d{1,2})\\s+de\\s+' + monthName + '\\b(?:\\s+de\\s+(\\d{4})\\b)?'));
+    if (match?.[2]) return calendarDate(Number(match[2]), monthIdx, Number(match[1]));
+    if (match) return validReference && dateWithoutYear(monthIdx, Number(match[1]), validReference);
   }
   if (!validReference) return null;
+
+  const diaMatch = norm.match(/\bdia\s+(\d{1,2})\b/);
+  if (diaMatch) {
+    const result = calendarDate(validReference.getFullYear(), validReference.getMonth(), Number(diaMatch[1]));
+    if (!result) return null;
+    if (result < validReference) {
+      const nextMonth = new Date(validReference.getFullYear(), validReference.getMonth() + 1, 1);
+      return calendarDate(nextMonth.getFullYear(), nextMonth.getMonth(), Number(diaMatch[1]));
+    }
+    return result;
+  }
 
   let offset: number | null = null;
   if (/depois\s+de\s+amanha/.test(norm)) offset = 2;
@@ -109,20 +128,13 @@ export function parseDateFromText(text: string, reference: Date | null = new Dat
     return result;
   }
 
+  // "a segunda parte para sexta": the weekday of the deadline comes after "para", "até"... or ends in "-feira".
+  const deadline = norm.match(/\b(?:n[ao]|para|ate|proxim[ao])\s+(?:[ao]\s+)?(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(segunda|terca|quarta|quinta|sexta)-feira\b/);
+  if (deadline) return nextOccurrenceOfWeekday(WEEKDAYS[deadline[1] ?? deadline[2]], validReference);
   for (const [name, weekday] of Object.entries(WEEKDAYS)) {
     if (new RegExp('\\b' + name + '\\b').test(norm)) return nextOccurrenceOfWeekday(weekday, validReference);
   }
 
-  const diaMatch = norm.match(/\bdia\s+(\d{1,2})\b/);
-  if (diaMatch) {
-    const result = calendarDate(validReference.getFullYear(), validReference.getMonth(), Number(diaMatch[1]));
-    if (!result) return null;
-    if (result < validReference) {
-      const nextMonth = new Date(validReference.getFullYear(), validReference.getMonth() + 1, 1);
-      return calendarDate(nextMonth.getFullYear(), nextMonth.getMonth(), Number(diaMatch[1]));
-    }
-    return result;
-  }
   return null;
 }
 
@@ -181,8 +193,8 @@ export function extractTasksFromAnnouncementText(text: string, reference: Date |
     const dueDate = parseDateFromText(sentence, reference) ?? parseDateFromText(text, reference);
 
     const title = buildTitle(sentence);
-    // Deduplicar por título similar
-    const titleKey = normalize(title).slice(0, 30);
+    // Só a frase inteira repetida é duplicata: "página 10" e "página 22" são duas lições
+    const titleKey = normalize(sentence);
     if (seen.has(titleKey)) continue;
     seen.add(titleKey);
 

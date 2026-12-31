@@ -1,13 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
 import { applyFilters, useListedIds, useTasksStore } from '../../hooks/useTasks';
-import { examDate, isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
+import { isPlanned, looksLikeTest, useStudyStore } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
-import { formatShortDate, formatTime, formatWeekdayDate, getDaysRemaining, getWeekdayName } from '../../utils/dateUtils';
+import { formatShortDate, formatTime, formatWeekdayDate, getWeekdayName } from '../../utils/dateUtils';
 import { Section, TaskRow, useTaskClock, WeekCalendar } from '../Agenda/Agenda';
 import { subjectColor } from './subjectColor';
 import { Pin, WeekRoute } from './WeekRoute';
-import { dayTitle, headline, movedInto, relDay, testName, weekdayName, weekOf, type RouteDay } from './route';
+import { dayTitle, headline, movedInto, movedText, testName, upcomingTests, weekdayName, weekOf, type RouteDay, type UpcomingTest } from './route';
 import alexHappy from './alex-feliz.svg';
 import { Toast } from '../Layout/Toast';
 import { Chevron, DaysTile, DesignPageHead } from '../../design/DesignUi';
@@ -61,42 +61,19 @@ function calendarDay(now: Date, offset = 0): Date {
   return result;
 }
 
-/** Tests the student added and tests found in the lessons, nearest first. `moved`: days until the other day that lesson or notice gives now. `task` is the open lesson or notice each one came from. */
-export function upcomingTests(tests: TestEvent[], pending: NormalizedTask[], now: Date) {
-  const candidates: Array<{ key: string; subject: string; date: Date; task?: NormalizedTask }> = [];
-  for (const test of tests) {
-    const date = examDate(test.date);
-    if (date && (getDaysRemaining(date, now) ?? -1) >= 0) {
-      candidates.push({ key: test.id, subject: test.subject, date, task: pending.find((task) => task.id === test.sourceTaskId) });
-    }
-  }
-  for (const task of pending) {
-    if (!isPlanned(task, tests, now) && looksLikeTest(task) && task.dueDate && (getDaysRemaining(task.dueDate, now) ?? -1) >= 0) {
-      candidates.push({ key: task.id, subject: task.courseName, date: task.dueDate, task });
-    }
-  }
-  return candidates.sort((a, b) => a.date.getTime() - b.date.getTime()).map((test) => {
-    const [days, source] = [getDaysRemaining(test.date, now)!, getDaysRemaining(test.task?.dueDate ?? null, now)];
-    return { ...test, days, moved: source !== null && source >= 0 && source !== days ? source : undefined };
-  });
-}
-
-export type UpcomingTest = ReturnType<typeof upcomingTests>[number];
-/** Says it when the lesson or notice of a planned test names another day still to come. */
-export const movedText = ({ moved: days, task }: UpcomingTest) => days !== undefined && (task?.fromAnnouncement ? t('No aviso: {when}', { when: relDay(days) }) : t('Na lição: {when}', { when: relDay(days) }));
-export const pickNextTest = (tests: TestEvent[], pending: NormalizedTask[], now: Date) => upcomingTests(tests, pending, now)[0] ?? null;
-
 /** Where the keyboard goes on after a tick: the next checkbox of the list, else its heading, else what comes next on the page. After "Desfazer", the lesson that came back. */
 function focusAfter(taskId: string) {
   const used = document.activeElement;
+  const keyboard = used?.matches(':focus-visible');
   const row = used?.closest('li');
+  if (row && !keyboard) return null; // after a tap or a click, moving the focus would let the next Space tick another lesson
   const boxes = [...document.querySelectorAll<HTMLElement>('li input[type="checkbox"]:enabled')].filter((box) => !box.closest('[hidden]'));
   const after = row ? boxes.slice(boxes.indexOf(used as HTMLElement) + 1) : [];
   const heading = row?.closest('section')?.querySelector<HTMLElement>('h2 button, h2[tabindex]');
   const next = after.find((box) => box.closest('ul') === row?.closest('ul'));
   return () => {
     const back = [...document.querySelectorAll<HTMLElement>('[data-task]')].find((item) => item.dataset.task === taskId)?.querySelector<HTMLElement>('input');
-    [...(row ? [next, heading, ...after] : [back]), document.querySelector<HTMLElement>('main')].find((target) => target?.isConnected)?.focus({ preventScroll: true });
+    if (keyboard) [...(row ? [next, heading, ...after] : [back]), document.querySelector<HTMLElement>('main')].find((target) => target?.isConnected)?.focus({ preventScroll: true });
     if (!row) back?.closest('li')?.scrollIntoView({ block: 'nearest' }); // it may come back far from the "Desfazer" button
   };
 }

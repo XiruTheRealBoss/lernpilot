@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { CheckCircle, DaysTile, DesignPageHead } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
 import { validDateInput } from '../../infrastructure/storageValidation';
@@ -8,7 +8,7 @@ import { isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../h
 import { useTasksStore } from '../../hooks/useTasks';
 import { groupTasks } from '../../modules/school-hub/tasks';
 import { useTaskClock } from '../Agenda/Agenda';
-import { movedText, upcomingTests } from '../Home/Home';
+import { movedText, upcomingTests } from '../Home/route';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
 
@@ -63,6 +63,7 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
 }
 
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
+  const create = useRef<HTMLButtonElement>(null);
   // Tests found in the lessons count as tests: one list, nearest first, undated ones at the end.
   const today = toDateInput(new Date());
   const rows = [
@@ -73,7 +74,7 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <DesignPageHead eyebrow={t('Provas')} title={t('Próximas provas')} action={
-        <button type="button" onClick={onCreate}
+        <button ref={create} type="button" onClick={onCreate}
           className="lp-supporting-button">
           {t('Marcar prova')}
         </button>
@@ -81,7 +82,8 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
         {t('Liste o que cai, marque o que já estudou e veja as dicas que você anotou sobre cada professor.')}
       </DesignPageHead>
 
-      {editing && <TestForm key={editing.id} test={editing} teachers={teachers} onDone={onDone} />}
+      {editing && <TestForm key={editing.id} test={editing} teachers={teachers}
+        onDone={(test) => { onDone(test); create.current?.focus(); }} />}
 
       {rows.length === 0 && !editing ? (
         <p className="text-center text-texto-suave py-8">{t('Nenhuma prova marcada ainda.')}</p>

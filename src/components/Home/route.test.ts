@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedTask } from '../../types';
-import { drawRoute, headline, loadsOf, weekOf, type RouteDay } from './route';
-import type { UpcomingTest } from './Home';
+import { drawRoute, headline, loadsOf, weekOf, type RouteDay, type UpcomingTest } from './route';
 
 const now = new Date(2026, 11, 30, 12); // a Wednesday
 /** A week written as lessons per day; `tests` as [day, subject]. */
@@ -21,11 +20,12 @@ describe('week route', () => {
     expect(says([1, 1, 0, 0, 0, 2, 2], [[6, 'Matemática']], 1)).toBe('Uma lição para hoje e uma atrasada | Terça é o dia mais cheio.');
     expect(says([3, 1], [], 2)).toBe('3 lições para hoje e 2 atrasadas | Hoje é o dia mais cheio.');
     expect(says([1])).toBe('Uma lição para hoje | O resto da semana está livre.');
-    expect(says([], [], 1)).toBe('Uma lição atrasada | Nada mais para entregar nos próximos 7 dias.');
+    expect(says([], [], 1)).toBe('Uma lição atrasada | Nada mais para entregar até terça.');
     expect(says([0, 2, 2])).toBe('Nada para entregar hoje | Amanhã é um dos dias mais cheios.');
     expect(says([1, 1, 1, 1, 1, 1, 1])).toBe('Uma lição para hoje | Nenhum dia tem mais de uma lição.');
-    expect(says([])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova nos próximos 7 dias.');
-    expect(says([], [[9, 'Física']])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova nos próximos 7 dias. Próxima prova: Física, em 9 dias.');
+    expect(says([])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova até terça.');
+    expect(says([], [[9, 'Física']])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova até terça. Próxima prova: Física, em 9 dias.');
+    expect(says([], [[7, 'Física']])).toBe('Sua semana está livre | Nenhuma lição e nenhuma prova até terça. Próxima prova: Física, em 7 dias.');
     expect(says([2], [[0, 'Física']], 1)).toBe('Hoje tem prova de Física | 2 lições para hoje e uma atrasada.');
     expect(says([], [[0, 'Física'], [0, 'Artes']])).toBe('Hoje tem 2 provas | O resto da semana está livre.');
   });

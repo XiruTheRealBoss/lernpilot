@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { DesignPageHead } from './DesignUi';
 import { C, ChartCard, Columns, MeterList, RankedBars, SegmentedBar, fmt1 } from './charts';
-import { upcomingTests } from '../components/Home/Home';
+import { upcomingTests } from '../components/Home/route';
 import { useTaskClock } from '../components/Agenda/Agenda';
 import { useStudyStore } from '../hooks/useStudy';
 import { useTasksStore } from '../hooks/useTasks';

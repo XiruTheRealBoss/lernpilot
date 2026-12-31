@@ -309,7 +309,7 @@ export default function LocalAccountApp({
                     const updated = await accountClient.complete(task.id, task.completedAt ? null : new Date().toISOString(), expectedUserId);
                     if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === updated.id ? updated : item)); }
                   })} />
-                  <span className={`break-words ${task.completedAt ? 'line-through' : ''}`}>{task.title}</span>
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}</span>
                 </label>
                 <button disabled={busy} className="text-urgente underline" aria-label={`Excluir ${task.title}`} onClick={() => void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;

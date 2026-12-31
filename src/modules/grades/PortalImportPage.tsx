@@ -119,7 +119,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
 
   const frame = (content: ReactNode) => <section className="mx-auto w-full max-w-3xl space-y-6" aria-label="Importar notas">
     <DesignPageHead title="Importar notas" action={<button type="button" className={secondary} onClick={onLogout}>Sair</button>}>
-      Confira as notas do portal antes de salvar.{preview?.fictional && ' Estes dados são fictícios.'}
+      Confira as notas do portal antes de salvar na conta <strong className="break-all">{user.email}</strong>.{preview?.fictional && ' Estes dados são fictícios.'}
     </DesignPageHead>
     <LyceumConnect owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>

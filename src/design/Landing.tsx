@@ -23,12 +23,12 @@ const FEATURES = [
 const STEPS = [
   t('Abra a demonstração sem cadastro e explore a central com dados fictícios.'),
   t('Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.'),
-  t('Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.'),
+  t('Use os recursos disponíveis na central. A conexão com o Google fica desativada nesta versão.'),
 ];
 
 const PRIVACY = [
   { symbol: 'lock', text: t('Use somente dados fictícios e um endereço .test para experimentar a conta local.') },
-  { symbol: 'eye', text: t('Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.') },
+  { symbol: 'eye', text: t('A demonstração não consulta dados da escola nem se conecta ao Lyceum ou ao Google.') },
   { symbol: 'laptop', text: t('Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.') },
 ] as const;
 

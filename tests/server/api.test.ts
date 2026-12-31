@@ -22,7 +22,7 @@ class FakeGateway implements InfrastructureGateway {
   initialLifetime = 3600_000;
   time = Date.now();
 
-  private issue(credentials: Credentials) {
+  private issue(credentials: Credentials): ProviderSession {
     const session = { accessToken: `access-${randomUUID()}`, refreshToken: `refresh-${randomUUID()}`,
       expiresAt: this.time + this.initialLifetime, user: { id: randomUUID(), email: credentials.email } };
     this.users.set(session.accessToken, session);
@@ -34,7 +34,7 @@ class FakeGateway implements InfrastructureGateway {
     if (this.password && credentials.password !== this.password) throw unauthenticated();
     const known = [...this.users.values()].find(item => item.user.email === credentials.email);
     const session = this.issue(credentials);
-    if (known) session.user.id = known.user.id;
+    if (known) session.user = known.user;
     return session;
   }
   async exportAccount(session: ProviderSession) { return { tasks: await this.listTasks(session, 100) }; }
@@ -344,6 +344,14 @@ describe('local HTTP authentication and task contract', () => {
     expect(gateway.deleted).toEqual([session.user.id]);
     expect(await Promise.all([session, elsewhere, other].map(item => request('/api/v1/auth/me', 'GET', item).then(response => response.status)))).toEqual([401, 401, 200]);
     expect(JSON.stringify(logs)).not.toMatch(/Synthetic|learner/);
+  });
+
+  it('refuses a due date whose offset leaves the years the database can write', async () => {
+    const session = await login();
+    for (const dueAt of ['9999-12-31T23:59:59-12:00', '0001-01-01T00:00:00+14:00']) {
+      expect((await request('/api/v1/tasks', 'POST', session, { title: 'Test', dueAt })).status).toBe(400);
+    }
+    expect((await request('/api/v1/tasks', 'POST', session, { title: 'Test', dueAt: '2027-03-01T12:00:00-03:00' })).status).toBe(201);
   });
 
   it('fails closed after provider revocation', async () => {

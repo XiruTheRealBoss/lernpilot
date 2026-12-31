@@ -14,9 +14,9 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 ### Schutz des Passworts
 
 - Es steht in keiner Datenbank, Datei, Protokollzeile, Adresse, Antwort und keinem Programmargument. Das Formular wird beim Absenden geleert.
-- Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse.
+- Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse. Der Browser erreicht nur den Host des Portals; Anfragen, WebSockets und Service Worker anderer Adressen sind gesperrt. Braucht das echte Portal fremde Dateien, muss diese Liste bewusst erweitert werden.
 - Browserfehler können Eingaben zitieren. Weitergegeben wird deshalb nur ein fester Grund.
-- Nach drei abgelehnten Anmeldungen gilt eine Pause von 15 Minuten. Von selbst wird eine Anmeldung nie wiederholt.
+- Nach drei Anmeldeversuchen ohne Erfolg gilt eine Pause von 15 Minuten, je LernPilot-Konto und je Lyceum-Benutzername. Ein Abbruch zählt mit. Von selbst wird eine Anmeldung nie wiederholt.
 - Captchas und Sperren werden nicht umgangen. Die Verbindung endet dann mit einer Meldung.
 
 ### Verbleibende Risiken
@@ -25,6 +25,12 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 - Der Browser kann anbieten, das Passwort zu speichern. Das lässt sich nicht sicher verhindern.
 - Der Weg zwischen Browser und API ist nur auf diesem Computer (`127.0.0.1`) unverschlüsselt. Für einen Betrieb im Internet reicht dieser Aufbau nicht: Er braucht mindestens HTTPS, eine Sicherheitsprüfung und Regeln für den Umgang mit Daten Minderjähriger.
 - Die Roadmap sieht Lyceum bisher „ohne Passwortsammlung“ vor. Dieser Weg weicht auf Entscheidung des Projektinitiators davon ab. Das Team muss dem vor einer Übernahme zustimmen.
+
+### Wem das Boletim gehört
+
+- Der Schülercode steht in der Adresse des Boletims. Gespeichert wird nur ein gesalzener Fingerabdruck davon, angezeigt werden die letzten drei Zeichen.
+- Mit der ersten bestätigten Übernahme gehört das Konto zu diesem Schüler. Das Boletim eines anderen Schülers wird danach abgelehnt, auch wenn Fächer gelöscht wurden.
+- Fehlt der Code in der Adresse, wird nichts gespeichert. Das Format ist am echten Portal noch zu bestätigen.
 
 ### Lesen
 

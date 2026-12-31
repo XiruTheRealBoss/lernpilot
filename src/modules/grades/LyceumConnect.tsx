@@ -104,6 +104,11 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
         <input className={field} name="lyceum-user" type="text" required maxLength={200} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
       <label className="block space-y-1"><span>Senha do Lyceum</span>
         <input className={field} name="lyceum-pass" type="password" required maxLength={200} autoComplete="off" /></label>
+      <div className="space-y-2 text-sm text-texto-suave">
+        <p>O LernPilot abre o Lyceum neste computador e lê só o seu boletim: matérias, notas e datas das provas. Isso fica guardado no banco deste computador, na sua conta. Faltas, avisos, professores e o seu nome não são guardados.</p>
+        <p>Você pode baixar ou apagar tudo na página Tarefas, em "Seus dados".</p>
+      </div>
+      <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" required /><span>A escola autorizou este teste e, se tenho menos de 18 anos, um responsável também.</span></label>
       <p className="text-sm text-texto-suave">A senha é usada uma vez para entrar no Lyceum e não é salva. Depois de sair do LernPilot, você entra de novo.</p>
       <button type="submit" className={primary} disabled={asking}>Conectar</button>
     </form>

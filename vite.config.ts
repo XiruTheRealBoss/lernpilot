@@ -2,11 +2,16 @@ import { defineConfig, type Plugin, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sendDisabled } from './api/_lyceum.js';
 
-const securityHeaders = {
+/** The page as it is published. Only the development server loosens it, for its own inline script and reload socket. */
+const policy = "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; worker-src 'none'";
+const developmentPolicy = policy.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'").replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:*");
+const securityHeaders = (csp: string) => ({
   'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; connect-src 'self' ws://127.0.0.1:*; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
-};
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': `${csp}; frame-ancestors 'none'`,
+});
 
 function disabledIntegrations(): Plugin {
   const install = (middlewares: Connect.Server) => {
@@ -33,6 +38,7 @@ function disabledIntegrations(): Plugin {
   };
   return {
     name: 'disabled-integrations',
+    transformIndexHtml: { order: 'pre', handler: (html, { server }) => server ? html.replace(policy, developmentPolicy) : html },
     configureServer(server) { install(server.middlewares); },
     configurePreviewServer(server) { install(server.middlewares); },
   };
@@ -42,6 +48,6 @@ const localApiProxy = process.env.LERNPILOT_LOCAL_API === '1'
 
 export default defineConfig({
   plugins: [react(), disabledIntegrations()],
-  server: { host: '127.0.0.1', strictPort: true, headers: securityHeaders, proxy: localApiProxy },
-  preview: { host: '127.0.0.1', strictPort: true, headers: securityHeaders, proxy: localApiProxy },
+  server: { host: '127.0.0.1', strictPort: true, headers: securityHeaders(developmentPolicy), proxy: localApiProxy },
+  preview: { host: '127.0.0.1', strictPort: true, headers: securityHeaders(policy), proxy: localApiProxy },
 });

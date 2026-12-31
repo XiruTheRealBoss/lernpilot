@@ -166,8 +166,8 @@ function dateIn(norm: string, reference: Date | null): Date | null {
 const TEST_WORD = String.raw`(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)`;
 /** Called off, unless the same text gives it another day. "Prova sobre soluções e suspensões" is still a test. */
 const TEST_OFF = new RegExp(String.raw`\bnao (?:ha|havera|tem|tera|teremos|vai ter) (?:a |mais )?${TEST_WORD}\b|\b${TEST_WORD}\b(?:(?!\bsobre\b)[^,;.!?:()])*(?:[:(]\s*)?(?<!\bnao (?:foi |esta |sera |e )?)\b(?:cancelad[ao]s?|suspens[ao]s?|abgesagt|entfallt|fallt aus)\b|\bcancelad\w* (?:a |o )?${TEST_WORD}\b`);
-/** Expects normalized text. */
-export const isCalledOff = (norm: string) => TEST_OFF.test(norm) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm);
+/** Expects normalized text. Only the start is read: the time grows with the square of the length. */
+export const isCalledOff = (norm: string) => TEST_OFF.test(norm.slice(0, 5000)) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm);
 const ANY_TEST_WORD = new RegExp(String.raw`\b${TEST_WORD}\b`, 'g');
 
 // ---- Extração de tarefas ----

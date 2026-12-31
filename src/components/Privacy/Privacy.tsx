@@ -42,7 +42,7 @@ export function PrivacyPolicy() {
         </DesignCard>
 
         <DesignCard title={t('Como seus dados são tratados')} className="space-y-4 text-sm leading-relaxed">
-          <p>{t('Google e Lyceum estão desativados. A demonstração é separada da conta de teste e não busca nada no servidor.')}</p>
+          <p>{t('A demonstração não se conecta ao Google nem ao Lyceum. Ela é separada da conta de teste e não busca nada no servidor.')}</p>
           <p>{t('Nada da versão antiga é copiado, e os logins antigos são apagados quando o app abre. Isso não tira a permissão que você deu ao Google ou ao Lyceum: faça isso na conta de cada um.')}</p>
           <p>{t('Esta é uma versão de teste, ainda sem autorização para dados reais. Não coloque dados reais.')}</p>
         </DesignCard>

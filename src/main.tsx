@@ -14,7 +14,7 @@ const Entry = accountMode
   ? lazy(() => import('./modules/account/LocalAccountApp'))
   : demoMode ? lazy(() => import('./App'))
     : lazy(() => import('./design/Landing').then(({ Landing }) => ({ default: Landing })));
-if (!accountMode) removeLegacyCredentials();
+removeLegacyCredentials();
 await loadLanguage();
 createRoot(document.getElementById('root')!).render(
   <StrictMode><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></StrictMode>,

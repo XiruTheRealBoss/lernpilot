@@ -11,6 +11,8 @@ export interface InventedPortal {
   captcha?: boolean;
   /** Changed while the portal runs: a corrected report card, or a portal session that ended. */
   corrected?: boolean; expired?: boolean;
+  /** Another address that the page tries to reach on its own. */
+  elsewhere?: string;
 }
 
 /** Invented portal with a sign-in form. It sends the report card only when its page is opened. */
@@ -60,6 +62,8 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
       });
       location.hash = '#/login';
       fetch('apix/comum/recurso');
+      const elsewhere = ${JSON.stringify(options.elsewhere ?? '')};
+      if (elsewhere) { fetch(elsewhere, { mode: 'no-cors' }).catch(() => 0); new Image().src = elsewhere; new WebSocket(elsewhere.replace('http', 'ws')); }
       entry.onsubmit = async event => {
         event.preventDefault();
         if (${Boolean(options.captcha)}) { entry.insertAdjacentHTML('beforeend', '<iframe title="recaptcha challenge" src="captcha"></iframe>'); return; }

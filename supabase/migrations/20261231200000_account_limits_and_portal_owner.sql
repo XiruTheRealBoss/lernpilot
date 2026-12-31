@@ -91,6 +91,11 @@ begin
 end;
 $$;
 
+-- Imported grades are a copy of the portal: students adjust them, they do not remove them one by one.
+-- Deleting the account still removes everything.
+create policy grade_protect_original_delete on public.grade_entries as restrictive for delete to authenticated
+  using (fixture_external_id is null);
+
 -- Everything stored about the signed-in student. Row level security decides what that is.
 create function public.export_own_data() returns jsonb language plpgsql stable security invoker set search_path = '' as $$
 declare v_result jsonb := '{}'::jsonb; v_rows jsonb; v_table text;

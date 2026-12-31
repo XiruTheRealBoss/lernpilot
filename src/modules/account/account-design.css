@@ -331,8 +331,15 @@
 .lp-account-error {
   margin-bottom: 1rem;
   padding: .75rem;
-  border: 1px solid #ed9a67;
+  border: 1px solid #e9b4ae;
   border-radius: .75rem;
+  color: #8a2a22;
+  background: #fdecea;
+}
+
+/* The sign-in panel is dark. */
+.lp-account-panel .lp-account-error {
+  border-color: #ed9a67;
   color: #ffedd5;
   background: rgb(124 45 18 / 55%);
 }

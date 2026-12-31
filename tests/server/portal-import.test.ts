@@ -37,6 +37,14 @@ describe('Übersetzung des Lyceum-Formats', () => {
     expect(grades.get('MAT-01:P2_1')).toBe(8);
     expect(grades.get('MAT-01:media:1')).toBe(8.1667);
   });
+  it('entfernt unsichtbare Zeichen, die die Leserichtung drehen, und trennt Schuljahre', () => {
+    const { batch } = translateLyceumReport({ boletim: [{ nomeDisciplina: 'Fí\u202esica\u2066', codDisciplina: 'F', provas: [
+      { codigoProva: 'P1_1', nomeProva: 'Prova \u202e1', nota: 6 }] }] }, { ...fictionalOptions(1),
+      periods: fictionalOptions(1).periods.map(period => ({ ...period, id: `2027-${period.code}` })) });
+    expect(JSON.stringify(batch)).not.toMatch(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/);
+    expect(batch.grades[0]).toMatchObject({ externalId: 'F:2027-1:P1_1', period: '2027-1' });
+    expect(batch.periods[0]).not.toHaveProperty('id');
+  });
   it('zählt berechnete Durchschnitte des Portals nie als einzelne Note', () => {
     const { batch, notices } = translateLyceumReport({ boletim: [{ nomeDisciplina: 'Física', codDisciplina: 'F', provas: [
       { codigoProva: 'P1_1', nomeProva: 'Prova 1', nota: 6 }, { codigoProva: 'MS1', nomeProva: 'Média', nota: '7,0', periodo: { subPeriodo: { codSubPeriodo: 1 } } },

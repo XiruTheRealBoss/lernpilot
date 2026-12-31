@@ -85,3 +85,17 @@ test('ignores other hosts, sign-in and other portal data', () => {
     expect(isReadable(LYCEUM_PORTAL, 'GET', address)).toBe(false);
   }
 });
+
+test('talks to the portal only, whatever its page asks for', async ({ browser }) => {
+  const reached: string[] = [];
+  const other = createServer((req, res) => { reached.push(req.url!); res.end(); });
+  other.on('upgrade', (req, socket) => { reached.push(`socket ${req.url}`); socket.destroy(); });
+  await new Promise<void>(resolve => other.listen(0, '127.0.0.1', resolve));
+  try {
+    await withPortal({ elsewhere: `http://127.0.0.1:${(other.address() as { port: number }).port}/leak` }, portal => openLyceum(browser, { portal }), async lyceum => {
+      await lyceum.signIn(inventedSignIn);
+      expect((await lyceum.read()).student()).toBe('2');
+    });
+    expect(reached).toEqual([]);
+  } finally { other.closeAllConnections(); other.close(); }
+});

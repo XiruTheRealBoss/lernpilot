@@ -65,7 +65,7 @@ export function AccountAuthView({
           <dl className="lp-account-sources">
             <div><dt>{tx('Conta de teste {detail}', { detail: <span>{t('Lições e notas manuais no servidor local')}</span> })}</dt><dd>{t('Local')}</dd></div>
             <div><dt>{tx('Demonstração {detail}', { detail: <span>{t('Agenda, provas e estatísticas de exemplo')}</span> })}</dt><dd>{t('Offline')}</dd></div>
-            <div><dt>{tx('Integrações escolares {detail}', { detail: <span>{t('Google, Lyceum e Apple')}</span> })}</dt><dd>{t('Desativadas')}</dd></div>
+            <div><dt>{tx('Integrações escolares {detail}', { detail: <span>{t('Google e Apple')}</span> })}</dt><dd>{t('Desativadas')}</dd></div>
           </dl>
           <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
         </section>
@@ -105,7 +105,7 @@ export function AccountAuthView({
               <p><a href="/account">{t('Já entrei: recarregar')}</a></p>
             </section>
           )}
-          <p className="lp-account-safety">{t('Google, Lyceum e Apple permanecem desativados. Não use senhas reais.')}</p>
+          <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>
         </div>
       </main>
     </div>

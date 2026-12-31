@@ -95,8 +95,12 @@ export function createApiServer(options: ApiOptions) {
   const limiter = new RateLimiter(now);
   // Known only to this process, so that the counters never hold an address.
   const secret = randomBytes(32);
-  const limitAccount = (email: string) =>
-    limiter.take(`account:${createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex')}`, 5);
+  // Guesses for one address: few from one place, more in total. A stranger's wrong guesses alone must not lock the owner out.
+  const limitSignIn = (email: string, remote: string) => {
+    const account = createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex');
+    limiter.take(`account:${account}:${remote}`, 5);
+    limiter.take(`account:${account}`, 30);
+  };
 
   // Only real activity extends the 30-minute idle window. Passive session checks (GET /api/v1/auth/me),
   // including any token refresh they trigger, must not keep an unattended session alive.
@@ -217,7 +221,7 @@ export function createApiServer(options: ApiOptions) {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
         const credentials = credentialsSchema.parse(await readJson(req));
-        limitAccount(credentials.email);
+        limitSignIn(credentials.email, remote);
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
@@ -261,19 +265,22 @@ export function createApiServer(options: ApiOptions) {
       const removal = path === accountPath && method === 'DELETE';
       if (!url.search && (removal || (path === `${accountPath}/export` && method === 'POST'))) {
         const { password } = (removal ? accountDeleteSchema : accountExportSchema).parse(await readJson(req));
-        limitAccount(provider.user.email);
+        // Counted apart from the sign-in: only who already holds a session gets here.
+        limiter.take(`password:${provider.user.id}`, 5);
         // An open session on a shared computer is not enough: the password is asked again.
         const fresh = await options.gateway.login({ email: provider.user.email, password }).catch((error: unknown) => {
           throw error instanceof ApiError && error.status === 401 ? new ApiError(403, 'PASSWORD_WRONG', 'A senha não está certa.') : error;
         });
         if (fresh.user.id !== provider.user.id || !store.isActive(session!)) throw unauthenticated();
         if (!removal) {
-          const data = await options.gateway.exportAccount(fresh);
-          await options.gateway.logout(fresh).catch(() => undefined);
+          const data = await options.gateway.exportAccount(fresh).finally(() => options.gateway.logout(fresh).catch(() => undefined));
           send(res, 200, { data: { export: data } });
           return;
         }
-        await options.gateway.deleteAccount(fresh);
+        await options.gateway.deleteAccount(fresh).catch(async (error: unknown) => {
+          await options.gateway.logout(fresh).catch(() => undefined);
+          throw error;
+        });
         options.lyceum?.cancel(provider.user.id);
         store.removeAccount(provider.user.id);
         res.setHeader('Set-Cookie', sessionCookie('', true));

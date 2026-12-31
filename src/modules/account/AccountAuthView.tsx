@@ -80,7 +80,7 @@ export function AccountAuthView({
                   <label htmlFor="account-email">{t('E-mail de teste terminado em .test')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
-                    <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                    <input id="account-email" type="email" pattern=".+\.test" title={t('E-mail de teste terminado em .test')} autoComplete="username" autoCapitalize="none" spellCheck={false}
                       required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
                   </div>
                 </div>

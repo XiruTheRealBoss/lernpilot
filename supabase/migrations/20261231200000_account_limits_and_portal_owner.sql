@@ -64,6 +64,40 @@ alter table public.tasks add constraint tasks_title_size check (char_length(titl
 alter table public.exams add constraint exams_title_size check (char_length(title) <= 200) not valid;
 alter table public.calendar_events add constraint calendar_events_title_size check (char_length(title) <= 200) not valid;
 
+-- A number can also be long: 7.000…0 equals 7 and passed "at most four places". Its written length counts here.
+alter table public.grade_targets add constraint grade_targets_target_size check (pg_catalog.scale(target) <= 4) not valid;
+alter table public.grade_entries add constraint grade_entries_personal_size
+  check (pg_catalog.scale(personal_value) <= 4 and pg_catalog.scale(personal_weight) <= 4) not valid;
+alter table public.learning_evidence add constraint learning_evidence_points_size
+  check (pg_catalog.scale(earned_points) <= 4 and pg_catalog.scale(max_points) <= 4) not valid;
+-- Largest useful rules: 32 categories with names of 120 characters.
+alter table public.grading_profiles add constraint grading_profiles_rules_size check (octet_length(rules::text) <= 20000) not valid;
+
+-- The time zone list is read from disk on every use: once per statement, and only for a zone that is new.
+drop trigger calendar_timezone on public.calendar_events;
+create function private.validate_new_timezones() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if exists (select timezone from added except select name from pg_catalog.pg_timezone_names) then
+    raise exception using errcode = '23514', message = 'Invalid timezone';
+  end if;
+  return null;
+end;
+$$;
+create function private.validate_changed_timezones() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if exists (select timezone from added except select timezone from removed)
+    and exists (select timezone from added except select name from pg_catalog.pg_timezone_names) then
+    raise exception using errcode = '23514', message = 'Invalid timezone';
+  end if;
+  return null;
+end;
+$$;
+revoke all on function private.validate_new_timezones(), private.validate_changed_timezones() from public, anon, authenticated, service_role;
+create trigger calendar_timezone_insert after insert on public.calendar_events referencing new table as added
+  for each statement execute function private.validate_new_timezones();
+create trigger calendar_timezone_update after update on public.calendar_events referencing old table as removed new table as added
+  for each statement execute function private.validate_changed_timezones();
+
 -- How many rows one student may keep. Counted once per statement; the lock makes parallel requests wait in line.
 create function private.limit_rows() returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_owner uuid; v_count bigint;
@@ -84,12 +118,16 @@ do $$
 declare v_limit record;
 begin
   for v_limit in select * from (values ('subjects', 200), ('school_periods', 100), ('grade_entries', 5000), ('tasks', 2000),
-    ('exams', 1000), ('calendar_events', 2000), ('learning_evidence', 10000), ('grading_profiles', 1000)) as t(name, rows) loop
+    ('exams', 1000), ('calendar_events', 2000), ('learning_evidence', 10000), ('grading_profiles', 1000), ('grade_targets', 5000)) as t(name, rows) loop
     execute format('create trigger limit_rows after insert on public.%I referencing new table as added
       for each statement execute function private.limit_rows(%L)', v_limit.name, v_limit.rows);
   end loop;
 end;
 $$;
+
+-- The service key only delivers readings, through its function. Older projects gave it every right on these tables.
+revoke insert, update, delete, truncate, references, trigger on public.profiles, public.subjects, public.school_periods,
+  public.grade_entries, public.tasks, public.exams, public.calendar_events, public.user_settings from service_role;
 
 -- Imported grades are a copy of the portal: students adjust them, they do not remove them one by one.
 -- Deleting the account still removes everything.

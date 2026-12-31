@@ -49,7 +49,7 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 3. **Vorschau:** `GET /api/v1/portal-import` vergleicht die Lesung mit dem Konto. Die Seite dazu ist `/account/import`.
 4. **Bestätigen:** `POST /api/v1/portal-import` nimmt nur die Version der Lesung und die Zuordnung der Fächer und Zeiträume an, keine Noten. `confirm_portal_import` speichert dann aus der Lesung.
 
-Schüler können dadurch weiterhin keine Portalnoten erfinden oder ändern. Eine Tabellenbedingung lässt nur `fixture-…` und `lyceum-local` als Verbindung zu.
+Schüler können dadurch weiterhin keine Portalnoten erfinden oder ändern. Eine Tabellenbedingung lässt nur `fixture-…`, den Fingerabdruck eines Schülers (`lyceum-` und 24 Zeichen) und das alte `lyceum-local` als Verbindung zu.
 
 ## Regeln
 

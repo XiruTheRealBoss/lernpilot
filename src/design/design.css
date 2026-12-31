@@ -218,6 +218,36 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 .dark .lp-design-tabbar :is(a, button) { color: #8fa1c2; }
 .dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; }
 .dark .lp-design-tabbar [aria-current] { color: white; }
+/* On a phone the bar floats as a round piece of glass, as Apple asks of tab bars: the page shows through and fades out under it. */
+@media (max-width: 639px) {
+  .lp-design-tabbar {
+    border: 0; background: linear-gradient(to top, var(--lp-paper) 25%, transparent); pointer-events: none;
+    padding: 24px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .lp-design-tabbar > div {
+    --glass: #ffffffa6; --glass-solid: #fff; --glass-ink: #26334f; --glass-pill: #dbe7ffe6;
+    pointer-events: auto; padding-inline: 8px; border-radius: 32px; background: var(--glass-solid);
+    box-shadow: 0 0 0 1px #04102b14, inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff99, 0 8px 24px -6px #04102b40;
+  }
+  .lp-design-tabbar :is(a, button) { position: relative; z-index: 0; min-height: 60px; gap: 4px; line-height: 1.3; color: var(--glass-ink); box-shadow: none; }
+  .lp-design-tabbar :is(a, button):focus-visible { border-radius: 32px; outline-offset: -3px; }
+  .lp-design-tabbar [aria-current] { color: #1d4ed8; box-shadow: none; }
+  .lp-design-tabbar [aria-current]::before {
+    content: ''; position: absolute; z-index: -1; inset: 4px 0; height: auto; border: 1px solid transparent; /* the border is what high contrast shows */
+    border-radius: 32px; background: var(--glass-pill);
+  }
+  .dark .lp-design-tabbar > div {
+    --glass: #172b4bbd; --glass-solid: #172b4b; --glass-ink: #dbe5f5; --glass-pill: #ffffff29;
+    box-shadow: 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff2e, 0 8px 24px -6px #000000a6;
+  }
+  .dark .lp-design-tabbar :is(a, button) { color: var(--glass-ink); }
+  .dark .lp-design-tabbar [aria-current] { color: white; }
+}
+@media (max-width: 639px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .lp-design-tabbar > div { background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8); }
+  }
+}
 .lp-design-subnav { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -.25rem 1.5rem; padding: 0 .25rem .25rem; }
 .lp-design-subnav :is(a, button) {
   display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--lp-line);
@@ -227,7 +257,7 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 .lp-design-subnav [aria-current] { color: white; background: #071a44; border-color: #071a44; }
 .dark .lp-design-subnav :is(a, button) { color: #f4f7fc; background: #172b4b; }
 .dark .lp-design-subnav [aria-current] { color: #04102b; background: #f4f7fc; border-color: #f4f7fc; }
-.lp-design-workspace { min-width: 0; padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+.lp-design-workspace { min-width: 0; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
 .lp-design-demo-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: 0 1rem; font-size: .8125rem; background: #ffe6d5; color: #04102b; border-bottom: 1px solid #f26b1d66; }
 .lp-design-demo-banner a { display: inline-flex; min-height: 44px; align-items: center; color: #a8410e; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .dark .lp-design-demo-banner { background: #172b4b; color: #f4f7fc; border-color: #35455d; }

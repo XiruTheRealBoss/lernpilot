@@ -7,10 +7,10 @@ export function useFit() {
     const menu = bar.current!; // kept here: on leaving, the menu goes before the last measure
     const labels = [...menu.querySelectorAll('span')];
     const read = () => {
-      const { style, clientWidth } = menu;
+      const { style } = menu;
       style.setProperty('--fit', '1');
       const wide = labels.reduce((sum, label) => sum + label.getBoundingClientRect().width, 0);
-      const room = clientWidth - 9 * labels.length; // 4px of padding at each side, and 1 to spare
+      const room = menu.clientWidth - 2 * parseFloat(getComputedStyle(menu).paddingLeft) - 9 * labels.length; // 4px of padding at each side, and 1 to spare
       if (wide > room) style.setProperty('--fit', `${room / wide}`);
     };
     read();

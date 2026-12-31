@@ -12,7 +12,7 @@ import { movedText, upcomingTests } from '../Home/route';
 import { styleSummary } from '../Teachers/TeacherProfiles';
 import { locale, t } from '../../i18n';
 
-const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave';
+const input = 'min-h-12 w-full rounded-xl border border-borda bg-card px-3 py-2 text-sm text-texto placeholder:text-texto-suave/80';
 const toDateInput = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
 const parseDate = (s: string) => (s ? new Date(`${s}T23:59`) : null);
 
@@ -38,6 +38,15 @@ const fromTask = (task: NormalizedTask): TestEvent => ({
   sourceTaskId: task.id,
 });
 
+/** The form half filled in, for whoever goes to another page and comes back. */
+let kept: { test: TestEvent; topics: string } | null = null;
+/** True when nothing typed would be lost, or the student agreed to lose it. */
+const discard = () => {
+  if (kept && !window.confirm(t('Descartar o que você escreveu?'))) return false;
+  kept = null;
+  return true;
+};
+
 export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
   tasks: NormalizedTask[];
   teachers: string[];
@@ -54,21 +63,39 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
   // "Planejar", on Início, comes here with the form of that test already open.
   const [editing, setEditing] = useState<TestEvent | null>(() => {
     const wanted = suggestions.find((task) => task.id === useStudyStore.getState().planId);
-    return wanted ? fromTask(wanted) : null;
+    return wanted ? fromTask(wanted) : kept?.test ?? null;
   });
+  const edit = (test: TestEvent) => { if (discard()) setEditing(test); };
+  const [savedId, setSavedId] = useState<string | null>(null);
+  // A test far ahead goes to the end of the list: show where it went.
+  useEffect(() => {
+    const card = savedId && document.getElementById(savedId);
+    if (!card) return;
+    card.scrollIntoView?.({ block: 'center' });
+    card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [savedId]);
   const sorted = [...tests].sort((a, b) => a.date.localeCompare(b.date));
 
   return <View
     suggestions={suggestions} editing={editing} teachers={teachers} tests={sorted}
-    onCreate={() => setEditing((open) => open && !open.subject ? open : { id: crypto.randomUUID(), subject: '', teacher: '', date: '', topics: [] })} // a second tap keeps what was typed
-    onPlan={(task) => setEditing(fromTask(task))}
-    onDone={(test) => { if (test) saveTest(test); setEditing(null); }}
-    renderCard={(test) => <TestCard key={test.id} test={test} note={note(test)} onEdit={() => setEditing(test)} />}
+    onCreate={() => {
+      const blank = editing && !editing.sourceTaskId && !tests.some((test) => test.id === editing.id);
+      if (!blank) edit({ id: crypto.randomUUID(), subject: '', teacher: '', date: '', topics: [] }); // a second tap keeps what was typed
+    }}
+    onPlan={(task) => edit(fromTask(task))}
+    onDone={(test) => {
+      if (test) saveTest(test);
+      else if (!discard()) return;
+      kept = null;
+      setEditing(null);
+      setSavedId(test?.id ?? null);
+      document.getElementById('new-test')?.focus(); // the form had the focus and is gone
+    }}
+    renderCard={(test) => <TestCard key={test.id} test={test} note={note(test)} saved={test.id === savedId} onEdit={() => edit(test)} />}
   />;
 }
 
 export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, onPlan, onDone, renderCard }: TestPrepViewProps) {
-  const create = useRef<HTMLButtonElement>(null);
   // Tests found in the lessons count as tests: one list, nearest first, undated ones at the end.
   const today = toDateInput(new Date());
   const rows = [
@@ -79,7 +106,7 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <DesignPageHead eyebrow={t('Provas')} title={t('Próximas provas')} action={
-        <button ref={create} id="new-test" type="button" onClick={onCreate}
+        <button id="new-test" type="button" onClick={onCreate}
           className="lp-supporting-button">
           {t('Marcar prova')}
         </button>
@@ -88,7 +115,7 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
       </DesignPageHead>
 
       {editing && <TestForm key={editing.id} test={editing} teachers={teachers}
-        onDone={(test) => { onDone(test); create.current?.focus(); }} />}
+        onDone={onDone} />}
 
       {rows.length === 0 && !editing ? (
         <p className="text-center text-texto-suave py-8">{t('Nenhuma prova marcada ainda.')}</p>
@@ -118,11 +145,21 @@ function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void 
 }
 
 function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: string[]; onDone: (t: TestEvent | null) => void }) {
+  const { tests } = useStudyStore.getState();
   const [draft, setDraft] = useState(test);
   const [error, setError] = useState('');
   const today = toDateInput(new Date());
   const lastDay = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`.replace('-02-29', '-02-28'); // a year ahead: anything later is a slip of the finger
-  const [topics, setTopics] = useState(test.topics.map((topic) => topic.text).join('\n'));
+  const listed = test.topics.map((topic) => topic.text).join('\n');
+  const [topics, setTopics] = useState(kept?.test.id === test.id ? kept.topics : listed);
+  const dirty = draft !== test || topics !== listed;
+  useEffect(() => {
+    if (!dirty) return;
+    kept = { test: draft, topics };
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault(); // a reload would lose it
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [draft, topics, dirty]);
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   // The form opens above the list: bring it into view whole, with "Salvar", and let the keyboard go on from its title.
@@ -137,16 +174,20 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       className="lp-design-card space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!draft.subject.trim() || !validDateInput(draft.date)) { setError(t('Informe matéria e data válidas.')); return; }
+        const subject = draft.subject.trim();
+        if (!subject) { setError(t('Digite a matéria da prova.')); return; }
+        if (!validDateInput(draft.date)) { setError(t('Escolha uma data válida para a prova.')); return; }
+        const twin = tests.some((item) => item.id !== test.id && item.date === draft.date && item.subject.toLowerCase() === subject.toLowerCase());
+        if (twin && !window.confirm(t('Você já marcou uma prova de {subject} neste dia. Salvar outra?', { subject }))) return;
         // The card below stays usable while the form is open, so the ticks come from the saved test.
         const saved = useStudyStore.getState().tests.find((item) => item.id === test.id) ?? test;
         const done = new Map(saved.topics.map((topic) => [topic.text, topic.done]));
         const list = topics.split('\n').map((s) => s.trim()).filter(Boolean);
-        onDone({ ...draft, subject: draft.subject.trim(), topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
+        onDone({ ...draft, subject, topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
       }}
     >
       <h2 ref={title} tabIndex={-1} className="break-words text-lg font-semibold text-texto outline-none">{test.subject ? t('O que cai na prova de {subject}', { subject: test.subject }) : t('Marcar prova')}</h2>
-      <>{error && <p role="alert">{error}</p>}</>
+      {error && <p role="alert" className="text-sm font-semibold text-urgente">{error}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="min-w-0 text-xs text-texto-suave space-y-1 block">
           <span>{t('Matéria')}</span>
@@ -164,7 +205,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
       </div>
       <label className="min-w-0 text-xs text-texto-suave space-y-1 block">
         <span>{t('Conteúdos (um por linha)')}</span>
-        <textarea maxLength={10_000} value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={t('Equação do 2º grau\nBhaskara\nGráfico da parábola')} className={`${input} resize-y`} />
+        <textarea maxLength={10_000} value={topics} onChange={(e) => setTopics(e.target.value)} rows={5} placeholder={t('Ex.: Equação do 2º grau\nBhaskara\nGráfico da parábola')} className={`${input} resize-y`} />
       </label>
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={() => onDone(null)} className="min-h-11 text-sm text-texto-suave px-4 py-2">{t('Cancelar')}</button>
@@ -174,23 +215,24 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
   );
 }
 
-/** A prova como cartão de embarque: dados à esquerda, canhoto picotado com os dias que faltam à direita. */
-function TestCard({ test, note, onEdit }: { test: TestEvent; note?: string; onEdit: () => void }) {
+/** A planned test: the same top as one only found, then what to study. */
+function TestCard({ test, note, saved, onEdit }: { test: TestEvent; note?: string; saved: boolean; onEdit: () => void }) {
   const saveTest = useStudyStore((s) => s.saveTest);
   const removeTest = useStudyStore((s) => s.removeTest);
   const style = useStudyStore((s) => s.teacherStyles[test.teacher]);
-  return <TestCardView test={test} note={note} tips={styleSummary(style)} onEdit={onEdit}
+  return <TestCardView test={test} note={note} saved={saved} tips={styleSummary(style)} onEdit={onEdit}
     onToggleTopic={(index) => saveTest({ ...test, topics: test.topics.map((topic, i) => i === index ? { ...topic, done: !topic.done } : topic) })}
     onRemove={() => {
-      if (!window.confirm(t('Apagar esta prova?'))) return;
+      if (!window.confirm(t('Apagar a prova de {subject}?', { subject: test.subject }))) return;
       removeTest(test.id);
       document.getElementById('new-test')?.focus(); // the button that had the focus is gone
     }} />;
 }
 
-function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
+function TestCardView({ test, note, saved, tips, onEdit, onToggleTopic, onRemove }: {
   test: TestEvent;
   note?: string;
+  saved: boolean;
   tips: string[];
   onEdit: () => void;
   onToggleTopic: (index: number) => void;
@@ -198,20 +240,23 @@ function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
 }) {
   const days = getDaysRemaining(parseDate(test.date));
   const past = days !== null && days < 0;
-  const close = days !== null && days >= 0 && days <= 3;
   const done = test.topics.filter((topic) => topic.done).length;
   const pct = test.topics.length ? Math.round((done / test.topics.length) * 100) : 0;
   const when = test.date ? new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: test.date.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric' }).format(parseDate(test.date)!) : '';
 
   return (
-    <article className={`flex flex-col overflow-hidden rounded-card border border-borda bg-card shadow-card sm:flex-row ${past ? 'opacity-60' : ''}`}>
-      <div className="flex-1 p-5 space-y-4 min-w-0">
-        <div>
-          <h2 className="break-words text-xl font-semibold text-texto">{test.subject}</h2>
-          <p className="break-words text-[.84375rem] text-texto-suave first-letter:uppercase">
-            {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
-          </p>
-          {note && <p className="text-sm font-semibold text-texto">{note}</p>}
+    <article id={test.id} className={`scroll-my-24 rounded-card border border-borda bg-card ${past ? 'opacity-60' : ''}`}>
+      <div className="space-y-4 p-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
+          {days !== null && <DaysTile days={days} />}
+          <div className="min-w-0 flex-1 basis-40">
+            <h2 tabIndex={-1} className="break-words font-semibold text-texto outline-none">{test.subject}</h2>
+            <p className="break-words text-sm text-texto-suave first-letter:uppercase">
+              {test.teacher ? t('{when}, com {teacher}', { when, teacher: test.teacher }) : when}
+            </p>
+            {note && <p className="text-sm font-semibold text-texto">{note}</p>}
+            {saved && <p role="status" className="text-sm font-semibold text-ok">{t('Prova salva.')}</p>}
+          </div>
         </div>
 
         {test.topics.length > 0 && (
@@ -245,19 +290,6 @@ function TestCardView({ test, note, tips, onEdit, onToggleTopic, onRemove }: {
           <button onClick={onEdit} className="min-h-11 font-semibold text-primaria hover:underline">{t('Editar')}</button>
           <button onClick={onRemove} className="min-h-11 text-texto-suave hover:text-urgente">{t('Apagar')}</button>
         </div>
-      </div>
-
-      <div className={`flex items-center justify-center gap-2 border-t border-dashed border-borda px-5 py-4 sm:w-32 sm:flex-col sm:gap-0 sm:border-l sm:border-t-0 ${close ? 'bg-[#ffe6d5]/60 dark:bg-[#452c3e]' : 'bg-fundo'}`}>
-        {past ? (
-          <p className="text-[.8125rem] text-texto-suave">{t('Já foi')}</p>
-        ) : days === 0 ? (
-          <p className="font-display text-2xl font-bold text-urgente dark:text-[#ffc0c3]">{t('Hoje')}</p>
-        ) : (
-          <>
-            <span className={`text-[2.75rem] font-semibold leading-none tabular-nums ${close ? 'text-urgente dark:text-[#ffc0c3]' : 'text-texto'}`}>{days}</span>
-            <span className="text-[.8125rem] text-texto-suave">{days === 1 ? t('dia') : t('dias')}</span>
-          </>
-        )}
       </div>
     </article>
   );

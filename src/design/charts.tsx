@@ -238,10 +238,10 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
 export function Columns({ cols, label }: { cols: { x: string; value: number; detail: string; accent?: boolean }[]; label: string }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [tip, setTip] = useState<Tip>(null)
-  const h = 200
+  const h = 140
   const padT = 22
   const padB = 28
-  const max = Math.max(1, ...cols.map((c) => c.value))
+  const max = Math.max(2, ...cols.map((c) => c.value))
   const band = w / Math.max(1, cols.length)
   const t = Math.min(24, band * 0.55)
   const base = h - padB
@@ -299,11 +299,11 @@ export function SegmentedBar({ parts }: { parts: { label: string; value: number;
             )
           })}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[.8125rem] lp-stat-ink">
+      <ul className="mt-4 space-y-2 text-[.84375rem] lp-stat-ink">
         {parts.map((p) => (
           <li key={p.label} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} />
-            {p.label} <span className="font-semibold lp-stat-ink">{p.value}</span>
+            {p.label} <span className="ml-auto font-semibold tabular-nums lp-stat-ink">{p.value}</span>
           </li>
         ))}
       </ul>
@@ -320,9 +320,9 @@ export function MeterList({ rows }: { rows: { label: string; value: number; max:
         const whole = r.max ?? top
         const pct = Math.min(100, (r.value / Math.max(1, whole)) * 100)
         return (
-          <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+          <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(3.5rem,auto)]">
             <span className="truncate text-[.84375rem] lp-stat-ink">{r.label}</span>
-            <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950 sm:col-span-1 sm:row-start-auto">
+            <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-[#35455d] sm:col-span-1 sm:row-start-auto">
               <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: r.alert ? C.low : C.series }} />
             </span>
             <span className={r.alert ? 'lp-stat-warn text-right text-sm font-semibold' : 'text-right text-sm font-semibold'}>{r.figure}</span>

@@ -89,7 +89,7 @@ export function GradeOverviewButton({ overview }: { overview: GradeOverview }) {
     window.print();
   }
   return <div>
-    <button type="button" className="min-h-11 text-sm font-semibold text-primaria underline underline-offset-4" onClick={print}>{t('Salvar visão geral em PDF')}</button>
+    <button type="button" className="min-h-11 text-sm font-semibold text-primaria underline underline-offset-4" onClick={print}>{t('Salvar {subject} em PDF', { subject: overview.subject })}</button>
     <p className="text-xs text-texto-suave">{t('Abre a impressão do navegador: escolha “Salvar como PDF”. O arquivo fica no seu aparelho, e o Lernpilot não pode apagá-lo.')}</p>
     {printing && createPortal(<Sheet overview={overview} />, document.body)}
   </div>;

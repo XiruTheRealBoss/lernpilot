@@ -22,7 +22,7 @@ beforeEach(() => {
   useStudyStore.setState({ tests: [] });
   useTasksStore.setState({ completedIds: [] });
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('Provas', () => {
   it('agrees with Início: detected tests with date and days, no homework, nothing already done', () => {
@@ -114,6 +114,52 @@ describe('Provas', () => {
     expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
     useStudyStore.getState().setTab('licoes');
     expect(useStudyStore.getState().planId).toBeUndefined();
+  });
+
+  it('keeps a half filled form until it is saved or given up', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { unmount } = show();
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' })); // nothing typed: nothing to ask
+    expect(confirm).not.toHaveBeenCalled();
+    open();
+    fireEvent.change(screen.getByLabelText('Matéria'), { target: { value: 'Química' } });
+    fireEvent.change(screen.getByLabelText('Conteúdos (um por linha)'), { target: { value: 'Sais' } });
+    unmount(); // another page
+    show();
+    expect(screen.getByLabelText('Matéria')).toHaveValue('Química');
+    expect(screen.getByLabelText('Conteúdos (um por linha)')).toHaveValue('Sais');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText('Matéria')).toHaveValue('Química');
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByLabelText('Matéria')).toBeNull();
+    open();
+    expect(screen.getByLabelText('Matéria')).toHaveValue('');
+  });
+
+  it('says what is missing, asks before saving a test twice and shows where the saved one went', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    useStudyStore.setState({ tests: [exam('Química', '2027-01-08')] });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
+    const save = () => fireEvent.submit(screen.getByRole('button', { name: 'Salvar' }).closest('form')!);
+    save();
+    expect(screen.getByRole('alert')).toHaveTextContent('Digite a matéria da prova.');
+    fireEvent.change(screen.getByLabelText('Matéria'), { target: { value: ' química ' } });
+    save();
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha uma data válida para a prova.');
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-01-08' } });
+    save();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(useStudyStore.getState().tests).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-01-09' } });
+    save();
+    expect(useStudyStore.getState().tests).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Prova salva.');
+    expect(screen.getByRole('heading', { name: 'química' })).toHaveFocus();
   });
 
   it('counts the days again when the page stays open overnight', () => {

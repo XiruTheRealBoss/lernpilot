@@ -19,7 +19,7 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
     <details className="lp-design-card group">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
         <span className="min-w-0">
-          <span className="line-clamp-2 whitespace-pre-line break-words font-semibold group-open:line-clamp-none group-open:font-normal">{announcement.text}</span>
+          <span className="line-clamp-3 whitespace-pre-line break-words font-semibold group-open:line-clamp-none group-open:font-normal">{announcement.text}</span>
           <span className="lp-supporting-muted mt-1 block text-xs tabular-nums">
             {announcement.courseName}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
           </span>

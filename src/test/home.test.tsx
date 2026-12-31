@@ -21,6 +21,7 @@ beforeEach(() => {
   useTasksStore.setState({ completedIds: [], notes: {}, viewMode: 'lista' });
   useTasksStore.getState().resetFilters();
   useStudyStore.setState({ tests: [], tab: 'licoes' });
+  window.history.replaceState(null, ''); // the picked day lives there
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 

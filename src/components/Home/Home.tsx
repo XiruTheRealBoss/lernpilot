@@ -144,7 +144,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
   );
 }
 
-const card = 'rounded-card border border-borda bg-card px-3 sm:px-5';
+const card = 'rounded-card border border-borda bg-card px-[min(.75rem,2vw)] sm:px-5';
 
 export function HomeView({
   now, loading, offset, filterBar, activeFilters, week, viewMode, visible, tasksByDay, selectedLabel, onSelectDay, renderRows,
@@ -163,29 +163,32 @@ export function HomeView({
           {activeFilters ? t('Filtrar · {n}', { n: activeFilters }) : t('Filtrar')}
         </button>} />
       {filterBar && <div id={filtersId} hidden={!filtersOpen}>{filterBar}</div>}
-      <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-card border border-borda bg-card p-1.5">
+      {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
+      {visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
+      <div>
+      <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-t-card bg-[#04102b] px-1.5 pt-1.5 text-[#b9c8ea] sm:px-3 sm:pt-3">
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={t('{day}, {date}: {n} pendentes', { day: getWeekdayName(day.date), date: formatShortDate(day.date), n: day.count })}
-          className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-sm ${day.offset === offset ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'hover:bg-borda/50'}`}>
+          className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-t-[14px] pb-2.5 pt-2 text-sm ${day.offset === offset ? 'bg-card text-texto' : 'bg-[#182445] hover:bg-[#22315a]'}`}>
           <span className="text-[min(.75rem,4.2vw)]">{new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day.date).replace('.', '')}</span>
-          <span className="font-bold">{day.date.getDate()}</span>
+          <span className={`font-display text-[1.1875rem] font-semibold leading-tight ${day.offset === offset ? '' : 'text-white'}`}>{day.date.getDate()}</span>
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${day.count ? 'bg-[#f26b1d]' : ''}`} />
         </button>)}
       </nav>
-      {viewMode === 'calendario' && <WeekCalendar tasks={visible} now={now} />}
-      {visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
-      {overdue.length > 0 && <div className={card}><Section label={t('Atrasadas')} count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section></div>}
-      <section aria-label={t('Lições de {day}', { day: selectedLabel })} className={card}>
-        <Section key={offset} label={selectedLabel} count={selected.length} defaultOpen>
-          {selected.length ? renderRows(selected) : <li className="px-2 pb-2 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</li>}
-        </Section>
-      </section>
-      {otherDays.length + later.length + noDate.length + done.length > 0 && <div className={`${card} divide-y divide-borda`}>
-        {otherDays.length > 0 && <Section label={offset === 0 ? t('Resto da semana') : t('Outros dias desta semana')} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
-        {later.length > 0 && <Section label={t('Mais tarde')} count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
-        {noDate.length > 0 && <Section label={t('Sem data')} count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
-        {done.length > 0 && <Section label={t('Feitas')} count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
-      </div>}
+        {/* the picked day opens into the list, as on Início */}
+        <div className={`${card} !mt-0 divide-y divide-borda rounded-t-none border-t-0 pt-1.5`}>
+          {overdue.length > 0 && <Section label={t('Atrasadas')} count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section>}
+          <section aria-label={t('Lições de {day}', { day: selectedLabel })}>
+            <Section key={offset} label={selectedLabel} count={selected.length} defaultOpen>
+              {selected.length ? renderRows(selected) : <li className="pb-3 pl-12 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</li>}
+            </Section>
+          </section>
+          {otherDays.length > 0 && <Section label={offset === 0 ? t('Resto da semana') : t('Outros dias desta semana')} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
+          {later.length > 0 && <Section label={t('Mais tarde')} count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
+          {noDate.length > 0 && <Section label={t('Sem data')} count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
+          {done.length > 0 && <Section label={t('Feitas')} count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
+        </div>
+      </div>
     </section>
   );
 }
@@ -203,7 +206,19 @@ const Group = ({ title, late, side, children }: { title: string; late?: boolean;
 
 /** Start page: the week's route, the lists under it and, beside them on a wide screen, the next test and the links. */
 export function StartView({ loading, route, late, undated, upcoming, noticeCount, onComplete, onStudy, onOpen, renderRows }: HomeViewProps) {
-  const [picked, setPicked] = useState<number | null>(null);
+  // In the history, so that "back" goes to the whole week and not out of the page.
+  const [picked, setPicked] = useState<number | null>(() => window.history.state?.dia ?? null);
+  useEffect(() => {
+    const follow = () => setPicked(window.history.state?.dia ?? null);
+    window.addEventListener('popstate', follow);
+    return () => window.removeEventListener('popstate', follow);
+  }, []);
+  const pick = (dia: number) => {
+    if (window.history.state?.dia) window.history.replaceState({ dia }, '');
+    else window.history.pushState({ dia }, '');
+    setPicked(dia);
+  };
+  const wholeWeek = () => { setPicked(null); window.history.back(); };
   if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando o painel…')}</p>;
 
   const day = route.find((item) => item.date.getTime() === picked); // A day picked before midnight may have left the week.
@@ -244,14 +259,14 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
 
   return (
     <section aria-label={t('Painel de estudos de demonstração')} className="space-y-5 text-texto">
-      <WeekRoute week={route} {...headline(route, late.length, upcoming)} picked={day} onPick={(item) => setPicked(item === day ? null : item.date.getTime())} />
+      <WeekRoute week={route} {...headline(route, late.length, upcoming)} picked={day} onPick={(item) => item === day ? wholeWeek() : pick(item.date.getTime())} />
       <div className="grid grid-cols-1 gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           {day ? <>
             <Group title={dayTitle(day.date)} side={
               <button type="button" className="group -my-1.5 grid min-h-11 place-items-center text-sm font-semibold text-primaria" onClick={() => {
                 document.getElementById(`dia-${day.date.getDate()}`)?.focus({ preventScroll: true }); // This button leaves the page.
-                setPicked(null);
+                wholeWeek();
               }}>
                 <span className="flex min-h-8 items-center gap-1.5 rounded-full border border-current px-3 text-left group-hover:underline">
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>

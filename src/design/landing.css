@@ -43,7 +43,7 @@
 }
 .lp-landing-panel h2 { font-size: clamp(1.75rem, 3.8vw, 2.625rem); line-height: 1.08; }
 .lp-landing-resource-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2.5rem; margin-top: 2rem; }
-.lp-landing-resource { border-top: 1px solid #ffffff20; padding: 1.25rem 0; }
+.lp-landing-resource { min-width: 0; hyphens: auto; overflow-wrap: anywhere; border-top: 1px solid #ffffff20; padding: 1.25rem 0; }
 .lp-landing-resource h3 { font-size: 1.125rem; font-weight: 600; }
 .lp-landing-resource p { margin-top: .375rem; color: #dbe7ffca; font-size: .9375rem; line-height: 1.6; }
 
@@ -124,6 +124,7 @@
 @media (max-width: 640px) {
   .lp-landing-steps, .lp-landing-privacy-grid { grid-template-columns: minmax(0, 1fr); }
   .lp-landing-resource-grid { column-gap: 1rem; }
+  .lp-design-landing .lp-design-books span:first-child { display: none; } /* it would sit behind the title */
   .lp-design-topbar { flex-wrap: wrap; gap: .5rem; padding-inline: 1rem; }
   .lp-design-topbar .lp-design-button { padding-inline: .875rem; }
   .lp-design-landing-footer .lp-design-brand { display: flex; width: max-content; }

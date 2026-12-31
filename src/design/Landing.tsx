@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Brand, BrandMark, OrangeLines } from './Brand';
+import { Brand, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
@@ -27,7 +27,7 @@ const STEPS = [
 ];
 
 const PRIVACY = [
-  { symbol: 'lock', text: t('Use somente dados fictícios e um e-mail .test para experimentar a conta local.') },
+  { symbol: 'lock', text: t('Use somente dados fictícios e um endereço .test para experimentar a conta local.') },
   { symbol: 'eye', text: t('Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.') },
   { symbol: 'laptop', text: t('Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.') },
 ] as const;
@@ -121,12 +121,7 @@ function DevicePreview() {
           {!(enabled && ready) && (
             <div className="lp-design-laptop" aria-hidden="true">
               <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
-                <div className="lp-design-laptop-screen">
-                  <BrandMark />
-                  <b>{t('Lernpilot')}</b>
-                  <span>{t('Entre na sua conta de teste')}</span>
-                  <i /><i /><i />
-                </div>
+                <img className="lp-design-laptop-screen" src="/design-models/tela-inicio.webp" alt="" width={1600} height={1000} loading="lazy" />
               </motion.div>
               <div className="lp-design-laptop-base" />
             </div>

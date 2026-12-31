@@ -25,15 +25,15 @@
 .lp-supporting-button {
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: 100vw;
+  border-radius: .75rem;
   padding: .5rem 1.125rem;
-  background: #071a44;
-  color: white;
+  background: #f26b1d;
+  color: #04102b;
   font-size: .84375rem;
   font-weight: 600;
 }
 
-.lp-supporting-button:hover { background: #0b2a63; }
+.lp-supporting-button:hover { background: #ff8a3d; }
 .lp-supporting-danger { border-color: #f0b5b6; background: transparent; color: #9f252b; }
 .lp-supporting-danger:hover { background: #fff1f1; }
 .lp-supporting-muted { color: var(--lp-mute); }
@@ -47,8 +47,6 @@
   font-size: .75rem;
 }
 
-.dark .lp-supporting-button:not(.lp-supporting-danger) { background: #f4f7fc; color: #04102b; }
-.dark .lp-supporting-button:not(.lp-supporting-danger):hover { background: #dfe6f2; }
 .dark .lp-supporting-field { background: #101e39; }
 .dark .lp-supporting-danger { border-color: #8e4951; color: #ffc0c3; }
 .dark .lp-supporting-danger:hover { background: #452c3e; }

@@ -11,7 +11,6 @@ import { locale, t } from '../../i18n';
 const decimals = (value: number, places: number) => value.toLocaleString(locale(), { minimumFractionDigits: places, maximumFractionDigits: places });
 const format = (value: number | null): string => value == null ? t('Sem nota') : decimals(value, 2);
 const demoScale = { min: 0, max: 10 };
-const selectedPill = 'bg-[#071a44] text-white border-[#071a44] dark:bg-[#f4f7fc] dark:text-[#04102b] dark:border-[#f4f7fc]';
 
 /** The preserved prototype search already assumes the same grade in every open assessment; shown rounded up to 0.1. */
 const neededGrade = (precisa: number) => decimals(Math.ceil(precisa * 10 - 1e-6) / 10, 1);
@@ -57,17 +56,17 @@ export function GradeDemo() {
       <DesignPageHead title={t('Notas')}>{t('Exemplo, não é boletim oficial.')}</DesignPageHead>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Período das notas')}>
+        <div className="flex flex-wrap" role="group" aria-label={t('Período das notas')}>
           {(['1', '2', 'ano'] as const).map((period) => (
             <button key={period} type="button" aria-pressed={semester === period} onClick={() => setSemester(period)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium ${semester === period ? selectedPill : 'border-borda bg-card'}`}>
+              className={`min-h-11 border-b-2 px-3.5 text-sm first:-ml-1 ${semester === period ? 'border-[#f26b1d] font-semibold text-texto' : 'border-borda font-medium text-texto-suave hover:text-texto'}`}>
               {period === 'ano' ? t('Ano') : t('{n}º semestre', { n: period })}
             </button>
           ))}
         </div>
-        {semester !== 'ano' && <TargetField label={t('Meta do ano')} initial={target} scale={demoScale} onChange={setTarget} />}
+        {semester === '2' && <TargetField label={t('Meta do ano')} initial={target} scale={demoScale} onChange={setTarget} />}
       </div>
-      {semester !== 'ano' && target === null && <p role="status" className="text-sm text-texto-suave">{t('Escolha sua meta')}</p>}
+      {semester === '2' && target === null && <p role="status" className="text-sm text-texto-suave">{t('Escolha sua meta')}</p>}
 
       <ul className="divide-y divide-borda rounded-card border border-borda bg-card px-3 sm:px-5">
         {subjects.map((subject) => {

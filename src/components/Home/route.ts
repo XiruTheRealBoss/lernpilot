@@ -133,7 +133,7 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
   const loads = loadsOf(week);
   const free = loads.every((v) => !v);
   const end = week.map((d) => d.tests.length > 0).lastIndexOf(true); // the route ends at the last test; with none, or only today's, it goes on past the screen
-  const [k, pinK] = big ? [1.15, 1.3] : [0.95, 1];
+  const [k, pinK] = big ? [1.15, 1.3] : [week[1].tests.length ? 0.78 : 0.95, 1];
   const out = Math.max(2, Math.min(308 - w, 2 * side) / 2); // the day buttons go this far past the margins: their gap, and on the narrowest phones what 44px each still needs
   const col = (w + 2 * out) / 7;
   const px = (i: number) => col * (i + 0.5) - out;
@@ -141,6 +141,12 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
   // on a phone the route comes under the text; on a wide screen it climbs beside it, and the days under the text stay below it
   let floor = big ? 244 : text.h + (free ? 130 : 207); // a free week needs no sky to climb
   let top = big ? 66 : text.h + 89;
+  if (!big && !free) {
+    // a light week does not reach the top: bring the route up to the text instead of leaving the sky empty
+    const unused = Math.min(2, 4 - Math.max(...loads)) * 29;
+    floor -= unused;
+    top -= unused;
+  }
   if (big) {
     const under = week.flatMap((d, i) => (px(i - 1) < text.w + 10 ? [{ v: loads[i], roof: text.h + (d.tests.length ? (i ? 60 : 98) : 40) }] : []));
     floor = Math.max(floor, ...under.map(({ v, roof }) => roof + 22 * v));

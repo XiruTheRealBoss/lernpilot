@@ -167,13 +167,7 @@
   aspect-ratio: 1.6; padding: 5%; border: 1px solid #ffffff33; border-radius: 5% 5% 2% 2%;
   background: #101317; transform-origin: center bottom; box-shadow: 0 12px 42px #0008;
 }
-.lp-design-laptop-screen {
-  height: 100%; display: grid; justify-items: center; align-content: center; gap: .4rem;
-  border-radius: .35rem; background: radial-gradient(ellipse at top left, #163f86, #04102b 74%);
-  font-size: clamp(.625rem, 1.7vw, .9rem);
-}
-.lp-design-laptop-screen i { width: 48%; height: .45rem; border-radius: 1rem; background: #dbe7ff43; }
-.lp-design-laptop-screen i:last-child { width: 30%; background: #f28d51; }
+.lp-design-laptop-screen { display: block; width: 100%; height: 100%; border-radius: .35rem; object-fit: cover; object-position: top; }
 .lp-design-laptop-base { position: relative; width: 110%; margin-left: -5%; height: clamp(.55rem, 2vw, 1.15rem); border-radius: 0 0 1.25rem 1.25rem; background: linear-gradient(#474d57, #15171c); }
 .lp-design-laptop-base::after { content: ''; position: absolute; top: 0; left: 40%; width: 20%; height: 35%; border-radius: 0 0 .25rem .25rem; background: #12151a; }
 .lp-design-section-head { margin-bottom: 2rem; }
@@ -259,6 +253,7 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 .lp-design-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-bottom: 2rem; color: var(--lp-mute); font-size: .75rem; }
 .lp-design-language { min-height: 2.75rem; border: 1px solid currentColor; border-radius: .5rem; padding-inline: .5rem; background: transparent; color: inherit; font-size: .875rem; }
 .lp-design-language option { background: white; color: #0b1b33; }
+.lp-design-footer .lp-design-language { border-color: var(--lp-line); }
 .lp-design-footer svg { width: 1rem; height: 1rem; }
 .lp-design-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
 .lp-design-page-head h1 { font-size: 1.5rem; font-weight: 600; }

@@ -48,7 +48,7 @@ export const useTasksStore = create<TasksState>()(
       viewMode: 'lista',
       setViewMode: (mode) => set({ viewMode: mode }),
 
-      darkMode: false,
+      darkMode: Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches), // until the student chooses
       toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
     }),
     { name: 'tasks', storage: createJSONStorage(() => profileStorage) },

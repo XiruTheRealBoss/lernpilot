@@ -32,6 +32,8 @@ export interface GradeCenterViewProps {
   archived: boolean;
   busy: boolean;
   error: string;
+  /** A grade was just saved. */
+  saved?: boolean;
   loadError?: string;
   revision: number;
   scopeKey: string;
@@ -69,8 +71,8 @@ export interface GradeCenterViewProps {
   };
 }
 
-function Calculation({ data, target, targetError, archived, onTarget }: {
-  data: GradingResult; target?: number | null; targetError?: string; archived: boolean; onTarget: (target: number | null) => Promise<boolean>;
+function Calculation({ data, target, targetError, archived, onTarget, onAdd }: {
+  data: GradingResult; target?: number | null; targetError?: string; archived: boolean; onTarget: (target: number | null) => Promise<boolean>; onAdd: () => void;
 }) {
   const result = data.calculation;
   const average = result && <p aria-live="polite" className="min-h-11 content-center font-display text-3xl font-semibold">{result.average === null ? t('Média indisponível')
@@ -79,7 +81,7 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
     <h2 className="sr-only">{t('Média calculada')}</h2>
     {!result ? <p>{t('Salve um perfil para calcular a média.')}</p> : <>
       {target === undefined ? average
-        : <AccountTarget data={data} average={average} saved={target} disabled={archived} onSave={onTarget} />}
+        : <AccountTarget data={data} average={average} saved={target} disabled={archived} onSave={onTarget} onAdd={archived ? undefined : onAdd} />}
       {targetError && <p role="alert">{targetError}</p>}
       <ul className="space-y-1">{result.problems.map(problem => <li key={problem}>{problemLabels[problem] ?? problemLabels.invalid_profile}</li>)}</ul>
       <details className="text-sm">
@@ -97,7 +99,7 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
 }
 
 export function GradeCenterView({
-  email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, target, targetError, rules,
+  email, catalog, scope, subject, period, archived, busy, error, saved, loadError, revision, scopeKey, data, target, targetError, rules,
   profileId, editedGrade, draft, profileDraft, catalogDrafts, deleting, editor, entries, actions,
 }: GradeCenterViewProps) {
   const uncategorized = rules?.mode === 'categories' && rules.categories.length
@@ -124,7 +126,8 @@ export function GradeCenterView({
         ? <p role="alert">{loadError}</p> : <p role="status" className="lp-loading">{t('Carregando notas…')}</p>)}
       {data && <div className="lp-appear space-y-4">
         {archived && <p role="status">{t('Seleção arquivada. Restaure a matéria ou o período para editar.')}</p>}
-        <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
+        <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget}
+          onAdd={() => { const form = editor.current?.querySelector('details'); if (form) { form.open = true; form.querySelector('input')?.focus(); } }} />
         {rules && uncategorized.length > 0 && <ImportedCategories key={scopeKey + '/categories'} rules={rules} grades={uncategorized}
           onSave={actions.assignCategories} />}
         <section aria-label={t('Avaliações')} className={card}>
@@ -158,7 +161,9 @@ export function GradeCenterView({
             })}
           </ul>
         </section>
-        {!archived && <div ref={editor} tabIndex={-1}>
+        {!archived && <div ref={editor} tabIndex={-1} className="space-y-2">
+          <p role="status" className="font-semibold empty:hidden">{saved && !busy && (data.calculation && data.calculation.average !== null
+            ? t('Nota salva. Média: {grade}.', { grade: display(data.calculation.average) }) : t('Nota salva.'))}</p>
           {editedGrade?.fixture_external_id ? <ImportedGradeEditor key={scopeKey + editedGrade.id} rules={rules} grade={editedGrade}
             draft={draft} onDraft={actions.keepDraft} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
           : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}

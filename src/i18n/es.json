@@ -814,5 +814,8 @@
   "Edite e escolha a matéria para pôr no Boletim.": "Edítalo y elige la materia para pasarlo al boletín.",
   "Crie ou selecione um período para começar.": "Crea o elige un período para empezar.",
   "Crie ou selecione uma matéria para começar.": "Crea o elige una materia para empezar.",
-  "Para pôr no Boletim, crie lá um período que tenha este dia.": "Para pasarlo al boletín, crea allí un período que incluya este día."
+  "Para pôr no Boletim, crie lá um período que tenha este dia.": "Para pasarlo al boletín, crea allí un período que incluya este día.",
+  "Nota salva.": "Nota guardada.",
+  "Nota salva. Média: {grade}.": "Nota guardada. Promedio: {grade}.",
+  "Deixe a nota em branco.": "Deja la nota en blanco."
 }

@@ -183,7 +183,9 @@ it('comes back to the same subject, with the grade being typed, when the page wa
   const back = await mount();
   expect(back.subject).toHaveValue(second.subjectId);
   expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova P2');
-  // another subject starts with an empty form
+  // another subject starts with an empty form, and the first one still has what was typed
   fireEvent.change(back.subject, { target: { value: scope.subjectId } });
   expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('');
+  fireEvent.change(back.subject, { target: { value: second.subjectId } });
+  await waitFor(() => expect(screen.getByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova P2'));
 });

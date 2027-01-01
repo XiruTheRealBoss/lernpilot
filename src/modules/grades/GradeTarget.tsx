@@ -20,7 +20,7 @@ export function neededText(result: NeededGrade, exam?: string): string {
 }
 
 /** Average, own target and needed grade side by side. */
-export function GradeTargetRow({ average, target, needed, note, todo }: { average: ReactNode; target?: ReactNode; needed?: string; note?: string; /** What is still missing, not a result: no pill, which looks like a button. */ todo?: boolean }) {
+export function GradeTargetRow({ average, target, needed, note, todo }: { average: ReactNode; target?: ReactNode; needed?: ReactNode; note?: string; /** What is still missing, not a result: no pill, which looks like a button. */ todo?: boolean }) {
   return <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
     {average}
     {target}
@@ -71,9 +71,9 @@ export function TargetField({ label = t('Meta'), initial, scale, disabled, onCha
 }
 
 /** Keeps the typed target locally, so the needed grade follows every keystroke; saving happens in the Grade Center. */
-export function AccountTarget({ data, average, saved, disabled, onSave }: {
+export function AccountTarget({ data, average, saved, disabled, onSave, onAdd }: {
   data: GradingResult; average: ReactNode; saved: number | null; disabled: boolean;
-  onSave: (target: number | null) => Promise<boolean>;
+  onSave: (target: number | null) => Promise<boolean>; onAdd?: () => void;
 }) {
   const [target, setTarget] = useState(saved);
   const sent = useRef<number | null | undefined>(saved); // undefined: unknown after a failed save, so the next commit is sent
@@ -89,8 +89,9 @@ export function AccountTarget({ data, average, saved, disabled, onSave }: {
   const missing = result?.status === 'incomplete'
     ? result.problems.filter(problem => !data.calculation?.problems.includes(problem)).map(problem => problemLabels[problem]).join(' ') : '';
   const open = data.entries.filter(grade => (grade.personal_value ?? grade.value) === null);
-  const note = result && 'partial' in result && result.partial ? t('Conta só as provas cadastradas.') : missing;
+  const note = result && 'partial' in result && result.partial ? t('Conta só as provas cadastradas.') : result?.status === 'missing_assessment' ? t('Deixe a nota em branco.') : missing;
   return <GradeTargetRow average={average} note={note} todo={!result || result.status === 'missing_assessment' || result.status === 'incomplete'}
     target={<TargetField initial={saved} scale={base.rules.scale} disabled={disabled} onChange={setTarget} onCommit={commit} />}
-    needed={result ? neededText(result, open.length === 1 ? open[0].label ?? undefined : undefined) : t('Escolha sua meta')} />;
+    needed={result?.status === 'missing_assessment' && onAdd ? <button type="button" className="min-h-11 font-semibold underline underline-offset-4" disabled={disabled} onClick={onAdd}>{neededText(result)}</button>
+      : result ? neededText(result, open.length === 1 ? open[0].label ?? undefined : undefined) : t('Escolha sua meta')} />;
 }

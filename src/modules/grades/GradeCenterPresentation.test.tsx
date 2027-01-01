@@ -79,3 +79,26 @@ it('keeps a half-made change and the page in place, and says which value is wron
   expect(screen.getByText('Prova 1')).toBeInTheDocument();
   expect(place).toMatchObject({ edit: undefined, editing: undefined });
 });
+
+it('says that a grade was saved and stays open for the next one', async () => {
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [{ id: id(2), name: 'Matemática', archived: false }, { id: id(6), name: 'Física', archived: false }],
+    periods: [{ id: id(3), name: '2º', archived: false, starts_on: '2026-08-01', ends_on: '2026-12-01' }] });
+  vi.spyOn(gradingClient, 'scope').mockResolvedValue({ profiles: [{ id: id(5), origin: 'manual', rules: USUAL_RULES }], entries: [], calculation: null,
+    portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false } as unknown as GradingResult);
+  vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+  const create = vi.spyOn(gradingClient, 'create').mockResolvedValue({} as GradeRecord);
+  render(<GradeCenter user={{ id: id(1), email: 'example@example.test' }} onError={vi.fn()} place={{}} />);
+  const form = await screen.findByRole('form', { name: 'Nova avaliação' });
+  expect(form.querySelector('details')).not.toHaveAttribute('open');
+  const grade = () => screen.getByLabelText(/^Nota \(em branco/);
+  fireEvent.change(screen.getByLabelText('Data da avaliação'), { target: { value: '2026-09-10' } });
+  fireEvent.change(grade(), { target: { value: '7' } });
+  fireEvent.change(screen.getByLabelText('Mínimo da escala da avaliação'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText('Máximo da escala da avaliação'), { target: { value: '10' } });
+  fireEvent.submit(form);
+  expect(await screen.findByText('Nota salva.')).toBeInTheDocument();
+  expect(create).toHaveBeenCalledOnce();
+  await waitFor(() => expect(grade()).toHaveValue(null));
+  expect(screen.getByRole('form', { name: 'Nova avaliação' }).querySelector('details')).toHaveAttribute('open');
+});

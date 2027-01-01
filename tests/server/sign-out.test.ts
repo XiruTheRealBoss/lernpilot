@@ -9,8 +9,8 @@ const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('bas
 const accessToken = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: id, exp: Math.floor(Date.now() / 1000) + 600 })}.${Buffer.from('invented').toString('base64url')}`;
 const session = { accessToken, refreshToken: 'synthetic', expiresAt: Date.now() + 600_000, user: { id, email: user.email } };
 const gateway = new SupabaseGateway({ supabaseUrl: 'http://127.0.0.1:1', supabasePublicKey: 'synthetic' } as ServerConfig);
-const answer = (status: number) => vi.stubGlobal('fetch', vi.fn(async (address: string | URL | Request) => String(address).includes('/logout')
-  ? new Response(status === 204 ? null : JSON.stringify({ code: 'session_not_found', message: 'x' }), { status })
+const answer = (status: number, code = 'session_not_found') => vi.stubGlobal('fetch', vi.fn(async (address: string | URL | Request) => String(address).includes('/logout')
+  ? new Response(status === 204 ? null : JSON.stringify({ error_code: code, message: 'x' }), { status })
   : Response.json(user)));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,6 +26,8 @@ describe('sign-out at the provider', () => {
   it('takes a session that no longer exists as signed out', async () => {
     answer(403);
     await expect(gateway.logout(session)).resolves.toBeUndefined();
+    answer(401, 'bad_jwt');
+    await expect(gateway.logout(session)).rejects.toMatchObject({ code: 'LOGOUT_REVOCATION_UNCONFIRMED' });
     answer(500);
     await expect(gateway.logout(session)).rejects.toMatchObject({ code: 'LOGOUT_REVOCATION_UNCONFIRMED' });
   });

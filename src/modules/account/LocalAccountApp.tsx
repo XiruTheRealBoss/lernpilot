@@ -128,10 +128,10 @@ export default function LocalAccountApp({
       try {
         const current = await accountClient.me();
         if (expectedGeneration !== generation.current) return;
-        if (leavingMark()) { setError(leavingElsewhere); return; }
         if (previous && current.id !== previous.id) { setError(accountChanged); return; }
         const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
         if (expectedGeneration !== generation.current) return;
+        if (leavingMark()) { setError(leavingElsewhere); return; }
         identity.current = current; tasksFresh.current = owned !== null; setTasks(owned); setUser(current); setError('');
       } catch (failure) {
         if (expectedGeneration !== generation.current) return;
@@ -157,6 +157,7 @@ export default function LocalAccountApp({
         // Whoever asked to leave before the page was closed leaves now, before anything is shown.
         if (pending) { if (active) logoutRef.current(current.id); return; }
         const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
+        if (leavingMark()) { if (active) setError(leavingElsewhere); return; }
         if (active && expectedGeneration === generation.current) { identity.current = current; tasksFresh.current = owned !== null; setUser(current); setTasks(owned); }
       } catch (failure) {
         if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); if (active) setLeaving(undefined); return; }

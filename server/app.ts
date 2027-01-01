@@ -412,7 +412,7 @@ export function createApiServer(options: ApiOptions) {
           if ('dates' in input) { send(res, 202, { data: lyceum.refresh(owner, input.dates) }); return; }
           const { username, password, consent } = input;
           // One after the other: a "disconnect" still under way must not end the reading that starts now.
-          const data = await store.exclusive(own, () => store.inOrder(owner, () => lyceum.signIn(owner, { username, password }, () => store.isActive(own), () => portal.begin(provider, consent))));
+          const data = await store.inOrder(owner, () => store.exclusive(own, () => lyceum.signIn(owner, { username, password }, () => store.isActive(own), () => portal.begin(provider, consent))));
           send(res, 202, { data });
           return;
         }
@@ -420,7 +420,7 @@ export function createApiServer(options: ApiOptions) {
           // The program stops at once; the number it delivers with ends in the database, so nothing arrives late.
           lyceum?.cancel(owner);
           // In line with the other devices of the account: what was asked first ends first, and a later sign-in stays.
-          const data = await store.exclusive(session!, () => store.inOrder(owner, async () => {
+          const data = await store.inOrder(owner, () => store.exclusive(session!, async () => {
             const state = lyceum?.cancel(owner) ?? { state: 'unavailable' };
             await portal.discard(provider);
             return state;

@@ -185,6 +185,15 @@ describe('Q3: cross-tab session invalidation', () => {
     localStorage.removeItem('lernpilot:saindo');
   });
 
+  it('shows nothing when the sign-out starts while the tasks are still loading', async () => {
+    await showA();
+    vi.mocked(accountClient.tasks).mockImplementationOnce(async () => { localStorage.setItem('lernpilot:saindo', '1'); return [privateA]; });
+    send('changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    expect(protectedArea()).not.toBeInTheDocument();
+    localStorage.removeItem('lernpilot:saindo');
+  });
+
   it('hides everything when the server has not confirmed the session for half an hour', async () => {
     await showA();
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));

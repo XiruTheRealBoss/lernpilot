@@ -1,4 +1,4 @@
-import { createClient, type Session, type User } from '@supabase/supabase-js';
+import { createClient, isAuthSessionMissingError, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
 import { ApiError, LIMIT_CODE, limitReached, unavailable, unauthenticated } from './errors.ts';
@@ -144,13 +144,15 @@ export class SupabaseGateway implements InfrastructureGateway {
   async logout(session: ProviderSession, scope: 'local' | 'global' = 'local'): Promise<void> {
     const client = this.client();
     const result = await client.auth.setSession({ access_token: session.accessToken, refresh_token: session.refreshToken });
+    // This one session is gone already. Says nothing about the other devices.
+    const alreadyOver = (error: unknown) => scope === 'local' && isAuthSessionMissingError(error);
+    if (alreadyOver(result.error)) return;
     if (result.error) {
       throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
     }
     // auth.signOut() hides a refusal. The one that matters: other devices would stay signed in.
     const { error } = await client.auth.admin.signOut(result.data.session?.access_token ?? session.accessToken, scope);
-    const alreadyOver = scope === 'local' && [401, 403, 404].includes(error?.status ?? 0);
-    if (error && !alreadyOver) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
+    if (error && !alreadyOver(error)) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
   }
 
   async listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]> {

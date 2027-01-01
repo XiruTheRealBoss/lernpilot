@@ -22,7 +22,9 @@ const MAX_ANSWER = 5_000_000;
  */
 export function studentIn(pathname: string): string | null {
   // The portal itself lives under "/aluno/". A code is always followed by what is asked about it: the last part is never one.
-  const parts = pathname.replace(/^.*\/apix\//, '').split('/');
+  const asked = /\/apix\/(.*)$/.exec(pathname)?.[1];
+  if (!asked) return null;
+  const parts = asked.split('/');
   const named = parts.flatMap((part, index) => /^(?:alunos?|codAluno)$/i.test(part) ? [index + 2 < parts.length ? parts[index + 1]! : ''] : [])
     .filter(code => !/^(?:codPessoa|codAluno|pessoas?|user)$/i.test(code));
   if (!named[0] || new Set(named).size !== 1) return null;

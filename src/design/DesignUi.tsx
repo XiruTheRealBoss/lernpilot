@@ -18,7 +18,7 @@ export function CheckCircle(props: InputHTMLAttributes<HTMLInputElement>) {
     <span className="relative grid shrink-0 place-items-center">
       <input type="checkbox" {...props} className="peer h-6 w-6 cursor-pointer appearance-none rounded-full border-2 border-[#5b6b88] checked:border-[#1d4ed8] checked:bg-[#1d4ed8] disabled:cursor-default disabled:opacity-60 dark:border-[#b0c0dc] dark:checked:border-[#a9c7ff] dark:checked:bg-[#a9c7ff]" />
       <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-        className="pointer-events-none absolute hidden text-white peer-checked:block dark:text-[#04102b]"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        className="tick pointer-events-none absolute hidden text-white peer-checked:block dark:text-[#04102b]"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     </span>
   );
 }

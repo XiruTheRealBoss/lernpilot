@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import type { NormalizedTask, ViewMode } from '../../types';
 import { applyFilters, useListedIds, useTasksStore } from '../../hooks/useTasks';
 import { isPlanned, looksLikeTest, useStudyStore } from '../../hooks/useStudy';
@@ -78,7 +78,10 @@ function focusAfter(taskId: string) {
   return () => {
     const back = [...document.querySelectorAll<HTMLElement>('[data-task]')].find((item) => item.dataset.task === taskId)?.querySelector<HTMLElement>('input');
     if (keyboard) [...(row ? [next, heading, ...after] : [back]), document.querySelector<HTMLElement>('main')].find((target) => target?.isConnected)?.focus({ preventScroll: true });
-    if (!row) back?.closest('li')?.scrollIntoView({ block: 'nearest' }); // it may come back far from the "Desfazer" button
+    if (row) return;
+    const item = back?.closest('li');
+    item?.scrollIntoView({ block: 'nearest' }); // it may come back far from the "Desfazer" button
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) item?.animate?.([{ backgroundColor: '#f26b1d40' }, { backgroundColor: '#f26b1d00' }], 1200); // and shows which one it is
   };
 }
 
@@ -156,6 +159,7 @@ export function HomeView({
 }: HomeViewProps) {
   const { overdue, selected, otherDays, later, noDate, done } = tasksByDay;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [from, setFrom] = useState(0); // the list comes from the side of the day picked
   const filtersId = useId();
   if (loading) return <p role="status" className="py-10 text-texto-suave">{t('Carregando o painel…')}</p>;
 
@@ -172,7 +176,7 @@ export function HomeView({
       {visible.length === 0 && <p className="text-texto-suave">{t('Nenhuma lição encontrada.')}</p>}
       <div>
       <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-t-card bg-[#04102b] px-1.5 pt-1.5 text-[#b9c8ea] sm:px-3 sm:pt-3">
-        {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
+        {week.map((day) => <button key={day.offset} type="button" onClick={() => { setFrom(Math.sign(day.offset - offset) * 20); onSelectDay(day.offset); }} aria-pressed={day.offset === offset}
           aria-label={t('{day}, {date}: {n} pendentes', { day: getWeekdayName(day.date), date: formatShortDate(day.date), n: day.count })}
           className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-t-[14px] pb-2.5 pt-2 text-sm ${day.offset === offset ? 'bg-card text-texto dark:shadow-[inset_0_3px_0_#f26b1d]' : 'bg-[#182445] hover:bg-[#22315a] dark:bg-transparent'}`}>
           <span className="text-[min(.75rem,4.2vw)]">{new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day.date).replace('.', '')}</span>
@@ -183,8 +187,8 @@ export function HomeView({
         {/* the picked day opens into the list, as on Início */}
         <div className={`${card} !mt-0 divide-y divide-borda rounded-t-none border-t-0 pt-1.5`}>
           {overdue.length > 0 && <Section label={t('Atrasadas')} count={left(overdue)} urgent defaultOpen>{renderRows(overdue)}</Section>}
-          <section aria-label={t('Lições de {day}', { day: selectedLabel })}>
-            <Section key={offset} label={selectedLabel} count={left(selected)} defaultOpen>
+          <section key={offset} aria-label={t('Lições de {day}', { day: selectedLabel })} className={from ? 'from-side' : undefined} style={{ '--from': `${from}px` } as CSSProperties}>
+            <Section label={selectedLabel} count={left(selected)} defaultOpen>
               {selected.length ? renderRows(selected) : <li className="pb-3 pl-12 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</li>}
             </Section>
           </section>
@@ -230,7 +234,8 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
   const moved = movedInto(upcoming);
   const free = late.length + moved.length === 0 && route.every((item) => !item.work);
   const movedLine = (test: UpcomingTest) => movedText(test) && <span className="mt-0.5 block text-sm font-normal text-texto-suave">{movedText(test)}</span>;
-  const nextTests = upcoming.filter((test) => test.days === upcoming[0].days);
+  const later = upcoming.filter((test) => test.days > 0); // today's test is already the title and the first row
+  const nextTests = later.filter((test) => test.days === later[0].days);
   const pin = <svg aria-hidden="true" viewBox="-14 -37 28 38" className="h-7 w-7"><Pin /></svg>;
   const testRow = (test: UpcomingTest) => {
     const { task } = test;
@@ -302,8 +307,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </>}
         </div>
         <div className="space-y-4">
-          {/* today's test is already the title and the first row */}
-          {nextTests.length > 0 && nextTests[0].days > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => subjectName(test.subject)).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
+          {nextTests.length > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => subjectName(test.subject)).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
             className={`${card} flex w-full flex-wrap items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
             <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>

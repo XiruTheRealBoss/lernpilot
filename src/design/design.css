@@ -367,3 +367,23 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
   .lp-design-button:hover, .lp-design-features article:hover { translate: none; }
 }
 .lp-design-shell p, .lp-design-shell li { text-wrap: pretty; } /* no lone word or number on the last line */
+
+/* Motion answers what the student does, and only that: it never plays by itself. */
+@keyframes unfold { from { height: 0; opacity: 0; overflow: clip; } to { height: auto; overflow: clip; } }
+@keyframes unfold-fade { from { opacity: 0; } }
+@keyframes from-side { from { opacity: 0; translate: var(--from) 0; } }
+@keyframes tick { from { stroke-dashoffset: 24; } }
+@keyframes turn { from { opacity: 0; rotate: -90deg; scale: .5; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-design-shell main button { transition: scale .15s ease-out, color .15s, background-color .15s, border-color .15s, opacity .15s; }
+  .lp-design-shell main button:active:not(:disabled) { scale: .97; transition-duration: .06s; }
+  .lp-design-shell main button[aria-expanded]:active { scale: .99; }
+  [data-fold]:not([hidden]), .unfold { animation: unfold-fade .2s ease-out; }
+  .from-side { animation: from-side .24s cubic-bezier(.2, .8, .2, 1); }
+  .turn { animation: turn .3s cubic-bezier(.2, .8, .2, 1); }
+  input:checked + .tick path { stroke-dasharray: 24; animation: tick .22s ease-out; }
+  @supports (interpolate-size: allow-keywords) {
+    [data-fold], .unfold, details { interpolate-size: allow-keywords; }
+    [data-fold]:not([hidden]), .unfold, details[open]::details-content { animation: unfold .26s cubic-bezier(.2, .8, .2, 1); }
+  }
+}

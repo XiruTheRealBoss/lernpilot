@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { motion } from 'motion/react';
 import { mediaAnual, num, pendentesReais, statusSemestre, type LegacySubject, type Semester, type SemesterStatus } from './engine';
 import { demoSubjects } from './demoSubjects';
 import { GradeOverviewButton } from './GradeOverviewPrint';
@@ -6,6 +7,7 @@ import { TargetField } from './GradeTarget';
 import { display } from './gradeText';
 import { demoOverview } from './overview';
 import { Chevron, DesignPageHead } from '../../design/DesignUi';
+import { CountTo } from '../../design/motion';
 import { locale, t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
 
@@ -60,8 +62,9 @@ export function GradeDemo() {
         <div className="flex flex-wrap" role="group" aria-label={t('Período das notas')}>
           {(['1', '2', 'ano'] as const).map((period) => (
             <button key={period} type="button" aria-pressed={semester === period} onClick={() => setSemester(period)}
-              className={`min-h-11 border-b-2 px-3.5 text-sm ${semester === period ? 'border-[#f26b1d] font-semibold text-texto' : 'border-borda font-medium text-texto-suave hover:text-texto'}`}>
+              className={`relative min-h-11 border-b-2 border-borda px-3.5 text-sm ${semester === period ? 'font-semibold text-texto' : 'font-medium text-texto-suave hover:text-texto'}`}>
               {period === 'ano' ? t('Ano') : t('{n}º semestre', { n: period })}
+              {semester === period && <motion.span layoutId="period" aria-hidden="true" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }} className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-[#f26b1d]" />}
             </button>
           ))}
         </div>
@@ -111,7 +114,7 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
           </span>
           <span className="ml-auto flex items-center gap-3">
           <span className="text-right">
-            <span className="block font-display text-xl font-semibold leading-tight">{format(average)}</span>
+            <span className="block font-display text-xl font-semibold leading-tight"><CountTo value={average} format={format} /></span>
             <span className="block text-xs font-normal text-texto-suave">{origin}</span>
           </span>
           <Chevron open={open} />

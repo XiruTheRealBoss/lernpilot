@@ -135,7 +135,7 @@ test('week selection, completion and exam shortcut keep working', async ({ page 
   await expect(checkbox).not.toBeChecked();
   await page.screenshot({ path: `artifacts/home-focus-${testInfo.project.name}.png`, fullPage: true });
   await selectSection(page, 'Início');
-  await page.getByRole('button', { name: /^Estudar para / }).click();
+  await page.getByRole('button', { name: /^Ver prova: / }).click();
   await expect(page.getByRole('heading', { name: 'Próximas provas' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

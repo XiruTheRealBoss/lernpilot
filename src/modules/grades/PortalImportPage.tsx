@@ -137,7 +137,7 @@ export function PortalImportPage({ user, onError }: {
     <DesignPageHead title={t('Importar notas')}>
       {tx('Confira as notas do portal antes de salvar na conta {email}.', { email: <strong className="break-all">{user.email}</strong> })}{preview?.fictional && ` ${t('Estes dados são fictícios.')}`}
     </DesignPageHead>
-    <LyceumConnect key={discarded} owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
+    <LyceumConnect key={discarded} owner={owner} waiting={Boolean(preview)} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>
       {message.saved && <p><a className="underline" href="/account/grades">{t('Ver no Boletim')}</a></p>}</div>}
     {preview === undefined ? content : <div className="lp-appear space-y-6">{content}</div>}
@@ -165,10 +165,12 @@ export function PortalImportPage({ user, onError }: {
   return frame(<>
     {open && <fieldset disabled={busy} className={card}>
       <legend className="sr-only">{t('Para onde vão as notas')}</legend>
-      <h2 className="font-semibold">{t('Para onde vão as notas')}</h2>
+      <details className="space-y-3" open={[...preview.subjects, ...preview.periods].some(row => !row.linkedId)}>
+      <summary className="min-h-11 cursor-pointer content-center"><h2 className="inline font-semibold">{t('Para onde vão as notas')}</h2></summary>
       <p className="text-sm text-texto-suave">{t('Você escolhe uma vez. Nas próximas importações, a ligação já fica feita.')}</p>
       <Matching legend={t('Disciplinas')} rows={preview.subjects} own={preview.catalog.subjects} choices={subjects} onChange={setSubjects} />
       <Matching legend={t('Períodos')} rows={preview.periods} own={preview.catalog.periods} choices={periods} onChange={setPeriods} />
+      </details>
       {conflicting && <p role="alert">{t('Cada disciplina e cada período seu só pode receber uma entrada do portal.')}</p>}
     </fieldset>}
     <GradeList title={t('Conflitos')} hint={t('O portal mudou notas que você ajustou. Guardamos a nova nota original e mantemos o seu ajuste.')} rows={group('conflict')} names={names} />
@@ -185,11 +187,12 @@ export function PortalImportPage({ user, onError }: {
           n: notice.count, problem: noticeText[notice.code], examples: notice.examples.join('; ') + (notice.count > notice.examples.length ? '; …' : '') })}</li>)}
       </ul>
       <div className="flex flex-wrap gap-3">
-        {pending.length > 0 && <button type="button" className={primary} disabled={busy || conflicting} onClick={() => void confirm(preview)}>
-          {busy ? t('Salvando…') : t('Salvar {n} nota(s)', { n: pending.length })}</button>}
         {reload}
         {unsaved && <button type="button" className={secondary} disabled={busy} onClick={() => void discard()}>{t('Descartar esta leitura')}</button>}
       </div>
     </div>
+    {/* always in sight, above the menu: it is what the page is for */}
+    {pending.length > 0 && <div className="lp-account-save"><button type="button" className={`${primary} w-full shadow-card sm:w-auto`} disabled={busy || conflicting} onClick={() => void confirm(preview)}>
+      {busy ? t('Salvando…') : pending.length === 1 ? t('Salvar 1 nota') : t('Salvar {n} notas', { n: pending.length })}</button></div>}
   </>);
 }

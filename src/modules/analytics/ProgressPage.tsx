@@ -177,7 +177,7 @@ function Content({ loaded, work, taskCount, exams, today }: {
 
   return (
     <>
-      <section aria-label={t('Resumo')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t('Resumo')} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Tile label={t('Média geral')} value={overallValue} note={overallNote} />
         <Tile label={t('Matérias com meta')} value={t('{n} de {total}', { n: withTarget.length, total: subjects.length })} note={t('Meta definida no Boletim')} />
         <Tile label={t('Lições concluídas')} value={work.done} note={t('de {n} lições', { n: work.total })} />

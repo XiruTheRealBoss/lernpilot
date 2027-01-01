@@ -2,6 +2,7 @@ import { DesignCard, DesignPageHead } from '../../design/DesignUi';
 import { clearDemoProfile, removeLegacyData } from '../../infrastructure/profileStorage';
 import { getDemoProfileId } from '../../infrastructure/runtime';
 import '../../design/supporting-pages.css';
+import { LanguageSelect } from '../../i18n/LanguageSelect';
 import { t } from '../../i18n';
 
 function switchProfile(profile: string) {
@@ -20,11 +21,12 @@ function deleteAllData() {
 export function PrivacyPolicy() {
   return (
     <article>
-      <DesignPageHead eyebrow={t('Perfil e privacidade')} title={t('Privacidade na demonstração')}>
+      <DesignPageHead eyebrow={t('Demonstração')} title={t('Minha conta')}>
         {t('Use somente dados fictícios. Não insira nomes reais, notas de alunos ou credenciais.')}
       </DesignPageHead>
       <div className="grid gap-6 lg:grid-cols-2">
         <DesignCard title={t('O que fica neste navegador')} className="space-y-4 text-sm leading-relaxed">
+          <div className="flex flex-wrap items-center gap-3 font-semibold"><span aria-hidden="true">{t('Idioma')}</span><LanguageSelect className="lp-design-language" /></div>
           <label className="flex flex-wrap items-center gap-3 font-semibold">
             {t('Perfil de exemplo')}
             <select value={getDemoProfileId()} onChange={(event) => switchProfile(event.target.value)} className="lp-supporting-field !w-auto">
@@ -35,10 +37,11 @@ export function PrivacyPolicy() {
           <p>{t('As notas da demonstração nunca são salvas.')}</p>
           <p>{t('O idioma escolhido também fica guardado neste navegador.')}</p>
           <button type="button" onClick={deleteAllData} className="lp-supporting-button lp-supporting-danger">{t('Apagar dados deste perfil')}</button>
-          <p>{t('Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.')}</p>
+          <details><summary className="min-h-11 cursor-pointer content-center font-semibold">{t('Dados da versão antiga')}</summary>
+          <p className="mb-3">{t('Se este navegador foi usado com a versão antiga, você pode remover apenas os dados antigos conhecidos do Lernpilot. Dados de outros aplicativos serão mantidos.')}</p>
           <button type="button" onClick={() => {
             if (confirm(t('Remover os dados locais da versão antiga do Lernpilot?'))) { removeLegacyData(); location.reload(); }
-          }} className="lp-supporting-button lp-supporting-danger">{t('Remover dados da versão antiga')}</button>
+          }} className="lp-supporting-button lp-supporting-danger">{t('Remover dados da versão antiga')}</button></details>
         </DesignCard>
 
         <DesignCard title={t('Como seus dados são tratados')} className="space-y-4 text-sm leading-relaxed">

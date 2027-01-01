@@ -3,6 +3,7 @@ import { CheckCircle, DaysTile, DesignPageHead } from '../../design/DesignUi';
 import '../../design/supporting-pages.css';
 import { validDateInput } from '../../infrastructure/storageValidation';
 import type { NormalizedTask } from '../../types';
+import { coveredIn } from '../../utils/announcementParser';
 import { formatWeekdayDate, getDaysRemaining } from '../../utils/dateUtils';
 import { isPlanned, looksLikeTest, useStudyStore, type TestEvent } from '../../hooks/useStudy';
 import { useTasksStore } from '../../hooks/useTasks';
@@ -35,7 +36,7 @@ const fromTask = (task: NormalizedTask): TestEvent => ({
   subject: task.courseName,
   teacher: task.teacherName,
   date: toDateInput(task.dueDate),
-  topics: [],
+  topics: coveredIn(task.description).map((text) => ({ text, done: false })),
   sourceTaskId: task.id,
 });
 
@@ -64,9 +65,15 @@ export function TestPrep({ tasks, teachers, view: View = TestPrepView }: {
   // "Planejar", on Início, comes here with the form of that test already open.
   const [editing, setEditing] = useState<TestEvent | null>(() => {
     const wanted = suggestions.find((task) => task.id === useStudyStore.getState().planId);
-    return wanted ? fromTask(wanted) : kept?.test ?? null;
+    return kept?.test ?? (wanted ? fromTask(wanted) : null);
   });
   const edit = (test: TestEvent) => { if (discard()) setEditing(test); };
+  // a plan half written for another test is not thrown away without asking
+  useEffect(() => {
+    const wanted = suggestions.find((task) => task.id === useStudyStore.getState().planId);
+    if (wanted && kept && kept.test.sourceTaskId !== wanted.id) edit(fromTask(wanted));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on arrival
+  }, []);
   const [savedId, setSavedId] = useState<string | null>(null);
   // A test far ahead goes to the end of the list: show where it went.
   useEffect(() => {
@@ -130,11 +137,13 @@ export function TestPrepView({ suggestions, editing, teachers, tests, onCreate, 
 /** A test found in a lesson or notice, not planned yet. */
 function FoundTest({ task, onPlan }: { task: NormalizedTask; onPlan: () => void }) {
   const days = getDaysRemaining(task.dueDate);
+  const covered = coveredIn(task.description).join(', ');
   return (
     <article className="flex flex-wrap items-center gap-3 rounded-card border border-borda bg-card p-3 sm:px-5">
       {days !== null && <DaysTile days={days} />}
       <div className="min-w-0 flex-1 basis-40">
         <h2 className="break-words font-semibold text-texto">{t('Prova de {subject}', { subject: task.courseName })}</h2>
+        {covered && <p className="break-words text-sm text-texto">{t('Cai: {topics}', { topics: covered })}</p>}
         <p className="text-sm text-texto-suave">{task.dueDate ? formatWeekdayDate(task.dueDate) : t('Sem data')}</p>
         <p className="break-words text-sm text-texto-suave">{task.fromAnnouncement ? t('Encontrada num aviso do professor.') : task.title}</p>
       </div>
@@ -188,7 +197,7 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
         onDone({ ...draft, subject, topics: list.map((text) => ({ text, done: done.get(text) ?? false })) });
       }}
     >
-      <h2 ref={title} tabIndex={-1} className="break-words text-lg font-semibold text-texto outline-none">{test.subject ? t('O que cai na prova de {subject}', { subject: subjectName(test.subject) }) : t('Marcar prova')}</h2>
+      <h2 ref={title} tabIndex={-1} className="break-words text-lg font-semibold text-texto outline-none">{test.subject ? t('Anote o que cai na prova de {subject}', { subject: subjectName(test.subject) }) : t('Marcar prova')}</h2>
       {error && <p role="alert" className="text-sm font-semibold text-urgente">{error}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="min-w-0 text-xs text-texto-suave space-y-1 block">

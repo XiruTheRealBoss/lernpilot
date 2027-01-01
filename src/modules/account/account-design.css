@@ -448,3 +448,7 @@
   translate: 0 -2px;
 }
 .lp-design-account details[open] > summary::after { rotate: 225deg; translate: 0 2px; }
+
+/* Saving the import stays in sight, above the phone menu. */
+.lp-account-save { position: sticky; z-index: 10; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) { .lp-account-save { bottom: 1.5rem; } }

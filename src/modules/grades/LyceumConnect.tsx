@@ -22,8 +22,8 @@ const isRunning = (state: PortalConnection['state']): state is keyof typeof prog
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** Signs in to the portal inside LernPilot. The password is sent once and not kept, neither here nor on the server. */
-export function LyceumConnect({ owner, offerDates, onDone, onError }: {
-  owner: string; offerDates: boolean; onDone: () => void; onError: (failure: unknown) => void;
+export function LyceumConnect({ owner, waiting = false, offerDates, onDone, onError }: {
+  owner: string; /** Grades already read wait to be saved: reading again is no longer the main step. */ waiting?: boolean; offerDates: boolean; onDone: () => void; onError: (failure: unknown) => void;
 }) {
   const [connection, setConnection] = useState<PortalConnection>({ state: 'unavailable' });
   const [problem, setProblem] = useState<string>();
@@ -49,9 +49,9 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
     const timer = window.setInterval(() => {
       portalClient.connection(owner).then(next => {
         if (!active) return;
-        setConnection(next);
+        setConnection(next); setProblem(undefined);
         if (next.state === 'connected' && next.changedAt !== seen.current) { seen.current = next.changedAt; onDone(); }
-      }).catch((failure: unknown) => { if (active) { setConnection({ state: 'idle' }); setProblem(t('Não foi possível falar com o servidor local.')); onError(failure); } });
+      }).catch((failure: unknown) => { if (active) { setProblem(t('Não foi possível falar com o servidor local.')); onError(failure); } });
     }, state === 'connected' ? 20_000 : 1000);
     return () => { active = false; window.clearInterval(timer); };
   }, [watching, state, owner, onDone, onError]);
@@ -94,7 +94,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
     {alerts}
     <p className="text-sm text-texto-suave">{t('Atualiza sozinho a cada 15 minutos. Ao sair do Lernpilot, a conexão termina.')}</p>
     <div className="flex flex-wrap gap-3">
-      <button type="button" className={primary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, false))}>{t('Atualizar agora')}</button>
+      <button type="button" className={waiting ? secondary : primary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, false))}>{t('Atualizar agora')}</button>
       {offerDates && <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, true))}>{t('Buscar datas das provas')}</button>}
       <button type="button" className={secondary} disabled={asking} onClick={leave}>{t('Desconectar')}</button>
     </div>

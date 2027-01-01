@@ -65,7 +65,7 @@ test('isolated demo works across tabs without external requests or credentials',
   await page.getByRole('navigation', { name: 'Provas' }).getByRole('button', { name: 'Professores', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Professores', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Privacidade na demonstração' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Minha conta', level: 1 })).toBeVisible();
   expect(external).toEqual([]);
   expect(dataRequests).toEqual([]);
   expect(errors).toEqual([]);

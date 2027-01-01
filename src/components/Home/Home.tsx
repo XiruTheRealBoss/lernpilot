@@ -53,6 +53,8 @@ export interface HomeViewProps {
   /** Opens Provas; with a lesson or notice, its test is ready to be planned there. */
   onStudy: (planId?: string) => void;
   onOpen: (tab: 'licoes' | 'avisos') => void;
+  /** How many of them are still to do. */
+  left: (tasks: NormalizedTask[]) => number;
   renderRows: (tasks: NormalizedTask[], done?: boolean) => ReactNode;
 }
 
@@ -127,6 +129,8 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
   // A test is never a lesson here: before its day it is in `upcoming`, and after it only Lições still lists it, to be cleared there.
   const lessons = pending.filter((task) => !isPlanned(task, tests, now) && !looksLikeTest(task));
   const selectedLabel = offset === 0 ? t('Hoje') : offset === 1 ? t('Amanhã') : formatWeekdayDate(week[offset].date);
+  // A ticked lesson keeps its place for now, but it no longer counts.
+  const left = (items: NormalizedTask[]) => items.filter((task) => !completedIds.includes(task.id)).length;
   const rows = (items: NormalizedTask[], done = false) => items.map((task) => <TaskRow key={task.id} task={task} done={done} accent={subjectColor(task.courseName)}
     when={summary && task.dueDate && task.urgency !== 'overdue' ? formatTime(task.dueDate) : undefined} onToggle={toggle} />);
 
@@ -138,7 +142,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
         viewMode={viewMode} visible={visible} selectedLabel={selectedLabel}
         tasksByDay={{ overdue, selected, otherDays, later, noDate, done: groups.done }}
         route={weekOf(lessons, upcoming, now)} late={lessons.filter((task) => task.urgency === 'overdue')} undated={{ lessons: lessons.filter((task) => !task.dueDate).length, tests: noDate.filter((task) => looksLikeTest(task) && !isPlanned(task, tests, now)).length }} upcoming={upcoming}
-        onSelectDay={setOffset} onComplete={toggle} onStudy={(planId) => setTab('provas', planId)} onOpen={setTab} renderRows={rows}
+        onSelectDay={setOffset} onComplete={toggle} onStudy={(planId) => setTab('provas', planId)} onOpen={setTab} left={left} renderRows={rows}
       />
       {!loading && <Toast message={undoId && t('Marcada como feita')} detail={tasks.find((task) => task.id === undoId)?.title} actionLabel={t('Desfazer')} onAction={() => { if (undoId) toggle(undoId); }} />}
     </>
@@ -148,7 +152,7 @@ export function Home({ tasks, loading, summary = false, view: View = summary ? S
 const card = 'rounded-card border border-borda bg-card px-[min(.75rem,2vw)] sm:px-5';
 
 export function HomeView({
-  now, loading, offset, filterBar, activeFilters, week, viewMode, visible, tasksByDay, selectedLabel, onSelectDay, renderRows,
+  now, loading, offset, filterBar, activeFilters, week, viewMode, visible, tasksByDay, selectedLabel, onSelectDay, left, renderRows,
 }: HomeViewProps) {
   const { overdue, selected, otherDays, later, noDate, done } = tasksByDay;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -178,15 +182,15 @@ export function HomeView({
       </nav>
         {/* the picked day opens into the list, as on Início */}
         <div className={`${card} !mt-0 divide-y divide-borda rounded-t-none border-t-0 pt-1.5`}>
-          {overdue.length > 0 && <Section label={t('Atrasadas')} count={overdue.length} urgent defaultOpen>{renderRows(overdue)}</Section>}
+          {overdue.length > 0 && <Section label={t('Atrasadas')} count={left(overdue)} urgent defaultOpen>{renderRows(overdue)}</Section>}
           <section aria-label={t('Lições de {day}', { day: selectedLabel })}>
-            <Section key={offset} label={selectedLabel} count={selected.length} defaultOpen>
+            <Section key={offset} label={selectedLabel} count={left(selected)} defaultOpen>
               {selected.length ? renderRows(selected) : <li className="pb-3 pl-12 text-texto-suave">{t('Nenhuma lição pendente para este dia.')}</li>}
             </Section>
           </section>
-          {otherDays.length > 0 && <Section label={offset === 0 ? t('Resto da semana') : t('Outros dias desta semana')} count={otherDays.length} defaultOpen={false}>{renderRows(otherDays)}</Section>}
-          {later.length > 0 && <Section label={t('Mais tarde')} count={later.length} defaultOpen={false}>{renderRows(later)}</Section>}
-          {noDate.length > 0 && <Section label={t('Sem data')} count={noDate.length} defaultOpen={false}>{renderRows(noDate)}</Section>}
+          {otherDays.length > 0 && <Section label={offset === 0 ? t('Resto da semana') : t('Outros dias desta semana')} count={left(otherDays)} defaultOpen={false}>{renderRows(otherDays)}</Section>}
+          {later.length > 0 && <Section label={t('Mais tarde')} count={left(later)} defaultOpen={false}>{renderRows(later)}</Section>}
+          {noDate.length > 0 && <Section label={t('Sem data')} count={left(noDate)} defaultOpen={false}>{renderRows(noDate)}</Section>}
           {done.length > 0 && <Section label={t('Feitas')} count={done.length} defaultOpen={false}>{renderRows(done, true)}</Section>}
         </div>
       </div>
@@ -206,7 +210,7 @@ const Group = ({ title, late, side, children }: { title: string; late?: boolean;
 );
 
 /** Start page: the week's route, the lists under it and, beside them on a wide screen, the next test and the links. */
-export function StartView({ loading, route, late, undated, upcoming, noticeCount, onComplete, onStudy, onOpen, renderRows }: HomeViewProps) {
+export function StartView({ loading, route, late, undated, upcoming, noticeCount, onComplete, onStudy, onOpen, left, renderRows }: HomeViewProps) {
   // In the history, so that "back" goes to the whole week and not out of the page.
   const [picked, setPicked] = useState<number | null>(() => window.history.state?.dia ?? null);
   useEffect(() => {
@@ -256,7 +260,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
   };
   const toCheck = moved.filter((test) => test.days > 6); // the others have a row in their day
   const rows = (item: RouteDay) => <>{item.tests.map(testRow)}{renderRows(item.tasks)}</>;
-  const lateGroup = late.length > 0 && <Group late title={late.length === 1 ? t('Atrasada') : t('Atrasadas')} side={late.length}>{renderRows(late)}</Group>;
+  const lateGroup = late.length > 0 && <Group late title={late.length === 1 ? t('Atrasada') : t('Atrasadas')} side={left(late)}>{renderRows(late)}</Group>;
 
   return (
     <section aria-label={t('Painel de estudos de demonstração')} className="space-y-5 text-texto">
@@ -292,7 +296,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             </div>}
             {route.map((item, offset) => {
               const name = weekdayName(item.date);
-              return item.work > 0 && <Group key={item.date.getTime()} side={item.tasks.length + item.tests.length}
+              return item.work > 0 && <Group key={item.date.getTime()} side={left(item.tasks)}
                 title={offset === 0 ? t('Hoje, {day}', { day: name }) : offset === 1 ? t('Amanhã, {day}', { day: name }) : dayTitle(item.date)}>{rows(item)}</Group>;
             })}
           </>}

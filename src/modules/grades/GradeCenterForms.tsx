@@ -7,10 +7,12 @@ import { gradeOverride, gradingRules, newGrade, periodEdit, periodInput, subject
 
 export const card = 'space-y-3 rounded-card border border-borda bg-card p-4 shadow-card sm:p-5';
 export const field = 'block min-h-11 w-full min-w-0 rounded-xl border border-borda bg-fundo px-3 py-2 text-texto';
-export const primary = 'lp-design-primary min-h-11 rounded-xl px-4 py-2 font-semibold disabled:opacity-50';
+export const primary = 'lp-design-primary min-h-11 rounded-xl px-4 py-2 font-semibold';
 export const secondary = 'min-h-11 rounded-xl border border-borda px-3 py-2 text-primaria disabled:opacity-50';
+/** Small action inside a list. */
+export const quiet = 'min-h-11 text-sm font-semibold text-primaria underline underline-offset-4 disabled:opacity-50';
 /** Forms that are used once stay closed below the average. */
-const title = 'min-h-11 cursor-pointer content-center font-semibold';
+const summary = 'min-h-11 cursor-pointer content-center font-semibold';
 const grid = 'grid gap-3 sm:grid-cols-2';
 const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 const number = (data: FormData, key: string) => {
@@ -49,7 +51,7 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
   }
   return <section aria-label={t('Disciplinas e períodos')} className={card}>
     <details className="space-y-3" open={!subject || !period}>
-    <summary className={title}><h2 className="inline">{t('Disciplinas e períodos')}</h2></summary>
+    <summary className={summary}><h2 className="inline">{t('Disciplinas e períodos')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
       <form aria-label={t('Nova disciplina')} onSubmit={saveSubject} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
@@ -117,7 +119,7 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
   }
   return <form aria-label={t('Perfil de avaliação')} onSubmit={save} className={card}>
     <details className="space-y-3" open={!initial}>
-    <summary className={title}><h2 className="inline">{t('Perfil de avaliação')}</h2></summary>
+    <summary className={summary}><h2 className="inline">{t('Perfil de avaliação')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
       <label>{t('Modo')}<select className={field} value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
@@ -176,7 +178,8 @@ export function GradeEditor({ scope, rules, profileId, grade, onCreate, onEdit, 
   }
   const title = grade ? t('Editar avaliação') : t('Nova avaliação');
   return <form aria-label={title} className={card} onSubmit={save}>
-    <h2 className="font-semibold">{title}</h2>
+    <details className="space-y-3" open={Boolean(grade)}>
+    <summary className={summary}><h2 className="inline">{title}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
       <label>{t('Nome da avaliação (opcional)')}<input className={field} name="label" maxLength={200} defaultValue={grade?.label} /></label>
@@ -187,14 +190,21 @@ export function GradeEditor({ scope, rules, profileId, grade, onCreate, onEdit, 
         {rules.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select></label>}
       <label>{t('Nota (em branco se pendente)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={grade?.value ?? ''} /></label>
+    </div>
+    {/* the browser cannot point at a wrong field that is folded away */}
+    <details className="space-y-3" open={!scale} onInvalidCapture={event => { event.currentTarget.open = true; }}>
+    <summary className="min-h-11 cursor-pointer content-center">{t('Peso e escala')}</summary>
+    <div className={grid}>
       <label>{t('Peso individual')}<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={grade?.weight ?? ''} /></label>
       <label>{t('Mínimo da escala da avaliação')}<input className={field} name="min" type="number" step="0.0001" required defaultValue={scale?.min} /></label>
       <label>{t('Máximo da escala da avaliação')}<input className={field} name="max" type="number" step="0.0001" required defaultValue={scale?.max} /></label>
     </div>
+    </details>
     <div className="flex flex-wrap gap-2">
       <button className={primary}>{grade ? t('Salvar avaliação') : t('Adicionar avaliação')}</button>
       {grade && <button type="button" className={secondary} onClick={onCancel}>{t('Cancelar edição')}</button>}
     </div>
+    </details>
   </form>;
 }
 
@@ -262,8 +272,8 @@ export function ImportedCategories({ rules, grades, onSave }: {
     onSave(chosen);
   }
   return <form aria-label={t('Notas importadas sem categoria')} className={card} onSubmit={save}>
-    <h2 className="font-semibold">{t('Notas importadas sem categoria')}</h2>
-    <p className="text-sm">{t('Escolha a categoria de cada nota para a média ser calculada.')}</p>
+    <h2 className="font-semibold">{t('Falta escolher a categoria')}</h2>
+    <p className="text-sm">{t('A média aparece quando cada nota do Lyceum tiver uma categoria.')}</p>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>{grades.map(grade => <label key={grade.id} className="min-w-0 break-words">
       {grade.label} · {fullDate(grade.recorded_on)} · {t('nota {grade}', { grade: display(grade.personal_value ?? grade.value) })}

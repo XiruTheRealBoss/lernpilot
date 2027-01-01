@@ -3,7 +3,7 @@ import type { NormalizedTask } from '../../types';
 import { applyFilters, holdPlaces, justMoved, useListedIds, useTasksStore } from '../../hooks/useTasks';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
-import { formatDueDate, formatShortDate, formatTime, getWeekdayName } from '../../utils/dateUtils';
+import { formatDueDate, formatShortDate, formatTime, formatWeekdayDate, getWeekdayName } from '../../utils/dateUtils';
 import { CheckCircle, Chevron } from '../../design/DesignUi';
 import { locale, t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
@@ -175,13 +175,16 @@ export interface TaskRowViewProps {
 export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, action, isCompleted, note, onToggle, onNoteChange }: TaskRowViewProps) {
   const [open, setOpen] = useState(Boolean(note));
   const detailsId = useId();
+  const test = looksLikeTest(task);
+  // The teacher's sentence is long and may say "sexta" or "amanhã" from another day: it stays in the details.
+  const name = test && task.fromAnnouncement ? t('Prova de {subject}', { subject: subjectName(task.courseName) }) : task.title;
   const toggleOpen = (e: MouseEvent<HTMLElement>) => {
     const row = e.currentTarget.closest('li');
     setOpen(!open);
     if (!open) requestAnimationFrame(() => row?.scrollIntoView?.({ block: 'nearest' })); // The menu at the bottom would hide what opened.
   };
   // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
-  const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && looksLikeTest(task);
+  const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && test;
   return (
     <li data-task={task.id} className="scroll-my-20">
       <div className="relative flex items-center gap-1">
@@ -193,9 +196,9 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
         {/* the action goes under the text when that would get less than 160px or a broken word */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center">
           <button type="button" onClick={toggleOpen} aria-expanded={open} aria-controls={detailsId}
-            aria-label={t('Detalhes de "{title}"', { title: task.title })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-[min(.5rem,2vw)] text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : 'flex-wrap'}`}>
+            aria-label={t('Detalhes de "{title}"', { title: name })} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pr-[min(.5rem,2vw)] text-left ${action ? 'basis-[min-content] after:absolute after:inset-y-0 after:left-12 after:right-0' : 'flex-wrap'}`}>
             <span className={`${action ? 'min-w-[160px]' : 'min-w-0 basis-32'} flex-1`}>
-              <span className={`block break-words leading-snug ${done || isCompleted ? 'line-through text-texto-suave' : 'text-texto'}`}>{task.title}</span>
+              <span className={`block break-words leading-snug ${done || isCompleted ? 'line-through text-texto-suave' : 'text-texto'}`}>{name}</span>
               <span className="mt-0.5 block break-words text-sm text-texto-suave">
                 {accent && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full dark:brightness-[1.8]" style={{ background: accent }} />}
                 {subjectName(task.courseName)}{when && <> · <span className={done ? 'text-ok' : isCompleted ? '' : task.urgency === 'overdue' ? 'text-urgente' : ''}>{when}</span></>}
@@ -208,7 +211,7 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
         {action && <Chevron open={open} className="mr-2" />}
       </div>
       <div id={detailsId} hidden={!open} className="space-y-3 pb-4 pl-12 pr-2 text-sm">
-        {task.dueDate && <p className="text-texto-suave">{t('Entrega: {date}', { date: formatDueDate(task.dueDate) })}</p>}
+        {task.dueDate && <p className="text-texto-suave">{test ? formatWeekdayDate(task.dueDate) : t('Entrega: {date}', { date: formatDueDate(task.dueDate) })}</p>}
         {task.teacherName && <p className="text-texto-suave">{task.teacherName}</p>}
         {task.fromAnnouncement && <p className="text-texto-suave">{t('Encontrada num aviso do professor.')}</p>}
         {task.description && <p className="whitespace-pre-wrap break-words leading-relaxed text-texto">{task.description}</p>}

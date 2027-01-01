@@ -23,9 +23,10 @@ const accountNavigation: readonly DesignSection[] = [
     { id: 'importar', label: t('Importar'), href: '/account/import' },
   ] },
 ];
+const accountPage = { id: 'account', label: t('Minha conta'), href: '/account/data' };
 const leaveAccountArea = { label: t('Página inicial'), href: '/' };
 const accountPages: Record<string, string> = Object.fromEntries(
-  accountNavigation.flatMap((section) => section.pages.map((page) => [page.href, page.id])));
+  [...accountNavigation.flatMap((section) => section.pages), accountPage].map((page) => [page.href, page.id]));
 const pageAt = (pathname: string) => accountPages[pathname.replace(/\/$/, '')];
 const currentPage = () => pageAt(window.location.pathname) ?? 'tasks';
 const showsTasks = (page: string) => page === 'tasks' || page === 'progresso';
@@ -103,6 +104,8 @@ export default function LocalAccountApp({
     // Commit synchronously so a page frozen or stored in the back/forward cache keeps no private content in its DOM.
     if (mounted.current) flushSync(() => setLocked(true));
   }, []);
+  /** The message on screen says that the server did not answer: it goes when it does. */
+  const unanswered = useRef(false);
   const confirmSession = useCallback(() => {
     const previous = identity.current;
     if (!previous || document.visibilityState === 'hidden') return;
@@ -114,9 +117,12 @@ export default function LocalAccountApp({
       }
       confirmedAt.current = Date.now();
       if (lockedRef.current) { lockedRef.current = false; setLocked(false); setError(''); }
+      else if (unanswered.current) setError('');
+      unanswered.current = false;
     }).catch((failure: unknown) => {
       if (expectedGeneration !== generation.current) return;
       handleError(failure);
+      unanswered.current = true;
       if (Date.now() - confirmedAt.current > UNCONFIRMED) lock();
     });
   }, [clearAccount, handleError, lock]);
@@ -353,41 +359,52 @@ export default function LocalAccountApp({
   const signOutButton = <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')} onClick={() => logout()}>{t('Sair')}</button>;
   if (user && !loading) {
     if (page === 'notas') return (
-      <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <GradeCenter key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
+    if (page === 'account') return (
+      <DesignShell active="account" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+        <div className="space-y-4">
+          <DesignPageHead title={t('Minha conta')}><span className="break-all">{user.email}</span></DesignPageHead>
+          {error && <p role="alert" className="lp-account-error">{error}</p>}
+          {ownData(user)}
+        </div>
+      </DesignShell>
+    );
     if (page === 'provas') return (
-      <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <ExamsPage key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
     if (page === 'importar') return (
-      <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="importar" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <PortalImportPage key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
     if (page === 'progresso') return (
-      <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="progresso" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} />
           : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
       </DesignShell>
     );
     return (
-      <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="tasks" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <section aria-label={t('Área protegida')} className="lp-protected-account space-y-4">
-          <DesignPageHead title={t('Minhas lições de teste')}>
-            <span className="break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</span>
+          <DesignPageHead title={t('Lições')}>
+            <span className="break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</span>{' '}{t('Somente dados fictícios.')}
           </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           <div className="lp-protected-card space-y-4">
             <form onSubmit={createTask} className="space-y-2">
-              <label htmlFor="task-title">{t('Título fictício')}</label>
-              <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={field} disabled={busy} />
-              <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
+              <label htmlFor="task-title">{t('Nova lição')}</label>
+              <div className="flex flex-wrap gap-2">
+                <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={`${field} basis-44 flex-1`} disabled={busy} />
+                <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
+              </div>
             </form>
             {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
-            {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Crie uma lição fictícia para testar.')}</p>}
+            {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
               {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
                 <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
@@ -405,9 +422,6 @@ export default function LocalAccountApp({
               </li>)}
             </ul>
           </div>
-          {ownData(user)}
-          <p className="text-sm">{t('Somente dados fictícios.')}</p>
-          <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
         </section>
       </DesignShell>
     );

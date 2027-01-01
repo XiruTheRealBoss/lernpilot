@@ -1,7 +1,7 @@
 import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
-import { CatalogEditor, GradeEditor, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, secondary } from './GradeCenterForms';
+import { CatalogEditor, GradeEditor, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, quiet, secondary } from './GradeCenterForms';
 import { GradeOverviewButton, unofficialNotice } from './GradeOverviewPrint';
 import { display, fullDate, problemLabels } from './gradeText';
 import { t } from '../../i18n';
@@ -70,20 +70,23 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
   const average = result && <p aria-live="polite" className="min-h-11 content-center font-display text-3xl font-semibold">{result.average === null ? t('Média indisponível')
     : result.state === 'provisional' ? t('Média provisória: {grade}', { grade: display(result.average) }) : t('Média calculada: {grade}', { grade: display(result.average) })}</p>;
   return <section aria-label={t('Resultado da média')} className={card}>
-    <h2 className="font-semibold">{t('Média calculada')}</h2>
+    <h2 className="sr-only">{t('Média calculada')}</h2>
     {!result ? <p>{t('Salve um perfil para calcular a média.')}</p> : <>
       {target === undefined ? average
         : <AccountTarget data={data} average={average} saved={target} disabled={archived} onSave={onTarget} />}
       {targetError && <p role="alert">{targetError}</p>}
-      <p>{t('Peso coberto: {percent}%.', { percent: display(result.includedWeightPercent) })}{' '}{result.state === 'complete' ? t('Resultados disponíveis.') : t('Confira a configuração e as avaliações pendentes.')}</p>
       <ul className="space-y-1">{result.problems.map(problem => <li key={problem}>{problemLabels[problem] ?? problemLabels.invalid_profile}</li>)}</ul>
+      <details className="text-sm">
+      <summary className="min-h-11 cursor-pointer content-center">{t('Como esta média é calculada')}</summary>
+      <p>{t('Peso coberto: {percent}%.', { percent: display(result.includedWeightPercent) })}</p>
       <ul className="divide-y divide-borda">{result.parts.map(part => <li key={part.id ?? 'direct'} className="break-words py-2 first:pt-0 last:pb-0">
         {[part.name ?? t('Pesos diretos'), part.percent === null ? t('peso desconhecido') : t('peso {percent}%', { percent: display(part.percent) }),
           t('média {grade}', { grade: display(part.mean) }), t('{n} de {total} avaliadas', { n: part.graded, total: part.entries }),
           part.pending > 0 && t('{n} pendente(s)', { n: part.pending })].filter(Boolean).join(' · ')}
       </li>)}</ul>
+      </details>
     </>}
-    <p className="text-sm">{t('Resultado da configuração deste perfil, sem certificação escolar.')}</p>
+    <p className="text-sm text-texto-suave">{t('Calculada aqui com os seus pesos. Não é a média oficial da escola.')}</p>
   </section>;
 }
 
@@ -117,29 +120,29 @@ export function GradeCenterView({
       {data && <div className="lp-appear space-y-4">
         {archived && <p role="status">{t('Seleção arquivada. Restaure a disciplina ou o período para editar.')}</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
-        {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
         {rules && uncategorized.length > 0 && <ImportedCategories key={scopeKey + '/categories'} rules={rules} grades={uncategorized}
           onSave={actions.assignCategories} />}
         <section aria-label={t('Avaliações')} className={card}>
           <h2 className="font-semibold">{t('Avaliações')}</h2>
           {!data.entries.length && <p>{t('Nenhuma avaliação registrada neste período.')}</p>}
-          <ul className="space-y-2">
+          <ul className="divide-y divide-borda">
             {entries.map(({ grade, editable, adjustable, categoryName, value, weight, personallyEdited, origin, conflicted }) => {
-              return <li key={grade.id} className="space-y-2 rounded-xl border border-borda bg-fundo p-3 sm:p-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="min-w-0 break-words font-semibold">{grade.label}</p>
-                  <span className="rounded-full border border-borda bg-card px-2.5 py-1 text-xs font-medium text-texto-suave">{origin}</span>
+              return <li key={grade.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="break-words font-semibold">{grade.label}</p>
+                    <p className="text-sm text-texto-suave">{[fullDate(grade.recorded_on), categoryName ?? t('Sem categoria'),
+                      weight !== null && t('peso {weight}', { weight: display(weight) }), origin].filter(Boolean).join(' · ')}</p>
+                    {personallyEdited && <p className="text-sm">{grade.weight === null ? t('Você ajustou. Nota original: {grade}.', { grade: display(grade.value) })
+                      : t('Ajuste pessoal. Original: {grade} · peso original: {weight}.', { grade: display(grade.value), weight: display(grade.weight) })}</p>}
+                    {conflicted && <p className="text-sm">{t('O original mudou depois do ajuste pessoal.')}</p>}
+                  </div>
+                  <p className={`shrink-0 tabular-nums ${value === null ? 'text-sm text-texto-suave' : 'font-display text-xl font-semibold'}`}>{value === null ? t('Sem nota') : display(value)}</p>
                 </div>
-                <p className="text-sm text-texto-suave">{fullDate(grade.recorded_on)} · {categoryName ?? t('Sem categoria no perfil atual')}</p>
-                <p className="font-semibold tabular-nums">{t('Nota: {grade} · peso individual: {weight}', { grade: value === null ? t('Pendente') : display(value), weight: display(weight) })}</p>
-                {weight === null && rules?.missingWeight === 'equal' && value !== null && <p className="text-sm">{t('O perfil usa peso 1 quando falta um peso individual.')}</p>}
-                {personallyEdited && <p className="text-sm">{t('Ajuste pessoal. Original: {grade} · peso original: {weight}.', { grade: display(grade.value), weight: display(grade.weight) })}</p>}
-                {conflicted && <p className="text-sm">{t('O original mudou depois do ajuste pessoal.')}</p>}
-                {adjustable && <button type="button" className={secondary} aria-label={t('Ajustar {title}', { title: grade.label })}
-                  onClick={() => actions.editGrade(grade.id)}>{t('Ajustar')}</button>}
-                {editable && <div className="flex flex-wrap gap-2">
-                  <button type="button" className={secondary} aria-label={t('Editar {title}', { title: grade.label })} onClick={() => actions.editGrade(grade.id)}>{t('Editar')}</button>
-                  <button type="button" className={secondary} aria-label={t('Excluir {title}', { title: grade.label })} onClick={() => actions.requestDelete(grade.id)}>{t('Excluir')}</button>
+                {(adjustable || editable) && <div className="flex flex-wrap gap-4">
+                  <button type="button" className={quiet} aria-label={adjustable ? t('Ajustar {title}', { title: grade.label }) : t('Editar {title}', { title: grade.label })}
+                    onClick={() => actions.editGrade(grade.id)}>{adjustable ? t('Ajustar') : t('Editar')}</button>
+                  {editable && <button type="button" className={quiet} aria-label={t('Excluir {title}', { title: grade.label })} onClick={() => actions.requestDelete(grade.id)}>{t('Excluir')}</button>}
                 </div>}
                 {deleting === grade.id && <div className="space-y-2">
                   <p role="status">{t('Excluir esta avaliação e seu vínculo com o histórico de aprendizagem?')}</p>
@@ -156,6 +159,7 @@ export function GradeCenterView({
           : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}
             onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
         </div>}
+        {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
         {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
       </div>}
       {catalog && <CatalogEditor key={`catalog-${revision}`} subject={subject} period={period}

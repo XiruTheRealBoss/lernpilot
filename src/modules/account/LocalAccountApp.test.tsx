@@ -15,6 +15,7 @@ const owned: AccountTask = {
 };
 
 describe('separate local account surface', () => {
+  afterEach(() => { window.history.pushState({}, '', '/'); });
   beforeEach(() => {
     localStorage.clear();
     vi.spyOn(accountClient, 'me').mockResolvedValue(a);
@@ -37,7 +38,7 @@ describe('separate local account surface', () => {
     render(<LocalAccountApp />);
     fireEvent.click(await screen.findByRole('button', { name: 'Criar uma conta de teste' }));
     const password = 'fictional-fixture-only';
-    fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: a.email } });
+    fireEvent.change(screen.getByLabelText('E-mail de teste'), { target: { value: a.email } });
     fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: password } });
     expect(screen.getByLabelText('Eu mesmo. Tenho 18 anos ou mais.')).toBeRequired();
     fireEvent.click(screen.getByLabelText('Meu responsável já autorizou. Tenho menos de 18 anos.'));
@@ -129,7 +130,7 @@ describe('separate local account surface', () => {
     let open!: (user: typeof b) => void;
     vi.spyOn(accountClient, 'authenticate').mockReturnValue(new Promise((resolve) => { open = resolve; }));
     render(<LocalAccountApp />);
-    fireEvent.change(await screen.findByLabelText('E-mail de teste terminado em .test'), { target: { value: b.email } });
+    fireEvent.change(await screen.findByLabelText('E-mail de teste'), { target: { value: b.email } });
     fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: 'fictional-fixture-only' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     const other = openSessionSignal(() => undefined);
@@ -143,7 +144,7 @@ describe('separate local account surface', () => {
     vi.mocked(accountClient.me).mockResolvedValueOnce(a).mockResolvedValue(b);
     render(<LocalAccountApp />);
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Outra tarefa' } });
+    fireEvent.change(screen.getByLabelText('Nova lição'), { target: { value: 'Outra tarefa' } });
     fireEvent.click(screen.getByRole('button', { name: 'Criar lição' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('conta mudou');
     expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
@@ -180,6 +181,8 @@ describe('separate local account surface', () => {
     const remove = vi.spyOn(accountClient, 'deleteAccount').mockRejectedValueOnce(new ApiError(403, 'PASSWORD_WRONG', 'A senha não está certa.')).mockResolvedValue();
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('link', { name: 'Minha conta' }));
+    await screen.findByRole('region', { name: 'Seus dados' });
     const data = screen.getByRole('region', { name: 'Seus dados' });
     const form = within(data).getByRole('checkbox', { name: 'Quero apagar tudo', hidden: true }).closest('form')!;
     const password = form.querySelector<HTMLInputElement>('input[type=password]')!;
@@ -199,6 +202,8 @@ describe('separate local account surface', () => {
     const erase = vi.spyOn(portalClient, 'erase').mockResolvedValue();
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('link', { name: 'Minha conta' }));
+    await screen.findByRole('region', { name: 'Seus dados' });
     const data = screen.getByRole('region', { name: 'Seus dados' });
     const box = within(data).getByRole('checkbox', { name: 'Quero apagar as notas do Lyceum', hidden: true });
     expect(box).toBeRequired();
@@ -209,13 +214,15 @@ describe('separate local account surface', () => {
     fireEvent.submit(form);
     expect(await within(data).findByRole('status')).toHaveTextContent('As notas do Lyceum foram apagadas desta conta.');
     expect(erase).toHaveBeenCalledExactlyOnceWith('certa', a.id);
-    expect(screen.getByText(owned.title)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Seus dados' })).toBeInTheDocument();
   });
 
   it('changes the password with the old one and asks to sign in again', async () => {
     const change = vi.spyOn(accountClient, 'changePassword').mockResolvedValue(true);
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('link', { name: 'Minha conta' }));
+    await screen.findByRole('region', { name: 'Seus dados' });
     const data = screen.getByRole('region', { name: 'Seus dados' });
     const fill = (repeated: string) => {
       for (const [label, value] of [['Senha atual', 'antiga-e-longa'], ['Senha nova (mínimo 12 caracteres)', 'nova-e-bem-longa'], ['Repita a senha nova', repeated]]) {
@@ -239,6 +246,8 @@ describe('separate local account surface', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: url, revokeObjectURL: vi.fn() }));
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('link', { name: 'Minha conta' }));
+    await screen.findByRole('region', { name: 'Seus dados' });
     fireEvent.submit(screen.getAllByLabelText('Senha da conta')[0].closest('form')!);
     fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     await screen.findByRole('region', { name: 'Autenticação de teste' });
@@ -256,24 +265,26 @@ describe('separate local account surface', () => {
     const swap = async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
       const area = await screen.findByRole('region', { name: 'Autenticação de teste' });
-      fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: b.email } });
+      fireEvent.change(screen.getByLabelText('E-mail de teste'), { target: { value: b.email } });
       const password = area.querySelector<HTMLInputElement>('input[type=password]')!;
       fireEvent.change(password, { target: { value: 'fictional-fixture-only' } });
       fireEvent.submit(password.closest('form')!);
-      await screen.findByRole('region', { name: 'Área protegida' });
+      await screen.findByRole('region', { name: 'Seus dados' });
     };
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('link', { name: 'Minha conta' }));
+    await screen.findByRole('region', { name: 'Seus dados' });
     fireEvent.submit(screen.getAllByLabelText('Senha da conta')[0].closest('form')!);
     await swap();
     await act(async () => { refuse(new ApiError(401, 'UNAUTHENTICATED', 'Sessão alterada ou encerrada.')); });
-    expect(screen.getByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Seus dados' })).toBeInTheDocument();
     const form = screen.getByLabelText('Senha atual').closest('form')!;
     for (const name of ['new-password', 'repeat-password']) fireEvent.change(form.querySelector(`[name=${name}]`)!, { target: { value: 'nova-e-bem-longa' } });
     fireEvent.submit(form);
     await swap();
     await act(async () => { changed(true); });
-    expect(screen.getByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Seus dados' })).toBeInTheDocument();
     expect(screen.queryByText(/Senha trocada/)).not.toBeInTheDocument();
   });
 
@@ -313,7 +324,7 @@ describe('separate local account surface', () => {
     vi.mocked(accountClient.me).mockResolvedValueOnce(a).mockResolvedValueOnce(a).mockResolvedValue(b);
     render(<LocalAccountApp />);
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Resposta atrasada A' } });
+    fireEvent.change(screen.getByLabelText('Nova lição'), { target: { value: 'Resposta atrasada A' } });
     fireEvent.click(screen.getByRole('button', { name: 'Criar lição' }));
     await waitFor(() => expect(accountClient.create).toHaveBeenCalled());
     fireEvent.focus(window);

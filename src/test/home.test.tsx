@@ -138,10 +138,10 @@ describe('integrated Home dashboard', () => {
     render(<Home summary loading={false} tasks={[notice, task('Lesson', new Date(2026, 10, 29, 15))]} />);
     expect(screen.getByRole('button', { name: 'Planejar: Física' })).toBeVisible();
     expect(routeDays()[2]).toHaveAccessibleName('Domingo, 29 de novembro: 1 lição, Prova de Física');
-    expect(listed()).toEqual(['Prova no domingo', 'Lesson']);
+    expect(listed()).toEqual(['Prova de Física', 'Lesson']);
     act(() => useStudyStore.setState({ tests: [{ ...exam('Física', '2026-11-29'), sourceTaskId: 'n1' }] }));
     expect(routeDays()[2]).toHaveAccessibleName('Domingo, 29 de novembro: 1 lição, Prova de Física');
-    expect(listed()).toEqual(['Prova no domingo', 'Lesson']);
+    expect(listed()).toEqual(['Prova de Física', 'Lesson']);
     // Planned for another day: it moves there, and the notice does not stay behind.
     act(() => useStudyStore.setState({ tests: [{ ...exam('Física', '2026-11-30'), sourceTaskId: 'n1' }] }));
     expect(routeDays()[2]).toHaveAccessibleName('Domingo, 29 de novembro: 1 lição');

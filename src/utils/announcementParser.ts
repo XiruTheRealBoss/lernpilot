@@ -166,9 +166,14 @@ function dateIn(norm: string, reference: Date | null): Date | null {
 const TEST_WORD = String.raw`(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)`;
 /** Called off, unless the same text gives it another day. "Prova sobre soluções e suspensões" is still a test. */
 const TEST_OFF = new RegExp(String.raw`\bnao (?:ha|havera|tem|tera|teremos|vai ter) (?:a |mais )?${TEST_WORD}\b|\b${TEST_WORD}\b(?:(?!\bsobre\b)[^,;.!?:()])*(?:[:(]\s*)?(?<!\bnao (?:foi |esta |sera |e )?)\b(?:cancelad[ao]s?|suspens[ao]s?|abgesagt|entfallt|fallt aus)\b|\bcancelad\w* (?:a |o )?${TEST_WORD}\b`);
+/** "foi cancelada e passou para sexta": the new day is what counts. When in doubt the test stays on the list. */
+const NEW_DAY = /\b(?:passou|passa|mudou|sera|ficou|fica|vai ser|nova prova)\s+(?:\w+\s+)?(?:para|pra|n[ao]|em|dia|amanha|segunda|terca|quarta|quinta|sexta|sabado|\d)/;
 /** Expects normalized text. Only the start is read: the time grows with the square of the length. */
-export const isCalledOff = (norm: string) => TEST_OFF.test(norm.slice(0, 5000)) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm);
+export const isCalledOff = (norm: string) => TEST_OFF.test(norm.slice(0, 5000)) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm) && !NEW_DAY.test(norm);
 const ANY_TEST_WORD = new RegExp(String.raw`\b${TEST_WORD}\b`, 'g');
+
+/** The chapters, units or pages a notice names for a test: "capítulos 3 e 4". */
+export const coveredIn = (text: string) => text.slice(0, 5000).match(/\b(?:cap[íi]tulos?|unidades?|m[óo]dulos?|p[áa]ginas?|kapitel|seiten?)\s+\d+(?:\s*(?:,|[-–]|\b(?:e|a|até|und|bis)\b)\s*\d+)*/gi) ?? [];
 
 // ---- Extração de tarefas ----
 
@@ -184,7 +189,9 @@ function buildTitle(sentence: string): string {
   // Remove frases de contexto genéricas do início
   const stripped = clean
     .replace(/^(pessoal|turma|gente|galera|atenção|atenção turma|lembrete)[,!:]?\s*/i, '')
-    .replace(/^(não esqueçam?|lembrem|lembra)[^:]*:\s*/i, '');
+    .replace(/^(não esqueçam?|lembrem|lembra)[^:]*:\s*/i, '')
+    // the list already says the day, and "amanhã" was written on another one
+    .replace(/\s*(?:\b(?:para|pra|até|de)\s+)?\b(?:depois\s+de\s+)?amanhã(?![\p{L}])/iu, '').trim();
   const result = stripped.charAt(0).toUpperCase() + stripped.slice(1);
   return result.length > 80 ? result.slice(0, 77) + '...' : result;
 }
@@ -226,7 +233,8 @@ export function extractTasksFromAnnouncementText(text: string, reference: Date |
     if (isCalledOff(norm) && !TASK_PATTERNS.some((re) => re.test(norm.replace(ANY_TEST_WORD, '')))) continue;
 
     // Tenta achar data na própria frase, depois no texto completo
-    const ownDate = parseDateFromText(sentence, reference);
+    const moved = TEST_OFF.test(norm.slice(0, 5000)) ? NEW_DAY.exec(norm) : null;
+    const ownDate = parseDateFromText(moved ? norm.slice(moved.index) : sentence, reference);
     if (results.length >= 2 && !ownDate) continue; // a long notice repeats itself; only a sentence with its own day adds a third
     const found = ownDate ?? parseDateFromText(text, reference);
     // "Vista da prova de 15/12" in January tells of a day that is over: no deadline
@@ -237,7 +245,10 @@ export function extractTasksFromAnnouncementText(text: string, reference: Date |
     if (seen.has(norm)) continue;
     seen.add(norm);
 
-    results.push({ title, description: sentence, dueDate });
+    // "Revisem os capítulos 3 e 4." right after the test says what it covers
+    const next = sentences[sentences.indexOf(sentence) + 1];
+    const covers = norm.search(ANY_TEST_WORD) >= 0 && next && coveredIn(next).length ? ` ${next}` : '';
+    results.push({ title, description: sentence + covers, dueDate });
   }
 
   return results;

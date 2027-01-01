@@ -223,9 +223,10 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
               className="lp-stat-point"
             />
           ))}
-          {n > 0 && (
-            <text x={Math.min(xs(n - 1) + 8, w - padR - 24)} y={ys(points[n - 1].y) - 10} fontSize={12.5} fontWeight={600} fill={C.ink}>{fmt1(points[n - 1].y)}</text>
-          )}
+          {[...new Set([0, n - 1])].filter((i) => points[i]).map((i) => { // away from the line: below where it comes down to the point
+            const next = points[i === 0 ? 1 : i - 1]
+            return <text key={i} x={xs(i)} y={ys(points[i].y) + (next && next.y > points[i].y ? 20 : -11)} textAnchor={i && i === n - 1 ? 'end' : n > 1 ? 'start' : 'middle'} fontSize={12.5} fontWeight={600} fill={C.ink}>{fmt1(points[i].y)}</text>
+          })}
         </svg>
       )}
       {a && active !== null && <Tooltip tip={{ x: xs(active), y: ys(a.y), value: fmt1(a.y), label: `${a.x} · ${a.detail}` }} />}

@@ -89,3 +89,13 @@ it('erklärt Ablehnung, abgelaufene Sitzung und Pause', async () => {
   await tick();
   expect(screen.getAllByRole('alert').pop()).toHaveTextContent('Espere 15 minutos');
 });
+
+it('stays connected when one answer is lost, and says so only until the next one', async () => {
+  const { connection } = await setup(connected(1));
+  connection.mockRejectedValueOnce(new Error('offline'));
+  await tick(20_000);
+  expect(screen.getByText('Não foi possível falar com o servidor local.')).toBeInTheDocument();
+  expect(document.querySelector('input[type=password]')).toBeNull();
+  await tick(20_000);
+  expect(screen.queryByText('Não foi possível falar com o servidor local.')).not.toBeInTheDocument();
+});

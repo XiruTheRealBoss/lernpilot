@@ -24,6 +24,7 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -42,6 +43,8 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
   const subjectOf = (id: string | null) => id ? subjectName(catalog?.subjects.find(subject => subject.id === id)?.name ?? t('Matéria removida')) : null;
   const subjects = catalog?.subjects.filter(subject => !subject.archived || subject.id === draft.subjectId) ?? [];
 
+  const close = () => { setDraft(emptyDraft); setAdding(false); };
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -50,7 +53,7 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
     try {
       const saved = draft.id ? await examClient.update(owner, draft.id, input) : await examClient.create(owner, input);
       setExams(current => [...(current ?? []).filter(item => item.id !== saved.id), saved]);
-      setDraft(emptyDraft);
+      close();
       setMessage(draft.id ? t('Prova atualizada.') : t('Prova salva.'));
     } catch (failure) { setMessage(t('Não foi possível salvar a prova.')); onError(failure); } finally { setBusy(false); }
   }
@@ -61,13 +64,13 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
     try {
       await examClient.remove(owner, item.id);
       setExams(current => (current ?? []).filter(row => row.id !== item.id));
-      if (draft.id === item.id) setDraft(emptyDraft);
+      if (draft.id === item.id) close();
       setMessage(t('Prova "{title}" excluída.', { title: item.title }));
     } catch (failure) { setMessage(t('Não foi possível excluir a prova.')); onError(failure); } finally { setBusy(false); }
   }
 
   const head = (
-    <DesignPageHead title={t('Provas')}>
+    <DesignPageHead title={t('Provas')} action={exams && !adding && !draft.id && <button type="button" className={primary} onClick={() => { setMessage(''); setAdding(true); }}>{t('Marcar prova')}</button>}>
       {t('Marque as datas das suas provas. Elas aparecem também em Meu progresso.')}
     </DesignPageHead>
   );
@@ -102,10 +105,10 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
     <section className={shell} aria-label={t('Provas')}>
       {head}
       <div className="lp-appear space-y-6">
-      <form onSubmit={save} className={card} aria-label={draft.id ? t('Editar prova') : t('Nova prova')}>
+      {(adding || draft.id) && <form key={draft.id ?? 'new'} onSubmit={save} className={card} aria-label={draft.id ? t('Editar prova') : t('Nova prova')}>
         <h2 className="text-lg font-semibold">{draft.id ? t('Editar prova') : t('Nova prova')}</h2>
         <label className="block space-y-1"><span>{t('Título')}</span>
-          <input className={field} value={draft.title} maxLength={200} required disabled={busy}
+          <input autoFocus className={field} value={draft.title} maxLength={200} required disabled={busy}
             onChange={event => setDraft(current => ({ ...current, title: event.target.value }))} placeholder={t('Ex.: Prova de Matemática')} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -123,16 +126,16 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
         </div>
         <div className="flex flex-wrap gap-3">
           <button className={primary} disabled={busy || !draft.title.trim() || !draft.scheduledOn}>{draft.id ? t('Salvar alterações') : t('Adicionar prova')}</button>
-          {draft.id && <button type="button" className={secondary} disabled={busy} onClick={() => setDraft(emptyDraft)}>{t('Cancelar')}</button>}
+          <button type="button" className={secondary} disabled={busy} onClick={close}>{t('Cancelar')}</button>
         </div>
-      </form>
+      </form>}
       {message && <p role="status">{message}</p>}
       {!complete && <p role="note">{t('Mostrando as primeiras 500 provas.')}</p>}
 
       <section aria-label={t('Próximas provas')} className="space-y-3">
         <h2 className="text-lg font-semibold">{t('Próximas provas')}</h2>
         {upcoming.length ? <ul className="space-y-2">{upcoming.map(item => row(item, true))}</ul>
-          : <p>{t('Nenhuma prova marcada. Adicione a próxima acima.')}</p>}
+          : <p>{t('Nenhuma prova marcada. Use “Marcar prova” para guardar a próxima.')}</p>}
       </section>
       {past.length > 0 && <details className="space-y-2">
         <summary className="cursor-pointer font-semibold">{t('Provas passadas ({n})', { n: past.length })}</summary>

@@ -51,7 +51,7 @@ export function AccountTerms({ disabled }: { disabled: boolean }) {
         <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
         <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
         <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
-        <li>{t('Seus direitos: na página Lições, em “Seus dados”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização. É preciso a senha da conta; se você esqueceu, peça a quem cuida deste computador.')}</li>
+        <li>{t('Seus direitos: em “Minha conta”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização. É preciso a senha da conta; se você esqueceu, peça a quem cuida deste computador.')}</li>
         <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
       </ul>
     </details>
@@ -86,7 +86,7 @@ export function AccountAuthView({
           <h1 id="account-pitch">{tx('Notas, provas e lições {screen}.', { screen: <span>{t('numa tela só')}</span> })}</h1>
           <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
           <dl className="lp-account-sources">
-            <div><dt>{tx('Conta de teste {detail}', { detail: <span>{t('Lições e notas manuais no servidor local')}</span> })}</dt><dd>{t('Local')}</dd></div>
+            <div><dt>{tx('Conta de teste {detail}', { detail: <span>{t('Suas lições e notas, neste computador')}</span> })}</dt><dd>{t('Local')}</dd></div>
             <div><dt>{tx('Demonstração {detail}', { detail: <span>{t('Agenda, provas e estatísticas de exemplo')}</span> })}</dt><dd>{t('Offline')}</dd></div>
             <div><dt>{tx('Integrações escolares {detail}', { detail: <span>{t('Google e Apple')}</span> })}</dt><dd>{t('Desativadas')}</dd></div>
           </dl>
@@ -100,10 +100,10 @@ export function AccountAuthView({
               <p>{t('Use só um e-mail e uma senha de teste.')}</p>
               <form onSubmit={onSubmit}>
                 <div>
-                  <label htmlFor="account-email">{t('E-mail de teste terminado em .test')}</label>
+                  <label htmlFor="account-email">{t('E-mail de teste')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
-                    <input id="account-email" type="email" pattern=".+\.test" title={t('E-mail de teste terminado em .test')} autoComplete="username" autoCapitalize="none" spellCheck={false}
+                    <input id="account-email" type="email" pattern=".+\.test" title={t('Use um e-mail inventado, terminado em .test.')} autoComplete="username" autoCapitalize="none" spellCheck={false}
                       required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
                   </div>
                 </div>
@@ -126,7 +126,7 @@ export function AccountAuthView({
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
                 {mode === 'login' ? t('Criar uma conta de teste') : t('Já tenho uma conta de teste')}
               </button>
-              <p><a href="/account">{t('Já entrei: recarregar')}</a></p>
+              <p><a href="/account">{t('Já entrei em outra aba')}</a></p>
             </section>
           )}
           <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>

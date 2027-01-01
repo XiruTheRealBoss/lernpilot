@@ -106,7 +106,7 @@ describe('Provas', () => {
     const notice = lesson('Prova de álgebra', new Date(2027, 0, 1, 23));
     useStudyStore.getState().setTab('provas', notice.id);
     const { unmount } = show([notice]);
-    expect(screen.getByRole('heading', { name: 'O que cai na prova de Matemática' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Anote o que cai na prova de Matemática' })).toHaveFocus();
     expect(screen.getByLabelText('Data')).toHaveValue('2027-01-01');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     unmount();
@@ -114,6 +114,22 @@ describe('Provas', () => {
     expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
     useStudyStore.getState().setTab('licoes');
     expect(useStudyStore.getState().planId).toBeUndefined();
+  });
+
+  it('asks before another test chosen on Início takes the place of a half filled form', () => {
+    const notice = lesson('Prova de álgebra', new Date(2027, 0, 1, 23));
+    const first = show([notice]);
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
+    fireEvent.change(screen.getByLabelText('Matéria'), { target: { value: 'História' } });
+    first.unmount();
+    useStudyStore.getState().setTab('provas', notice.id);
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    show([notice]);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText('Matéria')).toHaveValue('História');
+    ask.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    ask.mockRestore();
   });
 
   it('keeps a half filled form until it is saved or given up', () => {

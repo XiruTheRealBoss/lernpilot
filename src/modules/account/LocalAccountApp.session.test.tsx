@@ -210,7 +210,7 @@ describe('Q3: cross-tab session invalidation', () => {
   it('publishes signed-out and clears all account fields even when logout fails', async () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Servidor indisponível.'));
     await showA();
-    fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Rascunho privado' } });
+    fireEvent.change(screen.getByLabelText('Nova lição'), { target: { value: 'Rascunho privado' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(protectedArea()).not.toBeInTheDocument();
     // Once when the student asks for it and once when it is over.

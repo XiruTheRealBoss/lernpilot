@@ -85,12 +85,7 @@ export function AccountAuthView({
         <section className="lp-account-intro" aria-labelledby="account-pitch">
           <h1 id="account-pitch">{tx('Notas, provas e lições {screen}.', { screen: <span>{t('numa tela só')}</span> })}</h1>
           <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
-          <dl className="lp-account-sources">
-            <div><dt>{tx('Conta de teste {detail}', { detail: <span>{t('Suas lições e notas, neste computador')}</span> })}</dt><dd>{t('Local')}</dd></div>
-            <div><dt>{tx('Demonstração {detail}', { detail: <span>{t('Agenda, provas e estatísticas de exemplo')}</span> })}</dt><dd>{t('Offline')}</dd></div>
-            <div><dt>{tx('Integrações escolares {detail}', { detail: <span>{t('Google e Apple')}</span> })}</dt><dd>{t('Desativadas')}</dd></div>
-          </dl>
-          <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
+          <a href="/?demo">{t('Ver a demonstração, sem conta')}</a>
         </section>
         <div className="lp-account-panel">
           {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -126,7 +121,7 @@ export function AccountAuthView({
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
                 {mode === 'login' ? t('Criar uma conta de teste') : t('Já tenho uma conta de teste')}
               </button>
-              <p><a href="/account">{t('Já entrei em outra aba')}</a></p>
+              {mode === 'login' && <p><a href="/account">{t('Já entrei em outra aba')}</a></p>}
             </section>
           )}
           <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>

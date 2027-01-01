@@ -25,3 +25,22 @@ it('names a lesson without the day of the notice, and a test with what it covers
   expect(coveredIn(test.description)).toEqual(['capítulos 3 e 4']);
   expect(coveredIn('Prova na sexta, sem consulta.')).toEqual([]);
 });
+
+it('reads the weekday of next week, days some months lack, and no date in a fraction', () => {
+  const due = (text: string, on: Date) => {
+    const date = extractTasksFromAnnouncementText(text, on)[0]?.dueDate;
+    return date && `${date.getDate()}/${date.getMonth() + 1}`;
+  };
+  const monday = new Date(2027, 0, 4, 8);
+  expect(due('Na próxima semana, quarta-feira, teremos prova de Física.', monday)).toBe('13/1');
+  expect(due('Prova de Física na sexta da semana que vem.', monday)).toBe('15/1');
+  expect(due('Entregar o trabalho para a sexta-feira da semana que vem.', monday)).toBe('15/1');
+  expect(due('Prova de Física na segunda da próxima semana.', new Date(2027, 0, 10, 8))).toBe('11/1'); // posted on a Sunday
+  expect(due('Teremos prova de Física na próxima semana.', monday)).toBe('11/1');
+  expect(due('Prova de Física na sexta.', monday)).toBe('8/1');
+  expect(due('Entregar o trabalho no dia 31.', new Date(2026, 10, 10, 8))).toBe('31/12');
+  expect(due('Entregar o trabalho no dia 30.', new Date(2027, 0, 31, 8))).toBe('30/3');
+  expect(due('O trabalho vale 1/3 da nota, entregar na sexta.', monday)).toBe('8/1');
+  expect(due('Entregar na sexta, 1/12 da nota final.', monday)).toBe('8/1');
+  expect(due('Entregar o trabalho até 15/3.', monday)).toBe('15/3');
+});

@@ -1,12 +1,13 @@
 import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
-import { CatalogEditor, GradeEditor, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, quiet, secondary } from './GradeCenterForms';
+import { CatalogEditor, GradeEditor, type GradeDraft, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, quiet, secondary } from './GradeCenterForms';
 import { GradeOverviewButton, unofficialNotice } from './GradeOverviewPrint';
 import { display, fullDate, problemLabels } from './gradeText';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
 import { AccountTarget } from './GradeTarget';
+import { PeriodTabs } from './PeriodTabs';
 import { accountOverview } from './overview';
 
 interface GradeEntryView {
@@ -42,6 +43,7 @@ export interface GradeCenterViewProps {
   profileId: string | null;
   editedGrade?: GradeRecord;
   deleting?: string;
+  draft?: GradeDraft;
   editor: RefObject<HTMLDivElement>;
   entries: GradeEntryView[];
   actions: {
@@ -54,6 +56,7 @@ export interface GradeCenterViewProps {
     createGrade: ComponentProps<typeof GradeEditor>['onCreate'];
     updateGrade: ComponentProps<typeof GradeEditor>['onEdit'];
     assignCategories: ComponentProps<typeof ImportedCategories>['onSave'];
+    keepDraft?: ComponentProps<typeof GradeEditor>['onDraft'];
     cancelEdit: () => void;
     editGrade: (id: string) => void;
     requestDelete: (id: string) => void;
@@ -92,7 +95,7 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
 
 export function GradeCenterView({
   email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, target, targetError, rules,
-  profileId, editedGrade, deleting, editor, entries, actions,
+  profileId, editedGrade, draft, deleting, editor, entries, actions,
 }: GradeCenterViewProps) {
   const uncategorized = rules?.mode === 'categories' && rules.categories.length
     ? entries.filter(entry => entry.adjustable && entry.categoryName === undefined).map(entry => entry.grade) : [];
@@ -107,12 +110,10 @@ export function GradeCenterView({
     <fieldset className="min-w-0 space-y-4 disabled:opacity-70" disabled={busy}>
       <legend className="sr-only">{t('Gerenciar notas')}</legend>
       {catalog ? <div className="lp-appear space-y-4">
-        <div className={card}><div className="grid gap-3 sm:grid-cols-2">
-          <label>{t('Disciplina')}<select className={field} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.subjects.map(row =>
-            <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivada)', { name: subjectName(row.name) }) : subjectName(row.name)}</option>)}</select></label>
-          <label>{t('Período')}<select className={field} value={scope.periodId} onChange={event => actions.selectPeriod(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.periods.map(row =>
-            <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name}</option>)}</select></label>
-        </div></div>
+        <label className="block max-w-md">{t('Disciplina')}<select className={`${field} w-full`} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.subjects.map(row =>
+          <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivada)', { name: subjectName(row.name) }) : subjectName(row.name)}</option>)}</select></label>
+        <PeriodTabs label={t('Período')} value={scope.periodId} onChange={actions.selectPeriod}
+          options={catalog.periods.map(row => ({ id: row.id, label: row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name }))} />
       </div> : !error && <p role="status" className="lp-loading">{t('Carregando disciplinas e períodos…')}</p>}
       {catalog && (!subject || !period) && <p>{t('Crie ou selecione uma disciplina e um período para começar.')}</p>}
       {subject && period && !data && (loadError
@@ -157,7 +158,7 @@ export function GradeCenterView({
           {editedGrade?.fixture_external_id ? <ImportedGradeEditor key={scopeKey + editedGrade.id} rules={rules} grade={editedGrade}
             onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
           : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}
-            onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
+            draft={draft} onDraft={actions.keepDraft} onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
         </div>}
         {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
       </div>}

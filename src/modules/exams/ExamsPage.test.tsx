@@ -64,6 +64,10 @@ it('legt eine Prüfung an, ändert sie und löscht sie', async () => {
   expect(screen.getByText('Faltam 14 dias')).toBeInTheDocument();
 
   const remove = vi.spyOn(examClient, 'remove').mockResolvedValue(undefined);
+  const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir Prova de Matemática' }));
+  expect(asked).toHaveBeenCalledWith('Excluir “Prova de Matemática”?');
+  expect(remove).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Excluir Prova de Matemática' }));
   expect(await screen.findByText('Prova "Prova de Matemática" excluída.')).toBeInTheDocument();
   expect(remove).toHaveBeenCalledWith(user.id, created.id);

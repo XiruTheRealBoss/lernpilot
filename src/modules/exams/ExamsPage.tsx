@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { examClient, gradingClient, type AccountExam, type AccountUser } from '../account/client';
 import type { GradeCatalog } from '../../shared/contracts/grading';
 import { DesignPageHead } from '../../design/DesignUi';
-import { card, field, primary, secondary } from '../grades/GradeCenterForms';
+import { card, field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
@@ -59,7 +59,7 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
   }
 
   async function remove(item: AccountExam) {
-    if (busy) return;
+    if (busy || !window.confirm(t('Excluir “{title}”?', { title: item.title }))) return;
     setBusy(true); setMessage('');
     try {
       await examClient.remove(owner, item.id);
@@ -96,7 +96,7 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
         onClick={() => { setMessage(''); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
         {t('Editar')}
       </button>
-      <button type="button" className={secondary} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
+      <button type="button" className={quiet} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
       </div>
     </li>
   );

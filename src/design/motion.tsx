@@ -3,14 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 /** What opens by a tap unfolds (motion rules in the stylesheet); what is already open when the page arrives does not move. */
 export function unfoldOnTap() {
   document.addEventListener('click', (event) => {
-    const id = (event.target as Element).closest?.('[aria-expanded]')?.getAttribute('aria-controls');
-    if (id) document.getElementById(id)?.setAttribute('data-fold', '');
+    const target = event.target as Element;
+    const id = target.closest?.('[aria-expanded]')?.getAttribute('aria-controls');
+    (id ? document.getElementById(id) : target.closest?.('summary')?.parentElement)?.setAttribute('data-fold', '');
   }, true);
 }
 
-/** Runs once what just opened has its full height, so that the page scrolls to the right place. */
-export const afterMotion = (element: Element | null | undefined, then: () => void) => requestAnimationFrame(() => {
-  void Promise.allSettled((element?.getAnimations?.({ subtree: true }) ?? []).map((animation) => animation.finished)).then(then);
+/** Once a tapped row has its full height, brings its end above the menu at the bottom. Nothing moves when all of it already shows. */
+export const showWhole = (row: Element | null) => requestAnimationFrame(() => {
+  void Promise.allSettled((row?.getAnimations?.({ subtree: true }) ?? []).map((animation) => animation.finished)).then(() => {
+    if (!row || row.getBoundingClientRect().bottom <= innerHeight - 88) return;
+    row.scrollIntoView?.({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto' });
+  });
 });
 
 /** A number that counts to its new value, from wherever it is when that changes again. */

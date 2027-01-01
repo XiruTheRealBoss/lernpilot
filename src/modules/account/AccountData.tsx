@@ -19,12 +19,16 @@ export function AccountData({ owner, onEnded, onError }: {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    // Nothing typed is thrown away before it can be used.
+    if (fields.has('repeat-password') && fields.get('new-password') !== fields.get('repeat-password')) {
+      setMessage({ of, error: true, text: t('As duas senhas novas não são iguais.') }); return;
+    }
     const password = String(fields.get('password') ?? '');
     form.reset();
     if (busy) return;
     setBusy(true); setMessage(undefined);
     try { await work(password, fields); } catch (failure) {
-      setMessage({ of, error: true, text: failure instanceof ApiError ? failure.message : t('Não foi possível concluir a solicitação.') });
+      setMessage({ of, error: true, text: failure instanceof ApiError ? failure.message : t('Não deu certo agora. Tente de novo daqui a pouco.') });
       if (failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED')) onError(failure);
     } finally { setBusy(false); }
   }
@@ -49,7 +53,6 @@ export function AccountData({ owner, onEnded, onError }: {
   });
   const change = (event: FormEvent<HTMLFormElement>) => void send(event, 'password', async (password, fields) => {
     const next = String(fields.get('new-password') ?? '');
-    if (next !== fields.get('repeat-password')) { setMessage({ of: 'password', error: true, text: t('As duas senhas novas não são iguais.') }); return; }
     const everywhere = await accountClient.changePassword(password, next, owner);
     onEnded(everywhere ? t('Senha trocada. Todos os aparelhos saíram da conta. Entre de novo.')
       : t('Senha trocada. Entre de novo. O servidor ainda não confirmou a saída nos outros aparelhos.'));

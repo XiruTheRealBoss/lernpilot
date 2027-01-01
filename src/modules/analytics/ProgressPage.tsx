@@ -137,7 +137,7 @@ export function ProgressPage({ user, tasks, onError, now = () => new Date() }: {
           {catalog.periods.map(row => <option key={row.id} value={row.id}>{row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name}</option>)}
         </select>
       </label>
-      {loaded ? <div className="lp-appear space-y-6"><Content loaded={loaded} work={work} taskCount={tasks.length} exams={exams} today={today} /></div>
+      {loaded ? <div className="lp-appear space-y-6"><Content loaded={loaded} work={work} dated={tasks.some(task => task.dueAt !== null)} taskCount={tasks.length} exams={exams} today={today} /></div>
         : failedPeriod === periodId ? <div className="space-y-3">
           <p role="alert">{t('Não foi possível carregar o progresso de {period}.', { period: period?.name ?? '' })}</p>
           <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>{t('Tentar novamente')}</button>
@@ -162,8 +162,8 @@ function ExamWeeks({ exams, today }: { exams: ExamState; today: string }) {
   );
 }
 
-function Content({ loaded, work, taskCount, exams, today }: {
-  loaded: Loaded; work: ReturnType<typeof taskProgress>; taskCount: number; exams: ExamState; today: string;
+function Content({ loaded, work, dated, taskCount, exams, today }: {
+  loaded: Loaded; work: ReturnType<typeof taskProgress>; /** Some lesson has a deadline; without one "0 late" says nothing. */ dated: boolean; taskCount: number; exams: ExamState; today: string;
 }) {
   const { subjects, results } = loaded;
   const overall = overallAverage(subjects);
@@ -177,11 +177,11 @@ function Content({ loaded, work, taskCount, exams, today }: {
 
   return (
     <>
-      <section aria-label={t('Resumo')} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <section aria-label={t('Resumo')} className="grid grid-cols-2 gap-3 [&>:last-child:nth-child(odd)]:max-lg:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-4">
         <Tile label={t('Média geral')} value={overallValue} note={overallNote} />
         <Tile label={t('Matérias com meta')} value={t('{n} de {total}', { n: withTarget.length, total: subjects.length })} note={t('Meta definida no Boletim')} />
         <Tile label={t('Lições concluídas')} value={work.done} note={t('de {n} lições', { n: work.total })} />
-        <Tile label={t('Lições atrasadas')} value={work.overdue} note={t('Prazo passou sem conclusão')} />
+        {dated && <Tile label={t('Lições atrasadas')} value={work.overdue} note={t('Prazo passou sem conclusão')} />}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

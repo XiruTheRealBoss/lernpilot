@@ -4,11 +4,12 @@ import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './Acco
 import { AccountData } from './AccountData';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
-import { field, primary, secondary } from '../grades/GradeCenterForms';
+import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
-import { GradeCenter } from '../grades/GradeCenter';
+import { GradeCenter, type GradePlace } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
 import { ExamsPage } from '../exams/ExamsPage';
+import { localToday, shortDate } from '../exams/examDates';
 import { PortalImportPage } from '../grades/PortalImportPage';
 import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
 import { t, tx } from '../../i18n';
@@ -55,6 +56,10 @@ const markOpen = (open: boolean) => { try { if (open) localStorage.setItem(OPEN,
 const UNCONFIRMED = 30 * 60_000;
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
+/** Open lessons by deadline, then the ones without a day, then the finished ones. */
+const byDue = (a: AccountTask, b: AccountTask) => Number(a.completedAt !== null) - Number(b.completedAt !== null)
+  || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9');
+
 export default function LocalAccountApp({
   authView: AuthView = AccountAuthView,
 }: { authView?: ComponentType<AccountAuthViewProps> } = {}) {
@@ -68,6 +73,7 @@ export default function LocalAccountApp({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [title, setTitle] = useState('');
+  const [due, setDue] = useState('');
   /** Account whose sign-out the server has not confirmed yet. */
   const [leaving, setLeaving] = useState<string>();
   const generation = useRef(0);
@@ -84,9 +90,12 @@ export default function LocalAccountApp({
   const mounted = useRef(true);
   // Identity that was shown before a pending signal check; survives repeated signals so a burst cannot adopt another account.
   const signalPrevious = useRef<AccountUser | null>(null);
+  /** Where the student was in Boletim, and the grade being typed: hiding the tab takes the page away. */
+  const gradePlace = useRef<GradePlace>({});
   const clearAccount = useCallback(() => {
+    gradePlace.current = {};
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEmail(''); setLocked(false); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -96,7 +105,7 @@ export default function LocalAccountApp({
       clearAccount();
       if (broadcast && signedIn) signal.current?.publish('changed');
     }
-    setError(failure instanceof ApiError ? failure.message : t('Não foi possível concluir a solicitação.'));
+    setError(failure instanceof ApiError ? failure.message : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }, [clearAccount]);
   const lock = useCallback(() => {
     if (!identity.current || lockedRef.current) return;
@@ -287,8 +296,8 @@ export default function LocalAccountApp({
     event.preventDefault();
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
-      const created = await accountClient.create(title, expectedUserId);
-      if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); }
+      const created = await accountClient.create(title, due ? new Date(`${due}T23:59:00`).toISOString() : null, expectedUserId);
+      if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); setDue(''); }
     });
   }
   function logout(known?: string) {
@@ -360,7 +369,7 @@ export default function LocalAccountApp({
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <GradeCenter key={user.id} user={user} onError={pageError} />
+        <GradeCenter key={user.id} user={user} onError={pageError} place={gradePlace.current} />
       </DesignShell>
     );
     if (page === 'account') return (
@@ -397,25 +406,25 @@ export default function LocalAccountApp({
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           <div className="lp-protected-card space-y-4">
             <form onSubmit={createTask} className="space-y-2">
-              <label htmlFor="task-title">{t('Nova lição')}</label>
-              <div className="flex flex-wrap gap-2">
-                <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={`${field} basis-44 flex-1`} disabled={busy} />
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="min-w-0 flex-1 basis-44">{t('Nova lição')}<input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
+                <label>{t('Entrega (opcional)')}<input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={`${field} block`} disabled={busy} /></label>
                 <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
               </div>
             </form>
             {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
             {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
-              {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
+              {[...tasks ?? []].sort(byDue).map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
                 <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
                   <CheckCircle checked={task.completedAt !== null} disabled={busy} onChange={() => void action(async (active, expectedUserId) => {
                     if (!expectedUserId) return;
                     const updated = await accountClient.complete(task.id, task.completedAt ? null : new Date().toISOString(), expectedUserId);
                     if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === updated.id ? updated : item)); }
                   })} />
-                  <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}</span>
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}{task.dueAt && <span className={`block text-sm ${!task.completedAt && Date.parse(task.dueAt) < Date.now() ? 'text-urgente' : 'text-texto-suave'}`}>{shortDate(localToday(new Date(task.dueAt)), localToday(new Date()))}</span>}</span>
                 </label>
-                <button disabled={busy} className={secondary} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => void action(async (active, expectedUserId) => {
+                <button disabled={busy} className={quiet} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => window.confirm(t('Excluir “{title}”?', { title: task.title })) && void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
                   await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }
                 })}>{t('Excluir')}</button>

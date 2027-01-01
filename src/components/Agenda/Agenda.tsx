@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import type { NormalizedTask } from '../../types';
 import { applyFilters, holdPlaces, justMoved, useListedIds, useTasksStore } from '../../hooks/useTasks';
-import { afterMotion } from '../../design/motion';
+import { showWhole } from '../../design/motion';
 import { looksLikeTest } from '../../hooks/useStudy';
 import { groupTasks, refreshTaskTimes } from '../../modules/school-hub/tasks';
 import { formatDueDate, formatShortDate, formatTime, formatWeekdayDate, getWeekdayName } from '../../utils/dateUtils';
@@ -183,7 +183,7 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
   const toggleOpen = (e: MouseEvent<HTMLElement>) => {
     const row = e.currentTarget.closest('li');
     setOpen(!open);
-    if (!open) afterMotion(row, () => row?.scrollIntoView?.({ block: 'nearest' })); // The menu at the bottom would hide what opened.
+    if (!open) showWhole(row); // The menu at the bottom would hide what opened.
   };
   // A notice about a test is not homework to tick off. Once it is late the box returns, so it can be cleared.
   const examNotice = task.fromAnnouncement && !done && !isCompleted && task.urgency !== 'overdue' && test;

@@ -301,7 +301,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             </div>}
             {route.map((item, offset) => {
               const name = weekdayName(item.date);
-              return item.work > 0 && <Group key={item.date.getTime()} side={left(item.tasks)}
+              return item.work > 0 && <Group key={item.date.getTime()} side={left(item.tasks) + item.tests.length}
                 title={offset === 0 ? t('Hoje, {day}', { day: name }) : offset === 1 ? t('Amanhã, {day}', { day: name }) : dayTitle(item.date)}>{rows(item)}</Group>;
             })}
           </>}
@@ -313,7 +313,7 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
             <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>
             <Chevron />
           </button>}
-          <div className={`${card} divide-y divide-borda`}>
+          <div className={`${card} divide-y divide-borda max-sm:px-4`}>
             <button type="button" onClick={() => onOpen('licoes')} className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold">
               <span className="py-2">{t('Ver todas as lições')}{' '}
                 {/* a free week says it beside Alex */}

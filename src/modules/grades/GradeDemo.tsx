@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
-import { motion } from 'motion/react';
 import { mediaAnual, num, pendentesReais, statusSemestre, type LegacySubject, type Semester, type SemesterStatus } from './engine';
 import { demoSubjects } from './demoSubjects';
 import { GradeOverviewButton } from './GradeOverviewPrint';
 import { TargetField } from './GradeTarget';
 import { display } from './gradeText';
+import { PeriodTabs } from './PeriodTabs';
 import { demoOverview } from './overview';
 import { Chevron, DesignPageHead } from '../../design/DesignUi';
 import { CountTo } from '../../design/motion';
@@ -59,18 +59,11 @@ export function GradeDemo() {
       <DesignPageHead title={t('Notas')}>{t('Exemplo, não é boletim oficial.')}</DesignPageHead>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap" role="group" aria-label={t('Período das notas')}>
-          {(['1', '2', 'ano'] as const).map((period) => (
-            <button key={period} type="button" aria-pressed={semester === period} onClick={() => setSemester(period)}
-              className={`relative min-h-11 border-b-2 border-borda px-3.5 text-sm ${semester === period ? 'font-semibold text-texto' : 'font-medium text-texto-suave hover:text-texto'}`}>
-              {period === 'ano' ? t('Ano') : t('{n}º semestre', { n: period })}
-              {semester === period && <motion.span layoutId="period" aria-hidden="true" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }} className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-[#f26b1d]" />}
-            </button>
-          ))}
-        </div>
-        {semester === '2' && <TargetField label={t('Meta do ano')} initial={target} scale={demoScale} onChange={setTarget} />}
+        <PeriodTabs label={t('Período das notas')} value={semester} onChange={(id) => setSemester(id as typeof semester)}
+          options={(['1', '2', 'ano'] as const).map((id) => ({ id, label: id === 'ano' ? t('Ano') : t('{n}º semestre', { n: id }) }))} />
+        <TargetField label={t('Meta do ano')} initial={target} scale={demoScale} onChange={setTarget} />
       </div>
-      {semester === '2' && target === null && <p role="status" className="text-sm text-texto-suave">{t('Escolha sua meta')}</p>}
+      {target === null && <p role="status" className="text-sm text-texto-suave">{t('Escolha sua meta')}</p>}
 
       <ul className="divide-y divide-borda rounded-card border border-borda bg-card px-3 sm:px-5">
         {subjects.map((subject) => {
@@ -114,7 +107,7 @@ function SubjectRow({ subject, semester, target, open, onToggle, onSimulate }: {
           </span>
           <span className="ml-auto flex items-center gap-3">
           <span className="text-right">
-            <span className="block font-display text-xl font-semibold leading-tight"><CountTo value={average} format={format} /></span>
+            <span className="block font-display text-xl font-semibold leading-tight"><CountTo key={semester} value={average} format={format} /></span>
             <span className="block text-xs font-normal text-texto-suave">{origin}</span>
           </span>
           <Chevron open={open} />

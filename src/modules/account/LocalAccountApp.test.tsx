@@ -233,6 +233,7 @@ describe('separate local account surface', () => {
     fill('outra-coisa-longa');
     expect(await within(data).findByRole('alert')).toHaveTextContent('não são iguais');
     expect(change).not.toHaveBeenCalled();
+    expect(within(data).getByLabelText('Senha nova (mínimo 12 caracteres)')).toHaveValue('nova-e-bem-longa'); // nothing typed is lost
     fill('nova-e-bem-longa');
     expect(await screen.findByText(/Senha trocada/)).toBeInTheDocument();
     expect(change).toHaveBeenCalledExactlyOnceWith('antiga-e-longa', 'nova-e-bem-longa', a.id);

@@ -160,36 +160,6 @@
   color: #c0cedd;
 }
 
-.lp-account-sources {
-  margin: 2.25rem 0 1.25rem;
-  max-width: 28rem;
-  border-block: 1px solid rgb(255 255 255 / 12%);
-}
-
-.lp-account-sources > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding-block: .75rem;
-}
-
-.lp-account-sources > div + div {
-  border-top: 1px solid rgb(255 255 255 / 12%);
-}
-
-.lp-account-sources dt span {
-  display: block;
-  color: #b9c8dc;
-  font-size: .8125rem;
-}
-
-.lp-account-sources dd {
-  color: #ffb27a;
-  font-size: .8125rem;
-  font-weight: 550;
-}
-
 .lp-account-intro a,
 .lp-account-login a,
 .lp-account-link {
@@ -453,3 +423,5 @@
 /* Saving the import stays in sight, above the phone menu. */
 .lp-account-save { position: sticky; z-index: 10; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { .lp-account-save { bottom: 1.5rem; } }
+
+.lp-account-intro > a { display: inline-block; margin-top: 1rem; }

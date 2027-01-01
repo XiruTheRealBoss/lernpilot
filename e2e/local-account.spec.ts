@@ -18,7 +18,7 @@ test('unconfigured local account stays closed and returns to the isolated demo',
   await expect(page.getByLabel('E-mail de teste')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `artifacts/account-unconfigured-${testInfo.project.name}.png`, fullPage: true });
-  await page.getByRole('link', { name: 'Abrir demonstração offline separada' }).click();
+  await page.getByRole('link', { name: 'Ver a demonstração, sem conta' }).click();
   await expect(page.getByText('Dados inventados: não digite nada real.')).toBeVisible();
   await expect(page.locator('input[type=password]')).toHaveCount(0);
   expect(external).toEqual([]);

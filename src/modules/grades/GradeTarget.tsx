@@ -7,9 +7,9 @@ import { locale, t } from '../../i18n';
 
 const profileProblems = new Set(['invalid_profile', 'incomplete_profile', 'unknown_category_weight', 'invalid_category_weight_sum']);
 
-export function neededText(result: NeededGrade): string {
+export function neededText(result: NeededGrade, exam?: string): string {
   switch (result.status) {
-    case 'needed': return result.open > 1 ? t('Precisa de {grade} em cada', { grade: display(result.grade) }) : t('Precisa de {grade}', { grade: display(result.grade) });
+    case 'needed': return result.open > 1 ? t('Precisa de {grade} em cada', { grade: display(result.grade) }) : exam ? t('Precisa de {grade} em “{exam}”', { grade: display(result.grade), exam }) : t('Precisa de {grade}', { grade: display(result.grade) });
     case 'guaranteed': return result.partial ? t('Meta atingida por enquanto') : t('Meta já garantida');
     case 'reached': return t('Meta já atingida');
     case 'impossible': return t('Máximo possível: {grade}', { grade: display(result.bestAverage) });
@@ -25,7 +25,7 @@ export function GradeTargetRow({ average, target, needed, note }: { average: Rea
     {average}
     {target}
     {needed && <div aria-live="polite" className="min-h-11 content-center">
-      <p className="font-semibold tabular-nums text-primaria">{needed}</p>
+      <p className="w-fit rounded-full bg-[#ffe6d5] px-3 py-1.5 text-sm font-semibold text-[#7a2e05] dark:bg-[#4d3224] dark:text-[#ffcfae]">{needed}</p>
       {note && <p className="text-sm">{note}</p>}
     </div>}
   </div>;
@@ -88,8 +88,9 @@ export function AccountTarget({ data, average, saved, disabled, onSave }: {
   const result = target === null || !isTarget(target, base.rules.scale) ? null : neededGrade(base, target);
   const missing = result?.status === 'incomplete'
     ? result.problems.filter(problem => !data.calculation?.problems.includes(problem)).map(problem => problemLabels[problem]).join(' ') : '';
+  const open = data.entries.filter(grade => (grade.personal_value ?? grade.value) === null);
   const note = result && 'partial' in result && result.partial ? t('Conta só as provas cadastradas.') : missing;
   return <GradeTargetRow average={average} note={note}
     target={<TargetField initial={saved} scale={base.rules.scale} disabled={disabled} onChange={setTarget} onCommit={commit} />}
-    needed={result ? neededText(result) : t('Escolha sua meta')} />;
+    needed={result ? neededText(result, open.length === 1 ? open[0].label ?? undefined : undefined) : t('Escolha sua meta')} />;
 }

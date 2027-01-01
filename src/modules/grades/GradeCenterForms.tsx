@@ -155,8 +155,11 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
   </form>;
 }
 
-export function GradeEditor({ scope, rules, profileId, grade, onCreate, onEdit, onCancel }: {
-  scope: GradeScope; rules: GradingRules | null; profileId: string | null; grade?: GradeRecord;
+/** The fields of a new grade as typed so far. */
+export type GradeDraft = Partial<Record<string, string>>;
+
+export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraft, onCreate, onEdit, onCancel }: {
+  scope: GradeScope; rules: GradingRules | null; profileId: string | null; grade?: GradeRecord; draft?: GradeDraft; onDraft?: (draft: GradeDraft) => void;
   onCreate: (input: NewGrade) => void; onEdit: (id: string, input: EditGrade) => void; onCancel: () => void;
 }) {
   const [error, setError] = useState('');
@@ -177,27 +180,29 @@ export function GradeEditor({ scope, rules, profileId, grade, onCreate, onEdit, 
     }
   }
   const title = grade ? t('Editar avaliação') : t('Nova avaliação');
-  return <form aria-label={title} className={card} onSubmit={save}>
-    <details className="space-y-3" open={Boolean(grade)}>
+  const typed = grade ? {} : draft;
+  return <form aria-label={title} className={card} onSubmit={save}
+    onChange={event => { if (!grade) onDraft?.(Object.fromEntries([...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]))); }}>
+    <details className="space-y-3" open={Boolean(grade) || Object.keys(typed).length > 0}>
     <summary className={summary}><h2 className="inline">{title}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
-      <label>{t('Nome da avaliação (opcional)')}<input className={field} name="label" maxLength={200} defaultValue={grade?.label} /></label>
-      <label>{t('Data da avaliação')}<input className={field} name="date" type="date" required defaultValue={grade?.recorded_on} /></label>
+      <label>{t('Nome da avaliação (opcional)')}<input className={field} name="label" maxLength={200} defaultValue={typed.label ?? grade?.label} /></label>
+      <label>{t('Data da avaliação')}<input className={field} name="date" type="date" required defaultValue={typed.date ?? grade?.recorded_on} /></label>
       {rules?.mode === 'categories' && <label>{t('Categoria da avaliação')}<select className={field} name="category"
-        defaultValue={rules.categories.some(c => c.id === grade?.category_id) ? grade?.category_id ?? '' : ''}>
+        defaultValue={typed.category ?? (rules.categories.some(c => c.id === grade?.category_id) ? grade?.category_id ?? '' : '')}>
         <option value="">{t('Sem categoria')}</option>
         {rules.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select></label>}
-      <label>{t('Nota (em branco se pendente)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={grade?.value ?? ''} /></label>
+      <label>{t('Nota (em branco se pendente)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={typed.grade ?? grade?.value ?? ''} /></label>
     </div>
     {/* the browser cannot point at a wrong field that is folded away */}
     <details className="space-y-3" open={!scale} onInvalidCapture={event => { event.currentTarget.open = true; }}>
     <summary className="min-h-11 cursor-pointer content-center">{t('Peso e escala')}</summary>
     <div className={grid}>
-      <label>{t('Peso individual')}<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={grade?.weight ?? ''} /></label>
-      <label>{t('Mínimo da escala da avaliação')}<input className={field} name="min" type="number" step="0.0001" required defaultValue={scale?.min} /></label>
-      <label>{t('Máximo da escala da avaliação')}<input className={field} name="max" type="number" step="0.0001" required defaultValue={scale?.max} /></label>
+      <label>{t('Peso individual')}<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={typed.weight ?? grade?.weight ?? ''} /></label>
+      <label>{t('Mínimo da escala da avaliação')}<input className={field} name="min" type="number" step="0.0001" required defaultValue={typed.min ?? scale?.min} /></label>
+      <label>{t('Máximo da escala da avaliação')}<input className={field} name="max" type="number" step="0.0001" required defaultValue={typed.max ?? scale?.max} /></label>
     </div>
     </details>
     <div className="flex flex-wrap gap-2">

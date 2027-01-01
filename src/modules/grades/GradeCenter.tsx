@@ -3,17 +3,22 @@ import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading
 import { ApiError, gradingClient, type AccountUser } from '../account/client';
 import { t } from '../../i18n';
 import { gradeCategory } from './engine';
+import type { GradeDraft } from './GradeCenterForms';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
-export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
+/** What the account page remembers while the grades are off the screen. */
+export interface GradePlace { subjectId?: string; periodId?: string; draft?: GradeDraft }
+
+export function GradeCenter({ user, onError, view: View = GradeCenterView, place = {} }: {
   user: AccountUser;
   onError: (failure: unknown) => void;
   view?: ComponentType<GradeCenterViewProps>;
+  place?: GradePlace;
 }) {
   const owner = user.id;
   const [catalog, setCatalog] = useState<GradeCatalog | null>(null);
-  const [subjectId, setSubjectId] = useState('');
-  const [periodId, setPeriodId] = useState('');
+  const [subjectId, setSubjectId] = useState(place.subjectId ?? '');
+  const [periodId, setPeriodId] = useState(place.periodId ?? '');
   const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState<{ key: string; result: GradingResult }>();
   const [loadError, setLoadError] = useState<{ key: string; message: string }>();
@@ -31,6 +36,7 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
   const data = snapshot?.key === key ? snapshot.result : undefined;
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { Object.assign(place, { subjectId, periodId }); }, [place, subjectId, periodId]);
   useEffect(() => { if (editing) editor.current?.focus(); }, [editing]);
   useEffect(() => {
     let active = true;
@@ -69,7 +75,7 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
 
   function message(failure: unknown) {
     if (failure instanceof ApiError && failure.code === 'GRADE_CONFLICT') return t('O perfil mudou em outra aba. Atualize a lista antes de editar.');
-    return failure instanceof ApiError ? failure.message : t('Não foi possível concluir a solicitação.');
+    return failure instanceof ApiError ? failure.message : t('Não deu certo agora. Tente de novo daqui a pouco.');
   }
   function perform(work: () => Promise<void>) {
     if (running.current) return;
@@ -127,10 +133,10 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
       revision={revision} scopeKey={key} data={data}
       target={targetSnapshot?.key === key ? targetSnapshot.value : undefined}
       targetError={targetError?.key === key ? targetError.message : undefined} rules={rules} profileId={currentProfile?.id ?? null}
-      editedGrade={editedGrade} deleting={deleting} editor={editor} entries={entries}
+      editedGrade={editedGrade} draft={place.draft} deleting={deleting} editor={editor} entries={entries}
       actions={{
-        selectSubject: id => { setEditing(undefined); setDeleting(undefined); setSubjectId(id); },
-        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); setPeriodId(id); },
+        selectSubject: id => { setEditing(undefined); setDeleting(undefined); place.draft = undefined; setSubjectId(id); },
+        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); place.draft = undefined; setPeriodId(id); },
         saveSubject: (input, id) => perform(async () => {
           const saved = await gradingClient.subject(owner, input, id);
           if (mounted.current) setSubjectId(saved.id);
@@ -143,12 +149,13 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
         saveProfile: newRules => perform(async () => {
           await gradingClient.profile(owner, { ...scope, rules: newRules, basedOn: manual?.id ?? null });
         }),
-        createGrade: input => perform(async () => { await gradingClient.create(owner, input); }),
+        createGrade: input => perform(async () => { await gradingClient.create(owner, input); place.draft = undefined; }),
         updateGrade: (id, input) => perform(async () => { await gradingClient.edit(owner, id, input); }),
         // One after another; repeating a partly saved list is harmless.
         assignCategories: grades => perform(async () => {
           for (const { id, input } of grades) await gradingClient.edit(owner, id, input);
         }),
+        keepDraft: draft => { place.draft = draft; },
         cancelEdit: () => setEditing(undefined),
         editGrade: id => { setEditing(id); setDeleting(undefined); },
         requestDelete: setDeleting,

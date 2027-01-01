@@ -97,8 +97,11 @@ const weekdayPattern = (name: string) => {
 };
 const WEEKDAY_PATTERNS = Object.entries(WEEKDAYS).filter(([name]) => /^[a-z]+$/.test(name))
   .map(([name, weekday]) => [weekdayPattern(name), weekday] as const);
-// "exercícios 3/4" and "página 10/11" are not dates
-const DAY_MONTH = /(?<![\d/]|\b(?:exercicios?|ex|questao|questoes|paginas?|pag|pg|capitulos?|cap)\.?\s*)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/;
+// "exercícios 3/4", "página 10/11" and "vale 1/3 da nota" are not dates
+const DAY_MONTH = /(?<![\d/]|\b(?:exercicios?|ex|questao|questoes|paginas?|pag|pg|capitulos?|cap|valem?)\.?\s*)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?!\d|\s*d[ao]s?\s+(?:nota|media|total)\b)/;
+
+/** The text after "para" is cut short, so it may end at "semana que". */
+const NEXT_WEEK = /\bpro?xima\s+semana\b|\bsemana\s+que(?:\s+vem\b|$)/;
 
 /** Inferred dates remain suggestions; null publication time prevents guessing relative dates. */
 export function parseDateFromText(text: string, reference: Date | null = new Date()): Date | null {
@@ -137,20 +140,24 @@ function dateIn(norm: string, reference: Date | null): Date | null {
   const tomorrow = /\bamanha\b/.test(norm);
   const diaMatch = norm.match(tomorrow ? /(?<!\bd[ao]\s+)\bdia\s+(\d{1,2})\b/ : /\bdia\s+(\d{1,2})\b/);
   if (diaMatch) {
-    const result = calendarDate(validReference.getFullYear(), validReference.getMonth(), Number(diaMatch[1]));
-    if (!result) return null;
-    if (result < validReference) {
-      const nextMonth = new Date(validReference.getFullYear(), validReference.getMonth() + 1, 1);
-      return calendarDate(nextMonth.getFullYear(), nextMonth.getMonth(), Number(diaMatch[1]));
+    // the next month that has that day: no two in a row go without a 31st or a 30th
+    for (let ahead = 0; ahead <= 2; ahead++) {
+      const month = new Date(validReference.getFullYear(), validReference.getMonth() + ahead, 1);
+      const result = calendarDate(month.getFullYear(), month.getMonth(), Number(diaMatch[1]));
+      if (result && result >= validReference) return result;
     }
-    return result;
+    return null;
   }
 
   let offset: number | null = null;
   if (/depois\s+de\s+amanha/.test(norm)) offset = 2;
   else if (tomorrow) offset = 1;
   else if (/\bhoje\b/.test(norm) && !/\bn[ao]\s+(?:proxim[ao]\s+)?(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)\b(?!\s+parte)/.test(norm)) offset = 0; // "hoje vimos frações, prova na sexta"
-  else if (/\bpro?xima\s+semana\b/.test(norm)) offset = 7;
+  const weekday = WEEKDAY_PATTERNS.find(([pattern]) => pattern.test(norm))?.[1];
+  if (offset === null && NEXT_WEEK.test(norm)) {
+    // "na próxima semana, quarta-feira" is the Wednesday of that week, which begins on Monday
+    offset = weekday === undefined ? 7 : 7 - (validReference.getDay() + 6) % 7 + (weekday + 6) % 7;
+  }
   if (offset !== null) {
     const result = new Date(validReference);
     result.setDate(result.getDate() + offset);
@@ -158,9 +165,7 @@ function dateIn(norm: string, reference: Date | null): Date | null {
     return result;
   }
 
-  for (const [pattern, weekday] of WEEKDAY_PATTERNS) if (pattern.test(norm)) return nextOccurrenceOfWeekday(weekday, validReference);
-
-  return null;
+  return weekday === undefined ? null : nextOccurrenceOfWeekday(weekday, validReference);
 }
 
 const TEST_WORD = String.raw`(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)`;

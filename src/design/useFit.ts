@@ -28,7 +28,7 @@ export function useFit(current?: string) {
       const { style } = menu;
       style.setProperty('--fit', '1');
       const wide = Math.max(...labels.map((label) => label.getBoundingClientRect().width));
-      const room = (menu.clientWidth - 2 * parseFloat(getComputedStyle(menu).paddingLeft)) / labels.length - 6; // 3px free at each side of a label
+      const room = (menu.clientWidth - 2 * parseFloat(getComputedStyle(menu).paddingLeft)) / labels.length - 8; // 4px free at each side of a label
       if (wide > room) style.setProperty('--fit', `${room / wide}`);
       menu.toggleAttribute('data-tight', wide > room - 10); // the pill is narrower down where the names are
     };

@@ -227,7 +227,8 @@ export function drawRoute(week: RouteDay[], { w, side, big, text, zoom = 1 }: Ro
     const at = inside(x - width / 2, width);
     return { x: at, align: at === x - width / 2 ? ('center' as const) : x > w / 2 ? ('right' as const) : ('left' as const) };
   };
-  const cut = (s: string, size: number, bold: boolean, max: number) => {
+  const cut = (full: string, size: number, bold: boolean, max: number) => {
+    const s = full.slice(0, 200); // wider than any screen here; letter by letter from 20,000 stops the page for half a minute
     if (measure(s, size, bold) <= max) return s;
     let n = s.length;
     while (n > 1 && measure(`${s.slice(0, n).trimEnd()}…`, size, bold) > max) n--;

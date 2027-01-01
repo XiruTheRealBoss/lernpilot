@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { removeLegacyCredentials } from './infrastructure/profileStorage';
 import { demoPaths } from './design/demoRoutes';
+import { SceneBoundary } from './design/SceneBoundary';
 import { loadLanguage, t } from './i18n';
 import './index.css';
 
@@ -15,7 +16,20 @@ const Entry = accountMode
   : demoMode ? lazy(() => import('./App'))
     : lazy(() => import('./design/Landing').then(({ Landing }) => ({ default: Landing })));
 removeLegacyCredentials();
+// Read by zod when it loads. Otherwise it tries `new Function`, the page's policy refuses, and a real warning would be lost among those.
+Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
 await loadLanguage();
+/** One broken screen must not leave a white page with no way out. */
+const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 text-center text-texto">
+  <div role="alert" className="max-w-md space-y-4">
+    <h1 className="text-2xl font-bold">{t('Esta tela não abriu')}</h1>
+    <p>{t('Nada foi apagado. Recarregue a página. Se não resolver, volte à página inicial.')}</p>
+    <p className="flex flex-wrap justify-center gap-3">
+      <button type="button" className="min-h-12 rounded-lg bg-primaria px-5 font-semibold text-white" onClick={() => window.location.reload()}>{t('Recarregar')}</button>
+      <a className="inline-flex min-h-12 items-center rounded-lg border border-borda px-5 font-semibold" href="/">{t('Página inicial')}</a>
+    </p>
+  </div>
+</main>;
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></StrictMode>,
+  <StrictMode><SceneBoundary fallback={broken}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
 );

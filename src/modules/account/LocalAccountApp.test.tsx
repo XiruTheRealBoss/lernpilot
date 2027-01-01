@@ -171,6 +171,36 @@ describe('separate local account surface', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not let a late answer for the last student take the next one off the screen', async () => {
+    let refuse!: (failure: unknown) => void;
+    let changed!: (everywhere: boolean) => void;
+    vi.spyOn(accountClient, 'exportData').mockReturnValue(new Promise((_, reject) => { refuse = reject; }));
+    vi.spyOn(accountClient, 'changePassword').mockReturnValue(new Promise(resolve => { changed = resolve; }));
+    vi.spyOn(accountClient, 'authenticate').mockResolvedValueOnce(b).mockResolvedValueOnce(a);
+    const swap = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+      const area = await screen.findByRole('region', { name: 'Autenticação de teste' });
+      fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: b.email } });
+      const password = area.querySelector<HTMLInputElement>('input[type=password]')!;
+      fireEvent.change(password, { target: { value: 'fictional-fixture-only' } });
+      fireEvent.submit(password.closest('form')!);
+      await screen.findByRole('region', { name: 'Área protegida' });
+    };
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    fireEvent.submit(screen.getAllByLabelText('Senha da conta')[0].closest('form')!);
+    await swap();
+    await act(async () => { refuse(new ApiError(401, 'UNAUTHENTICATED', 'Sessão alterada ou encerrada.')); });
+    expect(screen.getByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    const form = screen.getByLabelText('Senha atual').closest('form')!;
+    for (const name of ['new-password', 'repeat-password']) fireEvent.change(form.querySelector(`[name=${name}]`)!, { target: { value: 'nova-e-bem-longa' } });
+    fireEvent.submit(form);
+    await swap();
+    await act(async () => { changed(true); });
+    expect(screen.getByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(screen.queryByText(/Senha trocada/)).not.toBeInTheDocument();
+  });
+
   it('finishes a sign-out that was still pending when the page was closed, and shows nothing meanwhile', async () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));
     const first = render(<LocalAccountApp />);

@@ -111,6 +111,8 @@ export default function LocalAccountApp({
       if (Date.now() - confirmedAt.current > UNCONFIRMED) lock();
     });
   }, [clearAccount, handleError, lock]);
+  // A page that is gone may still get an answer: it says nothing about who is here now.
+  const pageError = useCallback((failure: unknown) => { if (identity.current === user) handleError(failure); }, [user, handleError]);
   useEffect(() => { if (user) confirmedAt.current = Date.now(); }, [user]);
   const receiveSignal = useCallback((kind: SessionSignalKind) => {
     const previous = identity.current ?? signalPrevious.current;
@@ -266,7 +268,12 @@ export default function LocalAccountApp({
     if (expectedUserId === undefined) return;
     markLeaving(true);
     signal.current?.publish('signed-out');
-    const left = () => { markLeaving(false); setLeaving(undefined); signal.current?.publish('signed-out'); };
+    const left = () => {
+      // Whoever signed in meanwhile has cleared the mark: "signed out" would take their screen and leave their session open.
+      const nobodyElse = leavingMark();
+      markLeaving(false); setLeaving(undefined);
+      if (nobodyElse) signal.current?.publish('signed-out');
+    };
     void action(async () => {
       try {
         // After a reload only the server knows whose session is left.
@@ -300,22 +307,22 @@ export default function LocalAccountApp({
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <GradeCenter key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
+        <GradeCenter key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <ExamsPage key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
+        <ExamsPage key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'importar') return (
       <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <PortalImportPage key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
+        <PortalImportPage key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'progresso') return (
       <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={() => logout()} />
+        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} onLogout={() => logout()} />
           : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
       </DesignShell>
     );
@@ -353,7 +360,8 @@ export default function LocalAccountApp({
               </li>)}
             </ul>
           </section>
-          <AccountData owner={user.id} onError={handleError} onEnded={(message) => {
+          <AccountData owner={user.id} onError={pageError} onEnded={(message) => {
+            if (identity.current !== user) return;
             clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
             setError(message);
           }} />

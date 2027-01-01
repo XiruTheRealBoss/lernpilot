@@ -352,6 +352,18 @@ describe('local HTTP authentication and task contract', () => {
     expect(JSON.stringify(logs)).not.toMatch(/Synthetic|learner/);
   });
 
+  it('lets the owner change the password while a forgotten session keeps guessing it', async () => {
+    gateway.password = 'Synthetic-test-password-12';
+    const forgotten = await login();
+    const owner = await login();
+    const change = (session: BrowserSession, password: string) =>
+      request('/api/v1/account/password', 'POST', session, { password, newPassword: 'Another-synthetic-password-34' }).then(response => response.status);
+    for (let i = 0; i < 5; i++) expect(await change(forgotten, `wrong-${i}`)).toBe(403);
+    expect(await change(forgotten, gateway.password)).toBe(429);
+    expect(await change(owner, gateway.password)).toBe(200);
+    expect((await request('/api/v1/auth/me', 'GET', forgotten)).status).toBe(401);
+  });
+
   it('changes the password only with the old one and ends every sign-in of the account', async () => {
     const newPassword = 'Another-synthetic-password-34';
     gateway.password = 'Synthetic-test-password-12';

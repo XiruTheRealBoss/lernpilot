@@ -278,7 +278,9 @@ export function createApiServer(options: ApiOptions) {
         const body = await readJson(req);
         const { password } = (removal ? accountDeleteSchema : change ? accountPasswordSchema : accountExportSchema).parse(body);
         // Counted apart from the sign-in: only who already holds a session gets here.
-        limiter.take(`password:${provider.user.id}`, 5);
+        // Few for each session, more in total: one left open elsewhere must not keep the owner from changing the password.
+        limiter.take(`password:${provider.user.id}:${session!.key}`, 5);
+        limiter.take(`password:${provider.user.id}`, 30);
         // An open session on a shared computer is not enough: the password is asked again.
         const fresh = await options.gateway.login({ email: provider.user.email, password }).catch((error: unknown) => {
           throw error instanceof ApiError && error.status === 401 ? new ApiError(403, 'PASSWORD_WRONG', 'A senha não está certa.') : error;

@@ -28,6 +28,7 @@ describe('password recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Se existir uma conta');
     expect(forgot).toHaveBeenCalledExactlyOnceWith('a@example.test');
+    expect(screen.getByRole('heading', { name: 'Esqueci minha senha' })).toHaveFocus();
   });
 
   it('keeps the form and the address after a failed request', async () => {
@@ -53,6 +54,22 @@ describe('password recovery', () => {
     fillPasswords(password, `${password}-x`);
     expect(await screen.findByRole('alert')).toHaveTextContent('não são iguais');
     expect(reset).not.toHaveBeenCalled();
+  });
+
+  it('explains a password over 72 bytes without using up the link', async () => {
+    open(`/reset-password#token=${token}`);
+    fillPasswords('ã'.repeat(37));
+    expect(await screen.findByRole('alert')).toHaveTextContent('longa demais');
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it('asks for a new link when the server used the old one without confirming the password', async () => {
+    reset.mockRejectedValue(new ApiError(503, 'RESET_NOT_SAVED', 'x'));
+    open(`/reset-password#token=${token}`);
+    fillPasswords();
+    expect(await screen.findByRole('alert')).toHaveTextContent('não confirmou a nova senha');
+    expect(screen.queryByLabelText('Nova senha de teste')).not.toBeInTheDocument();
+    expect(screen.getByText('Peça um novo link para continuar.')).toBeInTheDocument();
   });
 
   it('offers a new link when the old one is used or missing', async () => {

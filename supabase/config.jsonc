@@ -47,7 +47,7 @@
     "enabled": true,
     "port": 54324,
     "admin_email": "nao-responda@lernpilot.test",
-    "sender_name": "LernPilot"
+    "sender_name": "Lernpilot"
   },
   "storage": {
     "enabled": false
@@ -83,7 +83,7 @@
       "otp_expiry": 3600,
       "template": {
         "recovery": {
-          "subject": "Crie uma nova senha no LernPilot",
+          "subject": "Crie uma nova senha no Lernpilot",
           "content_path": "./supabase/templates/recovery.html"
         }
       }

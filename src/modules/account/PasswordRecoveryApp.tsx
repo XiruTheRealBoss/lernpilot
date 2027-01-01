@@ -11,6 +11,8 @@ function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (sent) heading.current?.focus(); }, [sent]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError('');
@@ -20,12 +22,12 @@ function ForgotPassword() {
   }
   return (
     <section className="lp-account-login" aria-label="Recuperação de senha">
-      <h2>Esqueci minha senha</h2>
+      <h2 ref={heading} tabIndex={-1}>Esqueci minha senha</h2>
       {error && <p role="alert" className="lp-account-error">{error}</p>}
       {sent ? <>
         {/* Worded the same for every address, so the page does not reveal who has an account. */}
         <p role="status">Se existir uma conta com este e-mail, enviamos um link para criar uma nova senha. Ele vale por 1 hora e só funciona uma vez.</p>
-        <p>Não chegou? Confira a pasta de spam ou peça outro link.</p>
+        <p>Não chegou? Confira a pasta de spam. Se precisar, espere alguns minutos e peça outro link.</p>
         <button type="button" className="lp-account-link" onClick={() => setSent(false)}>Pedir outro link</button>
       </> : <>
         <p>Digite o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
@@ -46,13 +48,14 @@ function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [spent, setSpent] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     // Keeps the single-use token out of the address bar and the browser history.
     const takeToken = () => {
       const next = tokenFromLink();
       if (!next) return;
-      setToken(next); setError(''); setDone(false);
+      setToken(next); setError(''); setDone(false); setSpent(false);
       window.history.replaceState(null, '', window.location.pathname);
     };
     takeToken();
@@ -65,6 +68,8 @@ function ResetPassword() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (password !== repeated) { setError('As duas senhas não são iguais.'); return; }
+    // Supabase Auth counts bytes, so accented letters count twice.
+    if (new TextEncoder().encode(password).length > 72) { setError('A senha é longa demais. Letras com acento contam em dobro.'); return; }
     setBusy(true); setError('');
     const finish = () => {
       setPassword(''); setRepeated(''); setDone(true);
@@ -79,9 +84,10 @@ function ResetPassword() {
       if (code === 'RESET_REVOCATION_UNCONFIRMED') {
         finish();
         setError('O servidor ainda não confirmou o fim das sessões em outros aparelhos.');
-      } else if (code === 'RESET_LINK_INVALID') {
-        setToken(''); setPassword(''); setRepeated('');
-        setError('O link não é válido, já foi usado ou venceu.');
+      } else if (code === 'RESET_LINK_INVALID' || code === 'RESET_NOT_SAVED') {
+        setToken(''); setPassword(''); setRepeated(''); setSpent(true);
+        setError(code === 'RESET_LINK_INVALID' ? 'O link não é válido, já foi usado ou venceu.'
+          : 'O servidor não confirmou a nova senha, e este link não vale mais.');
       } else setError(failureText(failure));
     } finally { setBusy(false); }
   }
@@ -93,7 +99,7 @@ function ResetPassword() {
         <p role="status">Sua nova senha já vale. Entre com ela para continuar.</p>
         <p><a href="/login">Entrar</a></p>
       </> : !token ? <>
-        <p>Abra o link do e-mail de novo ou peça um novo link.</p>
+        <p>{spent ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'}</p>
         <p><a href="/forgot-password">Pedir novo link</a></p>
       </> : <>
         <p>Use de 12 a 72 caracteres. Depois da troca, você sai da conta em todos os aparelhos.</p>

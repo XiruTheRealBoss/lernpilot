@@ -1,7 +1,7 @@
 import { createClient, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, invalidResetLink, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, invalidResetLink, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -149,8 +149,8 @@ export class SupabaseGateway implements InfrastructureGateway {
     // The link is already used up here. Choosing the current password again still leaves the
     // account with exactly the password that was typed, so it counts as done.
     if (update.error && update.error.code !== 'same_password') {
-      if (!update.error.status || update.error.status >= 500) throw unavailable();
-      throw invalidResetLink();
+      await auth.signOut({ scope: 'local' }); // Leaves no unused recovery session behind, if Auth still answers.
+      throw resetNotSaved();
     }
     const signOut = await auth.signOut({ scope: 'global' });
     return { userId: user.id, sessionsEnded: !signOut.error };

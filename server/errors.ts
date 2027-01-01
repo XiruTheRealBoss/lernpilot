@@ -13,3 +13,4 @@ export class ApiError extends Error {
 export const unauthenticated = () => new ApiError(401, 'SESSION_EXPIRED', 'Entre de novo na sua conta.');
 export const unavailable = () => new ApiError(503, 'INFRASTRUCTURE_UNAVAILABLE', 'O ambiente de teste local não está respondendo agora.');
 export const invalidResetLink = () => new ApiError(400, 'RESET_LINK_INVALID', 'O link não é válido, já foi usado ou venceu. Peça um novo.');
+export const resetNotSaved = () => new ApiError(503, 'RESET_NOT_SAVED', 'O servidor não confirmou a nova senha, e este link não vale mais. Peça um novo.');

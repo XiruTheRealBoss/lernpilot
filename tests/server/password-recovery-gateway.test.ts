@@ -79,6 +79,8 @@ describe('password recovery through the Supabase SDK', () => {
     replies['POST /logout'] = { status: 500, body: { code: 'unexpected_failure', msg: 'down' } };
     await expect(gateway.resetPassword(input)).resolves.toMatchObject({ sessionsEnded: false });
     replies['PUT /user'] = { status: 500, body: { code: 'unexpected_failure', msg: 'down' } };
-    await expect(gateway.resetPassword(input)).rejects.toMatchObject({ status: 503 });
+    calls.length = 0;
+    await expect(gateway.resetPassword(input)).rejects.toMatchObject({ status: 503, code: 'RESET_NOT_SAVED' });
+    expect(calls[calls.length - 1]).toMatchObject({ route: 'POST /logout', query: '?scope=local' });
   });
 });

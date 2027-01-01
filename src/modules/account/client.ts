@@ -32,6 +32,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
   if (!response.ok) {
     const code = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
     throw new ApiError(response.status, code.success ? code.data.error.code : 'REQUEST_FAILED',
+      code.success && code.data.error.code === 'LOGIN_FAILED' ? 'E-mail ou senha incorretos.' :
       response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? 'Sessão alterada ou encerrada. Entre novamente.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde antes de tentar novamente.' :
           response.status === 400 ? 'Confira os campos informados.' : 'Não foi possível concluir a solicitação.');

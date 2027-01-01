@@ -79,10 +79,14 @@ function GradeList({ title, hint, rows, names }: {
 }
 
 /** Preview of a delivered portal reading. Nothing is saved before the student confirms. */
-export function PortalImportPage({ user, onError }: {
-  user: AccountUser; onError: (failure: unknown) => void;
+/** What the student chose in a preview, kept while the page is away because the tab was hidden. */
+export interface ImportPlace { revision?: PortalPreview['revision']; subjects?: Choices; periods?: Choices }
+
+export function PortalImportPage({ user, onError, place: given = {} }: {
+  user: AccountUser; onError: (failure: unknown) => void; place?: ImportPlace;
 }) {
   const owner = user.id;
+  const [place] = useState(given);
   const [preview, setPreview] = useState<PortalPreview | null>();
   const [subjects, setSubjects] = useState<Choices>({});
   const [periods, setPeriods] = useState<Choices>({});
@@ -97,10 +101,12 @@ export function PortalImportPage({ user, onError }: {
     void portalClient.preview(owner).then(result => {
       if (!active) return;
       setFailed(false); setPreview(result);
-      setSubjects(defaults(result?.subjects ?? [])); setPeriods(defaults(result?.periods ?? []));
+      const same = result && place.revision === result.revision;
+      setSubjects(same && place.subjects || defaults(result?.subjects ?? [])); setPeriods(same && place.periods || defaults(result?.periods ?? []));
     }).catch((failure: unknown) => { if (active) { setPreview(undefined); setFailed(true); onError(failure); } });
     return () => { active = false; };
-  }, [owner, onError, attempt]);
+  }, [owner, onError, attempt, place]);
+  useEffect(() => { if (preview) Object.assign(place, { revision: preview.revision, subjects, periods }); }, [place, preview, subjects, periods]);
 
   const received = useCallback(() => { setMessage(undefined); setAttempt(value => value + 1); }, []);
 

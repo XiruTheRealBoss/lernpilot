@@ -727,7 +727,6 @@
   "{n} nota(s) salva(s) antes não vieram desta vez. Elas continuam no Boletim.": "{n} mark(s) saved before didn't come this time. They stay in the report card.",
   "{n} avaliação(ões) {problem} ({examples}).": "{n} assessment(s) {problem} ({examples}).",
   "Salvando…": "Saving…",
-  "Conta fictícia: {email}": "Made-up account: {email}",
   "Excluir {title}": "Delete {title}",
   "Editar {title}": "Edit {title}",
   "Ajustar {title}": "Adjust {title}",
@@ -806,5 +805,6 @@
   "Entrega (opcional)": "Due date (optional)",
   "Excluir “{title}”?": "Delete “{title}”?",
   "Ver a demonstração, sem conta": "See the demo, no account",
-  "Precisa de {grade} em “{exam}”": "Needs {grade} in “{exam}”"
+  "Precisa de {grade} em “{exam}”": "Needs {grade} in “{exam}”",
+  "E-mail ou senha errados.": "Wrong e-mail or password."
 }

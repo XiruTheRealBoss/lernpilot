@@ -44,3 +44,30 @@ it('reads the weekday of next week, days some months lack, and no date in a frac
   expect(due('Entregar na sexta, 1/12 da nota final.', monday)).toBe('8/1');
   expect(due('Entregar o trabalho até 15/3.', monday)).toBe('15/3');
 });
+
+it.each([
+  ['Prova na sexta (19/03), conteúdo dado até 10/03.', '2027-03-11', '2027-03-19'],
+  ['Prova de Física dia 19/03, cai tudo o que vimos até hoje.', '2027-03-11', '2027-03-19'],
+  ['Prova de história na sexta, matéria até segunda.', '2027-03-10', '2027-03-12'],
+  ['Trazer a prova de 05/03 assinada até sexta.', '2027-03-10', '2027-03-12'],
+  ['Estudar para a prova de sexta e entregar a lista até quinta.', '2027-03-10', '2027-03-11'],
+  ['Lição para quem faltou hoje: entregar na segunda.', '2027-03-10', '2027-03-15'],
+  ['A prova do dia 12/03 foi remarcada: 19/03.', '2027-03-10', '2027-03-19'],
+  ['A prova do dia 12/03 foi adiada. Nova data: 19/03.', '2027-03-10', '2027-03-19'],
+  ['A prova do dia 12/03 foi adiada e será no dia 19/03.', '2027-03-10', '2027-03-19'],
+  ['A prova foi transferida do dia 12/03 para o dia 19/03.', '2027-03-10', '2027-03-19'],
+  ['A prova do dia 12/03 foi adiada.', '2027-03-10', null],
+  ['A prova do dia 12/03 não foi adiada.', '2027-03-10', '2027-03-12'],
+  ['A prova de 12/03 foi transferida para a sala 15.', '2027-03-10', '2027-03-12'],
+  ['No dia 19/03 faremos a prova adiada da turma.', '2027-03-10', '2027-03-19'],
+  ['Entregar o trabalho até 29/02.', '2027-12-10', '2028-02-29'],
+] as [string, string, string | null][])('reads the day of %s', (text, posted, day) => {
+  const date = extractTasksFromAnnouncementText(text, new Date(`${posted}T08:00:00`))[0].dueDate;
+  expect(date && date.toLocaleDateString('sv')).toBe(day);
+});
+
+it('leaves no comma behind when the day leaves the title', () => {
+  const title = (text: string) => extractTasksFromAnnouncementText(text, new Date(2027, 2, 10))[0].title;
+  expect(title('Para amanhã, façam os exercícios da página 10.')).toBe('Façam os exercícios da página 10.');
+  expect(title('Amanhã: trazer o livro de exercícios.')).toBe('Trazer o livro de exercícios.');
+});

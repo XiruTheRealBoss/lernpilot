@@ -387,3 +387,6 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
     [data-fold]:not([hidden], details), .unfold, details[data-fold][open]::details-content { animation: unfold .26s cubic-bezier(.2, .8, .2, 1); }
   }
 }
+
+/* What closes is gone at once, and its arrow with it. */
+main [aria-expanded='false'] svg { transition-duration: 0s; }

@@ -13,18 +13,22 @@ const MAX_DATE = '2100-12-31';
 interface Draft { id: string | null; title: string; scheduledOn: string; subjectId: string }
 const emptyDraft: Draft = { id: null, title: '', scheduledOn: '', subjectId: '' };
 
+/** What was being written, kept while the page is away because the tab was hidden. */
+export interface ExamPlace { draft?: Draft; adding?: boolean }
+
 /** "Provas": the account's own exam dates. Only title, date and an optional subject; nothing is sent elsewhere. */
-export function ExamsPage({ user, onError, now = () => new Date() }: {
-  user: AccountUser; onError: (failure: unknown) => void; now?: () => Date;
+export function ExamsPage({ user, onError, place: given = {}, now = () => new Date() }: {
+  user: AccountUser; onError: (failure: unknown) => void; place?: ExamPlace; now?: () => Date;
 }) {
   const owner = user.id;
+  const [place] = useState(given);
   const [exams, setExams] = useState<AccountExam[] | null>(null);
   const [complete, setComplete] = useState(true);
   const [catalog, setCatalog] = useState<GradeCatalog | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<Draft>(place.draft ?? emptyDraft);
+  const [adding, setAdding] = useState(place.adding ?? false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -38,11 +42,16 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
     return () => { active = false; };
   }, [owner, onError, attempt]);
 
+  useEffect(() => { place.draft = draft; place.adding = adding; }, [place, draft, adding]);
+
   const today = localToday(now());
   const { upcoming, past } = useMemo(() => splitExams(exams ?? [], today), [exams, today]);
   const subjectOf = (id: string | null) => id ? subjectName(catalog?.subjects.find(subject => subject.id === id)?.name ?? t('Matéria removida')) : null;
   const subjects = catalog?.subjects.filter(subject => !subject.archived || subject.id === draft.subjectId) ?? [];
 
+  const original = exams?.find(item => item.id === draft.id);
+  const written = original ? draft.title !== original.title || draft.scheduledOn !== original.scheduledOn || draft.subjectId !== (original.subjectId ?? '')
+    : Boolean(draft.title || draft.scheduledOn || draft.subjectId);
   const close = () => { setDraft(emptyDraft); setAdding(false); };
 
   async function save(event: FormEvent) {
@@ -93,7 +102,7 @@ export function ExamsPage({ user, onError, now = () => new Date() }: {
       </span>
       <div className="flex gap-3">
       <button type="button" className={secondary} disabled={busy} aria-label={t('Editar {title}', { title: item.title })}
-        onClick={() => { setMessage(''); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
+        onClick={() => { if (draft.id === item.id || written && !window.confirm(t('Descartar o que você escreveu?'))) return; setMessage(''); setAdding(false); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
         {t('Editar')}
       </button>
       <button type="button" className={quiet} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>

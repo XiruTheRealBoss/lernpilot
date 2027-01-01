@@ -34,6 +34,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
   if (!response.ok) {
     const code = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
     throw new ApiError(response.status, code.success ? code.data.error.code : 'REQUEST_FAILED',
+      code.success && code.data.error.code === 'LOGIN_FAILED' ? t('E-mail ou senha errados.') :
       response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? t('Sessão alterada ou encerrada. Entre novamente.') :
         response.status === 429 ? t('Muitas tentativas. Aguarde antes de tentar novamente.') :
           code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :

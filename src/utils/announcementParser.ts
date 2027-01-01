@@ -80,7 +80,11 @@ function calendarDate(year: number, month: number, day: number): Date | null {
 /** A date without a year: "10/01" in a notice from December is next January, and "15/12" in one from January is last December. */
 function dateWithoutYear(month: number, day: number, reference: Date): Date | null {
   const date = calendarDate(reference.getFullYear(), month, day);
-  const days = date ? (date.getTime() - reference.getTime()) / 86_400_000 : 0;
+  if (!date) { // 29/02 in a notice from the year before
+    const next = calendarDate(reference.getFullYear() + 1, month, day);
+    return next && next.getTime() - reference.getTime() < 183 * 86_400_000 ? next : null;
+  }
+  const days = (date.getTime() - reference.getTime()) / 86_400_000;
   return days < -183 ? calendarDate(reference.getFullYear() + 1, month, day)
     : days > 274 ? calendarDate(reference.getFullYear() - 1, month, day) : date;
 }
@@ -103,11 +107,17 @@ const DAY_MONTH = /(?<![\d/]|\b(?:exercicios?|ex|questao|questoes|paginas?|pag|p
 /** The text after "para" is cut short, so it may end at "semana que". */
 const NEXT_WEEK = /\bpro?xima\s+semana\b|\bsemana\s+que(?:\s+vem\b|$)/;
 
+const HAND_IN = /\bentreg|\btra(?:zer|gam?)\b|\bdevolv|\bassinad/;
+
 /** Inferred dates remain suggestions; null publication time prevents guessing relative dates. */
 export function parseDateFromText(text: string, reference: Date | null = new Date()): Date | null {
   const norm = normalize(text);
+  // "Prova na sexta, matéria até segunda": for a test, "até" says what it covers, unless something is handed in
+  const covers = norm.search(/\bate\b/);
+  const day = covers > 0 && norm.search(ANY_TEST_WORD) >= 0 && !HAND_IN.test(norm) && dateIn(norm.slice(0, covers), reference);
+  if (day) return day;
   // "Lista da aula do dia 3 para amanhã": the deadline is what follows "até" or "para", if that is a date.
-  for (const marker of [/\bate\b/g, /\b(?:para|pra)\b/g]) {
+  for (const marker of [/\bate\b/g, /\b(?:para|pra)\b(?!\s+quem\b)/g]) {
     for (const { index } of norm.matchAll(marker)) {
       const date = dateIn(norm.slice(index).split(/\s+/, 6).join(' '), reference);
       if (date) return date;
@@ -175,6 +185,15 @@ const TEST_OFF = new RegExp(String.raw`\bnao (?:ha|havera|tem|tera|teremos|vai t
 const NEW_DAY = /\b(?:passou|passa|mudou|sera|ficou|fica|vai ser|nova prova)\s+(?:\w+\s+)?(?:para|pra|n[ao]|em|dia|amanha|segunda|terca|quarta|quinta|sexta|sabado|\d)/;
 /** Expects normalized text. Only the start is read: the time grows with the square of the length. */
 export const isCalledOff = (norm: string) => TEST_OFF.test(norm.slice(0, 5000)) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm) && !NEW_DAY.test(norm);
+const MOVED = /\b(?:(?:foi|foram|esta|estao)\s+(?:\w+\s+)?)?(?<!\bnao\s+(?:foi\s+|esta\s+|sera\s+)?)(?:adiad|remarcad|transferid)[ao]s?\b(?!\s+(?:para|pra)\s+(?:[ao]\s+)?(?:sala|auditorio|ginasio|quadra|laboratorio))|\bnova\s+data\b/;
+/** The part of a normalized text that says the day of what was put off: "a prova do dia 12 foi adiada para o dia 19". */
+const newDayIn = (norm: string) => {
+  const text = norm.slice(0, 5000);
+  const moved = MOVED.exec(text);
+  // "No dia 19/03 faremos a prova adiada": without "foi" and with no day after it, the day before the word is the new one
+  if (moved && (/^(?:foi|foram|esta)/.test(moved[0]) || /\d|amanha|segunda|terca|quarta|quinta|sexta|sabado/.test(text.slice(moved.index)))) return text.slice(moved.index);
+  return TEST_OFF.test(text) ? text.slice(Math.max(0, text.search(NEW_DAY))) : text;
+};
 const ANY_TEST_WORD = new RegExp(String.raw`\b${TEST_WORD}\b`, 'g');
 
 /** The chapters, units or pages a notice names for a test: "capítulos 3 e 4". */
@@ -196,7 +215,7 @@ function buildTitle(sentence: string): string {
     .replace(/^(pessoal|turma|gente|galera|atenção|atenção turma|lembrete)[,!:]?\s*/i, '')
     .replace(/^(não esqueçam?|lembrem|lembra)[^:]*:\s*/i, '')
     // the list already says the day, and "amanhã" was written on another one
-    .replace(/\s*(?:\b(?:para|pra|até|de)\s+)?\b(?:depois\s+de\s+)?amanhã(?![\p{L}])/iu, '').trim();
+    .replace(/\s*(?:\b(?:para|pra|até|de)\s+)?\b(?:depois\s+de\s+)?amanhã(?![\p{L}])/iu, '').replace(/^[\s,:;]+/, '');
   const result = stripped.charAt(0).toUpperCase() + stripped.slice(1);
   return result.length > 80 ? result.slice(0, 77) + '...' : result;
 }
@@ -238,10 +257,9 @@ export function extractTasksFromAnnouncementText(text: string, reference: Date |
     if (isCalledOff(norm) && !TASK_PATTERNS.some((re) => re.test(norm.replace(ANY_TEST_WORD, '')))) continue;
 
     // Tenta achar data na própria frase, depois no texto completo
-    const moved = TEST_OFF.test(norm.slice(0, 5000)) ? NEW_DAY.exec(norm) : null;
-    const ownDate = parseDateFromText(moved ? norm.slice(moved.index) : sentence, reference);
+    const ownDate = parseDateFromText(newDayIn(norm), reference);
     if (results.length >= 2 && !ownDate) continue; // a long notice repeats itself; only a sentence with its own day adds a third
-    const found = ownDate ?? parseDateFromText(text, reference);
+    const found = ownDate ?? parseDateFromText(newDayIn(normalize(text)), reference);
     // "Vista da prova de 15/12" in January tells of a day that is over: no deadline
     const dueDate = found && reference && found < reference ? null : found;
 

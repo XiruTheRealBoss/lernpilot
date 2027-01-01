@@ -727,7 +727,6 @@
   "{n} nota(s) salva(s) antes não vieram desta vez. Elas continuam no Boletim.": "{n} früher gespeicherte Note(n) kam(en) diesmal nicht. Im Zeugnis bleiben sie.",
   "{n} avaliação(ões) {problem} ({examples}).": "{n} Bewertung(en) {problem} ({examples}).",
   "Salvando…": "Wird gespeichert…",
-  "Conta fictícia: {email}": "Erfundenes Konto: {email}",
   "Excluir {title}": "{title} löschen",
   "Editar {title}": "{title} bearbeiten",
   "Ajustar {title}": "{title} anpassen",
@@ -806,5 +805,6 @@
   "Entrega (opcional)": "Abgabe (optional)",
   "Excluir “{title}”?": "„{title}“ löschen?",
   "Ver a demonstração, sem conta": "Demo ansehen, ohne Konto",
-  "Precisa de {grade} em “{exam}”": "Braucht {grade} in „{exam}“"
+  "Precisa de {grade} em “{exam}”": "Braucht {grade} in „{exam}“",
+  "E-mail ou senha errados.": "E-Mail oder Passwort falsch."
 }

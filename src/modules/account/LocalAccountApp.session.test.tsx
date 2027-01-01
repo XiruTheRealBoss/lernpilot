@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
-import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
+import { accountClient, ApiError, examClient, gradingClient, type AccountTask, type AccountUser } from './client';
 import { SESSION_CHANNEL, SESSION_STORAGE_KEYS } from './sessionSignal';
 
 // Q3 repair: cross-tab invalidation and lifecycle locking. Another tab is simulated with a real BroadcastChannel.
@@ -48,7 +48,7 @@ describe('Q3: cross-tab session invalidation', () => {
     otherTab = new BroadcastChannel(SESSION_CHANNEL);
     otherTab.onmessage = event => { heard.push(event.data); };
   });
-  afterEach(() => { cleanup(); otherTab.close(); localStorage.clear(); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanup(); otherTab.close(); localStorage.clear(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals(); });
 
   it('locks immediately when another tab logs out, without focus and without waiting for the server', async () => {
     await showA();
@@ -59,6 +59,24 @@ describe('Q3: cross-tab session invalidation', () => {
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('encerrada em outra aba');
     expect(accountClient.me).toHaveBeenCalledTimes(meCalls);
+  });
+
+  it('gives back the test being written after the tab was hidden, and only to the same account', async () => {
+    vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+    vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
+    await showA();
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar prova' }));
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Prova de Biologia' } });
+    setVisibility('hidden');
+    expect(screen.queryByLabelText('Título')).not.toBeInTheDocument();
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Título')).toHaveValue('Prova de Biologia');
+    vi.mocked(accountClient.me).mockResolvedValue(b);
+    setVisibility('hidden');
+    setVisibility('visible');
+    await screen.findByRole('region', { name: 'Autenticação de teste' });
+    expect(screen.queryByDisplayValue('Prova de Biologia')).not.toBeInTheDocument();
   });
 
   it('shows another tab login only after the server confirms the identity', async () => {

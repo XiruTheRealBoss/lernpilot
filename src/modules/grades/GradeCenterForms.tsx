@@ -97,7 +97,7 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
 
 export function ProfileEditor({ initial, onSave }: { initial: GradingRules | null; onSave: (rules: GradingRules) => void }) {
   const [categories, setCategories] = useState(initial?.categories ?? []);
-  const [mode, setMode] = useState(initial?.mode ?? 'categories');
+  const [mode, setMode] = useState(initial?.mode ?? 'direct');
   const [error, setError] = useState('');
   function save(event: FormEvent<HTMLFormElement>) {
     const data = formData(event);
@@ -125,13 +125,13 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
       <label>{t('Modo')}<select className={field} value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
         <option value="categories">{t('Por categorias')}</option><option value="direct">{t('Pesos individuais diretos')}</option>
       </select></label>
-      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={initial?.missingWeight ?? 'unknown'}>
+      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={initial?.missingWeight ?? 'equal'}>
         <option value="unknown">{t('Peso desconhecido')}</option><option value="equal">{t('Usar peso 1')}</option>
       </select></label>
-      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={initial?.scale?.min} /></label>
-      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={initial?.scale?.max} /></label>
+      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={initial ? initial.scale?.min : 0} /></label>
+      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={initial ? initial.scale?.max : 10} /></label>
       <label>{t('Casas decimais')}<input className={field} name="places" type="number" min="0" max="4" defaultValue={initial?.rounding?.places ?? 2} /></label>
-      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={initial?.allowProvisional} />{' '}{t('Permitir média provisória')}</label>
+      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={initial?.allowProvisional ?? true} />{' '}{t('Permitir média provisória')}</label>
     </div>
     <p className="text-sm">{t('O arredondamento é aplicado ao resultado final. Valores na metade são arredondados para longe de zero.')}</p>
     <fieldset hidden={mode !== 'categories'} disabled={mode !== 'categories'} className="min-w-0 space-y-2">

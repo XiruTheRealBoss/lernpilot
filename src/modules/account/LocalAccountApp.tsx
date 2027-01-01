@@ -8,9 +8,9 @@ import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter, type GradePlace } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
-import { ExamsPage } from '../exams/ExamsPage';
+import { ExamsPage, type ExamPlace } from '../exams/ExamsPage';
 import { localToday, shortDate } from '../exams/examDates';
-import { PortalImportPage } from '../grades/PortalImportPage';
+import { PortalImportPage, type ImportPlace } from '../grades/PortalImportPage';
 import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
 import { t, tx } from '../../i18n';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
@@ -54,8 +54,9 @@ const mayBeOpen = () => { try { return localStorage.getItem(OPEN) !== null; } ca
 const markOpen = (open: boolean) => { try { if (open) localStorage.setItem(OPEN, '1'); else localStorage.removeItem(OPEN); } catch { /* then it may be open */ } };
 /** The server ends an unused session after this time. A page without an answer for so long shows nothing private any more. */
 const UNCONFIRMED = 30 * 60_000;
-const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
+const sessionInvalid = (failure: unknown) => failure instanceof ApiError && failure.code !== 'LOGIN_FAILED' && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
+interface Places { grades: GradePlace; exams: ExamPlace; portal: ImportPlace }
 /** Open lessons by deadline, then the ones without a day, then the finished ones. */
 const byDue = (a: AccountTask, b: AccountTask) => Number(a.completedAt !== null) - Number(b.completedAt !== null)
   || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9');
@@ -90,10 +91,10 @@ export default function LocalAccountApp({
   const mounted = useRef(true);
   // Identity that was shown before a pending signal check; survives repeated signals so a burst cannot adopt another account.
   const signalPrevious = useRef<AccountUser | null>(null);
-  /** Where the student was in Boletim, and the grade being typed: hiding the tab takes the page away. */
-  const gradePlace = useRef<GradePlace>({});
+  /** Where the student was and what was being written: hiding the tab takes the page away. */
+  const places = useRef<Places>({ grades: {}, exams: {}, portal: {} });
   const clearAccount = useCallback(() => {
-    gradePlace.current = {};
+    places.current = { grades: {}, exams: {}, portal: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
     setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEmail(''); setLocked(false); setLoading(false);
   }, []);
@@ -224,7 +225,7 @@ export default function LocalAccountApp({
       const next = currentPage();
       if (next === shown) return;
       shown = next;
-      setPage(next); setError(''); setTitle('');
+      setPage(next); setError('');
     };
     const click = (event: MouseEvent) => {
       const target = identity.current && !lockedRef.current ? linkedPage(event) : undefined;
@@ -369,7 +370,7 @@ export default function LocalAccountApp({
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <GradeCenter key={user.id} user={user} onError={pageError} place={gradePlace.current} />
+        <GradeCenter key={user.id} user={user} onError={pageError} place={places.current.grades} />
       </DesignShell>
     );
     if (page === 'account') return (
@@ -383,12 +384,12 @@ export default function LocalAccountApp({
     );
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <ExamsPage key={user.id} user={user} onError={pageError} />
+        <ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams} />
       </DesignShell>
     );
     if (page === 'importar') return (
       <DesignShell active="importar" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <PortalImportPage key={user.id} user={user} onError={pageError} />
+        <PortalImportPage key={user.id} user={user} onError={pageError} place={places.current.portal} />
       </DesignShell>
     );
     if (page === 'progresso') return (
@@ -401,7 +402,7 @@ export default function LocalAccountApp({
       <DesignShell active="tasks" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <section aria-label={t('Área protegida')} className="lp-protected-account space-y-4">
           <DesignPageHead title={t('Lições')}>
-            <span className="break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</span>{' '}{t('Somente dados fictícios.')}
+            <span className="break-all">{tx('Conta de teste: {email}', { email: <strong>{user.email}</strong> })}</span>{' '}{t('Somente dados fictícios.')}
           </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           <div className="lp-protected-card space-y-4">

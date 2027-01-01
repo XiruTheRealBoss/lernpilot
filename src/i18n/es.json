@@ -727,7 +727,6 @@
   "{n} nota(s) salva(s) antes não vieram desta vez. Elas continuam no Boletim.": "{n} nota(s) guardada(s) antes no llegaron esta vez. Siguen en el boletín.",
   "{n} avaliação(ões) {problem} ({examples}).": "{n} evaluación(es) {problem} ({examples}).",
   "Salvando…": "Guardando…",
-  "Conta fictícia: {email}": "Cuenta ficticia: {email}",
   "Excluir {title}": "Eliminar {title}",
   "Editar {title}": "Editar {title}",
   "Ajustar {title}": "Ajustar {title}",
@@ -806,5 +805,6 @@
   "Entrega (opcional)": "Entrega (opcional)",
   "Excluir “{title}”?": "¿Eliminar “{title}”?",
   "Ver a demonstração, sem conta": "Ver la demostración, sin cuenta",
-  "Precisa de {grade} em “{exam}”": "Necesita {grade} en “{exam}”"
+  "Precisa de {grade} em “{exam}”": "Necesita {grade} en “{exam}”",
+  "E-mail ou senha errados.": "Correo o contraseña incorrectos."
 }

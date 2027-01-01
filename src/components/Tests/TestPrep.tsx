@@ -162,7 +162,8 @@ function TestForm({ test, teachers, onDone }: { test: TestEvent; teachers: strin
   const lastDay = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`.replace('-02-29', '-02-28'); // a year ahead: anything later is a slip of the finger
   const listed = test.topics.map((topic) => topic.text).join('\n');
   const [topics, setTopics] = useState(kept?.test.id === test.id ? kept.topics : listed);
-  const dirty = draft !== test || topics !== listed;
+  const [restored] = useState(kept?.test.id === test.id); // what came back is still not saved
+  const dirty = restored || draft !== test || topics !== listed;
   useEffect(() => {
     if (!dirty) return;
     kept = { test: draft, topics };

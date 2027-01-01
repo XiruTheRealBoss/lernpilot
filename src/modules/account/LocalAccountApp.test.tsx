@@ -109,7 +109,7 @@ describe('separate local account surface', () => {
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
     const data = screen.getByRole('region', { name: 'Seus dados' });
-    const form = within(data).getByRole('checkbox', { hidden: true }).closest('form')!;
+    const form = within(data).getByRole('checkbox', { name: 'Quero apagar tudo', hidden: true }).closest('form')!;
     const password = form.querySelector<HTMLInputElement>('input[type=password]')!;
     expect(within(form).getByRole('checkbox', { hidden: true })).toBeRequired();
     fireEvent.change(password, { target: { value: 'errada' } });
@@ -121,6 +121,19 @@ describe('separate local account surface', () => {
     expect(await screen.findByText('A conta e os dados dela foram apagados.')).toBeInTheDocument();
     expect(remove).toHaveBeenLastCalledWith('certa', a.id);
     expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
+  });
+
+  it('takes back only the Lyceum grades and keeps the account open', async () => {
+    const erase = vi.spyOn(portalClient, 'erase').mockResolvedValue();
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    const data = screen.getByRole('region', { name: 'Seus dados' });
+    const box = within(data).getByRole('checkbox', { name: 'Quero apagar as notas do Lyceum', hidden: true });
+    expect(box).toBeRequired();
+    fireEvent.submit(box.closest('form')!);
+    expect(await within(data).findByRole('status')).toHaveTextContent('As notas do Lyceum foram apagadas desta conta.');
+    expect(erase).toHaveBeenCalledExactlyOnceWith(a.id);
+    expect(screen.getByText(owned.title)).toBeInTheDocument();
   });
 
   it('changes the password with the old one and asks to sign in again', async () => {

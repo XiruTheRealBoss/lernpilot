@@ -52,7 +52,7 @@ export function maskedPath(portal: string, method: string, address: string): str
   if (method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}apix/`)) return null;
   // What follows a person's own address may be a login made of letters only.
   return url.pathname.slice(base.pathname.length).split('/')
-    .map((part, index, all) => /^[A-Za-z-]{1,40}$/.test(part) && !/^(?:alunos?|pessoas?|usuarios?|users?|login|matricula|cod\w+)$/i.test(all[index - 1] ?? '') ? part : '#').join('/');
+    .map((part, index, all) => /^[A-Za-z-]{1,40}$/.test(part) && !/^(?:\w*alunos?|pessoas?|usuarios?|users?|login|matricula|cod\w+)$/i.test(all[index - 1] ?? '') ? part : '#').join('/');
 }
 
 /** Keeps what the portal itself sent to the student's window, in memory only. */
@@ -201,20 +201,28 @@ function refusal(status: number): LyceumFailureReason | null {
 export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, signInTime = 25_000, readTime = 45_000 }: LyceumOptionsForWindow = {}): Promise<LyceumWindow> {
   const home = new URL(portal);
   let capture = new LyceumCapture();
+  let refused: LyceumFailureReason | null = null;
   const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, acceptDownloads: false, serviceWorkers: 'block' });
   // The page that sees the password talks to the portal and to nobody else.
   // Once signed in it is only read: nothing is answered, sent or changed there, whatever a click sets off.
   await context.route(() => true, route => {
     const request = route.request();
-    const elsewhere = new URL(request.url()).origin !== home.origin;
-    return elsewhere || (capture.signedInAt !== null && !['GET', 'HEAD'].includes(request.method())) ? route.abort() : route.continue();
+    const reads = ['GET', 'HEAD'].includes(request.method());
+    if (new URL(request.url()).origin !== home.origin || (capture.signedInAt !== null && !reads)) return route.abort();
+    if (reads) return route.continue();
+    // The browser would follow a redirect with the password in it, without asking this rule again.
+    return route.fetch({ maxRedirects: 0 }).then(response => {
+      const to = response.headers().location;
+      if (!to || new URL(to, request.url()).origin === home.origin) return route.fulfill({ response });
+      refused ??= 'portal';
+      return route.abort();
+    }).catch(() => route.abort().catch(() => undefined));
   });
   // A direct connection between browsers would pass by both rules.
   await context.addInitScript(() => { for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) Reflect.deleteProperty(window, name); });
   await context.routeWebSocket(url => url.host !== home.host, socket => { void socket.close(); });
   const page = await context.newPage();
   let submitted = false;
-  let refused: LyceumFailureReason | null = null;
   const pending = new Set<Promise<void>>();
   const listen = async (response: Response, target: LyceumCapture) => {
     const method = response.request().method();

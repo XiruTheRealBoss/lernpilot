@@ -96,6 +96,8 @@ export const portalClient = {
   connection: (owner: string) => request('/portal-import/connection', portalConnection, 'GET', undefined, owner),
   connect: (owner: string, input: PortalSignIn) => request('/portal-import/connection', portalConnection, 'POST', input, owner),
   refresh: (owner: string, dates: boolean) => request('/portal-import/connection', portalConnection, 'POST', { dates }, owner),
+  /** Everything that came from the portal goes; the rest of the account stays. */
+  erase: async (owner: string) => { await request('/portal-import', z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner); },
   disconnect: (owner: string) => request('/portal-import/connection', portalConnection, 'DELETE', undefined, owner),
 };
 

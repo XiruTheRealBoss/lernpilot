@@ -26,8 +26,10 @@ export interface PortalGateway {
   confirm(session: ProviderSession, input: ConfirmPortalImport): Promise<PortalImportResult>;
   /** Records who allowed it and gives the number the reading has to deliver with. */
   begin(session: ProviderSession, consent: PortalConsent): Promise<string>;
-  /** Ends that number and forgets a reading that was never confirmed. */
+  /** Ends that number and forgets what was never confirmed. */
   discard(session: ProviderSession): Promise<void>;
+  /** Deletes everything that came from the portal. The rest of the account stays. */
+  erase(session: ProviderSession): Promise<void>;
 }
 
 /** Pure comparison of the stored reading with the account. The database applies the same exclusions on confirmation. */
@@ -124,6 +126,10 @@ export function createPortalGateway(client: (session: ProviderSession) => Supaba
     },
     async discard(session) {
       const { error } = await client(session).rpc('discard_portal_import');
+      if (error) dbError(error);
+    },
+    async erase(session) {
+      const { error } = await client(session).rpc('erase_portal_data');
       if (error) dbError(error);
     },
   };

@@ -20,51 +20,138 @@ revoke all on function private.bind_portal_student() from public, anon, authenti
 create trigger bind_portal_student after insert on public.portal_links
   for each row execute function private.bind_portal_student();
 
--- Who allowed the reading, and the one reading that may still deliver. A new sign-in or "disconnect" changes
--- the number, so a program that is still finishing cannot put back what the student has just thrown away.
-create table public.portal_access (
-  owner_id uuid primary key references auth.users(id) on delete cascade,
+-- Who allowed the reading. A new answer never replaces an older one: a guardian's permission stays on record.
+create table public.portal_consents (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
   allowed_by text not null check (allowed_by in ('guardian', 'adult')),
   terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
-  allowed_at timestamptz not null default now(),
+  allowed_at timestamptz not null default clock_timestamp(),
+  -- Set when the student deletes the portal data.
+  ended_at timestamptz
+);
+create index portal_consents_owner on public.portal_consents (owner_id, allowed_at desc);
+
+-- The one reading that may still deliver. A new sign-in or "disconnect" changes the number, so a program
+-- that is still finishing cannot put back what the student has just thrown away.
+create table public.portal_access (
+  owner_id uuid primary key references auth.users(id) on delete cascade,
   run uuid,
   session_id uuid
 );
 alter table public.portal_access enable row level security;
-revoke all on public.portal_access from public, anon, authenticated, service_role;
-grant select on public.portal_access to authenticated;
+alter table public.portal_consents enable row level security;
+revoke all on public.portal_access, public.portal_consents from public, anon, authenticated, service_role;
+grant select on public.portal_access, public.portal_consents to authenticated;
 create policy portal_access_own on public.portal_access for select to authenticated
   using (owner_id = (select auth.uid()) and (select private.has_active_session()));
+create policy portal_consents_own on public.portal_consents for select to authenticated
+  using (owner_id = (select auth.uid()) and (select private.has_active_session()));
+
+-- Takes out of a stored reading what was never confirmed: the whole of it, or the subjects that were left out.
+create function private.forget_unconfirmed(p_delivery public.portal_deliveries) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_kept jsonb;
+begin
+  if not p_delivery.bound then
+    delete from public.portal_deliveries where owner_id = p_delivery.owner_id;
+    return;
+  end if;
+  select coalesce(jsonb_agg(s), '[]'::jsonb) into v_kept from jsonb_array_elements(p_delivery.batch->'subjects') s
+    where exists (select 1 from public.portal_links l where l.owner_id = p_delivery.owner_id
+      and l.connection = p_delivery.connection and l.kind = 'subject' and l.external_id = s->>'externalId');
+  if jsonb_array_length(v_kept) = jsonb_array_length(p_delivery.batch->'subjects') then return; end if;
+  -- The notices quote subjects and tests, so they go too.
+  update public.portal_deliveries set notices = '[]'::jsonb, batch = p_delivery.batch || jsonb_build_object('subjects', v_kept,
+    'grades', (select coalesce(jsonb_agg(g), '[]'::jsonb) from jsonb_array_elements(p_delivery.batch->'grades') g
+      where exists (select 1 from jsonb_array_elements(v_kept) k where k->>'externalId' = g->>'subject')))
+    where owner_id = p_delivery.owner_id;
+end;
+$$;
+revoke all on function private.forget_unconfirmed(public.portal_deliveries) from public, anon, authenticated, service_role;
+
+-- What nobody confirmed for seven days goes, whoever asks next. It never waits for a row in use: two cleanings would block each other.
+create function private.forget_old_readings() returns void language plpgsql security definer set search_path = '' as $$
+declare v_row public.portal_deliveries%rowtype;
+begin
+  for v_row in select d.* from public.portal_deliveries d where d.received_at < now() - interval '7 days'
+    and (not d.bound or exists (select 1 from jsonb_array_elements(d.batch->'subjects') s where not exists (
+      select 1 from public.portal_links l where l.owner_id = d.owner_id and l.connection = d.connection
+        and l.kind = 'subject' and l.external_id = s->>'externalId')))
+    for update skip locked loop
+    perform private.forget_unconfirmed(v_row);
+  end loop;
+end;
+$$;
+revoke all on function private.forget_old_readings() from public, anon, authenticated, service_role;
+-- It takes nothing and gives nothing back, and the student's own reading function starts with it.
+grant execute on function private.forget_old_readings() to authenticated;
 
 create function public.begin_portal_reading(p_allowed_by text, p_terms_version text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_owner uuid := (select auth.uid()); v_run uuid := gen_random_uuid();
+declare v_owner uuid := (select auth.uid()); v_run uuid := gen_random_uuid(); v_by text; v_terms text;
 begin
   if v_owner is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
-  insert into public.portal_access as a (owner_id, allowed_by, terms_version, run, session_id)
-  values (v_owner, p_allowed_by, p_terms_version, v_run, ((select auth.jwt()) ->> 'session_id')::uuid)
-  on conflict (owner_id) do update set allowed_by = excluded.allowed_by, terms_version = excluded.terms_version,
-    allowed_at = now(), run = excluded.run, session_id = excluded.session_id;
+  insert into public.portal_access as a (owner_id, run, session_id)
+  values (v_owner, v_run, ((select auth.jwt()) ->> 'session_id')::uuid)
+  on conflict (owner_id) do update set run = excluded.run, session_id = excluded.session_id;
+  -- The same answer as last time is not written again.
+  select c.allowed_by, c.terms_version into v_by, v_terms from public.portal_consents c
+    where c.owner_id = v_owner and c.ended_at is null order by c.allowed_at desc limit 1;
+  if (v_by, v_terms) is distinct from (p_allowed_by, p_terms_version) then
+    insert into public.portal_consents (owner_id, allowed_by, terms_version) values (v_owner, p_allowed_by, p_terms_version);
+  end if;
+  perform private.forget_old_readings();
   return v_run;
 end;
 $$;
 
--- "This is not mine": forgets a reading that was never confirmed. Confirmed grades stay.
+-- "Disconnect" and "this is not mine": forgets what was never confirmed. Confirmed grades stay.
 create function public.discard_portal_import() returns void language plpgsql security definer set search_path = '' as $$
-declare v_owner uuid := (select auth.uid());
+declare v_owner uuid := (select auth.uid()); v_row public.portal_deliveries%rowtype;
 begin
   if v_owner is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   -- First the number: this waits for a delivery under way, and none can follow.
   update public.portal_access set run = null, session_id = null where owner_id = v_owner;
-  delete from public.portal_deliveries where owner_id = v_owner and not bound;
+  select * into v_row from public.portal_deliveries where owner_id = v_owner for update;
+  if found then perform private.forget_unconfirmed(v_row); end if;
 end;
 $$;
-revoke all on function public.begin_portal_reading(text, text), public.discard_portal_import() from public, anon, authenticated, service_role;
-grant execute on function public.begin_portal_reading(text, text), public.discard_portal_import() to authenticated;
+
+-- Takes back everything that came from the portal, without the rest of the account. Subjects and periods stay:
+-- they may hold the student's own grades. The permission is marked as ended.
+create function public.erase_portal_data() returns void language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select auth.uid());
+begin
+  if v_owner is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  update public.portal_access set run = null, session_id = null where owner_id = v_owner;
+  perform 1 from public.portal_deliveries where owner_id = v_owner for update;
+  delete from public.grade_entries where owner_id = v_owner and fixture_external_id is not null;
+  delete from public.portal_links where owner_id = v_owner;
+  delete from public.portal_deliveries where owner_id = v_owner;
+  update public.portal_consents set ended_at = now() where owner_id = v_owner and ended_at is null;
+end;
+$$;
+revoke all on function public.begin_portal_reading(text, text), public.discard_portal_import(), public.erase_portal_data() from public, anon, authenticated, service_role;
+grant execute on function public.begin_portal_reading(text, text), public.discard_portal_import(), public.erase_portal_data() to authenticated;
+
+-- As before, after the old readings went. Volatile now, so that it sees what was just removed.
+alter function public.read_portal_import() rename to stored_portal_import;
+alter function public.stored_portal_import() set schema private;
+create function public.read_portal_import() returns jsonb language plpgsql volatile security invoker set search_path = '' as $$
+begin
+  perform private.forget_old_readings();
+  return private.stored_portal_import();
+end;
+$$;
+revoke all on function public.read_portal_import() from public, anon, authenticated, service_role;
+grant execute on function public.read_portal_import() to authenticated;
 
 -- Same as before, except for the start (only the reading that was begun last may deliver) and the end: a reading of another student replaces one that was never
 -- confirmed, and is refused with its own code afterwards. The row lock puts it in line with a confirmation.
@@ -101,9 +188,7 @@ begin
       notices = excluded.notices, received_at = now()
     where d.revision < excluded.revision and (d.connection = excluded.connection or not d.bound);
   v_stored := found;
-  -- Readings nobody confirmed do not stay for ever. Last, and never waiting: two deliveries cleaning up each other's row would block.
-  delete from public.portal_deliveries where owner_id in (select d.owner_id from public.portal_deliveries d
-    where not d.bound and d.received_at < now() - interval '7 days' and d.owner_id <> p_owner for update skip locked);
+  perform private.forget_old_readings();
   if v_stored then return true; end if;
   if exists (select 1 from public.portal_deliveries d where d.owner_id = p_owner and d.bound
     and d.connection <> p_batch->>'connection') then
@@ -179,7 +264,7 @@ do $$
 declare v_limit record;
 begin
   for v_limit in select * from (values ('subjects', 200), ('school_periods', 100), ('grade_entries', 5000), ('tasks', 2000),
-    ('exams', 1000), ('calendar_events', 2000), ('learning_evidence', 10000), ('grading_profiles', 1000), ('grade_targets', 5000)) as t(name, rows) loop
+    ('exams', 1000), ('calendar_events', 2000), ('learning_evidence', 10000), ('grading_profiles', 1000), ('grade_targets', 5000), ('portal_consents', 1000)) as t(name, rows) loop
     execute format('create trigger limit_rows after insert on public.%I referencing new table as added
       for each statement execute function private.limit_rows(%L)', v_limit.name, v_limit.rows);
   end loop;
@@ -191,7 +276,7 @@ revoke insert, update, delete, truncate, references, trigger on public.profiles,
   public.grade_entries, public.tasks, public.exams, public.calendar_events, public.user_settings from service_role;
 
 -- Imported grades are a copy of the portal: students adjust them, they do not remove them one by one.
--- Deleting the account still removes everything.
+-- erase_portal_data() removes them together, and deleting the account removes everything.
 create policy grade_protect_original_delete on public.grade_entries as restrictive for delete to authenticated
   using (fixture_external_id is null);
 
@@ -203,7 +288,7 @@ begin
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   foreach v_table in array array['subjects', 'school_periods', 'grade_entries', 'grading_profiles', 'grade_targets', 'tasks',
-    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links', 'portal_access'] loop
+    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links', 'portal_access', 'portal_consents'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from public.%I t where t.owner_id = $1', v_table)
       into v_rows using (select auth.uid());
     v_result := v_result || jsonb_build_object(v_table, v_rows);

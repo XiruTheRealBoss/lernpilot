@@ -13,6 +13,8 @@ export interface InventedPortal {
   corrected?: boolean; expired?: boolean;
   /** Another address that the page tries to reach on its own. */
   elsewhere?: string;
+  /** The answer to the sign-in form sends the browser, with what was typed, to this address. */
+  redirect?: string;
   /** After the sign-in the page tries to change something on its own. */
   changes?: boolean;
 }
@@ -25,7 +27,8 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
     requests.push(`${req.method} ${req.url}`);
     const json = (body: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
     if (req.url === '/aluno/apix/comum/recurso') return json({});
-    if (req.url === '/aluno/auth') {
+    if (req.url === '/aluno/auth' && options.redirect) { res.statusCode = 307; res.setHeader('Location', options.redirect); return res.end(); }
+    if (req.url === '/aluno/auth' || req.url === '/aluno/auth-2') {
       let body = '';
       req.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
       req.on('end', () => {

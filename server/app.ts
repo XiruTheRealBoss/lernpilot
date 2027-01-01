@@ -439,6 +439,16 @@ export function createApiServer(options: ApiOptions) {
           send(res, 200, { data: await options.portal.confirm(provider, confirmPortalImport.parse(await readJson(req))) });
           return;
         }
+        if (method === 'DELETE') {
+          const owner = provider.user.id;
+          options.lyceum?.cancel(owner);
+          await store.inOrder(owner, () => store.exclusive(session!, async () => {
+            options.lyceum?.cancel(owner);
+            await options.portal!.erase(provider);
+          }));
+          send(res, 200, { data: { deleted: true } });
+          return;
+        }
       }
       if (analyticsRequest && options.analytics) {
         if (path === evidencePath && method === 'GET') {

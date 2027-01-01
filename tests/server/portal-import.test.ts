@@ -149,6 +149,7 @@ describe('API', () => {
     const portal: PortalGateway = {
       preview: async () => previewPortalImport(snapshot()),
       begin: async (_session, consent) => { steps.push(`begin ${consent.allowedBy}`); return uuid(50); }, discard: async () => { steps.push('discard'); },
+      erase: async () => { steps.push('erase'); },
       confirm: async (_session, input) => { if (failure) throw failure; calls.push(input); return { created: 4, updated: 0 }; },
     };
     const provider: ProviderSession = { accessToken: 'synthetic', refreshToken: 'synthetic', expiresAt: Date.now() + 3_600_000, user };
@@ -172,6 +173,16 @@ describe('API', () => {
     const saved = await call('POST', input);
     expect([saved.status, await saved.json()]).toEqual([200, { data: { created: 4, updated: 0 } }]);
     expect(calls).toEqual([input]);
+  });
+  it('löscht alles aus dem Portal nur für das angemeldete Konto und beendet vorher die Verbindung', async () => {
+    expect((await call('DELETE', undefined, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+    expect((await call('DELETE', undefined, { Origin: 'https://example.test' })).status).toBe(403);
+    expect((await call('DELETE', undefined, { 'X-LernPilot-User-Id': uuid(8) })).status).toBe(409);
+    expect((await call('DELETE', undefined, {}, '?owner=x')).status).toBe(404);
+    expect([steps, connection.cancel.mock.calls]).toEqual([[], []]);
+    const done = await call('DELETE');
+    expect([done.status, await done.json(), steps]).toEqual([200, { data: { deleted: true } }, ['erase']]);
+    expect(connection.cancel).toHaveBeenCalledWith(user.id);
   });
   it('steuert die Portalverbindung nur für das angemeldete Konto und nimmt nichts anderes an', async () => {
     const window = (method: string, body?: unknown, extra: Record<string, string> = {}) =>
@@ -225,7 +236,7 @@ describe('API', () => {
       { ...valid, subjects: [{ externalId: 'A', id: uuid(1) }, { externalId: 'B', id: uuid(1) }] }]) {
       expect((await call('POST', body)).status, JSON.stringify(body)).toBe(400);
     }
-    expect((await call('DELETE')).status).toBe(404);
+    expect((await call('PUT')).status).toBe(405);
     expect((await call('GET', undefined, {}, '?x=1')).status).toBe(404);
     expect(calls).toEqual([]);
   });

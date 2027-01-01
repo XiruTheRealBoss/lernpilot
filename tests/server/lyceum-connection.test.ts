@@ -1,7 +1,10 @@
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createLyceumConnection } from '../../server/grading/lyceum-connection.ts';
+import { createLyceumConnection, launchReader } from '../../server/grading/lyceum-connection.ts';
+
+const fork = vi.hoisted(() => vi.fn());
+vi.mock('node:child_process', async original => ({ ...await original<typeof import('node:child_process')>(), fork }));
 
 const credentials = { username: 'aluno@example.test', password: 'SEGREDO' };
 const minutes = (count: number) => count * 60_000;
@@ -119,6 +122,24 @@ it('zählt jeden Versuch vor dem Absenden, auch abgebrochene und über Konten hi
     lyceum.cancel('f');
   }
   expect(launch).toHaveBeenCalledTimes(11);
+});
+
+it('begrenzt auch die Versuche des ganzen Computers: eine Person hat im Portal mehrere Namen', async () => {
+  const { launch, lyceum } = setup();
+  const attempt = (owner: string, username: string) => lyceum.signIn(owner, { username, password: 'x' }, () => true, async () => 'leitura');
+  for (let index = 0; index < 10; index += 1) { await attempt(`konto-${index}`, `name-${index}`); lyceum.cancel(`konto-${index}`); }
+  await expect(attempt('neu', 'neu')).rejects.toEqual(expect.objectContaining({ code: 'PORTAL_PAUSED' }));
+  expect(launch).toHaveBeenCalledTimes(10);
+  vi.advanceTimersByTime(minutes(16));
+  expect(await attempt('neu', 'neu')).toEqual({ state: 'signing_in' });
+});
+
+it('startet den Leser ohne die Protokolle, die Eingaben mitschreiben', () => {
+  vi.stubEnv('DEBUG', 'pw:api');
+  vi.stubEnv('NODE_DEBUG', 'net');
+  launchReader('a', 'leitura');
+  vi.unstubAllEnvs();
+  expect(fork.mock.calls[0][2].env).toMatchObject({ DEBUG: '', NODE_DEBUG: '' });
 });
 
 it('gibt das Passwort nicht weiter, wenn vor dem Start abgebrochen wurde oder die Datenbank ablehnt', async () => {

@@ -32,11 +32,18 @@ export interface LyceumConnection {
 }
 interface Run { status: PortalConnection; child?: ChildProcess; alive: () => boolean; checkedAt: number; open: boolean }
 
-const launchReader = (owner: string, reading: string): ChildProcess =>
-  fork(fileURLToPath(new URL('../../scripts/read-lyceum.ts', import.meta.url)), [owner, reading], { windowsHide: true });
+export const launchReader = (owner: string, reading: string): ChildProcess =>
+  fork(fileURLToPath(new URL('../../scripts/read-lyceum.ts', import.meta.url)), [owner, reading], {
+    windowsHide: true,
+    // Switched on, these write what is typed into the portal to the log.
+    env: { ...process.env, DEBUG: '', NODE_DEBUG: '' },
+  });
 const MAX_OPEN = 5;
 /** Sign-ins per LernPilot account and per school login before a pause, so that the school does not lock the student out. */
 const MAX_TRIES = 3;
+/** One student has several names at the portal (e-mail, enrolment number, login), so the whole computer has a limit too. */
+const MAX_TRIES_HERE = 10;
+const HERE = 'this computer';
 const PAUSE = 15 * 60_000;
 
 /**
@@ -84,9 +91,9 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
       cancel(owner);
       if ([...runs.values()].filter(run => run.open).length >= MAX_OPEN) throw new ApiError(409, 'PORTAL_BUSY', 'Há muitas conexões abertas com o portal. Tente de novo daqui a pouco.');
       for (const [key, list] of tries) if (list.every(at => now() - at >= PAUSE)) tries.delete(key);
-      const keys = [owner, createHmac('sha256', secret).update(username.trim().toLowerCase()).digest('hex')];
+      const keys = [owner, createHmac('sha256', secret).update(username.trim().toLowerCase()).digest('hex'), HERE];
       const recent = (key: string) => (tries.get(key) ?? []).filter(at => now() - at < PAUSE);
-      if (keys.some(key => recent(key).length >= MAX_TRIES)) throw new ApiError(429, 'PORTAL_PAUSED', 'Muitas tentativas de entrar no portal. Espere 15 minutos.');
+      if (keys.some(key => recent(key).length >= (key === HERE ? MAX_TRIES_HERE : MAX_TRIES))) throw new ApiError(429, 'PORTAL_PAUSED', 'Muitas tentativas de entrar no portal. Espere 15 minutos.');
       // Counted before the password leaves: stopping half way gives no free try. Only a right password, or a browser that never opened, gives it back.
       const at = now();
       for (const key of keys) tries.set(key, [...recent(key), at]);

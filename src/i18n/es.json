@@ -517,7 +517,6 @@
   "A escola autorizou este teste.": "La escuela autorizó esta prueba.",
   "Lyceum conectado": "Lyceum conectado",
   "Lendo as suas notas…": "Leyendo tus notas…",
-  "Guardamos também quem autorizou e quando. O que você não salvar some ao desconectar ou depois de 7 dias. Você pode baixar ou apagar tudo na página Tarefas, em “Seus dados”.": "También guardamos quién lo autorizó y cuándo. Lo que no guardes se borra al desconectar o después de 7 días. Puedes descargar o borrar todo en la página Tareas, en “Tus datos”.",
   "Excluir a conta": "Eliminar la cuenta",
   "Este boletim é de outro aluno. Esta conta já guarda as notas de quem importou primeiro. Nada foi alterado.": "Este boletín es de otro alumno. Esta cuenta ya guarda las notas de quien importó primero. No se cambió nada.",
   "Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e tarefas. Só você vê, depois de entrar com a senha.": "Esta cuenta guarda tu correo y lo que guardas en ella: materias, notas, exámenes y tareas. Solo tú lo ves, después de entrar con tu contraseña.",
@@ -541,5 +540,10 @@
   "A leitura foi interrompida. Nada foi alterado.": "La lectura se interrumpió. No se cambió nada.",
   "A conta mudou em outra aba. Entre novamente para continuar.": "La cuenta cambió en otra pestaña. Entra de nuevo para continuar.",
   "A conta e tudo o que ela guarda são apagados. Não dá para desfazer.": "Se borra la cuenta y todo lo que guarda. No se puede deshacer.",
-  "A conta e os dados dela foram apagados.": "Se borraron la cuenta y sus datos."
+  "A conta e os dados dela foram apagados.": "Se borraron la cuenta y sus datos.",
+  "Guardamos também quem autorizou e quando. O que você não salvar some ao desconectar ou depois de 7 dias. Na página Tarefas, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "También guardamos quién lo autorizó y cuándo. Lo que no guardes se borra al desconectar o después de 7 días. En la página Tareas, en “Tus datos”, puedes descargar todo, borrar las notas del Lyceum o eliminar la cuenta.",
+  "As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.": "Las notas del Lyceum se borraron de esta cuenta. Tus materias y las notas que escribiste siguen aquí.",
+  "Apagar as notas do Lyceum": "Borrar las notas del Lyceum",
+  "Quero apagar as notas do Lyceum": "Quiero borrar las notas del Lyceum",
+  "Apaga tudo o que veio do Lyceum e os ajustes que você fez nessas notas, e desconecta. Não muda nada no Lyceum. As suas matérias e as notas que você digitou continuam.": "Borra todo lo que vino del Lyceum, con los ajustes que hiciste en esas notas, y desconecta. En el Lyceum no cambia nada. Tus materias y las notas que escribiste siguen aquí."
 }

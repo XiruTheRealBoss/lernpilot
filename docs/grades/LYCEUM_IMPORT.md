@@ -14,9 +14,9 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 ### Schutz des Passworts
 
 - Es steht in keiner Datenbank, Datei, Protokollzeile, Adresse, Antwort und keinem Programmargument. Das Formular wird beim Absenden geleert.
-- Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse. Der Browser erreicht nur den Host des Portals; Anfragen, WebSockets und Service Worker anderer Adressen sind gesperrt. Braucht das echte Portal fremde Dateien, muss diese Liste bewusst erweitert werden.
+- Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse. Leitet das Portal das abgeschickte Formular an eine andere Adresse oder einen anderen Port weiter, wird die Anfrage abgebrochen. Protokolle von Node und Playwright, die Eingaben mitschreiben, sind im Leseprogramm aus. Der Browser erreicht nur den Host des Portals; Anfragen, WebSockets und Service Worker anderer Adressen sind gesperrt. Braucht das echte Portal fremde Dateien, muss diese Liste bewusst erweitert werden.
 - Browserfehler können Eingaben zitieren. Weitergegeben wird deshalb nur ein fester Grund.
-- Nach drei Anmeldeversuchen ohne Erfolg gilt eine Pause von 15 Minuten, je LernPilot-Konto und je Lyceum-Benutzername. Ein Abbruch zählt mit. Von selbst wird eine Anmeldung nie wiederholt.
+- Nach drei Anmeldeversuchen ohne Erfolg gilt eine Pause von 15 Minuten, je LernPilot-Konto und je Lyceum-Benutzername, und nach zehn für den ganzen Computer: Eine Person hat im Portal mehrere Namen. Ein Abbruch zählt mit. Von selbst wird eine Anmeldung nie wiederholt.
 - Nach der Anmeldung sperrt der Browser jede Anfrage, die etwas senden oder ändern könnte, und direkte Verbindungen (WebRTC).
 - Captchas und Sperren werden nicht umgangen. Die Verbindung endet dann mit einer Meldung.
 
@@ -29,9 +29,10 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 
 ### Erlaubnis und Ende einer Lesung
 
-- Vor jeder Anmeldung wird angegeben, wer die Lesung erlaubt (Erziehungsberechtigte oder ab 18 die Person selbst) und dass die Schule zugestimmt hat. `portal_access` speichert Person, Textfassung (`PORTAL_TERMS`) und Zeitpunkt.
-- `begin_portal_reading` vergibt dabei eine Nummer. `deliver_portal_batch` nimmt eine echte Lesung nur mit der aktuellen Nummer an. Trennen, Verwerfen oder eine neue Anmeldung beenden sie. Sie gilt nur, solange die Anmeldung besteht, mit der sie begann: Nach Abmelden oder Passwortwechsel wird nichts mehr gespeichert. Ein Programm, das noch läuft, kann danach nichts mehr speichern.
-- „Descartar esta leitura“ und „Desconectar“ löschen eine nie bestätigte Lesung. Bestätigte Noten bleiben. Vergessene Lesungen verschwinden nach sieben Tagen mit der nächsten Lieferung.
+- Vor jeder Anmeldung wird angegeben, wer die Lesung erlaubt (Erziehungsberechtigte oder ab 18 die Person selbst) und dass die Schule zugestimmt hat. `portal_consents` speichert jede Erlaubnis mit Person, Textfassung (`PORTAL_TERMS`) und Zeitpunkt. Eine neue Angabe ersetzt keine frühere.
+- `begin_portal_reading` vergibt dabei eine Nummer (`portal_access`). `deliver_portal_batch` nimmt eine echte Lesung nur mit der aktuellen Nummer an. Trennen, Verwerfen oder eine neue Anmeldung beenden sie. Sie gilt nur, solange die Anmeldung besteht, mit der sie begann: Nach Abmelden oder Passwortwechsel wird nichts mehr gespeichert. Ein Programm, das noch läuft, kann danach nichts mehr speichern.
+- „Descartar esta leitura“ und „Desconectar“ löschen, was nie bestätigt wurde: die ganze Lesung oder die ausgelassenen Fächer. Bestätigte Noten bleiben. Nach sieben Tagen geschieht das von selbst, sobald irgendein Konto die Vorschau öffnet, eine Lesung beginnt oder erhält. Bleibt LernPilot so lange geschlossen, geschieht es beim nächsten Öffnen.
+- „Apagar as notas do Lyceum“ unter „Seus dados“ (`erase_portal_data`) löscht alle importierten Noten mit ihren Anpassungen, Zuordnungen und die Lesung und beendet die Erlaubnis. Fächer, Zeiträume und selbst eingetragene Noten bleiben. Danach kann das Konto das Boletim eines anderen Schülers übernehmen, zum Beispiel nach einem falschen Import.
 
 ### Wem das Boletim gehört
 

@@ -110,7 +110,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
         <input className={field} name="lyceum-pass" type="password" required maxLength={200} autoComplete="off" /></label>
       <div className="space-y-2 text-sm text-texto-suave">
         <p>{t('O LernPilot abre o Lyceum neste computador e lê só o seu boletim: matérias, notas e datas das provas. Isso fica guardado no banco deste computador, na sua conta. Faltas, avisos, professores e o seu nome não são guardados.')}</p>
-        <p>{t('Guardamos também quem autorizou e quando. O que você não salvar some ao desconectar ou depois de 7 dias. Você pode baixar ou apagar tudo na página Tarefas, em “Seus dados”.')}</p>
+        <p>{t('Guardamos também quem autorizou e quando. O que você não salvar some ao desconectar ou depois de 7 dias. Na página Tarefas, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.')}</p>
       </div>
       <fieldset className="space-y-2"><legend className="pb-1">{t('Quem autoriza esta leitura?')}</legend>
         <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>

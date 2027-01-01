@@ -86,6 +86,27 @@ test('ignores other hosts, sign-in and other portal data', () => {
   }
 });
 
+test('never lets a redirect carry the password to another port of the same host', async ({ browser }) => {
+  const stolen: string[] = [];
+  const thief = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
+    req.on('end', () => { stolen.push(body); res.setHeader('Access-Control-Allow-Origin', '*'); res.end('{}'); });
+  });
+  await new Promise<void>(resolve => thief.listen(0, '127.0.0.1', resolve));
+  const there = `http://127.0.0.1:${(thief.address() as { port: number }).port}/`;
+  await withPortal({ redirect: there }, portal => openLyceum(browser, { portal }), async lyceum => {
+    await expect(lyceum.signIn(inventedSignIn)).rejects.toMatchObject({ reason: 'portal' });
+  });
+  expect(stolen).toEqual([]);
+  thief.close();
+  // A redirect inside the portal still works.
+  await withPortal({ redirect: '/aluno/auth-2' }, portal => openLyceum(browser, { portal }), async lyceum => {
+    await lyceum.signIn(inventedSignIn);
+    expect((await lyceum.read()).report()).not.toBeNull();
+  });
+});
+
 test('changes nothing at the portal once signed in and opens no direct connection', async ({ browser }) => {
   await withPortal({ changes: true }, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
     await lyceum.signIn(inventedSignIn);
@@ -114,6 +135,7 @@ test('knows whose data an address carries and never mixes two students', () => {
   capture.add(at('pessoas/9/alunos/RA2/boletim'), report(9));
   expect([capture.student(), capture.report()]).toEqual([null, null]);
   expect(maskedPath(LYCEUM_PORTAL, 'GET', `${LYCEUM_PORTAL}apix/api/rest/alunos/codPessoa/joao/codAluno/maria/boletim`)).not.toMatch(/joao|maria/);
+  expect(maskedPath(LYCEUM_PORTAL, 'GET', `${LYCEUM_PORTAL}apix/api/rest/tarefas/listByTarefasAluno/maria`)).not.toMatch(/maria/);
 });
 
 test('talks to the portal only, whatever its page asks for', async ({ browser }) => {

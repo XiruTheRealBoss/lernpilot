@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t } from '../../i18n';
-import { accountClient, ApiError } from './client';
+import { accountClient, ApiError, portalClient } from './client';
 
 const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50';
 const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
@@ -43,6 +43,10 @@ export function AccountData({ owner, onEnded, onError }: {
     await accountClient.deleteAccount(password, owner);
     onEnded(t('A conta e os dados dela foram apagados.'));
   });
+  const forgetPortal = (event: FormEvent<HTMLFormElement>) => void send(event, async () => {
+    await portalClient.erase(owner);
+    setMessage({ error: false, text: t('As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.') });
+  });
   const change = (event: FormEvent<HTMLFormElement>) => void send(event, async (password, fields) => {
     const next = String(fields.get('new-password') ?? '');
     if (next !== fields.get('repeat-password')) { setMessage({ error: true, text: t('As duas senhas novas não são iguais.') }); return; }
@@ -75,6 +79,14 @@ export function AccountData({ owner, onEnded, onError }: {
         <label className="block space-y-1"><span>{t('Repita a senha nova')}</span>
           <input className={field} name="repeat-password" type="password" autoComplete="new-password" required maxLength={128} disabled={busy} /></label>
         <button className={button} disabled={busy}>{t('Trocar a senha')}</button>
+      </form>
+    </details>
+    <details>
+      <summary className={summary}>{t('Apagar as notas do Lyceum')}</summary>
+      <form className="space-y-3 pb-3" onSubmit={forgetPortal}>
+        <p className="text-sm text-texto-suave">{t('Apaga tudo o que veio do Lyceum e os ajustes que você fez nessas notas, e desconecta. Não muda nada no Lyceum. As suas matérias e as notas que você digitou continuam.')}</p>
+        <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar as notas do Lyceum')}</span></label>
+        <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>{t('Apagar as notas do Lyceum')}</button>
       </form>
     </details>
     <details>

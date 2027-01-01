@@ -1,5 +1,5 @@
 import { scryptSync } from 'node:crypto';
-import type { Browser, BrowserContext, Locator, Response } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Request, Response } from '@playwright/test';
 import type { LyceumOptions, LyceumReport } from './lyceum-format.ts';
 
 export const LYCEUM_PORTAL = 'https://colegiohumboldt.lyceum.com.br/aluno/';
@@ -15,6 +15,7 @@ const SIGNED_IN = /^apix\/(?:api\/rest\/alunos|pessoas)\//;
 const EVALUATIONS = /\/disciplina\/([^/]+)\/.*\/provasBoletim$/;
 /** Largest answer that is read. A whole school year of grades is far smaller. */
 const MAX_ANSWER = 5_000_000;
+const MAX_PACKED = 200_000;
 
 /**
  * Whose data an address of the portal carries: ".../alunos/<code>/...", ".../aluno/<code>/..." or
@@ -57,6 +58,8 @@ export function maskedPath(portal: string, method: string, address: string): str
 
 /** Keeps what the portal itself sent to the student's window, in memory only. */
 export class LyceumCapture {
+  /** The school year, as the addresses of the lists of tests name it. */
+  year: number | null = null;
   private reports: { student: string | null; body: unknown }[] = [];
   /** By student and subject: two students of one login can have the same subject. */
   private evaluations = new Map<string, Raw[]>();
@@ -75,7 +78,7 @@ export class LyceumCapture {
     const { pathname } = new URL(address);
     const evaluation = EVALUATIONS.exec(pathname);
     const student = studentIn(pathname);
-    if (evaluation) { if (student) this.evaluations.set(JSON.stringify([student, decodeURIComponent(evaluation[1])]), rows(body)); }
+    if (evaluation) { this.year = Number(/\/ano\/(20\d\d)\//.exec(pathname)?.[1]) || this.year; if (student) this.evaluations.set(JSON.stringify([student, decodeURIComponent(evaluation[1])]), rows(body)); }
     else if (REPORT.test(pathname)) this.reports.push({ student, body });
   }
   hasReport(): boolean { return this.report() !== null; }
@@ -104,6 +107,7 @@ export class LyceumCapture {
     const fresh = new LyceumCapture();
     fresh.evaluations = new Map(this.evaluations);
     fresh.signedInAt = startedAt;
+    fresh.year = this.year;
     return fresh;
   }
   get evaluatedSubjects(): number { return this.evaluations.size; }
@@ -223,17 +227,27 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
   await context.routeWebSocket(url => url.host !== home.host, socket => { void socket.close(); });
   const page = await context.newPage();
   let submitted = false;
+  // No data of the portal counts as "signed in" before the sign-in form got its answer.
+  let accepted = false;
+  const asking = new Set<Request>();
+  context.on('request', request => { if (submitted && capture.signedInAt === null && request.method() === 'POST' && new URL(request.url()).origin === home.origin) asking.add(request); });
+  context.on('requestfailed', request => asking.delete(request));
   const pending = new Set<Promise<void>>();
   const listen = async (response: Response, target: LyceumCapture) => {
     const method = response.request().method();
-    const url = new URL(response.url());
-    if (submitted && target.signedInAt === null && method === 'POST' && url.origin === home.origin) refused ??= refusal(response.status());
+    if (asking.delete(response.request())) {
+      const no = refusal(response.status());
+      refused ??= no;
+      accepted ||= !no;
+    }
     const path = maskedPath(portal, method, response.url());
     if (path) target.paths.add(path);
-    if (submitted && path && SIGNED_IN.test(path) && response.ok()) target.signedInAt ??= Date.now();
+    if (accepted && path && SIGNED_IN.test(path) && response.ok()) target.signedInAt ??= Date.now();
     if (!response.ok() || !isReadable(portal, method, response.url())) return;
     if (Number(response.headers()['content-length'] ?? 0) > MAX_ANSWER) return;
     try {
+      // A small compressed answer can grow to a thousand times its size.
+      if (response.headers()['content-encoding'] && (await response.request().sizes()).responseBodySize > MAX_PACKED) return;
       const body = await response.body();
       if (body.length <= MAX_ANSWER) target.add(response.url(), JSON.parse(body.toString('utf8')));
     } catch { /* Not JSON, or the window was closed. */ }
@@ -265,12 +279,14 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
         await page.locator('button#button-login').click({ timeout: 5000 });
       } catch { throw new LyceumFailure('portal', 'form'); }
       const deadline = Date.now() + signInTime;
-      while (capture.signedInAt === null) {
+      // A page that hangs never answers the question about the captcha, so that one has its own limit.
+      while (capture.signedInAt === null || asking.size) {
         if (refused) throw new LyceumFailure(refused, 'answer');
-        if (await captcha()) throw new LyceumFailure('blocked');
+        if (await Promise.race([captcha(), pause(3000).then(() => false)])) throw new LyceumFailure('blocked');
         if (Date.now() > deadline || page.isClosed()) throw new LyceumFailure('not_signed_in');
         await pause(150);
       }
+      if (refused) throw new LyceumFailure(refused, 'answer');
     },
     async read(dates = false) {
       const started = Date.now();
@@ -323,6 +339,9 @@ export const connectionName = (owner: string, student: string) =>
   `lyceum-${scryptSync(student.toLowerCase(), `lernpilot:${owner}`, 12).toString('hex')}`;
 /** Enough for the student to recognise the own code, too little to use it. */
 export const maskedStudent = (student: string) => `•••${student.slice(student.length < 6 ? -1 : -3)}`;
+
+/** Without a year from the portal: in January, before the classes, it still shows the report card of the year that ended. */
+export const schoolYear = (now: Date) => now.getFullYear() - (now.getMonth() === 0 ? 1 : 0);
 
 /** Calendar halves: the portal gives no dates. The student can connect them to own periods in the preview. */
 export const localReadingOptions = (connection: string, year: number, now: Date): LyceumOptions => ({

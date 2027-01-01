@@ -58,6 +58,12 @@ node scripts/local-supabase.ts migration list
 node scripts/local-supabase.ts migration up
 ```
 
+Danach einmal die erfundenen Testdaten freischalten. Nur in der lokalen Testdatenbank ausführen:
+
+```powershell
+node scripts/local-supabase.ts db query --file tests/database/enable-fixtures.sql
+```
+
 8. Lokale API-Konfiguration erzeugen:
 
 ```powershell

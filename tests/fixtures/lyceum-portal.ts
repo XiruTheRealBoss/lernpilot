@@ -17,6 +17,8 @@ export interface InventedPortal {
   redirect?: { status: 302 | 307; to: string };
   /** After the sign-in the page tries to change something on its own. */
   changes?: boolean;
+  /** Asks for a student's address before the sign-in is answered: the portal says 200 there to anyone. */
+  early?: boolean;
 }
 
 /** Invented portal with a sign-in form. It sends the report card only when its page is opened. */
@@ -73,6 +75,7 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
       entry.onsubmit = async event => {
         event.preventDefault();
         if (${Boolean(options.captcha)}) { entry.insertAdjacentHTML('beforeend', '<iframe title="recaptcha challenge" src="captcha"></iframe>'); return; }
+        if (${Boolean(options.early)}) { fetch('apix/pessoas/1/alunos/2/avisos'); await new Promise(go => setTimeout(go, 300)); }
         const answer = await fetch('auth', { method: 'POST', body: JSON.stringify({ username: username.value, password: password.value }) });
         if (!answer.ok) return;
         await fetch('apix/pessoas/1/alunos/2/avisos');

@@ -14,12 +14,15 @@ export const useUnsaved = create(() => ({ unsaved: false }));
 /** A browser that reopens its tabs gives their storage back too. So the demo ends when its page was closed for more than
  * two minutes. A reload is quicker, and a tab the browser itself put to sleep says so. */
 const SEEN = 'lernpilot:demo:seen';
-export function dropLeftDemo(asleep = (globalThis.document as { wasDiscarded?: boolean } | undefined)?.wasDiscarded) {
+/** Says whether there was something to drop. */
+export function dropLeftDemo(asleep = (globalThis.document as { wasDiscarded?: boolean } | undefined)?.wasDiscarded): boolean {
   try {
     const seen = sessionStorage.getItem(SEEN);
-    if (seen === null || Date.now() - Number(seen) <= (asleep ? 30 : 2) * 60_000) return;
-    for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
-  } catch { /* Storage can be unavailable. */ }
+    if (seen === null || Date.now() - Number(seen) <= (asleep ? 30 : 2) * 60_000) return false;
+    const left = Object.keys(sessionStorage).filter(key => key.startsWith(PREFIX));
+    for (const key of left) sessionStorage.removeItem(key);
+    return left.length > 0;
+  } catch { return false; /* Storage can be unavailable. */ }
 }
 const markSeen = () => { try { sessionStorage.setItem(SEEN, String(Date.now())); } catch { /* Storage can be unavailable. */ } };
 dropLeftDemo();
@@ -27,6 +30,8 @@ markSeen();
 if (typeof window !== 'undefined') {
   window.setInterval(markSeen, 30_000);
   window.addEventListener('pagehide', markSeen);
+  // "Back" can bring the whole page as it was, with what was typed still on the screen.
+  window.addEventListener('pageshow', event => { if (event.persisted && dropLeftDemo(false)) window.location.reload(); });
 }
 
 /** Only for this tab: what someone types in the demo must not wait for the next person at this computer.

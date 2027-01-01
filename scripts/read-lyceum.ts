@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { connectionName, LyceumFailure, localReadingOptions, maskedStudent, onlyPortal, openLyceum } from '../server/grading/lyceum-reader.ts';
+import { connectionName, LyceumFailure, localReadingOptions, maskedStudent, onlyPortal, openLyceum, schoolYear } from '../server/grading/lyceum-reader.ts';
 import { readerCommand, type ReaderCommand, type ReaderMessage } from '../server/grading/lyceum-connection.ts';
 import { requireLocalUrl } from '../server/config.ts';
 import { uuidSchema } from '../src/shared/contracts/core.ts';
@@ -74,7 +74,7 @@ async function deliver(dates: boolean) {
   const student = capture.student();
   if (!student) throw new LyceumFailure('no_report', 'student');
   const now = new Date();
-  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(connectionName(owner, student), now.getFullYear(), now));
+  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(connectionName(owner, student), capture.year ?? schoolYear(now), now));
   if (!batch.grades.length) await fail('no_grades');
   // An unchanged report card is not delivered again: an open preview stays valid.
   const content = createHash('sha256').update(JSON.stringify([{ ...batch, revision: 0 }, notices])).digest('hex');

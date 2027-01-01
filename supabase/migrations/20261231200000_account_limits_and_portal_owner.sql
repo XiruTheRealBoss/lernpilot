@@ -134,6 +134,11 @@ revoke all on function private.lock_portal(uuid), private.empty_reading(uuid), p
 -- It takes nothing and gives nothing back, and the student's own reading function starts with it.
 grant execute on function private.forget_old_readings() to authenticated;
 
+-- The text shown before a Lyceum connection. The same date as PORTAL_TERMS in portal-import.ts; a new text needs a
+-- migration with the new date, which also ends the readings that are open (portal_access.run = null).
+create function private.portal_terms() returns text language sql immutable set search_path = '' as $$ select '2027-01-01' $$;
+revoke all on function private.portal_terms() from public, anon, authenticated, service_role;
+
 create function public.begin_portal_reading(p_allowed_by text, p_terms_version text, p_school boolean) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_owner uuid := (select auth.uid()); v_run uuid := gen_random_uuid(); v_by text; v_terms text;
@@ -142,6 +147,7 @@ begin
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   if not (select private.has_current_terms()) then raise exception using errcode = '42501', message = 'Terms not accepted'; end if;
+  if p_terms_version is distinct from private.portal_terms() then raise exception using errcode = '23514', message = 'Not the current terms'; end if;
   -- Checked here because the same answer as last time is not written again.
   if p_school is not true then raise exception using errcode = '23514', message = 'The school has not allowed this'; end if;
   perform private.lock_portal(v_owner);
@@ -221,6 +227,10 @@ $$;
 revoke all on function public.read_portal_import(), public.confirm_portal_import(integer, jsonb, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.read_portal_import(), public.confirm_portal_import(integer, jsonb, jsonb) to authenticated;
 
+-- Invented readings and results are for the local tests only: tests/database/enable-fixtures.sql opens this door there.
+create function private.local_fixtures() returns boolean language sql immutable set search_path = '' as $$ select false $$;
+revoke all on function private.local_fixtures() from public, anon, authenticated, service_role;
+
 -- Same as before, except for the start (only the reading that was begun last may deliver) and the end: a reading of another student replaces one that was never
 -- confirmed, and is refused with its own code afterwards. The row lock puts it in line with a confirmation.
 drop function public.deliver_portal_batch(uuid, jsonb, jsonb);
@@ -243,10 +253,13 @@ begin
     select 1 from jsonb_array_elements(p_batch->'grades') g group by g->>'externalId' having count(*) > 1
   ) then raise exception using errcode = '22023', message = 'Unsupported portal grade'; end if;
   perform private.lock_portal(p_owner);
-  if p_batch->>'connection' not like 'fixture-%' then
+  if p_batch->>'connection' like 'fixture-%' then
+    if not (select private.local_fixtures()) then raise exception using errcode = '42501', message = 'Fixtures are for local tests'; end if;
+  else
     -- It also ends with the sign-in that began it: nothing is stored after signing out or changing the password.
     perform 1 from public.portal_access a where a.owner_id = p_owner and a.run = p_run
       and exists (select 1 from auth.sessions s where s.id = a.session_id and s.user_id = p_owner and (s.not_after is null or s.not_after > now()))
+      and exists (select 1 from public.account_consents c where c.owner_id = p_owner and c.terms_version = private.account_terms())
       for share of a;
     if not found then raise exception using errcode = '55000', message = 'Portal reading was ended'; end if;
   end if;
@@ -344,7 +357,7 @@ $$;
 revoke all on public.profiles, public.subjects, public.school_periods,
   public.grade_entries, public.tasks, public.exams, public.calendar_events, public.user_settings from service_role;
 -- The local tests still add evidence with this key; they cannot read it.
-revoke select on public.learning_evidence from service_role;
+revoke select, insert on public.learning_evidence from service_role;
 
 -- Imported grades are a copy of the portal: students adjust them, they do not remove them one by one.
 -- erase_portal_data() removes them together, and deleting the account removes everything.

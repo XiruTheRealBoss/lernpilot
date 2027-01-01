@@ -219,12 +219,13 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 @media (hover: hover) { .dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; } }
 .dark .lp-design-tabbar [aria-current] { color: white; }
 /* On a phone the bar floats as a round piece of glass, as Apple asks of tab bars: the page shows through it. */
-@media (max-width: 639px) {
+/* A phone lying on its side is wide but low: it keeps the same bar. */
+@media (max-width: 639px), (max-height: 500px) {
   .lp-design-tabbar { border: 0; background: none; pointer-events: none; padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)); }
   .lp-design-tabbar > div {
-    --glass: #ffffffb3; --glass-solid: #fff; --glass-ink: #26334f; --glass-on: #1d4ed8; --glass-pill: #dbe7ffe6;
+    --glass: #ffffffd1; --glass-solid: #fff; --glass-ink: #26334f; --glass-on: #1d4ed8; --glass-pill: #dbe7ffe6;
     --glass-edge: 0 0 0 1px #04102b14, inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff99, 0 8px 24px -6px #04102b40;
-    isolation: isolate; pointer-events: auto; padding-inline: 4px; border-radius: 32px; outline: 1px solid transparent; /* the outline is what high contrast shows */
+    position: relative; isolation: isolate; max-width: 30rem; pointer-events: auto; padding-inline: 4px; border-radius: 32px; outline: 1px solid transparent; /* the outline is what high contrast shows */
     background: var(--glass-solid); box-shadow: var(--glass-edge);
   }
   .lp-design-tabbar :is(a, button) {
@@ -232,16 +233,20 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
     -webkit-tap-highlight-color: transparent; transition: color .2s .08s; /* the colour arrives with the pill */
   }
   .lp-design-tabbar :is(a, button):focus-visible { border-radius: 32px; outline-offset: -3px; }
-  .lp-design-tabbar svg { stroke-width: 1.8; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
-  .lp-design-tabbar :is(a, button):active svg { transform: scale(.84); }
   .lp-design-tabbar [aria-current] { color: var(--glass-on); box-shadow: none; }
   .lp-design-tabbar [aria-current] svg { fill: currentColor; fill-opacity: .16; }
-  .lp-design-tabbar [aria-current]::before {
-    content: ''; position: absolute; z-index: -1; inset: 4px 0; height: auto; border: 1px solid transparent; border-radius: 32px; background: var(--glass-pill);
+  .lp-design-tabbar [aria-current]::before { content: none; }
+  /* One pill for the whole bar, moved by useFit: --on is the open section, --n how many there are. Tapped again on its way, it goes on from where it is.
+     The edge in front arrives first and the one behind catches up, like a gel. */
+  .lp-design-tabbar > [data-on]::before {
+    --step: calc((100% - 8px) / var(--n));
+    content: ''; position: absolute; z-index: -1; inset-block: 4px; left: calc(4px + var(--on) * var(--step)); right: calc(4px + (var(--n) - 1 - var(--on)) * var(--step));
+    border: 1px solid transparent; border-radius: 32px; background: var(--glass-pill);
   }
+  .lp-design-tabbar > [data-tight]::before { border-radius: 18px; } /* long or enlarged names would stick out of a rounder one */
   .dark .lp-design-tabbar { background: none; }
   .dark .lp-design-tabbar > div {
-    --glass: #172b4bc7; --glass-solid: #172b4b; --glass-ink: #dbe5f5; --glass-on: #dbe7ff; --glass-pill: #274a8fe6;
+    --glass: #172b4be0; --glass-solid: #172b4b; --glass-ink: #c3d0e6; --glass-on: #fff; --glass-pill: #274a8fe6;
     --glass-edge: 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff2e, 0 8px 24px -6px #000000a6;
   }
   .dark .lp-design-tabbar :is(a, button) { color: var(--glass-ink); }
@@ -250,17 +255,31 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
     .lp-design-tabbar > div { background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8); }
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-design-tabbar > [data-on]::before { transition: left .24s cubic-bezier(.2, .8, .2, 1), right .32s cubic-bezier(.2, .8, .2, 1); }
+  .lp-design-tabbar > [data-on='next']::before { transition-duration: .32s, .24s; }
+  .lp-design-tabbar svg { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .lp-design-tabbar :is(a, button):active svg { transform: scale(.84); }
+}
+@media (max-width: 639px) {
+  /* the page goes out of focus around the bar, so no half letters show above and below it */
+  .lp-design-tabbar::before {
+    content: ''; position: absolute; z-index: -1; inset: -8px 0 0;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask: linear-gradient(transparent, #000 50%); mask: linear-gradient(transparent, #000 50%);
+  }
+}
 /* asked for one by one, as Safari does not know the first and would drop the glass with it */
-@media (max-width: 639px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
-@media (max-width: 639px) and (prefers-contrast: more) {
+@media (max-width: 639px) and (prefers-reduced-transparency: reduce), (max-height: 500px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
+@media (max-width: 639px) and (prefers-contrast: more), (max-height: 500px) and (prefers-contrast: more) {
   .lp-design-tabbar > div { background: var(--glass-solid); }
   .lp-design-tabbar [aria-current] { font-weight: 700; }
-  .lp-design-tabbar [aria-current]::before { border: 2px solid var(--glass-on); }
+  .lp-design-tabbar > [data-on]::before { border: 2px solid var(--glass-on); }
 }
-@media (max-width: 639px) and (forced-colors: active) {
-  .lp-design-tabbar > div { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 639px) and (forced-colors: active), (max-height: 500px) and (forced-colors: active) {
+  .lp-design-tabbar > div { background: Canvas; }
+  .lp-design-tabbar > div, .lp-design-tabbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .lp-design-tabbar [aria-current], .dark .lp-design-tabbar [aria-current] { forced-color-adjust: none; color: HighlightText; }
-  .lp-design-tabbar [aria-current]::before { background: Highlight; }
+  .lp-design-tabbar > [data-on]::before { background: Highlight; }
 }
 .lp-design-subnav { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -.25rem 1.5rem; padding: 0 .25rem .25rem; }
 .lp-design-subnav :is(a, button) {

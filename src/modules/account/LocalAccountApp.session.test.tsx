@@ -288,6 +288,17 @@ describe('Q3: lifecycle locking', () => {
     expect(await screen.findByText(privateA.title)).toBeInTheDocument();
   });
 
+  it('leaves no typed password in a page that Back can bring again', async () => {
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'AUTH_REQUIRED', ''));
+    render(<LocalAccountApp />);
+    const field = await screen.findByLabelText(/^Senha de teste/);
+    fireEvent.change(field, { target: { value: 'inventada-123456' } });
+    setVisibility('hidden'); setVisibility('visible');
+    expect(field).toHaveValue('inventada-123456');
+    pageTransition('pagehide', true);
+    expect(field).toHaveValue('');
+  });
+
   it('does not re-check on a non-persisted pageshow', async () => {
     await showA();
     const calls = vi.mocked(accountClient.me).mock.calls.length;

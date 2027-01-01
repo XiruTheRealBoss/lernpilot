@@ -60,6 +60,18 @@ it('aktualisiert von selbst und meldet nur echte Änderungen als neu', async () 
   expect(lyceum.status('a')).not.toMatchObject({ changedAt: first.changedAt });
 });
 
+it('beendet ein Programm, das nicht mehr antwortet', async () => {
+  const { children, lyceum, signIn } = setup();
+  await signIn();
+  vi.advanceTimersByTime(minutes(2));
+  children[0].emit('message', { state: 'reading' });
+  vi.advanceTimersByTime(minutes(2.5));
+  expect(lyceum.status('a').state).toBe('reading');
+  vi.advanceTimersByTime(minutes(1));
+  expect(lyceum.status('a')).toEqual({ state: 'failed', reason: 'portal' });
+  expect([sent(children[0]), children[0].kill.mock.calls.length]).toEqual([['sign-in', 'stop'], 1]);
+});
+
 it('trennt die Konten', async () => {
   const { children, lyceum, signIn } = setup();
   await signIn('a'); await signIn('b');

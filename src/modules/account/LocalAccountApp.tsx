@@ -179,11 +179,13 @@ export default function LocalAccountApp({
     return () => { active = false; };
   }, [handleError]);
   useEffect(() => {
+    // "Back" can bring the page as it was left, and the next person may be another one: no typed password stays in it.
+    const leave = () => { flushSync(() => setPassword('')); lock(); };
     const visibility = () => { if (document.visibilityState === 'hidden') lock(); else confirmSession(); };
     const pageshow = (event: PageTransitionEvent) => { if (event.persisted) confirmSession(); };
     const timer = window.setInterval(confirmSession, 60_000);
     window.addEventListener('focus', confirmSession);
-    window.addEventListener('pagehide', lock);
+    window.addEventListener('pagehide', leave);
     window.addEventListener('pageshow', pageshow);
     document.addEventListener('visibilitychange', visibility);
     document.addEventListener('freeze', lock);
@@ -191,7 +193,7 @@ export default function LocalAccountApp({
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', confirmSession);
-      window.removeEventListener('pagehide', lock);
+      window.removeEventListener('pagehide', leave);
       window.removeEventListener('pageshow', pageshow);
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('freeze', lock);

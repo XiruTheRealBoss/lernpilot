@@ -30,7 +30,7 @@ export interface LyceumConnection {
   prune(): void;
   close(): void;
 }
-interface Run { status: PortalConnection; child?: ChildProcess; alive: () => boolean; checkedAt: number; open: boolean }
+interface Run { status: PortalConnection; child?: ChildProcess; alive: () => boolean; checkedAt: number; /** Since when the program works on something. */ busySince: number; open: boolean }
 
 export const launchReader = (owner: string, reading: string): ChildProcess =>
   fork(fileURLToPath(new URL('../../scripts/read-lyceum.ts', import.meta.url)), [owner, reading], {
@@ -45,6 +45,8 @@ const MAX_TRIES = 3;
 const MAX_TRIES_HERE = 10;
 const HERE = 'this computer';
 const PAUSE = 15 * 60_000;
+/** A page that hangs never answers the program: no sign-in and no reading takes this long. */
+const STUCK = 3 * 60_000;
 
 /**
  * One separate program per account holds the open portal session. The password passes through once and is
@@ -73,10 +75,15 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
     return idle;
   };
   const read = (run: Run, dates: boolean) => {
-    if (run.open && run.status.state === 'connected') { run.status = { state: 'reading' }; tell(run.child, { type: 'read', dates }); }
+    if (run.open && run.status.state === 'connected') { run.status = { state: 'reading' }; run.busySince = now(); tell(run.child, { type: 'read', dates }); }
     return run.status;
   };
-  const prune = () => { for (const [owner, run] of runs) if (!run.alive()) cancel(owner); };
+  const prune = () => {
+    for (const [owner, run] of runs) {
+      if (!run.alive()) cancel(owner);
+      else if (run.open && run.child && run.status.state !== 'connected' && now() - run.busySince >= STUCK) { run.status = { state: 'failed', reason: 'portal' }; end(run); }
+    }
+  };
   const watch = setInterval(() => {
     prune();
     for (const run of runs.values()) if (now() - run.checkedAt >= refreshEvery) read(run, false);
@@ -103,7 +110,7 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
         counted = false;
         for (const key of keys) { const list = [...recent(key)]; list.splice(list.indexOf(at), 1); tries.set(key, list); }
       };
-      const run: Run = { status: { state: 'signing_in' }, alive, checkedAt: now(), open: true };
+      const run: Run = { status: { state: 'signing_in' }, alive, checkedAt: now(), busySince: now(), open: true };
       let changedAt = new Date(now()).toISOString();
       runs.set(owner, run);
       let reading: string;
@@ -130,7 +137,10 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
         } else if (next.state === 'failed') {
           run.status = next;
           end(run);
-        } else run.status = next;
+        } else {
+          if (next.state !== run.status.state) run.busySince = now();
+          run.status = next;
+        }
       });
       child.on('error', ended);
       child.on('exit', ended);

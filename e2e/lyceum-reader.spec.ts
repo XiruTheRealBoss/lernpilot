@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { connectionName, isReadable, localReadingOptions, LyceumCapture, LYCEUM_PORTAL, maskedPath, studentIn, maskedStudent, onlyPortal, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
+import { connectionName, isReadable, localReadingOptions, LyceumCapture, LYCEUM_PORTAL, maskedPath, studentIn, maskedStudent, onlyPortal, openLyceum, schoolYear, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
 import { inventedPortal, inventedSignIn, type InventedPortal } from '../tests/fixtures/lyceum-portal.ts';
 
 test.skip(({ isMobile }) => isMobile, 'One browser is enough.');
@@ -55,7 +55,7 @@ test('opens the lists of tests only when the dates are wanted, and keeps the dat
   await withPortal({}, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
     await lyceum.signIn(inventedSignIn);
     const capture = await lyceum.read(true);
-    expect([capture.opened, capture.evaluatedSubjects]).toEqual([2, 2]);
+    expect([capture.opened, capture.evaluatedSubjects, capture.year]).toEqual([2, 2, 2027]);
     expect(translate(lyceum).grades[0].recordedOn).toBe('2027-03-17');
     await lyceum.read();
     expect(translate(lyceum).grades[0].recordedOn).toBe('2027-03-17');
@@ -74,7 +74,11 @@ test('ends at a wrong password, a block, a captcha or a missing report card and 
     return (failure as { reason?: string }).reason;
   };
   expect(await Promise.all([reason({}, { ...inventedSignIn, password: 'errada' }), reason({ status: 403 }), reason({ status: 503 }),
-    reason({ captcha: true }), reason({ menu: 'Vida escolar', route: '/outra' })])).toEqual(['rejected', 'blocked', 'portal', 'blocked', 'no_report']);
+    reason({ captcha: true }), reason({ menu: 'Vida escolar', route: '/outra' }), reason({ early: true }, { ...inventedSignIn, password: 'errada' })])).toEqual(['rejected', 'blocked', 'portal', 'blocked', 'no_report', 'rejected']);
+});
+
+test('a report card read in January belongs to the year that ended', () => {
+  expect([schoolYear(new Date(2027, 0, 10)), schoolYear(new Date(2027, 1, 10))]).toEqual([2026, 2027]);
 });
 
 test('ignores other hosts, sign-in and other portal data', () => {

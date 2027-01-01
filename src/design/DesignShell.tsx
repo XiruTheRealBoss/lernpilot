@@ -76,6 +76,8 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
   const contentId = useId();
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
   const menu = useFit(current?.id);
+  const title = [...sections.flatMap((section) => section.pages), ...(account ? [account] : [])].find((page) => page.id === active)?.label;
+  useEffect(() => { if (title) document.title = `${title} - Lernpilot`; }, [title]);
   const tabs = useRef<HTMLElement>(null);
   // On a narrow phone the tabs scroll sideways: the open one must be in view.
   useEffect(() => {

@@ -10,6 +10,7 @@ import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
 import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter, portalScopeKey, reconcilePortal } from '../../server/grading/portal-import.ts';
 import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
 import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
+import { PORTAL_TERMS } from '../../src/shared/contracts/portal-import.ts';
 import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
 import { ACCOUNT_TERMS, type AuthUser, type TaskDto } from '../../src/shared/contracts/core.ts';
 import {
@@ -556,7 +557,8 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       }
       // Anything but a fictional connection, and rules we do not import yet, are refused.
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '55000');
-      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31', p_school: true });
+      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: PORTAL_TERMS, p_school: true });
+      assert.equal((await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31', p_school: true })).error?.code, '23514');
       assert.equal((await admin.rpc('deliver_portal_batch', { ...deliver(false, a.id, { connection: 'lyceum' }), p_run: reading.data })).error?.code, '23514');
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
 

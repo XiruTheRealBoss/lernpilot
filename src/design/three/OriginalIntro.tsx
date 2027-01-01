@@ -260,7 +260,7 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
 
   const named = stage === 'name'
   return (
-    <div onClick={() => setStage('out')} className={`fixed inset-0 z-[60] ${out ? '' : 'cursor-pointer'}`} role="presentation" data-lp-scene="intro" data-lp-renderer={stage === "load" ? "loading" : "webgl"}>
+    <div onClick={() => setStage('out')} className={`fixed inset-0 z-[60] ${out ? 'pointer-events-none' : 'cursor-pointer'}`} role="presentation" data-lp-scene="intro" data-lp-renderer={stage === "load" ? "loading" : "webgl"}>
       {/* the page's own night sky, so leaving is seamless */}
       <div
         className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_110%,#1d4ed8_0%,#0b2a63_35%,#020a1c_70%)] transition-opacity delay-300 duration-700"

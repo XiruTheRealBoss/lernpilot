@@ -5,7 +5,7 @@ import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
 import { previewPortalImport, type PortalGateway, type PortalSnapshot } from '../../server/grading/portal-gateway.ts';
 import type { LyceumConnection } from '../../server/grading/lyceum-connection.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
-import type { ConfirmPortalImport } from '../../src/shared/contracts/portal-import.ts';
+import { PORTAL_TERMS, type ConfirmPortalImport } from '../../src/shared/contracts/portal-import.ts';
 import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -135,6 +135,7 @@ describe('API', () => {
   let server: ReturnType<typeof createApiServer>;
   let base: string;
   let calls: ConfirmPortalImport[];
+  let steps: string[];
   let failure: Error | undefined;
   let connection: { [K in keyof LyceumConnection]: Mock<LyceumConnection[K]> };
   let enabled = true;
@@ -144,13 +145,14 @@ describe('API', () => {
     fetch(base + path + query, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
 
   beforeEach(async () => {
-    calls = []; failure = undefined; logs = [];
+    calls = []; steps = []; failure = undefined; logs = [];
     const portal: PortalGateway = {
       preview: async () => previewPortalImport(snapshot()),
+      begin: async (_session, consent) => { steps.push(`begin ${consent.allowedBy}`); return uuid(50); }, discard: async () => { steps.push('discard'); },
       confirm: async (_session, input) => { if (failure) throw failure; calls.push(input); return { created: 4, updated: 0 }; },
     };
     const provider: ProviderSession = { accessToken: 'synthetic', refreshToken: 'synthetic', expiresAt: Date.now() + 3_600_000, user };
-    connection = { status: vi.fn(() => ({ state: 'reading' as const })), signIn: vi.fn(() => ({ state: 'signing_in' as const })), refresh: vi.fn(() => ({ state: 'reading' as const })),
+    connection = { status: vi.fn(() => ({ state: 'reading' as const })), signIn: vi.fn(async (_owner, _credentials, _alive, begin) => { await begin(); return { state: 'signing_in' as const }; }), prune: vi.fn(), refresh: vi.fn(() => ({ state: 'reading' as const })),
       cancel: vi.fn(() => ({ state: 'idle' as const })), close: vi.fn() };
     server = createApiServer({ frontendOrigin: origin, portal, logger: entry => logs.push(entry), lyceum: enabled ? connection : undefined,
       gateway: { login: async () => provider, verify: async () => user, logout: async () => undefined } as unknown as InfrastructureGateway });
@@ -175,16 +177,20 @@ describe('API', () => {
     const window = (method: string, body?: unknown, extra: Record<string, string> = {}) =>
       fetch(`${base}${path}/connection`, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
     expect(await (await window('GET')).json()).toEqual({ data: { state: 'reading' } });
-    const secret = { username: ' aluno@example.test ', password: ' senha fictícia ' };
+    const consent = { allowedBy: 'guardian', terms: PORTAL_TERMS };
+    const secret = { username: ' aluno@example.test ', password: ' senha fictícia ', consent };
     const started = await window('POST', secret);
     expect([started.status, await started.text()]).toEqual([202, '{"data":{"state":"signing_in"}}']);
     // The password is passed on exactly as typed.
-    expect(connection.signIn).toHaveBeenCalledWith(user.id, { username: 'aluno@example.test', password: ' senha fictícia ' }, expect.any(Function));
+    expect(connection.signIn).toHaveBeenCalledWith(user.id, { username: 'aluno@example.test', password: ' senha fictícia ' }, expect.any(Function), expect.any(Function));
     expect((await window('POST', { dates: true })).status).toBe(202);
     expect(connection.refresh).toHaveBeenCalledWith(user.id, true);
     expect((await window('DELETE')).status).toBe(200);
     expect(connection.cancel).toHaveBeenCalledWith(user.id);
-    for (const body of [{}, { dates: 'x' }, { dates: true, password: 'x' }, { dates: true, owner: uuid(7) }, { password: 'x' }, { ...secret, portal: 'https://example.test' }, { ...secret, password: 'SEGREDO'.repeat(40) }]) {
+    // Who allowed it is recorded before the reading, and what was read is thrown away after it.
+    expect(steps).toEqual(['begin guardian', 'discard']);
+    for (const body of [{}, { dates: 'x' }, { dates: true, password: 'x' }, { dates: true, owner: uuid(7) }, { password: 'x' }, { ...secret, portal: 'https://example.test' }, { ...secret, password: 'SEGREDO'.repeat(40) },
+      { ...secret, consent: undefined }, { ...secret, consent: { ...consent, allowedBy: 'friend' } }, { ...secret, consent: { ...consent, terms: '2020-01-01' } }]) {
       const refused = await window('POST', body);
       expect(refused.status, JSON.stringify(body)).toBe(400);
       expect(await refused.text()).not.toContain('SEGREDO');
@@ -197,12 +203,12 @@ describe('API', () => {
     expect(JSON.stringify(logs)).not.toMatch(/senha|aluno@/);
   });
   it('beendet die Portalsitzung mit der LernPilot-Sitzung', async () => {
-    await fetch(`${base}${path}/connection`, { method: 'POST', headers, body: JSON.stringify({ username: 'a', password: 'b' }) });
+    await fetch(`${base}${path}/connection`, { method: 'POST', headers, body: JSON.stringify({ username: 'a', password: 'b', consent: { allowedBy: 'adult', terms: PORTAL_TERMS } }) });
     const alive = connection.signIn.mock.calls[0][2];
     expect(alive()).toBe(true);
     await fetch(`${base}/api/v1/auth/logout`, { method: 'POST', headers });
     expect(alive()).toBe(false);
-    expect(connection.cancel).toHaveBeenCalledWith(user.id);
+    expect(connection.prune).toHaveBeenCalled();
   });
   describe('ohne Freigabe auf diesem Computer', () => {
     beforeAll(() => { enabled = false; });

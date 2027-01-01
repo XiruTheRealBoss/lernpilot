@@ -1,61 +1,90 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { t } from '../../i18n';
 import { accountClient, ApiError } from './client';
 
 const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50';
 const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
 const summary = 'cursor-pointer py-2 font-semibold';
 
-/** Take a copy of everything, or delete the account. Both ask for the password again. */
-export function AccountData({ owner, onDeleted, onError }: { owner: string; onDeleted: () => void; onError: (failure: unknown) => void }) {
+/** Change the password, take a copy of everything, or delete the account. All ask for the password again. */
+export function AccountData({ owner, onEnded, onError }: {
+  owner: string; /** The account is signed out everywhere: deleted, or with a new password. */ onEnded: (message: string) => void; onError: (failure: unknown) => void;
+}) {
+  const here = useRef(false);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
 
-  async function send(event: FormEvent<HTMLFormElement>, work: (password: string) => Promise<void>) {
+  async function send(event: FormEvent<HTMLFormElement>, work: (password: string, fields: FormData) => Promise<void>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const password = String(new FormData(form).get('password') ?? '');
+    const fields = new FormData(form);
+    const password = String(fields.get('password') ?? '');
     form.reset();
     if (busy) return;
     setBusy(true); setMessage(undefined);
-    try { await work(password); } catch (failure) {
-      setMessage({ error: true, text: failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.' });
+    try { await work(password, fields); } catch (failure) {
+      setMessage({ error: true, text: failure instanceof ApiError ? failure.message : t('Não foi possível concluir a solicitação.') });
       if (failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED')) onError(failure);
     } finally { setBusy(false); }
   }
   const download = (event: FormEvent<HTMLFormElement>) => void send(event, async password => {
     const data = await accountClient.exportData(password, owner);
+    // Signed out meanwhile: the file would stay with whoever sits here now.
+    if (!here.current) return;
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     link.download = 'lernpilot-meus-dados.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    setMessage({ error: false, text: 'Arquivo baixado. Ele tem as suas notas: não deixe em um computador da escola.' });
+    setMessage({ error: false, text: t('Arquivo baixado. Ele tem as suas notas: não deixe em um computador da escola.') });
   });
   const remove = (event: FormEvent<HTMLFormElement>) => void send(event, async password => {
     await accountClient.deleteAccount(password, owner);
-    onDeleted();
+    onEnded(t('A conta e os dados dela foram apagados.'));
+  });
+  const change = (event: FormEvent<HTMLFormElement>) => void send(event, async (password, fields) => {
+    const next = String(fields.get('new-password') ?? '');
+    if (next !== fields.get('repeat-password')) { setMessage({ error: true, text: t('As duas senhas novas não são iguais.') }); return; }
+    const everywhere = await accountClient.changePassword(password, next, owner);
+    onEnded(everywhere ? t('Senha trocada. Todos os aparelhos saíram da conta. Entre de novo.')
+      : t('Senha trocada. Entre de novo. O servidor ainda não confirmou a saída nos outros aparelhos.'));
   });
 
-  return <section aria-label="Seus dados" className="lp-protected-card space-y-2">
-    <h2 className="font-semibold">Seus dados</h2>
+  return <section aria-label={t('Seus dados')} className="lp-protected-card space-y-2">
+    <h2 className="font-semibold">{t('Seus dados')}</h2>
+    <p className="text-sm text-texto-suave">{t('Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e tarefas. Só você vê, depois de entrar com a senha.')}</p>
     {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'lp-account-error' : undefined}>{message.text}</p>}
     <details>
-      <summary className={summary}>Baixar meus dados</summary>
+      <summary className={summary}>{t('Baixar meus dados')}</summary>
       <form className="space-y-3 pb-3" onSubmit={download}>
-        <p className="text-sm text-texto-suave">Um arquivo com tudo o que esta conta guarda: notas, provas, tarefas e matérias.</p>
-        <label className="block space-y-1"><span>Senha da conta</span>
+        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, tarefas e quem autorizou a leitura do Lyceum.')}</p>
+        <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
-        <button className={button} disabled={busy}>Baixar</button>
+        <button className={button} disabled={busy}>{t('Baixar')}</button>
       </form>
     </details>
     <details>
-      <summary className={summary}>Excluir a conta</summary>
-      <form className="space-y-3 pb-3" onSubmit={remove}>
-        <p className="text-sm text-texto-suave">A conta e tudo o que ela guarda são apagados. Não dá para desfazer.</p>
-        <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>Quero apagar tudo</span></label>
-        <label className="block space-y-1"><span>Senha da conta</span>
+      <summary className={summary}>{t('Trocar a senha')}</summary>
+      <form className="space-y-3 pb-3" onSubmit={change}>
+        <p className="text-sm text-texto-suave">{t('Todos os aparelhos saem da conta. Use se alguém souber a sua senha ou se você esqueceu de sair em outro computador.')}</p>
+        <label className="block space-y-1"><span>{t('Senha atual')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
-        <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>Excluir a conta</button>
+        <label className="block space-y-1"><span>{t('Senha nova (mínimo 12 caracteres)')}</span>
+          <input className={field} name="new-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy} /></label>
+        <label className="block space-y-1"><span>{t('Repita a senha nova')}</span>
+          <input className={field} name="repeat-password" type="password" autoComplete="new-password" required maxLength={128} disabled={busy} /></label>
+        <button className={button} disabled={busy}>{t('Trocar a senha')}</button>
+      </form>
+    </details>
+    <details>
+      <summary className={summary}>{t('Excluir a conta')}</summary>
+      <form className="space-y-3 pb-3" onSubmit={remove}>
+        <p className="text-sm text-texto-suave">{t('A conta e tudo o que ela guarda são apagados. Não dá para desfazer.')}</p>
+        <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar tudo')}</span></label>
+        <label className="block space-y-1"><span>{t('Senha da conta')}</span>
+          <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
+        <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>{t('Excluir a conta')}</button>
       </form>
     </details>
   </section>;

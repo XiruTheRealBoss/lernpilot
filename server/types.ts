@@ -11,7 +11,9 @@ export interface InfrastructureGateway {
   login(credentials: Credentials): Promise<ProviderSession>;
   refresh(refreshToken: string): Promise<ProviderSession>;
   verify(accessToken: string): Promise<AuthUser>;
-  logout(session: ProviderSession): Promise<void>;
+  /** local: only this sign-in. global: every one of the account. */
+  logout(session: ProviderSession, scope?: 'local' | 'global'): Promise<void>;
+  changePassword(session: ProviderSession, password: string): Promise<void>;
   /** Everything stored about this account. */
   exportAccount(session: ProviderSession): Promise<Record<string, unknown>>;
   /** The account and every row with it. Only with a sign-in from the last minutes. */

@@ -10,6 +10,9 @@ beforeEach(() => {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: (text: string) => ({ width: text.length * 7 }) } as unknown as RenderingContext);
   Element.prototype.scrollIntoView = vi.fn();
+  // Nor media queries; the phone bar asks for reduced motion before it scrolls.
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('scrollTo', vi.fn());
   // jsdom has no IntersectionObserver; entrances on the landing page start with it.
   vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
 });

@@ -63,7 +63,7 @@ function GradeList({ title, hint, rows, names }: {
       const adjusted = row.personalValue !== null || row.personalWeight !== null;
       return <li key={row.externalId} className="rounded-xl border border-borda bg-fundo p-3">
         <p className="break-words font-semibold">{row.label}{row.kind === 'official_total' && !/oficial/i.test(row.label) ? ' (média oficial)' : ''}</p>
-        <p className="text-sm text-texto-suave">{names.get(row.subject)} · {names.get(row.period)} · {date(row.recordedOn)}</p>
+        <p className="text-sm text-texto-suave [overflow-wrap:anywhere]">{names.get(row.subject)} · {names.get(row.period)} · {date(row.recordedOn)}</p>
         <p className="tabular-nums">{previous && previous.value !== row.value
           ? <>Portal: antes {display(previous.value)}, agora <strong>{display(row.value)}</strong></>
           : <>Nota: <strong>{display(row.value)}</strong></>}{row.scale ? ` (escala de ${display(row.scale.min)} a ${display(row.scale.max)})` : ''}</p>
@@ -87,6 +87,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [discarded, setDiscarded] = useState(0);
   const [message, setMessage] = useState<{ text: string; error?: boolean; saved?: boolean }>();
 
   useEffect(() => {
@@ -117,11 +118,24 @@ export function PortalImportPage({ user, onError, onLogout }: {
     } finally { setBusy(false); }
   }
 
+  async function discard() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await portalClient.disconnect(owner);
+      setDiscarded(value => value + 1); setAttempt(value => value + 1);
+      setMessage({ text: 'A leitura foi descartada. Nada foi salvo no Boletim.' });
+    } catch (failure) {
+      setMessage({ error: true, text: 'Não foi possível descartar a leitura. Tente de novo.' });
+      onError(failure);
+    } finally { setBusy(false); }
+  }
+
   const frame = (content: ReactNode) => <section className="mx-auto w-full max-w-3xl space-y-6" aria-label="Importar notas">
     <DesignPageHead title="Importar notas" action={<button type="button" className={secondary} onClick={onLogout}>Sair</button>}>
       Confira as notas do portal antes de salvar na conta <strong className="break-all">{user.email}</strong>.{preview?.fictional && ' Estes dados são fictícios.'}
     </DesignPageHead>
-    <LyceumConnect owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
+    <LyceumConnect key={discarded} owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />
     {message && <div role={message.error ? 'alert' : 'status'} className={card}><p>{message.text}</p>
       {message.saved && <p><a className="underline" href="/account/grades">Ver no Boletim</a></p>}</div>}
     {preview === undefined ? content : <div className="lp-appear space-y-6">{content}</div>}
@@ -142,6 +156,8 @@ export function PortalImportPage({ user, onError, onLogout }: {
   const pending = [...group('new'), ...group('changed'), ...group('conflict')];
   const skippedCount = preview.grades.filter(skipped).length;
   const conflicting = repeated(subjects) || repeated(periods);
+  /** Nothing of this reading was ever saved, so it can go without a trace. */
+  const unsaved = ![...preview.subjects, ...preview.periods].some(row => row.linkedId);
   const open = Object.keys(subjects).length + Object.keys(periods).length > 0;
 
   return frame(<>
@@ -169,6 +185,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
         {pending.length > 0 && <button type="button" className={primary} disabled={busy || conflicting} onClick={() => void confirm(preview)}>
           {busy ? 'Salvando…' : `Salvar ${pending.length} nota(s)`}</button>}
         {reload}
+        {unsaved && <button type="button" className={secondary} disabled={busy} onClick={() => void discard()}>Descartar esta leitura</button>}
       </div>
     </div>
   </>);

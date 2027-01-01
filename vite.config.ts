@@ -8,6 +8,7 @@ const developmentPolicy = policy.replace("script-src 'self'", "script-src 'self'
 const securityHeaders = (csp: string) => ({
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy': `${csp}; frame-ancestors 'none'`,

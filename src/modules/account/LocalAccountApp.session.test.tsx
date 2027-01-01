@@ -164,13 +164,37 @@ describe('Q3: cross-tab session invalidation', () => {
     expect(screen.queryByText(privateA.title)).not.toBeInTheDocument();
   });
 
+  it('says in another tab that the sign-out is still under way, and when it is over', async () => {
+    await showA();
+    localStorage.setItem('lernpilot:saindo', '1');
+    send('signed-out');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    localStorage.removeItem('lernpilot:saindo');
+    send('signed-out');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('encerrada em outra aba'));
+  });
+
+  it('hides everything when the server has not confirmed the session for half an hour', async () => {
+    await showA();
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await screen.findByRole('alert');
+    expect(screen.getByText(privateA.title)).toBeInTheDocument();
+    const later = Date.now() + 31 * 60_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await waitFor(() => expect(screen.queryByText(privateA.title)).not.toBeInTheDocument());
+    expect(screen.getByRole('region', { name: 'Verificação de sessão' })).toBeInTheDocument();
+  });
+
   it('publishes signed-out and clears all account fields even when logout fails', async () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Servidor indisponível.'));
     await showA();
     fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Rascunho privado' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(protectedArea()).not.toBeInTheDocument();
-    await waitFor(() => expect(heard).toEqual([{ type: 'lp-session-invalidated', kind: 'signed-out' }]));
+    // Once when the student asks for it and once when it is over.
+    await waitFor(() => expect(heard).toEqual(Array(2).fill({ type: 'lp-session-invalidated', kind: 'signed-out' })));
     expect(await screen.findByRole('alert')).toHaveTextContent('Você saiu neste aparelho');
     expect(screen.queryByDisplayValue('Rascunho privado')).not.toBeInTheDocument();
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
@@ -210,6 +234,7 @@ describe('Q3: cross-tab session invalidation', () => {
     await showA();
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(localStorage.getItem(SESSION_STORAGE_KEYS['signed-out'])).toMatch(/\S/);
+    await screen.findByRole('region', { name: 'Autenticação de teste' });
     cleanup();
     await showA();
     act(() => { window.dispatchEvent(new StorageEvent('storage', { key: SESSION_STORAGE_KEYS['signed-out'], newValue: 'x', storageArea: localStorage })); });

@@ -15,7 +15,7 @@ import { prepareLocalEnvironment } from './local-supabase.ts';
 // session open in a private browser window and stores the report card in the local database on this computer.
 // The password arrives only over the private channel to the API: never as an argument, in a file or in a log.
 // The API itself never holds the key that can deliver portal data. Requires the school's permission.
-const [ownerText] = process.argv.slice(2);
+const [ownerText, readingText] = process.argv.slice(2);
 const tell = (message: ReaderMessage) => new Promise<void>(done => { if (process.send) process.send(message, () => done()); else done(); });
 const fail = async (reason: Extract<ReaderMessage, { state: 'failed' }>['reason']): Promise<never> => {
   await tell({ state: 'failed', reason });
@@ -23,6 +23,8 @@ const fail = async (reason: Extract<ReaderMessage, { state: 'failed' }>['reason'
 };
 if (!process.send) throw new Error('Este programa é aberto pelo botão "Conectar ao Lyceum".');
 const owner = uuidSchema.parse(ownerText);
+/** The database takes the report card only while this number is the current one. */
+const reading = uuidSchema.parse(readingText);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Keys stay in this process and are never printed. */
@@ -79,9 +81,11 @@ async function deliver(dates: boolean) {
   const changed = content !== delivered;
   if (changed) {
     const admin = await database.catch(() => fail('database'));
-    const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
+    const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices, p_run: reading });
     // The database keeps to the student whose grades were imported first.
     if (error?.code === '55006') await fail('other_student');
+    // Cancelled, or connected again somewhere else.
+    if (error?.code === '55000') await fail('stopped');
     if (error || !data) await fail('database');
     delivered = content;
   }

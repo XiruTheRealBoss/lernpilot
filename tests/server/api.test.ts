@@ -37,8 +37,9 @@ class FakeGateway implements InfrastructureGateway {
     if (known) session.user = known.user;
     return session;
   }
-  async exportAccount(session: ProviderSession) { return { tasks: await this.listTasks(session, 100) }; }
+  async exportAccount(session: ProviderSession): Promise<Record<string, unknown>> { return { tasks: await this.listTasks(session, 100) }; }
   async deleteAccount(session: ProviderSession) { this.deleted.push(session.user.id); }
+  async changePassword(_session: ProviderSession, password: string) { this.password = password; }
   async refresh(refreshToken: string) {
     this.refreshCount++;
     const session = [...this.users.values()].find(item => item.refreshToken === refreshToken);
@@ -54,7 +55,9 @@ class FakeGateway implements InfrastructureGateway {
     if (!session || session.expiresAt <= this.time) throw unauthenticated();
     return session.user;
   }
-  async logout(session: ProviderSession) { this.users.delete(session.accessToken); }
+  async logout(session: ProviderSession, scope = 'local') {
+    for (const [token, item] of this.users) if (token === session.accessToken || (scope === 'global' && item.user.id === session.user.id)) this.users.delete(token);
+  }
   async listTasks(session: ProviderSession, limit: number, after?: string) {
     this.observed.push(session);
     return [...this.tasks.values()].filter(task => task.ownerId === session.user.id && (!after || task.id > after)).slice(0, limit).map(({ ownerId: _owner, ...task }) => task);
@@ -112,9 +115,9 @@ function request(path: string, method: string, session: BrowserSession, body?: u
     ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...extraHeaders,
   }, body: body === undefined ? undefined : JSON.stringify(body) });
 }
-async function login(email = 'learner@example.test') {
+async function login(email = 'learner@example.test', password = 'Synthetic-test-password-12') {
   const before = await preSession();
-  const response = await request('/api/v1/auth/login', 'POST', before, { email, password: 'Synthetic-test-password-12' });
+  const response = await request('/api/v1/auth/login', 'POST', before, { email, password });
   expect(response.status).toBe(200);
   const result = await response.json();
   return { before, user: result.data.user, cookie: response.headers.get('set-cookie')!.split(';')[0], csrf: result.data.csrfToken };
@@ -275,11 +278,11 @@ describe('local HTTP authentication and task contract', () => {
     expect((await request(`/api/v1/tasks/${randomUUID()}`, 'DELETE', session)).status).toBe(404);
   });
 
-  it('revokes logout locally and upstream, clears cookie, and rejects replay', async () => {
+  it('revokes logout locally and upstream, leaves the cookie of a newer sign-in alone, and rejects replay', async () => {
     const session = await login();
     const response = await request('/api/v1/auth/logout', 'POST', session);
     expect(response.status).toBe(200);
-    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(response.headers.get('set-cookie')).toBeNull();
     expect(gateway.users.size).toBe(0);
     expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(401);
   });
@@ -291,6 +294,8 @@ describe('local HTTP authentication and task contract', () => {
     let status = 0;
     for (let index = 0; index < 125 && status !== 429; index++) status = (await request('/api/v1/tasks', 'POST', session, {})).status;
     expect(status).toBe(429);
+    for (let index = 0; index < 200; index++) await request('/api/v1/auth/me', 'GET', session);
+    expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(429);
     expect((await request('/api/v1/auth/logout', 'POST', { ...session, csrf: 'x'.repeat(43) })).status).toBe(403);
     expect((await request('/api/v1/auth/logout', 'POST', session)).status).toBe(200);
   });
@@ -333,17 +338,84 @@ describe('local HTTP authentication and task contract', () => {
     expect([wrong.status, (await wrong.json()).error.code]).toEqual([403, 'PASSWORD_WRONG']);
     const copy = await request('/api/v1/account/export', 'POST', session, { password: gateway.password });
     expect(copy.headers.get('cache-control')).toBe('no-store');
-    expect((await copy.json()).data.export.tasks.map((task: { title: string }) => task.title)).toEqual(['Meine Aufgabe']);
+    const copied = (await copy.json()).data.export;
+    expect([copied.account, copied.tasks.map((task: { title: string }) => task.title)]).toEqual([{ email: 'learner@example.test' }, ['Meine Aufgabe']]);
     expect((await request('/api/v1/account', 'DELETE', session, { password: gateway.password })).status).toBe(400);
     expect((await request('/api/v1/account', 'DELETE', { ...session, csrf: 'x'.repeat(43) }, { password: gateway.password, confirm: true })).status).toBe(403);
     expect((await request('/api/v1/account', 'DELETE', session, { password: gateway.password, confirm: true }, { 'X-Lernpilot-User-Id': other.user.id })).status).toBe(409);
     expect(gateway.deleted).toEqual([]);
     const gone = await request('/api/v1/account', 'DELETE', session, { password: gateway.password, confirm: true });
     expect(gone.status).toBe(200);
-    expect(gone.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(gone.headers.get('set-cookie')).toBeNull();
     expect(gateway.deleted).toEqual([session.user.id]);
     expect(await Promise.all([session, elsewhere, other].map(item => request('/api/v1/auth/me', 'GET', item).then(response => response.status)))).toEqual([401, 401, 200]);
     expect(JSON.stringify(logs)).not.toMatch(/Synthetic|learner/);
+  });
+
+  it('changes the password only with the old one and ends every sign-in of the account', async () => {
+    const newPassword = 'Another-synthetic-password-34';
+    gateway.password = 'Synthetic-test-password-12';
+    const session = await login();
+    const elsewhere = await login();
+    const other = await login('other@example.test');
+    const change = (password: string, next: string) => request('/api/v1/account/password', 'POST', session, { password, newPassword: next });
+    expect((await change('wrong', newPassword)).status).toBe(403);
+    expect((await change(gateway.password, 'short')).status).toBe(400);
+    expect(gateway.password).toBe('Synthetic-test-password-12');
+    expect(await (await change(gateway.password, newPassword)).json()).toEqual({ data: { changed: true } });
+    expect([...gateway.users.values()].map(item => item.user.id)).toEqual([other.user.id]);
+    expect(await Promise.all([session, elsewhere, other].map(item => request('/api/v1/auth/me', 'GET', item).then(response => response.status)))).toEqual([401, 401, 200]);
+    // Also here when the provider does not confirm: nobody stays signed in on this computer.
+    gateway.password = newPassword;
+    const again = await login('learner@example.test', newPassword);
+    gateway.logout = async () => { throw unavailable(); };
+    expect((await request('/api/v1/account/password', 'POST', again, { password: newPassword, newPassword: 'Third-synthetic-password-56' })).status).toBe(503);
+    expect((await request('/api/v1/auth/me', 'GET', again)).status).toBe(401);
+    expect(JSON.stringify(logs)).not.toMatch(/ynthetic/);
+  });
+
+  it('does not hand out a copy that arrives after the sign-out', async () => {
+    const session = await login();
+    let answer!: () => void;
+    const asked = new Promise<void>(asking => {
+      gateway.exportAccount = () => new Promise(resolve => { answer = () => resolve({ tasks: ['PRIVADO'] }); asking(); });
+    });
+    const copy = request('/api/v1/account/export', 'POST', session, { password: 'Synthetic-test-password-12' });
+    await asked;
+    expect((await request('/api/v1/auth/logout', 'POST', session)).status).toBe(200);
+    answer();
+    const late = await copy;
+    expect(late.status).toBe(401);
+    expect(await late.text()).not.toContain('PRIVADO');
+    // The sign-in made for the copy ended too.
+    expect(gateway.users.size).toBe(0);
+  });
+
+  it('keeps a renewed token when the check after it gets no answer', async () => {
+    gateway.initialLifetime = 30_000;
+    const session = await login();
+    const verify = gateway.verify.bind(gateway);
+    gateway.verify = async () => { throw unavailable(); };
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(503);
+    gateway.verify = verify;
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(200);
+    expect(gateway.refreshCount).toBe(1);
+  });
+
+  it('keeps the five newest sign-ins of an account and ends the older ones at the provider', async () => {
+    gateway.password = 'Synthetic-test-password-12';
+    const other = await login('other@example.test');
+    const store = new SessionStore(() => 0);
+    const provider = { accessToken: '', refreshToken: '', expiresAt: 0, user: { id: 'a', email: 'a@example.test' } };
+    const own = Array.from({ length: 7 }, () => { const { session } = store.create(); session.provider = provider; return session; });
+    expect(store.dropOldest('a')).toEqual(own.slice(0, 2));
+    expect(own.map(session => store.isActive(session))).toEqual([false, false, true, true, true, true, true]);
+    const sessions = [];
+    for (let index = 0; index < 6; index++) { sessions.push(await login()); gateway.time += 61_000; }
+    expect((await request('/api/v1/auth/me', 'GET', sessions[0])).status).toBe(401);
+    expect((await request('/api/v1/auth/me', 'GET', sessions[1])).status).toBe(200);
+    expect((await request('/api/v1/auth/me', 'GET', other)).status).toBe(200);
+    expect(gateway.users.size).toBe(6);
   });
 
   it('refuses a due date whose offset leaves the years the database can write', async () => {
@@ -366,7 +438,7 @@ describe('local HTTP authentication and task contract', () => {
     gateway.logout = async () => { throw unavailable(); };
     const response = await request('/api/v1/auth/logout', 'POST', session);
     expect(response.status).toBe(503);
-    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(response.headers.get('set-cookie')).toBeNull();
     expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(401);
   });
 
@@ -379,7 +451,7 @@ describe('local HTTP authentication and task contract', () => {
     const response = await request('/api/v1/auth/logout', 'POST', session, undefined,
       { 'X-Lernpilot-User-Id': session.user.id });
     expect(response.status).toBe(503);
-    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(response.headers.get('set-cookie')).toBeNull();
     expect(unexpectedVerifications).toBe(0);
     // Recovery of Auth must not make the old local cookie valid again.
     gateway.verify = originalVerify;

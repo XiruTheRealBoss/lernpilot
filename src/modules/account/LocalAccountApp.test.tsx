@@ -123,6 +123,71 @@ describe('separate local account surface', () => {
     expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
   });
 
+  it('changes the password with the old one and asks to sign in again', async () => {
+    const change = vi.spyOn(accountClient, 'changePassword').mockResolvedValue(true);
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    const data = screen.getByRole('region', { name: 'Seus dados' });
+    const fill = (repeated: string) => {
+      for (const [label, value] of [['Senha atual', 'antiga-e-longa'], ['Senha nova (mínimo 12 caracteres)', 'nova-e-bem-longa'], ['Repita a senha nova', repeated]]) {
+        fireEvent.change(within(data).getByLabelText(label), { target: { value } });
+      }
+      fireEvent.submit(within(data).getByLabelText('Senha atual').closest('form')!);
+    };
+    fill('outra-coisa-longa');
+    expect(await within(data).findByRole('alert')).toHaveTextContent('não são iguais');
+    expect(change).not.toHaveBeenCalled();
+    fill('nova-e-bem-longa');
+    expect(await screen.findByText(/Senha trocada/)).toBeInTheDocument();
+    expect(change).toHaveBeenCalledExactlyOnceWith('antiga-e-longa', 'nova-e-bem-longa', a.id);
+    expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
+  });
+
+  it('downloads nothing when the student left before the copy arrived', async () => {
+    let arrive!: (data: Record<string, unknown>) => void;
+    vi.spyOn(accountClient, 'exportData').mockReturnValue(new Promise(resolve => { arrive = resolve; }));
+    const url = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: url, revokeObjectURL: vi.fn() }));
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    fireEvent.submit(screen.getAllByLabelText('Senha da conta')[0].closest('form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await screen.findByRole('region', { name: 'Autenticação de teste' });
+    await act(async () => { arrive({ tasks: ['privado'] }); });
+    expect(url).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('finishes a sign-out that was still pending when the page was closed, and shows nothing meanwhile', async () => {
+    vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));
+    const first = render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await screen.findByRole('button', { name: 'Sair de novo' });
+    first.unmount();
+    vi.mocked(accountClient.logout).mockClear();
+    vi.mocked(accountClient.tasks).mockClear();
+    // Still no answer: the page says so instead of a sign-in form.
+    vi.mocked(accountClient.me).mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'x'));
+    render(<LocalAccountApp />);
+    const again = await screen.findByRole('button', { name: 'Sair de novo' });
+    vi.mocked(accountClient.logout).mockResolvedValue();
+    fireEvent.click(again);
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(accountClient.logout).toHaveBeenLastCalledWith(a.id);
+    expect(accountClient.tasks).not.toHaveBeenCalled();
+    expect(localStorage.getItem('lernpilot:saindo')).toBeNull();
+  });
+
+  it('signs out by itself after a reload when the server answers again', async () => {
+    localStorage.setItem('lernpilot:saindo', '1');
+    render(<LocalAccountApp />);
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(accountClient.logout).toHaveBeenCalledExactlyOnceWith(a.id);
+    expect(accountClient.tasks).not.toHaveBeenCalled();
+    expect(localStorage.getItem('lernpilot:saindo')).toBeNull();
+  });
+
   it('ignores a late mutation result after another tab changes the account', async () => {
     let finish!: (task: AccountTask) => void;
     vi.mocked(accountClient.create).mockImplementation(() => new Promise(resolve => { finish = resolve; }));

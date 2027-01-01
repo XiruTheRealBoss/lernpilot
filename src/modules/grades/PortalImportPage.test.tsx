@@ -96,3 +96,20 @@ it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
   expect(await screen.findByText('Não há notas do portal para conferir.')).toBeInTheDocument();
   expect(load).toHaveBeenCalledTimes(2);
 });
+
+it('verwirft eine nie gespeicherte Lesung, bietet das bei übernommenen aber nicht an', async () => {
+  const fresh = preview({ periods: [{ ...preview().periods[0], linkedId: null }] });
+  const { load } = setup(fresh, null);
+  const disconnect = vi.spyOn(portalClient, 'disconnect').mockResolvedValue({ state: 'idle' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Descartar esta leitura' }));
+  expect(await screen.findByText(/A leitura foi descartada/)).toBeInTheDocument();
+  expect(await screen.findByText('Não há notas do portal para conferir.')).toBeInTheDocument();
+  expect(disconnect).toHaveBeenCalledExactlyOnceWith(user.id);
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+it('hat keinen Knopf zum Verwerfen, wenn schon etwas übernommen wurde', async () => {
+  setup(preview());
+  expect(await screen.findByRole('button', { name: /Salvar/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Descartar/ })).not.toBeInTheDocument();
+});

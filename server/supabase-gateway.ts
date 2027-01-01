@@ -133,13 +133,21 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (error) databaseError(error);
   }
 
-  async logout(session: ProviderSession): Promise<void> {
+  async changePassword(session: ProviderSession, password: string): Promise<void> {
+    const client = this.client();
+    const opened = await client.auth.setSession({ access_token: session.accessToken, refresh_token: session.refreshToken });
+    if (opened.error) throw outage(opened.error) ? unavailable() : unauthenticated();
+    const { error } = await client.auth.updateUser({ password });
+    if (error) throw outage(error) ? unavailable() : new ApiError(400, 'PASSWORD_REFUSED', 'Escolha outra senha. Esta é fraca ou igual à atual.');
+  }
+
+  async logout(session: ProviderSession, scope: 'local' | 'global' = 'local'): Promise<void> {
     const client = this.client();
     const result = await client.auth.setSession({ access_token: session.accessToken, refresh_token: session.refreshToken });
     if (result.error) {
       throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
     }
-    const { error } = await client.auth.signOut({ scope: 'local' });
+    const { error } = await client.auth.signOut({ scope });
     if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
   }
 

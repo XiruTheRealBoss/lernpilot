@@ -30,7 +30,7 @@ const objects = (value: unknown): Raw[] =>
 /** Invisible characters that turn the reading direction would show "8,5" as "5,8". */
 const INVISIBLE = /[\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu;
 const text = (value: unknown): string =>
-  typeof value === 'string' ? value.replace(INVISIBLE, ' ').trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+  typeof value === 'string' ? value.replace(INVISIBLE, ' ').replace(/(\p{M}{4})\p{M}+/gu, '$1').trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
 const at = (value: unknown, ...path: string[]): unknown =>
   path.reduce<unknown>((current, key) => isObject(current) ? current[key] : undefined, value);
 export const comparable = (value: string) =>

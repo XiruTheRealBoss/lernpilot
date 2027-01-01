@@ -279,6 +279,10 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 .lp-design-workspace { --lp-gutter: 1rem; }
 .lp-design-content, .lp-design-footer { width: min(100%, 1240px); margin-inline: auto; padding-inline: var(--lp-gutter); }
 .lp-design-content { padding-block: 1.5rem; }
+/* Names come from the school or the student: one without spaces must not widen the page. Tables scroll on their own. */
+.lp-design-account { overflow-wrap: anywhere; }
+.lp-design-account table { overflow-wrap: normal; }
+.lp-design-account fieldset { min-width: 0; }
 @media (min-width: 640px) {
   .lp-design-workspace { --lp-gutter: 1.5rem; }
   .lp-design-appbar { padding-inline: 1.5rem; }

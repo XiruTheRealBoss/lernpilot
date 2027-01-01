@@ -13,6 +13,8 @@ export interface InventedPortal {
   corrected?: boolean; expired?: boolean;
   /** Another address that the page tries to reach on its own. */
   elsewhere?: string;
+  /** After the sign-in the page tries to change something on its own. */
+  changes?: boolean;
 }
 
 /** Invented portal with a sign-in form. It sends the report card only when its page is opened. */
@@ -70,6 +72,7 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
         const answer = await fetch('auth', { method: 'POST', body: JSON.stringify({ username: username.value, password: password.value }) });
         if (!answer.ok) return;
         await fetch('apix/pessoas/1/alunos/2/avisos');
+        if (${Boolean(options.changes)}) { for (const method of ['POST', 'PUT', 'DELETE']) fetch('apix/mudar', { method }).catch(() => 0); fetch('apix/webrtc/' + typeof RTCPeerConnection + typeof webkitRTCPeerConnection); }
         menu.hidden = false;
         location.hash = '#/home/inicio';
       }</script>`);

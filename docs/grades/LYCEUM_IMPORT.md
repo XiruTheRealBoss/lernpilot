@@ -17,6 +17,7 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 - Es wird nur in die Seite des Portals eingegeben, nie nach einer Weiterleitung auf eine andere Adresse. Der Browser erreicht nur den Host des Portals; Anfragen, WebSockets und Service Worker anderer Adressen sind gesperrt. Braucht das echte Portal fremde Dateien, muss diese Liste bewusst erweitert werden.
 - Browserfehler können Eingaben zitieren. Weitergegeben wird deshalb nur ein fester Grund.
 - Nach drei Anmeldeversuchen ohne Erfolg gilt eine Pause von 15 Minuten, je LernPilot-Konto und je Lyceum-Benutzername. Ein Abbruch zählt mit. Von selbst wird eine Anmeldung nie wiederholt.
+- Nach der Anmeldung sperrt der Browser jede Anfrage, die etwas senden oder ändern könnte, und direkte Verbindungen (WebRTC).
 - Captchas und Sperren werden nicht umgangen. Die Verbindung endet dann mit einer Meldung.
 
 ### Verbleibende Risiken
@@ -26,11 +27,17 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 - Der Weg zwischen Browser und API ist nur auf diesem Computer (`127.0.0.1`) unverschlüsselt. Für einen Betrieb im Internet reicht dieser Aufbau nicht: Er braucht mindestens HTTPS, eine Sicherheitsprüfung und Regeln für den Umgang mit Daten Minderjähriger.
 - Die Roadmap sieht Lyceum bisher „ohne Passwortsammlung“ vor. Dieser Weg weicht auf Entscheidung des Projektinitiators davon ab. Das Team muss dem vor einer Übernahme zustimmen.
 
+### Erlaubnis und Ende einer Lesung
+
+- Vor jeder Anmeldung wird angegeben, wer die Lesung erlaubt (Erziehungsberechtigte oder ab 18 die Person selbst) und dass die Schule zugestimmt hat. `portal_access` speichert Person, Textfassung (`PORTAL_TERMS`) und Zeitpunkt.
+- `begin_portal_reading` vergibt dabei eine Nummer. `deliver_portal_batch` nimmt eine echte Lesung nur mit der aktuellen Nummer an. Trennen, Verwerfen oder eine neue Anmeldung beenden sie. Ein Programm, das noch läuft, kann danach nichts mehr speichern.
+- „Descartar esta leitura“ und „Desconectar“ löschen eine nie bestätigte Lesung. Bestätigte Noten bleiben. Vergessene Lesungen verschwinden nach sieben Tagen mit der nächsten Lieferung.
+
 ### Wem das Boletim gehört
 
 - Der Schülercode steht in der Adresse des Boletims. Gespeichert wird nur ein gesalzener Fingerabdruck davon, angezeigt werden die letzten drei Zeichen.
 - Mit der ersten bestätigten Übernahme gehört das Konto zu diesem Schüler. Das Boletim eines anderen Schülers wird danach abgelehnt, auch wenn Fächer gelöscht wurden.
-- Fehlt der Code in der Adresse, wird nichts gespeichert. Das Format ist am echten Portal noch zu bestätigen.
+- Fehlt der Code in der Adresse oder kommen Boletins von zwei Schülern an, wird nichts gespeichert. Das Format ist am echten Portal noch zu bestätigen.
 
 ### Lesen
 

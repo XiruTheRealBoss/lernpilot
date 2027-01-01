@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { periodRecord, subjectRecord } from '../../src/shared/contracts/grading.ts';
-import { portalImportResult, portalNotice, portalPreview, type ConfirmPortalImport, type PortalImportResult,
+import { portalImportResult, portalNotice, portalPreview, type ConfirmPortalImport, type PortalConsent, type PortalImportResult,
   type PortalPreview, type PortalPreviewGrade } from '../../src/shared/contracts/portal-import.ts';
 import { portalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
+import { uuidSchema } from '../../src/shared/contracts/core.ts';
 import { ApiError, LIMIT_CODE, limitReached, unauthenticated, unavailable } from '../errors.ts';
 import type { ProviderSession } from '../types.ts';
 import { comparable } from './lyceum-format.ts';
@@ -23,6 +24,10 @@ export type PortalSnapshot = z.input<typeof snapshotSchema>;
 export interface PortalGateway {
   preview(session: ProviderSession): Promise<PortalPreview | null>;
   confirm(session: ProviderSession, input: ConfirmPortalImport): Promise<PortalImportResult>;
+  /** Records who allowed it and gives the number the reading has to deliver with. */
+  begin(session: ProviderSession, consent: PortalConsent): Promise<string>;
+  /** Ends that number and forgets a reading that was never confirmed. */
+  discard(session: ProviderSession): Promise<void>;
 }
 
 /** Pure comparison of the stored reading with the account. The database applies the same exclusions on confirmation. */
@@ -111,6 +116,15 @@ export function createPortalGateway(client: (session: ProviderSession) => Supaba
       const result = portalImportResult.safeParse(data);
       if (!result.success) throw unavailable();
       return result.data;
+    },
+    async begin(session, consent) {
+      const { data, error } = await client(session).rpc('begin_portal_reading', { p_allowed_by: consent.allowedBy, p_terms_version: consent.terms });
+      if (error) dbError(error);
+      return uuidSchema.parse(data);
+    },
+    async discard(session) {
+      const { error } = await client(session).rpc('discard_portal_import');
+      if (error) dbError(error);
     },
   };
 }

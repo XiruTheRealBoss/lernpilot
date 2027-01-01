@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { connectionName, isReadable, localReadingOptions, LYCEUM_PORTAL, maskedStudent, onlyPortal, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
+import { connectionName, isReadable, localReadingOptions, LyceumCapture, LYCEUM_PORTAL, maskedPath, studentIn, maskedStudent, onlyPortal, openLyceum, type LyceumWindow } from '../server/grading/lyceum-reader.ts';
 import { inventedPortal, inventedSignIn, type InventedPortal } from '../tests/fixtures/lyceum-portal.ts';
 
 test.skip(({ isMobile }) => isMobile, 'One browser is enough.');
@@ -84,6 +84,36 @@ test('ignores other hosts, sign-in and other portal data', () => {
   for (const address of [LYCEUM_PORTAL + 'auth', LYCEUM_PORTAL + path + 'avisos', `https://example.test/aluno/${path}boletim`]) {
     expect(isReadable(LYCEUM_PORTAL, 'GET', address)).toBe(false);
   }
+});
+
+test('changes nothing at the portal once signed in and opens no direct connection', async ({ browser }) => {
+  await withPortal({ changes: true }, portal => openLyceum(browser, { portal }), async (lyceum, requests) => {
+    await lyceum.signIn(inventedSignIn);
+    expect((await lyceum.read()).student()).toBe('2');
+    expect(requests.filter(request => request.includes('/apix/mudar'))).toEqual([]);
+    expect(requests).toContain('GET /aluno/apix/webrtc/undefinedundefined');
+    expect(requests.filter(request => request.startsWith('POST'))).toEqual(['POST /aluno/auth']);
+  });
+});
+
+test('knows whose data an address carries and never mixes two students', () => {
+  const code = (path: string) => studentIn(new URL(LYCEUM_PORTAL + path).pathname);
+  expect(code('apix/pessoas/9/alunos/RA1/boletim')).toBe('RA1');
+  expect(code('apix/api/rest/alunos/RA1/pessoa/9/disciplinasBoletim')).toBe('RA1');
+  expect(code('apix/api/rest/alunos/codPessoa/9/codAluno/RA1/boletim')).toBe('RA1');
+  expect(code('apix/api/rest/Prova/aluno/RA1/disciplina/F/provasBoletim')).toBe('RA1');
+  for (const path of ['apix/alunos/codPessoa/9/boletim', 'apix/pessoas/9/boletim', 'apix/alunos/RA1/codAluno/RA2/boletim', 'apix/alunos//boletim', 'apix/alunos/%E0/boletim']) expect(code(path)).toBeNull();
+  const report = (mark: number) => [{ nomeDisciplina: 'Física', codDisciplina: 'F', provas: [{ codigoProva: 'P1_1', nota: mark }] }];
+  const at = (path: string) => `https://portal.example.test/aluno/apix/${path}`;
+  const capture = new LyceumCapture();
+  capture.add(at('Prova/aluno/RA2/disciplina/F/turma/3/provasBoletim'), [{ codProva: 'P1_1', dataProva: '01/01/2027' }]);
+  capture.add(at('pessoas/9/alunos/RA1/boletim'), report(5));
+  expect([capture.student(), capture.report()!.provas]).toEqual(['RA1', []]);
+  capture.add(at('Prova/aluno/RA1/disciplina/F/turma/3/provasBoletim'), [{ codProva: 'P1_1', dataProva: '02/02/2027' }]);
+  expect(JSON.stringify(capture.report()!.provas)).toContain('02/02/2027');
+  capture.add(at('pessoas/9/alunos/RA2/boletim'), report(9));
+  expect([capture.student(), capture.report()]).toEqual([null, null]);
+  expect(maskedPath(LYCEUM_PORTAL, 'GET', `${LYCEUM_PORTAL}apix/api/rest/alunos/codPessoa/joao/codAluno/maria/boletim`)).not.toMatch(/joao|maria/);
 });
 
 test('talks to the portal only, whatever its page asks for', async ({ browser }) => {

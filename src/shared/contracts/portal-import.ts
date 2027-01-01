@@ -64,8 +64,13 @@ export const portalConnection = z.discriminatedUnion('state', [
     reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'other_student', 'database', 'stopped']) }),
 ]);
 export type PortalConnection = z.infer<typeof portalConnection>;
+/** Version of the text the student or guardian agrees to before a reading. Change it with the text. */
+export const PORTAL_TERMS = '2026-12-31';
+/** Who allows the reading. Stored with the date, unlike the sign-in. */
+export const portalConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(PORTAL_TERMS) });
+export type PortalConsent = z.infer<typeof portalConsent>;
 /** Used once to sign in to the portal. Never stored, logged or sent back. */
-export const portalSignIn = z.strictObject({ username: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) });
+export const portalSignIn = z.strictObject({ username: z.string().trim().min(1).max(200), password: z.string().min(1).max(200), consent: portalConsent });
 export type PortalSignIn = z.infer<typeof portalSignIn>;
 /** Either sign in, or read again with the portal session that is already open. */
 export const startPortalConnection = z.union([portalSignIn, z.strictObject({ dates: z.boolean() })]);

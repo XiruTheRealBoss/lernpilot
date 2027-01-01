@@ -124,7 +124,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
           </div>
         )}
         {unsaved && <p role="alert" className="mx-4 mb-3 rounded-card border border-borda bg-card p-3 text-sm text-texto">{t('Não deu para salvar neste navegador. O que você mudou agora some quando esta página fechar ou recarregar.')}</p>}
-        <main id={contentId} tabIndex={-1} className="lp-design-content">
+        <main id={contentId} tabIndex={-1} className={mode === 'account' ? 'lp-design-content lp-design-account' : 'lp-design-content'}>
           {current && current.pages.length > 1 && (
             <nav aria-label={current.label} className="lp-design-subnav">
               {current.pages.map((page) => (

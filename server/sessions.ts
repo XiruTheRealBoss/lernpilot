@@ -3,6 +3,8 @@ import type { ProviderSession } from './types.ts';
 import { ApiError, unauthenticated } from './errors.ts';
 
 export const SESSION_COOKIE = 'lp_local_session';
+/** One account cannot take the places of everybody else. */
+const MAX_PER_ACCOUNT = 5;
 const token = () => randomBytes(32).toString('base64url');
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -62,6 +64,14 @@ export class SessionStore {
     return entry;
   }
 
+  /** Signed-in sessions of an account beyond the newest five. They end here; the caller ends them at the provider. */
+  dropOldest(id: string): LocalSession[] {
+    const own = [...this.entries.values()].filter(entry => entry.provider?.user.id === id && !this.expired(entry));
+    const old = own.slice(0, Math.max(0, own.length - MAX_PER_ACCOUNT));
+    for (const entry of old) this.entries.delete(entry.key);
+    return old;
+  }
+
   isActive(session: LocalSession): boolean {
     return this.entries.get(session.key) === session && !this.expired(session);
   }
@@ -94,9 +104,10 @@ export function csrfMatches(expected: string, supplied: string | string[] | unde
   return candidate.length === known.length && timingSafeEqual(known, candidate);
 }
 
-export function sessionCookie(value: string, clear = false): string {
+export function sessionCookie(value: string): string {
   // Secure is intentionally unavailable on this loopback-only HTTP test server.
   // A production deployment must use HTTPS and a separately reviewed cookie/session configuration.
   // Without an age it ends with the browser: school computers are shared.
-  return `${SESSION_COOKIE}=${value}; Path=/api/v1; HttpOnly; SameSite=Strict${clear ? '; Max-Age=0' : ''}`;
+  // Never cleared: a late answer to a sign-out would take the cookie of who signed in meanwhile. Its session is gone anyway.
+  return `${SESSION_COOKIE}=${value}; Path=/api/v1; HttpOnly; SameSite=Strict`;
 }

@@ -37,6 +37,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
         response.status === 429 ? t('Muitas tentativas. Aguarde antes de tentar novamente.') :
           code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :
           code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
+          code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não foi possível concluir a solicitação.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
@@ -60,6 +61,14 @@ export const accountClient = {
   async logout(expectedUserId: string) { await request('/auth/logout', z.object({ loggedOut: z.literal(true) }), 'POST', {}, expectedUserId); csrfToken = undefined; },
   async exportData(password: string, expectedUserId: string) { return (await request('/account/export', z.object({ export: z.record(z.string(), z.unknown()) }), 'POST', { password }, expectedUserId)).export; },
   async deleteAccount(password: string, expectedUserId: string) { await request('/account', z.object({ deleted: z.literal(true) }), 'DELETE', { password, confirm: true }, expectedUserId); csrfToken = undefined; },
+  /** False when the password changed but the login service did not confirm the end of the sign-ins on other devices. */
+  async changePassword(password: string, newPassword: string, expectedUserId: string) {
+    try { await request('/account/password', z.object({ changed: z.literal(true) }), 'POST', { password, newPassword }, expectedUserId); } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 'LOGOUT_REVOCATION_UNCONFIRMED') return false;
+      throw failure;
+    }
+    return true;
+  },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title }, expectedUserId)).task; },
   async complete(id: string, completedAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { completedAt }, expectedUserId)).task; },

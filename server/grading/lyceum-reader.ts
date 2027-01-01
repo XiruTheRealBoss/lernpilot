@@ -13,6 +13,21 @@ const REPORT = /\/(?:boletim|disciplinasBoletim)$/;
 /** Only the student's own data proves the sign-in. The sign-in page itself loads other apix data. */
 const SIGNED_IN = /^apix\/(?:api\/rest\/alunos|pessoas)\//;
 const EVALUATIONS = /\/disciplina\/([^/]+)\/.*\/provasBoletim$/;
+/** Largest answer that is read. A whole school year of grades is far smaller. */
+const MAX_ANSWER = 5_000_000;
+
+/**
+ * Whose data an address of the portal carries: ".../alunos/<code>/...", ".../aluno/<code>/..." or
+ * ".../alunos/codPessoa/<person>/codAluno/<code>/...". Null when it names nobody, or more than one.
+ */
+export function studentIn(pathname: string): string | null {
+  // The portal itself lives under "/aluno/".
+  const parts = pathname.replace(/^.*\/apix\//, '').split('/');
+  const named = parts.flatMap((part, index) => /^(?:alunos?|codAluno)$/i.test(part) ? [parts[index + 1] ?? ''] : [])
+    .filter(code => !/^(?:codPessoa|codAluno|pessoas?|user)$/i.test(code));
+  if (!named[0] || new Set(named).size !== 1) return null;
+  try { const code = decodeURIComponent(named[0]); return code.length <= 60 ? code : null; } catch { return null; }
+}
 
 export function isReadable(portal: string, method: string, address: string): boolean {
   const url = new URL(address);
@@ -24,7 +39,7 @@ export function isReadable(portal: string, method: string, address: string): boo
 /** Names of the fields without any value, to compare the real format with our assumption. */
 export function fieldNames(value: unknown, depth = 0): unknown {
   if (Array.isArray(value)) return value.length ? [fieldNames(value[0], depth + 1)] : [];
-  if (isObject(value)) return depth > 6 ? '…' : Object.fromEntries(Object.entries(value).map(([key, item]) => [/^\w{1,40}$/.test(key) ? key : '#', fieldNames(item, depth + 1)]));
+  if (isObject(value)) return depth > 6 ? '…' : Object.fromEntries(Object.entries(value).map(([key, item]) => [/^[A-Za-z_]{1,40}\d?$/.test(key) ? key : '#', fieldNames(item, depth + 1)]));
   return value === null ? 'null' : typeof value;
 }
 
@@ -35,12 +50,13 @@ export function maskedPath(portal: string, method: string, address: string): str
   if (method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}apix/`)) return null;
   // What follows a person's own address may be a login made of letters only.
   return url.pathname.slice(base.pathname.length).split('/')
-    .map((part, index, all) => /^[A-Za-z-]{1,40}$/.test(part) && !/^(?:alunos?|pessoas?|usuarios?)$/i.test(all[index - 1] ?? '') ? part : '#').join('/');
+    .map((part, index, all) => /^[A-Za-z-]{1,40}$/.test(part) && !/^(?:alunos?|pessoas?|usuarios?|users?|login|matricula|cod\w+)$/i.test(all[index - 1] ?? '') ? part : '#').join('/');
 }
 
 /** Keeps what the portal itself sent to the student's window, in memory only. */
 export class LyceumCapture {
   private reports: { student: string | null; body: unknown }[] = [];
+  /** By student and subject: two students of one login can have the same subject. */
   private evaluations = new Map<string, Raw[]>();
   /** Masked addresses only, to find out where the portal keeps the test dates. */
   readonly paths = new Set<string>();
@@ -56,23 +72,27 @@ export class LyceumCapture {
   add(address: string, body: unknown): void {
     const { pathname } = new URL(address);
     const evaluation = EVALUATIONS.exec(pathname);
-    if (evaluation) this.evaluations.set(decodeURIComponent(evaluation[1]), rows(body));
-    else if (REPORT.test(pathname)) this.reports.push({ student: decodeURIComponent(/\/alunos\/([^/]{1,60})\//.exec(pathname)?.[1] ?? '') || null, body });
+    const student = studentIn(pathname);
+    if (evaluation) { if (student) this.evaluations.set(JSON.stringify([student, decodeURIComponent(evaluation[1])]), rows(body)); }
+    else if (REPORT.test(pathname)) this.reports.push({ student, body });
   }
   hasReport(): boolean { return this.report() !== null; }
   /** Several requests look like a report card. The newest one that lists the most tests is used. */
   private best() {
     const tests = (body: unknown) => rows(body).reduce((sum, row) => sum + (row.nomeDisciplina ? rows(row.provas).length : 0), 0);
+    // Report cards of two students in one window: nobody can tell which one was meant.
+    if (new Set(this.reports.filter(item => tests(item.body) > 0).map(item => item.student)).size > 1) return null;
     return this.reports.reduce<{ student: string | null; body: unknown } | null>((best, item) =>
       tests(item.body) > 0 && tests(item.body) >= tests(best?.body) ? item : best, null);
   }
   /** Whose report card it is: the code in its own address. One portal login can hold several students. */
   student(): string | null { return this.best()?.student ?? null; }
   report(): LyceumReport | null {
-    const boletim = this.best()?.body;
-    if (!boletim) return null;
+    const best = this.best();
+    if (!best) return null;
+    const { body: boletim, student } = best;
     const provas = rows(boletim).flatMap(row => {
-      const items = this.evaluations.get(String(row.codDisciplina ?? rows(row.provas)[0]?.codDisciplina ?? ''));
+      const items = this.evaluations.get(JSON.stringify([student, String(row.codDisciplina ?? rows(row.provas)[0]?.codDisciplina ?? '')]));
       return items ? [{ subject: String(row.nomeDisciplina), items }] : [];
     });
     return { boletim, provas };
@@ -178,12 +198,19 @@ function refusal(status: number): LyceumFailureReason | null {
  */
 export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, signInTime = 25_000, readTime = 45_000 }: LyceumOptionsForWindow = {}): Promise<LyceumWindow> {
   const home = new URL(portal);
+  let capture = new LyceumCapture();
   const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, acceptDownloads: false, serviceWorkers: 'block' });
   // The page that sees the password talks to the portal and to nobody else.
-  await context.route(url => url.origin !== home.origin, route => route.abort());
+  // Once signed in it is only read: nothing is answered, sent or changed there, whatever a click sets off.
+  await context.route(() => true, route => {
+    const request = route.request();
+    const elsewhere = new URL(request.url()).origin !== home.origin;
+    return elsewhere || (capture.signedInAt !== null && !['GET', 'HEAD'].includes(request.method())) ? route.abort() : route.continue();
+  });
+  // A direct connection between browsers would pass by both rules.
+  await context.addInitScript(() => { for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) Reflect.deleteProperty(window, name); });
   await context.routeWebSocket(url => url.host !== home.host, socket => { void socket.close(); });
   const page = await context.newPage();
-  let capture = new LyceumCapture();
   let submitted = false;
   let refused: LyceumFailureReason | null = null;
   const pending = new Set<Promise<void>>();
@@ -195,7 +222,11 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
     if (path) target.paths.add(path);
     if (submitted && path && SIGNED_IN.test(path) && response.ok()) target.signedInAt ??= Date.now();
     if (!response.ok() || !isReadable(portal, method, response.url())) return;
-    try { target.add(response.url(), await response.json()); } catch { /* Not JSON, or the window was closed. */ }
+    if (Number(response.headers()['content-length'] ?? 0) > MAX_ANSWER) return;
+    try {
+      const body = await response.body();
+      if (body.length <= MAX_ANSWER) target.add(response.url(), JSON.parse(body.toString('utf8')));
+    } catch { /* Not JSON, or the window was closed. */ }
   };
   context.on('response', response => {
     const reading = listen(response, capture);

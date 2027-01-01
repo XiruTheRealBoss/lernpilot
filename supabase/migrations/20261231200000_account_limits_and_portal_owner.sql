@@ -20,9 +20,54 @@ revoke all on function private.bind_portal_student() from public, anon, authenti
 create trigger bind_portal_student after insert on public.portal_links
   for each row execute function private.bind_portal_student();
 
--- Same as before, except for the end: a reading of another student replaces one that was never
+-- Who allowed the reading, and the one reading that may still deliver. A new sign-in or "disconnect" changes
+-- the number, so a program that is still finishing cannot put back what the student has just thrown away.
+create table public.portal_access (
+  owner_id uuid primary key references auth.users(id) on delete cascade,
+  allowed_by text not null check (allowed_by in ('guardian', 'adult')),
+  terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  allowed_at timestamptz not null default now(),
+  run uuid
+);
+alter table public.portal_access enable row level security;
+revoke all on public.portal_access from public, anon, authenticated, service_role;
+grant select on public.portal_access to authenticated;
+create policy portal_access_own on public.portal_access for select to authenticated
+  using (owner_id = (select auth.uid()) and (select private.has_active_session()));
+
+create function public.begin_portal_reading(p_allowed_by text, p_terms_version text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select auth.uid()); v_run uuid := gen_random_uuid();
+begin
+  if v_owner is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  insert into public.portal_access as a (owner_id, allowed_by, terms_version, run) values (v_owner, p_allowed_by, p_terms_version, v_run)
+  on conflict (owner_id) do update set allowed_by = excluded.allowed_by, terms_version = excluded.terms_version,
+    allowed_at = now(), run = excluded.run;
+  return v_run;
+end;
+$$;
+
+-- "This is not mine": forgets a reading that was never confirmed. Confirmed grades stay.
+create function public.discard_portal_import() returns void language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select auth.uid());
+begin
+  if v_owner is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  -- First the number: this waits for a delivery under way, and none can follow.
+  update public.portal_access set run = null where owner_id = v_owner;
+  delete from public.portal_deliveries where owner_id = v_owner and not bound;
+end;
+$$;
+revoke all on function public.begin_portal_reading(text, text), public.discard_portal_import() from public, anon, authenticated, service_role;
+grant execute on function public.begin_portal_reading(text, text), public.discard_portal_import() to authenticated;
+
+-- Same as before, except for the start (only the reading that was begun last may deliver) and the end: a reading of another student replaces one that was never
 -- confirmed, and is refused with its own code afterwards. The row lock puts it in line with a confirmation.
-create or replace function public.deliver_portal_batch(p_owner uuid, p_batch jsonb, p_notices jsonb default '[]'::jsonb)
+drop function public.deliver_portal_batch(uuid, jsonb, jsonb);
+create function public.deliver_portal_batch(p_owner uuid, p_batch jsonb, p_notices jsonb default '[]'::jsonb, p_run uuid default null)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   if p_batch->>'schemaVersion' is distinct from '1'
@@ -39,6 +84,13 @@ begin
   ) or exists (
     select 1 from jsonb_array_elements(p_batch->'grades') g group by g->>'externalId' having count(*) > 1
   ) then raise exception using errcode = '22023', message = 'Unsupported portal grade'; end if;
+  if p_batch->>'connection' not like 'fixture-%' then
+    perform 1 from public.portal_access a where a.owner_id = p_owner and a.run = p_run for share;
+    if not found then raise exception using errcode = '55000', message = 'Portal reading was ended'; end if;
+  end if;
+  -- Readings nobody confirmed do not stay for ever.
+  delete from public.portal_deliveries where owner_id in (select d.owner_id from public.portal_deliveries d
+    where not d.bound and d.received_at < now() - interval '7 days' and d.owner_id <> p_owner for update skip locked);
   insert into public.portal_deliveries as d (owner_id, connection, revision, batch, notices)
   values (p_owner, p_batch->>'connection', (p_batch->>'revision')::integer, p_batch, p_notices)
   on conflict (owner_id) do update
@@ -53,6 +105,8 @@ begin
   return false;
 end;
 $$;
+revoke all on function public.deliver_portal_batch(uuid, jsonb, jsonb, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.deliver_portal_batch(uuid, jsonb, jsonb, uuid) to service_role;
 
 -- The older checks measured the trimmed text only, so spaces could make a name of any size.
 -- "not valid": rows saved before keep working, every new or changed one is checked.
@@ -142,7 +196,7 @@ begin
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   foreach v_table in array array['subjects', 'school_periods', 'grade_entries', 'grading_profiles', 'grade_targets', 'tasks',
-    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links'] loop
+    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links', 'portal_access'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from public.%I t where t.owner_id = $1', v_table)
       into v_rows using (select auth.uid());
     v_result := v_result || jsonb_build_object(v_table, v_rows);

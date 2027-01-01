@@ -10,7 +10,7 @@ const readerMessage = z.discriminatedUnion('state', [
   z.strictObject({ state: z.literal('read'), grades: z.number().int().min(0), undated: z.number().int().min(0),
     seconds: z.number().min(0).nullable(), changed: z.boolean(), student: z.string().max(8) }),
   z.strictObject({ state: z.literal('failed'),
-    reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'other_student', 'database']) }),
+    reason: z.enum(['browser', 'portal', 'rejected', 'blocked', 'not_signed_in', 'expired', 'no_report', 'no_grades', 'other_student', 'database', 'stopped']) }),
 ]);
 export type ReaderMessage = z.infer<typeof readerMessage>;
 export const readerCommand = z.discriminatedUnion('type', [
@@ -22,16 +22,18 @@ export type ReaderCommand = z.infer<typeof readerCommand>;
 
 export interface LyceumConnection {
   status(owner: string): PortalConnection;
-  /** alive: whether the LernPilot session that signed in still exists. */
-  signIn(owner: string, credentials: PortalSignIn, alive: () => boolean): PortalConnection;
+  /** alive: whether the LernPilot session that signed in still exists. begin: asks the database for the number of this reading. */
+  signIn(owner: string, credentials: Pick<PortalSignIn, 'username' | 'password'>, alive: () => boolean, begin: () => Promise<string>): Promise<PortalConnection>;
   refresh(owner: string, dates: boolean): PortalConnection;
   cancel(owner: string): PortalConnection;
+  /** Ends the readings whose LernPilot session is over. */
+  prune(): void;
   close(): void;
 }
-interface Run { status: PortalConnection; child: ChildProcess; alive: () => boolean; checkedAt: number; open: boolean }
+interface Run { status: PortalConnection; child?: ChildProcess; alive: () => boolean; checkedAt: number; open: boolean }
 
-const launchReader = (owner: string): ChildProcess =>
-  fork(fileURLToPath(new URL('../../scripts/read-lyceum.ts', import.meta.url)), [owner], { windowsHide: true });
+const launchReader = (owner: string, reading: string): ChildProcess =>
+  fork(fileURLToPath(new URL('../../scripts/read-lyceum.ts', import.meta.url)), [owner, reading], { windowsHide: true });
 const MAX_OPEN = 5;
 /** Sign-ins per LernPilot account and per school login before a pause, so that the school does not lock the student out. */
 const MAX_TRIES = 3;
@@ -47,13 +49,15 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
   const tries = new Map<string, number[]>();
   // Known only to this process: no school login is kept.
   const secret = randomBytes(32);
-  const tell = (child: ChildProcess, command: ReaderCommand) => { if (child.connected) child.send(command, () => undefined); };
+  const tell = (child: ChildProcess | undefined, command: ReaderCommand) => { if (child?.connected) child.send(command, () => undefined); };
   const end = (run: Run) => {
     if (!run.open) return;
     run.open = false;
+    const { child } = run;
+    if (!child) return;
     // The program closes its browser first. Killing it is only the fallback.
-    tell(run.child, { type: 'stop' });
-    setTimeout(() => { if (run.child.exitCode === null) run.child.kill(); }, killAfter).unref();
+    tell(child, { type: 'stop' });
+    setTimeout(() => { if (child.exitCode === null) child.kill(); }, killAfter).unref();
   };
   const cancel = (owner: string) => {
     const run = runs.get(owner);
@@ -65,17 +69,16 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
     if (run.open && run.status.state === 'connected') { run.status = { state: 'reading' }; tell(run.child, { type: 'read', dates }); }
     return run.status;
   };
+  const prune = () => { for (const [owner, run] of runs) if (!run.alive()) cancel(owner); };
   const watch = setInterval(() => {
-    for (const [owner, run] of runs) {
-      if (!run.alive()) cancel(owner);
-      else if (now() - run.checkedAt >= refreshEvery) read(run, false);
-    }
+    prune();
+    for (const run of runs.values()) if (now() - run.checkedAt >= refreshEvery) read(run, false);
   }, Math.min(refreshEvery, 15_000));
   watch.unref();
 
   return {
     status: owner => runs.get(owner)?.status ?? idle,
-    signIn(owner, { username, password }, alive) {
+    async signIn(owner, { username, password }, alive, begin) {
       const previous = runs.get(owner);
       if (previous?.open && previous.status.state !== 'connected') return previous.status;
       cancel(owner);
@@ -93,10 +96,19 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
         counted = false;
         for (const key of keys) { const list = [...recent(key)]; list.splice(list.indexOf(at), 1); tries.set(key, list); }
       };
-      const child = launch(owner);
-      const run: Run = { status: { state: 'signing_in' }, child, alive, checkedAt: now(), open: true };
+      const run: Run = { status: { state: 'signing_in' }, alive, checkedAt: now(), open: true };
       let changedAt = new Date(now()).toISOString();
       runs.set(owner, run);
+      let reading: string;
+      try { reading = await begin(); } catch (error) {
+        giveBack();
+        if (runs.get(owner) === run) cancel(owner);
+        throw error;
+      }
+      // Cancelled, or signed out, while the database was answering: the password goes nowhere.
+      if (!run.open || !alive()) { giveBack(); if (runs.get(owner) === run) cancel(owner); return idle; }
+      const child = launch(owner, reading);
+      run.child = child;
       const ended = () => { if (run.open) { run.open = false; run.status = { state: 'failed', reason: 'stopped' }; } };
       child.on('message', message => {
         const parsed = readerMessage.safeParse(message);
@@ -124,6 +136,7 @@ export function createLyceumConnection({ launch = launchReader, killAfter = 5_00
       return read(run, dates);
     },
     cancel,
+    prune,
     close() { clearInterval(watch); for (const owner of [...runs.keys()]) cancel(owner); },
   };
 }

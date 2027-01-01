@@ -8,6 +8,7 @@ import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
 import { ExamsPage } from '../exams/ExamsPage';
 import { PortalImportPage } from '../grades/PortalImportPage';
+import { t } from '../../i18n';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
 const accountNavigation: readonly DesignSection[] = [
@@ -33,9 +34,16 @@ function linkedPage(event: MouseEvent) {
   const url = new URL(link.href);
   return url.origin === window.location.origin && !url.hash && pageAt(url.pathname) ? url.pathname : undefined;
 }
-const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
-const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
-const notSignedOut = 'Você ainda não saiu: o servidor não respondeu. Não deixe este computador assim. Tente sair de novo.';
+const accountChanged = t('A conta mudou em outra aba. Entre novamente para continuar.');
+const signedOutElsewhere = t('A sessão foi encerrada em outra aba. Entre novamente para continuar.');
+const leavingElsewhere = t('Saindo em outra aba… Espere terminar antes de deixar este computador.');
+const notSignedOut = t('Você ainda não saiu: o servidor não respondeu. Não deixe este computador assim. Tente sair de novo.');
+/** A sign-out the server has not confirmed. Outlives a reload or a closed window, without saying whose it is. */
+const LEAVING = 'lernpilot:saindo';
+const leavingMark = () => { try { return localStorage.getItem(LEAVING) !== null; } catch { return false; } };
+const markLeaving = (pending: boolean) => { try { if (pending) localStorage.setItem(LEAVING, '1'); else localStorage.removeItem(LEAVING); } catch { /* only this window knows, then */ } };
+/** The server ends an unused session after this time. A page without an answer for so long shows nothing private any more. */
+const UNCONFIRMED = 30 * 60_000;
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
 export default function LocalAccountApp({
@@ -59,6 +67,7 @@ export default function LocalAccountApp({
   // Set when the session check has just delivered the tasks for the page on screen.
   const tasksFresh = useRef(false);
   const identity = useRef<AccountUser | null>(null);
+  const confirmedAt = useRef(0);
   // Protected content stays hidden while locked; it is unlocked only after the server confirms the same identity.
   const [locked, setLocked] = useState(false);
   const lockedRef = useRef(false);
@@ -94,14 +103,23 @@ export default function LocalAccountApp({
       if (current.id !== previous.id) {
         clearAccount(); setError(accountChanged); signal.current?.publish('changed'); return;
       }
+      confirmedAt.current = Date.now();
       if (lockedRef.current) { lockedRef.current = false; setLocked(false); setError(''); }
-    }).catch((failure: unknown) => { if (expectedGeneration === generation.current) handleError(failure); });
-  }, [clearAccount, handleError]);
+    }).catch((failure: unknown) => {
+      if (expectedGeneration !== generation.current) return;
+      handleError(failure);
+      if (Date.now() - confirmedAt.current > UNCONFIRMED) lock();
+    });
+  }, [clearAccount, handleError, lock]);
+  useEffect(() => { if (user) confirmedAt.current = Date.now(); }, [user]);
   const receiveSignal = useCallback((kind: SessionSignalKind) => {
     const previous = identity.current ?? signalPrevious.current;
     clearAccount();
     signalPrevious.current = kind === 'signed-out' ? null : previous;
-    if (kind === 'signed-out') { if (previous) setError(signedOutElsewhere); return; }
+    if (kind === 'signed-out') {
+      setError(old => previous || old === leavingElsewhere ? leavingMark() ? leavingElsewhere : signedOutElsewhere : old);
+      return;
+    }
     // The message is not proof of anything: show protected data only after the server confirms an identity.
     const expectedGeneration = generation.current;
     setLoading(true);
@@ -131,11 +149,16 @@ export default function LocalAccountApp({
     const expectedGeneration = generation.current;
     const initialize = async () => {
       try {
+        const pending = leavingMark();
+        if (pending) setLeaving('');
         const current = await accountClient.me();
+        // Whoever asked to leave before the page was closed leaves now, before anything is shown.
+        if (pending) { if (active) logoutRef.current(current.id); return; }
         const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
         if (active && expectedGeneration === generation.current) { identity.current = current; tasksFresh.current = owned !== null; setUser(current); setTasks(owned); }
       } catch (failure) {
-        if (active && expectedGeneration === generation.current && !(failure instanceof ApiError && failure.status === 401)) handleError(failure);
+        if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); if (active) setLeaving(undefined); return; }
+        if (active && expectedGeneration === generation.current) handleError(failure);
       } finally { if (active && expectedGeneration === generation.current) setLoading(false); }
     };
     void initialize();
@@ -217,6 +240,7 @@ export default function LocalAccountApp({
     event.preventDefault();
     void action(async (active) => {
       const current = await accountClient.authenticate(mode, email, password);
+      markLeaving(false);
       signal.current?.publish('changed');
       if (!active()) return;
       signalPrevious.current = null;
@@ -233,23 +257,31 @@ export default function LocalAccountApp({
   }
   const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
   const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
-  function logout() {
-    const expectedUserId = identity.current?.id ?? leaving;
+  function logout(known?: string) {
+    const expectedUserId = known ?? identity.current?.id ?? leaving;
     clearAccount(); signalPrevious.current = null;
+    if (expectedUserId === undefined) return;
+    markLeaving(true);
     signal.current?.publish('signed-out');
-    if (expectedUserId) void action(async () => {
-      try { await accountClient.logout(expectedUserId); } catch (failure) {
+    const left = () => { markLeaving(false); setLeaving(undefined); signal.current?.publish('signed-out'); };
+    void action(async () => {
+      try {
+        // After a reload only the server knows whose session is left.
+        await accountClient.logout(expectedUserId || (await accountClient.me()).id);
+      } catch (failure) {
         const code = failure instanceof ApiError ? failure.code : '';
         // The server has already ended this session; only the login service did not answer.
-        if (code === 'LOGOUT_REVOCATION_UNCONFIRMED') { setLeaving(undefined); setError('Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.'); return; }
+        if (code === 'LOGOUT_REVOCATION_UNCONFIRMED') { left(); setError(t('Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.')); return; }
         // Refused as expired or changed: ask who is signed in, which also renews the protection code.
         const current = sessionInvalid(failure) || code === 'CSRF_DENIED'
           ? await accountClient.me().catch((next: unknown) => sessionInvalid(next) ? null : undefined) : undefined;
         if (current === undefined || current?.id === expectedUserId) { setLeaving(expectedUserId); setError(notSignedOut); return; }
       }
-      setLeaving(undefined);
+      left();
     }, false);
   }
+  const logoutRef = useRef(logout);
+  logoutRef.current = logout;
   if (user && !loading && locked) return (
     <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account">
       <section aria-label="Verificação de sessão" className="lp-protected-card space-y-4">
@@ -257,7 +289,7 @@ export default function LocalAccountApp({
         {error && <p role="alert" className="lp-account-error">{error}</p>}
         <div className="flex flex-wrap gap-3">
           <button className={button} onClick={confirmSession}>Tentar novamente</button>
-          <button className={button} onClick={logout}>Sair</button>
+          <button className={button} onClick={() => logout()}>Sair</button>
         </div>
       </section>
     </DesignShell>
@@ -265,22 +297,22 @@ export default function LocalAccountApp({
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <GradeCenter key={user.id} user={user} onError={handleError} onLogout={logout} />
+        <GradeCenter key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <ExamsPage key={user.id} user={user} onError={handleError} onLogout={logout} />
+        <ExamsPage key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'importar') return (
       <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <PortalImportPage key={user.id} user={user} onError={handleError} onLogout={logout} />
+        <PortalImportPage key={user.id} user={user} onError={handleError} onLogout={() => logout()} />
       </DesignShell>
     );
     if (page === 'progresso') return (
       <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={logout} />
+        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={handleError} onLogout={() => logout()} />
           : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">Carregando…</p>}
       </DesignShell>
     );
@@ -292,7 +324,7 @@ export default function LocalAccountApp({
           <section aria-label="Área protegida" className="lp-protected-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="min-w-0 break-all">Conta fictícia: <strong>{user.email}</strong></p>
-              <button disabled={busy} className={button} onClick={logout}>Sair</button>
+              <button disabled={busy} className={button} onClick={() => logout()}>Sair</button>
             </div>
             <form onSubmit={createTask} className="space-y-2">
               <label htmlFor="task-title">Título fictício</label>
@@ -318,9 +350,9 @@ export default function LocalAccountApp({
               </li>)}
             </ul>
           </section>
-          <AccountData owner={user.id} onError={handleError} onDeleted={() => {
+          <AccountData owner={user.id} onError={handleError} onEnded={(message) => {
             clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
-            setError('A conta e os dados dela foram apagados.');
+            setError(message);
           }} />
           <p className="text-sm">Somente dados fictícios.</p>
           <a href="/?demo">Abrir demonstração offline separada</a>
@@ -328,12 +360,12 @@ export default function LocalAccountApp({
       </DesignShell>
     );
   }
-  if (leaving) return (
+  if (leaving !== undefined && !loading) return (
     <main className="mx-auto max-w-xl p-6">
       <section aria-label="Saída não confirmada" className="lp-protected-card space-y-4">
-        <h1 className="text-xl font-semibold">Você ainda não saiu</h1>
+        <h1 className="text-xl font-semibold">{t('Você ainda não saiu')}</h1>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
-        <button className={button} disabled={busy} onClick={logout}>{busy ? 'Aguarde…' : 'Sair de novo'}</button>
+        <button className={button} disabled={busy} onClick={() => logout()}>{busy ? t('Aguarde…') : t('Sair de novo')}</button>
       </section>
     </main>
   );

@@ -9,6 +9,7 @@ export const credentialsSchema = z.object({
 
 /** Taking the data away or deleting the account needs the password again. */
 export const accountExportSchema = z.object({ password: z.string().min(1).max(128) }).strict();
+export const accountPasswordSchema = accountExportSchema.extend({ newPassword: credentialsSchema.shape.password }).strict();
 export const accountDeleteSchema = accountExportSchema.extend({ confirm: z.literal(true) }).strict();
 
 export const uuidSchema = z.string().uuid();

@@ -44,7 +44,6 @@ const ICON_PATHS = {
   notas: 'M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z',
   avisos: 'M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8',
   account: 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
-  exit: 'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h11',
 } satisfies Record<string, string>;
 
 function NavIcon({ name, size = 22 }: { name: string; size?: number }) {
@@ -108,13 +107,13 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
           )}
           {exit && (
             <a href={exit.href} className="lp-design-icon-link" aria-label={exit.label}>
-              <NavIcon name="exit" size={20} />
+              <NavIcon name="central" size={20} />
             </a>
           )}
         </div>
       </header>
       {/* before the page, so that the keyboard reaches the sections first; it stays fixed at the bottom */}
-      <nav aria-label={t('Seções')} className="lp-design-tabbar">
+      {sections.length > 0 && <nav aria-label={t('Seções')} className="lp-design-tabbar">
         <div ref={menu} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
           {sections.map((section) => (
             <NavEntry key={section.id} item={section.pages[0]} current={section === current}>
@@ -123,7 +122,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
             </NavEntry>
           ))}
         </div>
-      </nav>
+      </nav>}
       <div className={`lp-design-workspace ${wide ? 'lp-design-wide' : demo ? 'lp-design-demo' : ''}`}>
         {demo && (
           <div className="lp-design-demo-banner">

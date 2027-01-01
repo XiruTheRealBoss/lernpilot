@@ -47,11 +47,11 @@ export function AccountTerms({ disabled }: { disabled: boolean }) {
     <details className="lp-account-terms">
       <summary>{t('Privacidade desta conta')}</summary>
       <ul>
-        <li>{t('O que fica guardado: e-mail, senha embaralhada, matérias, notas, metas, provas e tarefas. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
+        <li>{t('O que fica guardado: e-mail, senha embaralhada, datas de entrada, matérias, notas, metas, provas e lições. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
         <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
         <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
         <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
-        <li>{t('Seus direitos: na página Tarefas, em “Seus dados”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização.')}</li>
+        <li>{t('Seus direitos: na página Lições, em “Seus dados”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização.')}</li>
         <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
       </ul>
     </details>

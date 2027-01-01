@@ -7,6 +7,14 @@ export const credentialsSchema = z.object({
   password: z.string().min(12).max(128),
 }).strict();
 
+/** Refuses what is guessed first: few different characters, a plain sequence, the e-mail. Before real accounts, add a list of leaked passwords. */
+export function strongPassword(password: string, email: string): boolean {
+  const typed = password.normalize('NFKC').trim().toLowerCase();
+  const name = email.trim().toLowerCase().split('@')[0];
+  return new Set(typed).size >= 5 && !(name.length >= 4 && typed.includes(name))
+    && !['0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'].some(row => row.repeat(14).includes(typed));
+}
+
 /** Version of what the sign-up form says about the data. Changes together with that text. */
 export const ACCOUNT_TERMS = '2027-01-01';
 export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });

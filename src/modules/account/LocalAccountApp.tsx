@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom';
 import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './AccountAuthView';
 import { AccountData } from './AccountData';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
+import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
+import { field, primary, secondary } from '../grades/GradeCenterForms';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
@@ -13,13 +15,13 @@ import { t, tx } from '../../i18n';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
 
 const accountNavigation: readonly DesignSection[] = [
-  { id: 'tasks', label: t('Tarefas'), pages: [{ id: 'tasks', label: t('Tarefas'), href: '/account' }] },
+  { id: 'tasks', label: t('Lições'), pages: [{ id: 'tasks', label: t('Lições'), href: '/account' }] },
+  { id: 'provas', label: t('Provas'), pages: [{ id: 'provas', label: t('Provas'), href: '/account/exams' }] },
   { id: 'notas', label: t('Notas'), pages: [
     { id: 'notas', label: t('Boletim'), href: '/account/grades' },
     { id: 'progresso', label: t('Meu progresso'), href: '/account/progress' },
     { id: 'importar', label: t('Importar'), href: '/account/import' },
   ] },
-  { id: 'provas', label: t('Provas'), pages: [{ id: 'provas', label: t('Provas'), href: '/account/exams' }] },
 ];
 const leaveAccountArea = { label: t('Página inicial'), href: '/' };
 const accountPages: Record<string, string> = Object.fromEntries(
@@ -283,8 +285,6 @@ export default function LocalAccountApp({
       if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); }
     });
   }
-  const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
-  const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
   function logout(known?: string) {
     const expectedUserId = known ?? identity.current?.id ?? leaving;
     clearAccount(); signalPrevious.current = null;
@@ -321,8 +321,8 @@ export default function LocalAccountApp({
         <p role="status">{t('Confirmando a sessão antes de mostrar dados protegidos…')}</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <button className={button} onClick={confirmSession}>{t('Tentar novamente')}</button>
-          <button className={button} onClick={() => logout()}>{t('Sair da conta')}</button>
+          <button className={primary} onClick={confirmSession}>{t('Tentar novamente')}</button>
+          <button className={secondary} onClick={() => logout()}>{t('Sair da conta')}</button>
         </div>
       </section>
     </DesignShell>
@@ -334,7 +334,7 @@ export default function LocalAccountApp({
     setError(message);
   }} />;
   if (user?.mustAccept && !loading) return (
-    <main className="mx-auto max-w-xl space-y-4 p-6">
+    <DesignShell active="" sections={[]} exit={leaveAccountArea} mode="account"><div className="mx-auto max-w-xl space-y-4">
       <section aria-label={t('Autorização da conta')} className="lp-protected-card space-y-4">
         <h1 className="text-xl font-semibold">{t('Falta autorizar esta conta')}</h1>
         <p className="break-words">{t('O texto sobre os seus dados é novo, ou esta conta é mais antiga que ele. Nada foi apagado. Para continuar, leia e responda.')}</p>
@@ -342,13 +342,13 @@ export default function LocalAccountApp({
         <form className="space-y-4" onSubmit={acceptTerms}>
           <AccountTerms disabled={busy} />
           <div className="flex flex-wrap gap-3">
-            <button className={button} disabled={busy}>{busy ? t('Aguarde…') : t('Continuar')}</button>
-            <button type="button" className="rounded-lg border border-borda px-4 py-2" disabled={busy} onClick={() => logout()}>{t('Sair da conta')}</button>
+            <button className={primary} disabled={busy}>{busy ? t('Aguarde…') : t('Continuar')}</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => logout()}>{t('Sair da conta')}</button>
           </div>
         </form>
       </section>
       {ownData(user)}
-    </main>
+    </div></DesignShell>
   );
   if (user && !loading) {
     if (page === 'notas') return (
@@ -374,58 +374,56 @@ export default function LocalAccountApp({
     );
     return (
       <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <div className="lp-protected-account space-y-4">
-          <h1>{t('Minhas tarefas de teste')}</h1>
+        <section aria-label={t('Área protegida')} className="lp-protected-account space-y-4">
+          <DesignPageHead title={t('Minhas lições de teste')} action={<button disabled={busy} className={secondary} onClick={() => logout()}>{t('Sair da conta')}</button>}>
+            <span className="break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</span>
+          </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
-          <section aria-label={t('Área protegida')} className="lp-protected-card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="min-w-0 break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</p>
-              <button disabled={busy} className={button} onClick={() => logout()}>{t('Sair da conta')}</button>
-            </div>
+          <div className="lp-protected-card space-y-4">
             <form onSubmit={createTask} className="space-y-2">
               <label htmlFor="task-title">{t('Título fictício')}</label>
               <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={field} disabled={busy} />
-              <button disabled={busy || !tasks || !title.trim()} className={button}>{t('Criar tarefa')}</button>
+              <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
             </form>
             {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
-            {tasks?.length === 0 && <p>{t('Nenhuma tarefa. Crie uma tarefa fictícia para verificar o fluxo.')}</p>}
+            {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Crie uma lição fictícia para testar.')}</p>}
             <ul className="space-y-2">
-              {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-borda p-3">
-                <label className="flex min-w-0 flex-1 items-center gap-2">
-                  <input type="checkbox" checked={task.completedAt !== null} disabled={busy} onChange={() => void action(async (active, expectedUserId) => {
+              {tasks?.map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
+                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                  <CheckCircle checked={task.completedAt !== null} disabled={busy} onChange={() => void action(async (active, expectedUserId) => {
                     if (!expectedUserId) return;
                     const updated = await accountClient.complete(task.id, task.completedAt ? null : new Date().toISOString(), expectedUserId);
                     if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === updated.id ? updated : item)); }
                   })} />
                   <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}</span>
                 </label>
-                <button disabled={busy} className="text-urgente underline" aria-label={t('Excluir {title}', { title: task.title })} onClick={() => void action(async (active, expectedUserId) => {
+                <button disabled={busy} className={secondary} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
                   await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }
                 })}>{t('Excluir')}</button>
               </li>)}
             </ul>
-          </section>
+          </div>
           {ownData(user)}
           <p className="text-sm">{t('Somente dados fictícios.')}</p>
           <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
-        </div>
+        </section>
       </DesignShell>
     );
   }
   // The server did not say who is here, and nobody asked to leave.
   const unsure = leaving === '' && !leavingMark();
   if (leaving !== undefined && !loading) return (
-    <main className="mx-auto max-w-xl p-6">
+    <DesignShell active="" sections={[]} exit={leaveAccountArea} mode="account"><div className="mx-auto max-w-xl">
       <section aria-label={t('Saída não confirmada')} className="lp-protected-card space-y-4">
         <h1 className="text-xl font-semibold">{unsure ? t('Não deu para saber se há uma conta aberta') : t('Você ainda não saiu')}</h1>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          {unsure && <button className={button} disabled={busy} onClick={() => receiveSignal('changed')}>{t('Tentar novamente')}</button>}
-          <button className={unsure ? 'rounded-lg border border-borda px-4 py-2' : button} disabled={busy} onClick={() => logout()}>{busy ? t('Aguarde…') : unsure ? t('Sair da conta') : t('Sair de novo')}</button>
+          {unsure && <button className={primary} disabled={busy} onClick={() => receiveSignal('changed')}>{t('Tentar novamente')}</button>}
+          <button className={unsure ? secondary : primary} disabled={busy} onClick={() => logout()}>{busy ? t('Aguarde…') : unsure ? t('Sair da conta') : t('Sair de novo')}</button>
         </div>
       </section>
-    </main>
+    </div></DesignShell>
   );
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">{t('Verificando sessão…')}</p>;

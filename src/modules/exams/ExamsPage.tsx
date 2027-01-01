@@ -71,7 +71,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
       {t('Marque as datas das suas provas. Elas aparecem também em Meu progresso.')}
     </DesignPageHead>
   );
-  const shell = 'mx-auto w-full max-w-3xl space-y-6';
+  const shell = 'w-full space-y-6';
   if (failed && !exams) return <section className={shell} aria-label={t('Provas')}>{head}
     <p role="alert">{t('Não foi possível carregar as provas.')}</p>
     <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>{t('Tentar novamente')}</button></section>;
@@ -88,11 +88,13 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
       <span className={`text-sm font-semibold tabular-nums ${upcomingRow && item.scheduledOn <= today ? 'text-urgente' : ''}`}>
         {countdown(item.scheduledOn, today)}
       </span>
+      <div className="flex gap-3">
       <button type="button" className={secondary} disabled={busy} aria-label={t('Editar {title}', { title: item.title })}
         onClick={() => { setMessage(''); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
         {t('Editar')}
       </button>
       <button type="button" className={secondary} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
+      </div>
     </li>
   );
 

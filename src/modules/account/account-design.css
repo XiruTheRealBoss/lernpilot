@@ -212,21 +212,18 @@
 }
 
 .lp-protected-account {
-  max-width: 46rem;
   color: #152341;
-}
-
-.lp-protected-account h1 {
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
-  font-weight: 750;
 }
 
 .lp-protected-card {
   padding: clamp(0.75rem, 3vw, 1.5rem);
   border: 1px solid #d9e3f2;
-  border-radius: 1.25rem;
+  border-radius: var(--lp-radius-card);
   background: #fff;
 }
+
+/* Checkboxes and choices of the account: as large as the text beside them, in the colours of the page. */
+.lp-design-account input:is([type='checkbox'], [type='radio']):not(.appearance-none) { width: 20px; height: 20px; flex: none; accent-color: #1d4ed8; }
 
 .lp-protected-account > a {
   color: #1948ae;
@@ -292,10 +289,17 @@
 .lp-account-terms ul { display: grid; gap: 8px; margin: 0; padding: 0 0 8px 18px; list-style: disc; }
 
 .lp-account-consent input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: none;
 }
+
+.lp-account-login .lp-account-consent input {
+  appearance: none;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+}
+.lp-account-login .lp-account-consent input:checked { border: 6px solid #ffb276; }
 
 .lp-account-field {
   display: flex;
@@ -425,3 +429,6 @@
   padding: 1.5rem;
   text-align: center;
 }
+
+/* The tabs, the title and the content of the account share one column. */
+.lp-design-account, .lp-design-account ~ .lp-design-footer { max-width: calc(64rem + 2 * var(--lp-gutter)); }

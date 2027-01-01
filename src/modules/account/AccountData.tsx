@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { field, primary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
 import { accountClient, ApiError, portalClient } from './client';
 
-const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50';
-const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
+const danger = 'min-h-11 rounded-xl border border-current px-4 py-2 text-urgente disabled:opacity-50';
 const summary = 'cursor-pointer py-2 font-semibold';
 
 /** Change the password, take a copy of everything, take back the Lyceum grades, or delete the account. All ask for the password again. */
@@ -57,15 +57,15 @@ export function AccountData({ owner, onEnded, onError }: {
 
   return <section aria-label={t('Seus dados')} className="lp-protected-card space-y-2">
     <h2 className="font-semibold">{t('Seus dados')}</h2>
-    <p className="text-sm text-texto-suave">{t('Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e tarefas. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
+    <p className="text-sm text-texto-suave">{t('Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e lições. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
     {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'lp-account-error' : undefined}>{message.text}</p>}
     <details>
       <summary className={summary}>{t('Baixar meus dados')}</summary>
       <form className="space-y-3 pb-3" onSubmit={download}>
-        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, tarefas e quem autorizou a conta e a leitura do Lyceum.')}</p>
+        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, lições e quem autorizou a conta e a leitura do Lyceum.')}</p>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
-        <button className={button} disabled={busy}>{t('Baixar')}</button>
+        <button className={primary} disabled={busy}>{t('Baixar')}</button>
       </form>
     </details>
     <details>
@@ -78,7 +78,7 @@ export function AccountData({ owner, onEnded, onError }: {
           <input className={field} name="new-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy} /></label>
         <label className="block space-y-1"><span>{t('Repita a senha nova')}</span>
           <input className={field} name="repeat-password" type="password" autoComplete="new-password" required maxLength={128} disabled={busy} /></label>
-        <button className={button} disabled={busy}>{t('Trocar a senha')}</button>
+        <button className={primary} disabled={busy}>{t('Trocar a senha')}</button>
       </form>
     </details>
     <details>
@@ -88,7 +88,7 @@ export function AccountData({ owner, onEnded, onError }: {
         <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar as notas do Lyceum')}</span></label>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
-        <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>{t('Apagar as notas do Lyceum')}</button>
+        <button className={danger} disabled={busy}>{t('Apagar as notas do Lyceum')}</button>
       </form>
     </details>
     <details>
@@ -98,7 +98,7 @@ export function AccountData({ owner, onEnded, onError }: {
         <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar tudo')}</span></label>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
-        <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>{t('Excluir a conta')}</button>
+        <button className={danger} disabled={busy}>{t('Excluir a conta')}</button>
       </form>
     </details>
   </section>;

@@ -173,6 +173,7 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
   const n = points.length
   const xs = (i: number) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW)
   const ys = (v: number) => padT + (1 - v / 10) * (h - padT - padB)
+  const step = Math.max(1, Math.ceil((n * 52) / plotW)) // one name needs about 52 px
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${xs(i)} ${ys(p.y)}`).join('')
   const area = n > 1 ? `${d}L${xs(n - 1)} ${ys(0)}L${xs(0)} ${ys(0)}Z` : ''
   const nearest = (clientX: number, rect: DOMRect) => {
@@ -198,8 +199,8 @@ export function LineChart({ points, label }: { points: { x: string; y: number; d
             </g>
           ))}
           {points.map((p, i) =>
-            n <= 8 || i % Math.ceil(n / 8) === 0 || i === n - 1 ? (
-              <text key={p.x} x={xs(i)} y={h - 8} textAnchor="middle" fontSize={11} fill={C.mute}>{p.x}</text>
+            i === n - 1 || (i % step === 0 && n - 1 - i >= step) ? (
+              <text key={p.x} x={n > 1 && i === n - 1 ? w : xs(i)} y={h - 8} textAnchor={n > 1 && i === n - 1 ? 'end' : 'middle'} fontSize={11} fill={C.mute}>{p.x}</text>
             ) : null,
           )}
           {area && <path d={area} fill={C.series} fillOpacity={0.1} className="lp-stat-fade" />}

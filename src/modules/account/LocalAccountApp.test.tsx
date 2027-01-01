@@ -144,7 +144,7 @@ describe('separate local account surface', () => {
     render(<LocalAccountApp />);
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Outra tarefa' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar lição' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('conta mudou');
     expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
@@ -314,7 +314,7 @@ describe('separate local account surface', () => {
     render(<LocalAccountApp />);
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Resposta atrasada A' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar lição' }));
     await waitFor(() => expect(accountClient.create).toHaveBeenCalled());
     fireEvent.focus(window);
     expect(await screen.findByRole('alert')).toHaveTextContent('conta mudou');
@@ -396,7 +396,7 @@ describe('separate local account surface', () => {
       expect(screen.getByRole('navigation', { name: 'Seções' })).toBe(menu);
       expect(screen.queryByRole('region', { name: 'Autenticação de teste' })).not.toBeInTheDocument();
       expect(screen.queryByText('Verificando sessão…')).not.toBeInTheDocument();
-      fireEvent.click(sections().getByRole('link', { name: 'Tarefas' }));
+      fireEvent.click(sections().getByRole('link', { name: 'Lições' }));
       expect(screen.getByText(owned.title)).toBeInTheDocument();
       await waitFor(() => expect(accountClient.tasks).toHaveBeenCalledTimes(2));
       window.history.pushState({}, '', '/account/exams');
@@ -418,7 +418,7 @@ describe('separate local account surface', () => {
       render(<LocalAccountApp />);
       expect(await screen.findByRole('heading', { name: 'Provas', level: 1 })).toBeInTheDocument();
       expect(accountClient.tasks).not.toHaveBeenCalled();
-      fireEvent.click(sections().getByRole('link', { name: 'Tarefas' }));
+      fireEvent.click(sections().getByRole('link', { name: 'Lições' }));
       expect(screen.queryByText(/Nenhuma tarefa/)).not.toBeInTheDocument();
       expect(await screen.findByText(owned.title)).toBeInTheDocument();
     });

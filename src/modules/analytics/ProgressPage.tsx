@@ -7,8 +7,8 @@ import { examsPerWeek, localToday, shortDate } from '../exams/examDates';
 import { display } from '../grades/gradeText';
 import { neededText } from '../grades/GradeTarget';
 import { t, tx } from '../../i18n';
-import { secondary } from '../grades/GradeCenterForms';
-import { fitsCharts, monthLabel, monthlyAverages, overallAverage, subjectProgress, taskProgress, type SubjectProgress } from './progress';
+import { field, secondary } from '../grades/GradeCenterForms';
+import { fitsCharts, monthLabel, monthlyAverages, overallAverage, shortMonth, subjectProgress, taskProgress, type SubjectProgress } from './progress';
 
 /** Requests at a time; each subject needs two (grades and target), the local API allows 300 a minute. */
 const PARALLEL = 3;
@@ -114,26 +114,26 @@ export function ProgressPage({ user, tasks, onError, onLogout, now = () => new D
 
   const head = (
     <DesignPageHead title={t('Meu progresso')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
-      {t('Calculado só com as notas, metas e tarefas desta conta. As regras não foram confirmadas por uma escola.')}
+      {t('Calculado só com as notas, metas e lições desta conta. As regras não foram confirmadas por uma escola.')}
     </DesignPageHead>
   );
-  if (catalogFailed) return <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Meu progresso')}>{head}
+  if (catalogFailed) return <section className="lp-statistics w-full space-y-6" aria-label={t('Meu progresso')}>{head}
     <p role="alert">{t('Não foi possível carregar as matérias e os períodos. Recarregue a página para tentar de novo.')}</p></section>;
-  if (!catalog) return <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Meu progresso')}>{head}
+  if (!catalog) return <section className="lp-statistics w-full space-y-6" aria-label={t('Meu progresso')}>{head}
     <p role="status" className="lp-loading">{t('Carregando…')}</p></section>;
   if (!catalog.periods.length || !catalog.subjects.some(subject => !subject.archived)) return (
-    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Meu progresso')}>{head}
+    <section className="lp-statistics w-full space-y-6" aria-label={t('Meu progresso')}>{head}
       <p>{tx('Cadastre pelo menos uma matéria e um período no {link} para ver seu progresso.', { link: <a href="/account/grades">{t('Boletim')}</a> })}</p>
     </section>
   );
 
   const period = catalog.periods.find(row => row.id === periodId);
   return (
-    <section className="lp-statistics mx-auto w-full max-w-6xl space-y-6" aria-label={t('Meu progresso')}>
+    <section className="lp-statistics w-full space-y-6" aria-label={t('Meu progresso')}>
       {head}
       <label className="lp-appear flex flex-wrap items-center gap-2">
         <span>{t('Período')}</span>
-        <select value={periodId} onChange={event => setPeriodId(event.target.value)} className="rounded-lg border border-borda bg-white px-3 py-2 text-texto">
+        <select value={periodId} onChange={event => setPeriodId(event.target.value)} className={`${field} sm:w-auto`}>
           {catalog.periods.map(row => <option key={row.id} value={row.id}>{row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name}</option>)}
         </select>
       </label>
@@ -156,7 +156,7 @@ function ExamWeeks({ exams, today }: { exams: ExamState; today: string }) {
       table={{ head: [t('Semana'), t('Provas')], rows: weeks.map(week => [detail(week), week.count]) }}>
       {exams === null ? <p role="status" className="lp-loading lp-stat-muted text-sm">{t('Carregando provas…')}</p>
         : exams === 'failed' ? <p className="lp-stat-muted text-sm">{t('Não foi possível carregar as provas.')}</p>
-          : total ? <Columns cols={weeks.map((week, index) => ({ x: shortDate(week.start, today), value: week.count, detail: detail(week), accent: index === 0 && week.count > 0 }))} label={t('Provas por semana')} />
+          : total ? <Columns cols={weeks.map((week, index) => ({ x: shortDate(week.start), value: week.count, detail: detail(week), accent: index === 0 && week.count > 0 }))} label={t('Provas por semana')} />
             : <p className="lp-stat-muted text-sm">{tx('Nenhuma prova nas próximas oito semanas. Marque suas provas em {link}.', { link: <a href="/account/exams">{t('Provas')}</a> })}</p>}
     </ChartCard>
   );
@@ -180,8 +180,8 @@ function Content({ loaded, work, taskCount, exams, today }: {
       <section aria-label={t('Resumo')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={t('Média geral')} value={overallValue} note={overallNote} />
         <Tile label={t('Matérias com meta')} value={t('{n} de {total}', { n: withTarget.length, total: subjects.length })} note={t('Meta definida no Boletim')} />
-        <Tile label={t('Tarefas concluídas')} value={work.done} note={t('de {n} tarefas', { n: work.total })} />
-        <Tile label={t('Tarefas atrasadas')} value={work.overdue} note={t('Prazo passou sem conclusão')} />
+        <Tile label={t('Lições concluídas')} value={work.done} note={t('de {n} lições', { n: work.total })} />
+        <Tile label={t('Lições atrasadas')} value={work.overdue} note={t('Prazo passou sem conclusão')} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -197,7 +197,7 @@ function Content({ loaded, work, taskCount, exams, today }: {
           table={{ head: [t('Mês'), t('Média'), t('Notas')], rows: monthly.status === 'ok'
             ? monthly.months.map(month => [monthLabel(month.month), display(round2(month.average)), month.count]) : [] }}>
           {monthly.status === 'ok' && monthly.months.length >= 2 && fitsCharts(monthly.scale)
-            ? <LineChart points={monthly.months.map(month => ({ x: monthLabel(month.month), y: month.average, detail: monthLabel(month.month) }))} label={t('Média mensal das notas')} />
+            ? <LineChart points={monthly.months.map(month => ({ x: shortMonth(month.month), y: month.average, detail: monthLabel(month.month) }))} label={t('Média mensal das notas')} />
             : <p className="lp-stat-muted text-sm">{monthly.status === 'mixed_scales' ? t('As notas usam escalas diferentes, por isso não há linha.')
               : monthly.status === 'none' ? t('Ainda não há notas lançadas neste período.')
                 : monthly.months.length < 2 ? t('A linha aparece a partir de notas em dois meses diferentes.')
@@ -215,11 +215,11 @@ function Content({ loaded, work, taskCount, exams, today }: {
             : <p className="lp-stat-muted text-sm">{tx('Nenhuma meta definida. Defina metas no {link}.', { link: <a href="/account/grades">{t('Boletim')}</a> })}</p>}
         </ChartCard>
 
-        <ChartCard title={t('Situação das tarefas')} note={taskCount >= 100 ? t('Considera no máximo 100 tarefas') : t('Tarefas desta conta')}
+        <ChartCard title={t('Situação das lições')} note={taskCount >= 100 ? t('Considera no máximo 100 lições') : t('Lições desta conta')}
           table={{ head: [t('Situação'), t('Quantidade')], rows: [[t('Concluídas'), work.done], [t('Pendentes'), work.open], [t('Atrasadas'), work.overdue]] }}>
           {work.total
             ? <SegmentedBar parts={[{ label: t('Concluídas'), value: work.done, color: C.good }, { label: t('Pendentes'), value: work.open, color: C.series }, { label: t('Atrasadas'), value: work.overdue, color: C.bad }]} />
-            : <p className="lp-stat-muted text-sm">{t('Ainda não há tarefas.')}</p>}
+            : <p className="lp-stat-muted text-sm">{t('Ainda não há lições.')}</p>}
         </ChartCard>
 
         <ExamWeeks exams={exams} today={today} />

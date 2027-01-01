@@ -92,7 +92,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
     <p role="status">{t('Notas lidas: {n}.', { n: connection.grades })}{connection.seconds !== null && ` ${t('Tempo: {n} segundos.', { n: connection.seconds.toLocaleString(locale()) })}`}{connection.undated > 0 && ` ${t('Sem data no portal: {n}.', { n: connection.undated })}`} {t('Última leitura às {time}.', { time: time(connection.checkedAt) })}</p>
     <p>{tx('Boletim do aluno com código terminado em {code}. Se não for o seu, desconecte e não salve.', { code: <strong>{connection.student}</strong> })}</p>
     {alerts}
-    <p className="text-sm text-texto-suave">{t('Atualiza sozinho a cada 15 minutos. Ao sair do LernPilot, a conexão termina.')}</p>
+    <p className="text-sm text-texto-suave">{t('Atualiza sozinho a cada 15 minutos. Ao sair do Lernpilot, a conexão termina.')}</p>
     <div className="flex flex-wrap gap-3">
       <button type="button" className={primary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, false))}>{t('Atualizar agora')}</button>
       {offerDates && <button type="button" className={secondary} disabled={asking} onClick={() => void act(() => portalClient.refresh(owner, true))}>{t('Buscar datas das provas')}</button>}
@@ -109,14 +109,14 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
       <label className="block space-y-1"><span>{t('Senha do Lyceum')}</span>
         <input className={field} name="lyceum-pass" type="password" required maxLength={200} autoComplete="off" /></label>
       <div className="space-y-2 text-sm text-texto-suave">
-        <p>{t('O LernPilot abre o Lyceum neste computador e lê só o seu boletim: matérias, notas e datas das provas. Isso fica guardado no banco deste computador, na sua conta. Faltas, avisos, professores e o seu nome não são guardados.')}</p>
-        <p>{t('Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Na página Tarefas, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.')}</p>
+        <p>{t('O Lernpilot abre o Lyceum neste computador e lê só o seu boletim: matérias, notas e datas das provas. Isso fica guardado no banco deste computador, na sua conta. Faltas, avisos, professores e o seu nome não são guardados.')}</p>
+        <p>{t('Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Na página Lições, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.')}</p>
       </div>
       <fieldset className="space-y-2"><legend className="pb-1">{t('Quem autoriza esta leitura?')}</legend>
         <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
         <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label></fieldset>
       <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" name="school-allowed" required /><span>{t('A escola autorizou este teste.')}</span></label>
-      <p className="text-sm text-texto-suave">{t('A senha é usada uma vez para entrar no Lyceum e não é salva. Depois de sair do LernPilot, você entra de novo.')}</p>
+      <p className="text-sm text-texto-suave">{t('A senha é usada uma vez para entrar no Lyceum e não é salva. Depois de sair do Lernpilot, você entra de novo.')}</p>
       <button type="submit" className={primary} disabled={asking}>{t('Conectar')}</button>
     </form>
   </section>;

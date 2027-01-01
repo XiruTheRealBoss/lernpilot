@@ -9,6 +9,8 @@ export const card = 'space-y-3 rounded-card border border-borda bg-card p-4 shad
 export const field = 'block min-h-11 w-full min-w-0 rounded-xl border border-borda bg-fundo px-3 py-2 text-texto';
 export const primary = 'min-h-11 rounded-xl bg-primaria px-4 py-2 text-white disabled:opacity-50';
 export const secondary = 'min-h-11 rounded-xl border border-borda px-3 py-2 text-primaria disabled:opacity-50';
+/** Forms that are used once stay closed below the average. */
+const title = 'min-h-11 cursor-pointer content-center font-semibold';
 const grid = 'grid gap-3 sm:grid-cols-2';
 const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 const number = (data: FormData, key: string) => {
@@ -46,7 +48,8 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
     onPeriod(result.data, current?.id);
   }
   return <section aria-label={t('Disciplinas e períodos')} className={card}>
-    <h2 className="font-semibold">{t('Disciplinas e períodos')}</h2>
+    <details className="space-y-3" open={!subject || !period}>
+    <summary className={title}><h2 className="inline">{t('Disciplinas e períodos')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
       <form aria-label={t('Nova disciplina')} onSubmit={saveSubject} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
@@ -86,6 +89,7 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
       </div>
       <p className="mt-2 text-sm">{t('O arquivamento preserva as notas e regras para consulta.')}</p>
     </details>
+    </details>
   </section>;
 }
 
@@ -112,7 +116,8 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
     onSave(result.data);
   }
   return <form aria-label={t('Perfil de avaliação')} onSubmit={save} className={card}>
-    <h2 className="font-semibold">{t('Perfil de avaliação')}</h2>
+    <details className="space-y-3" open={!initial}>
+    <summary className={title}><h2 className="inline">{t('Perfil de avaliação')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
       <label>{t('Modo')}<select className={field} value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
@@ -144,6 +149,7 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
         setCategories(items => [...items, { id: crypto.randomUUID(), name: '', percent: null }])}>{t('Adicionar categoria')}</button>
     </fieldset>
     <button className={primary}>{t('Salvar perfil')}</button>
+    </details>
   </form>;
 }
 

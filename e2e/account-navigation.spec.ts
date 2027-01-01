@@ -38,8 +38,8 @@ test('changing account pages neither reloads the document nor shows the sign-in 
   await expect(page.getByRole('heading', { name: 'Meu progresso' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL('/account/grades');
-  await menu.getByRole('link', { name: 'Tarefas' }).click();
-  await expect(page.getByText(/Nenhuma tarefa/)).toBeVisible();
+  await menu.getByRole('link', { name: 'Lições' }).click();
+  await expect(page.getByText(/Nenhuma lição/)).toBeVisible();
   expect(seen).toEqual(['document']);
 
   // A full reload waits for the session check without the sign-in view as well.

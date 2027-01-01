@@ -50,7 +50,7 @@ it('summarises every active subject of the period with the engine average, targe
   expect(summary.getByText('7')).toBeTruthy();
   expect(summary.getByText('Média simples de 2 matérias')).toBeTruthy();
   expect(summary.getByText('1 de 2')).toBeTruthy();
-  expect(summary.getByText('de 3 tarefas')).toBeTruthy();
+  expect(summary.getByText('de 3 lições')).toBeTruthy();
   expect(screen.getByText(/Meta 7 · Precisa de 6/)).toBeTruthy();
   // The archived subject is never requested; every request uses the first active period.
   expect(scope).toHaveBeenCalledTimes(2);

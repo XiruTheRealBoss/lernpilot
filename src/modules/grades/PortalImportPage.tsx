@@ -133,7 +133,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
     } finally { setBusy(false); }
   }
 
-  const frame = (content: ReactNode) => <section className="mx-auto w-full max-w-3xl space-y-6" aria-label={t('Importar notas')}>
+  const frame = (content: ReactNode) => <section className="w-full space-y-6" aria-label={t('Importar notas')}>
     <DesignPageHead title={t('Importar notas')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
       {tx('Confira as notas do portal antes de salvar na conta {email}.', { email: <strong className="break-all">{user.email}</strong> })}{preview?.fictional && ` ${t('Estes dados são fictícios.')}`}
     </DesignPageHead>

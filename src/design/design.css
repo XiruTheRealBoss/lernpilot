@@ -287,6 +287,7 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
   border-radius: 100vw; color: var(--lp-navy); background: white; font-size: .90625rem; font-weight: 500; transition: border-color .15s;
 }
 .lp-design-subnav :is(a, button):hover { border-color: #93b4f5; }
+@media (max-width: 359px) { .lp-design-subnav { gap: .375rem; } .lp-design-subnav :is(a, button) { padding-inline: .75rem; } }
 .lp-design-subnav [aria-current] { color: white; background: #071a44; border-color: #071a44; }
 .dark .lp-design-subnav :is(a, button) { color: #f4f7fc; background: #172b4b; }
 .dark .lp-design-subnav [aria-current] { color: #04102b; background: #f4f7fc; border-color: #f4f7fc; }

@@ -1,3 +1,4 @@
+import { locale } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
 import type { GradingResult, GradeRecord } from '../../shared/contracts/grading.ts';
 import { isTarget, neededBase, neededGrade, type NeededGrade } from '../grades/neededGrade.ts';
@@ -106,9 +107,14 @@ export function taskProgress(tasks: readonly { dueAt: string | null; completedAt
 /** The shared charts draw a fixed 0 to 10 axis; any other scale is shown as a table only. */
 export const fitsCharts = (scale: Scale) => scale.min === 0 && scale.max === 10;
 
-const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthFormat = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' });
 /** "2026-03" as "mar. de 2026"; UTC keeps the calendar month from shifting. */
 export const monthLabel = (month: string) => {
   const [year, index] = month.split('-').map(Number);
-  return monthFormat.format(new Date(Date.UTC(year, index - 1, 1)));
+  return monthFormat({ month: 'short', year: 'numeric' }).format(new Date(Date.UTC(year, index - 1, 1)));
+};
+/** "mar. 26", for under a chart. */
+export const shortMonth = (month: string) => {
+  const [year, index] = month.split('-').map(Number);
+  return `${monthFormat({ month: 'short' }).format(new Date(Date.UTC(year, index - 1, 1)))} ${String(year).slice(2)}`;
 };

@@ -21,7 +21,8 @@ function flow(menu: HTMLElement) {
 export function useFit(current?: string) {
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const menu = bar.current!; // kept here: on leaving, the menu goes before the last measure
+    const menu = bar.current; // kept here: on leaving, the menu goes before the last measure
+    if (!menu) return; // a page without sections
     const labels = [...menu.querySelectorAll('span')];
     const read = () => {
       const { style } = menu;

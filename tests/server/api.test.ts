@@ -4,9 +4,10 @@ import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
 import { unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
+import { RateLimiter } from '../../server/rate-limit.ts';
 import { csrfMatches, SessionStore } from '../../server/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
-import { ACCOUNT_TERMS, type AccountConsent, type CreateTaskInput, type Credentials, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
+import { ACCOUNT_TERMS, strongPassword, type AccountConsent, type CreateTaskInput, type Credentials, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
 
 const consent: AccountConsent = { allowedBy: 'guardian', terms: ACCOUNT_TERMS };
 
@@ -312,6 +313,26 @@ describe('local HTTP authentication and task contract', () => {
     for (let index = 0; index < 5; index++) expect(await guess(index % 2 ? ' Learner@Example.test ' : 'learner@example.test')).toBe(401);
     expect(await guess('LEARNER@example.test')).toBe(429);
     expect(await guess('other@example.test')).toBe(401);
+  });
+
+  it('lets at most twenty guesses an hour through for one address and place', async () => {
+    let time = 0;
+    const limiter = new RateLimiter(() => time);
+    for (let index = 0; index < 20; index++) { limiter.take('a', 20, 3_600_000); time += 60_000; }
+    expect(() => limiter.take('a', 20, 3_600_000)).toThrow(expect.objectContaining({ status: 429, retryAfter: 2400 }));
+    time = 3_600_000;
+    expect(() => limiter.take('a', 20, 3_600_000)).not.toThrow();
+  });
+
+  it('refuses a new password that is guessed first, and never an old one at sign-in', async () => {
+    for (const password of ['aaaaaaaaaaaa', '123456789012', 'abcdefghijkl', 'learner-2027!', 'Learner@example.test'])
+      expect(strongPassword(password, 'learner@example.test')).toBe(false);
+    expect(strongPassword('girassol roxo 7', 'learner@example.test')).toBe(true);
+    const session = await preSession();
+    const weak = await request('/api/v1/auth/register', 'POST', session, { email: 'new@example.test', password: 'aaaaaaaaaaaa', consent });
+    expect([weak.status, (await weak.json()).error.code]).toEqual([400, 'PASSWORD_REFUSED']);
+    gateway.password = 'aaaaaaaaaaaa';
+    expect((await request('/api/v1/auth/login', 'POST', session, { email: 'learner@example.test', password: 'aaaaaaaaaaaa' })).status).toBe(200);
   });
 
   it('makes room for new visitors, never by dropping an account or a sign-in under way', async () => {

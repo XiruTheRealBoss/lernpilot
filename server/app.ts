@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, createTaskSchema, credentialsSchema, registerSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, createTaskSchema, credentialsSchema, registerSchema, strongPassword, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -78,6 +78,11 @@ function send(res: ServerResponse, status: number, data: unknown): void {
   res.end(JSON.stringify(data));
 }
 
+/** Only for a new password: who already has an account must still get in. */
+function requireStrong(password: string, email: string): void {
+  if (!strongPassword(password, email)) throw new ApiError(400, 'PASSWORD_REFUSED', 'Escolha outra senha. Esta é fraca ou igual à atual.');
+}
+
 function routePattern(path: string): string {
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
@@ -93,12 +98,15 @@ export function createApiServer(options: ApiOptions) {
   const now = options.now ?? Date.now;
   const store = new SessionStore(now);
   const limiter = new RateLimiter(now);
+  // Apart, because its counters live for an hour: full of invented addresses, it stops sign-ins only.
+  const hourly = new RateLimiter(now);
   // Known only to this process, so that the counters never hold an address.
   const secret = randomBytes(32);
   // Guesses for one address: few from one place, more in total. A stranger's wrong guesses alone must not lock the owner out.
   const limitSignIn = (email: string, remote: string) => {
     const account = createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex');
     limiter.take(`account:${account}:${remote}`, 5);
+    hourly.take(`${account}:${remote}`, 20, 3_600_000);
     limiter.take(`account:${account}`, 30);
   };
 
@@ -230,6 +238,7 @@ export function createApiServer(options: ApiOptions) {
         const { consent, ...credentials } = registering ? registerSchema.parse(await readJson(req))
           : { ...credentialsSchema.parse(await readJson(req)), consent: undefined };
         limitSignIn(credentials.email, remote);
+        if (registering) requireStrong(credentials.password, credentials.email);
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
@@ -290,6 +299,8 @@ export function createApiServer(options: ApiOptions) {
       if (!url.search && (removal || change || forget || (path === `${accountPath}/export` && method === 'POST'))) {
         const body = await readJson(req);
         const { password } = (removal || forget ? accountDeleteSchema : change ? accountPasswordSchema : accountExportSchema).parse(body);
+        const next = change ? accountPasswordSchema.parse(body).newPassword : '';
+        if (change) requireStrong(next, provider.user.email);
         // Counted apart from the sign-in: only who already holds a session gets here.
         // Few for each session, more in total: one left open elsewhere must not keep the owner from changing the password.
         limiter.take(`password:${provider.user.id}:${session!.key}`, 5);
@@ -318,7 +329,7 @@ export function createApiServer(options: ApiOptions) {
             }));
             send(res, 200, { data: { deleted: true } });
           } else if (change) {
-            await options.gateway.changePassword(fresh, accountPasswordSchema.parse(body).newPassword);
+            await options.gateway.changePassword(fresh, next);
             endAccount();
             await options.gateway.logout(fresh, 'global');
             open = false;
@@ -521,7 +532,7 @@ export function createApiServer(options: ApiOptions) {
     })().catch((error: unknown) => {
       const safe = error instanceof ApiError ? error : error instanceof ZodError
         ? new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.') : unavailable();
-      if (safe.status === 429) res.setHeader('Retry-After', '60');
+      if (safe.status === 429) res.setHeader('Retry-After', String((error as ApiError).retryAfter));
       if (!req.complete) res.setHeader('Connection', 'close');
       if (!res.headersSent) send(res, safe.status, { error: { code: safe.code, message: safe.message, requestId } });
       else res.end();

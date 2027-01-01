@@ -28,6 +28,8 @@ create table public.account_consents (
   owner_id uuid not null references public.profiles(id) on delete cascade,
   terms_version text not null,
   allowed_by text not null check (allowed_by in ('guardian', 'adult')),
+  -- What the student answered on the screen; no adult confirmed it here.
+  consent_source text not null default 'self_reported' check (consent_source = 'self_reported'),
   allowed_at timestamptz not null default clock_timestamp(),
   primary key (owner_id, terms_version)
 );
@@ -76,6 +78,8 @@ create table public.portal_consents (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   allowed_by text not null check (allowed_by in ('guardian', 'adult')),
+  -- What the student answered on the screen; no adult confirmed it here.
+  consent_source text not null default 'self_reported' check (consent_source = 'self_reported'),
   terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
   school_allowed boolean not null check (school_allowed),
   allowed_at timestamptz not null default clock_timestamp(),
@@ -125,7 +129,8 @@ begin
     end if;
   end if;
   for v_owner in select d.owner_id from public.portal_deliveries d where d.received_at < now() - interval '7 days'
-    and (not d.bound or d.batch->'grades' <> '[]'::jsonb) for update skip locked loop
+    and (not d.bound or d.notices <> '[]'::jsonb or d.batch->'grades' <> '[]'::jsonb or d.batch->'subjects' <> '[]'::jsonb
+      or d.batch->'periods' <> '[]'::jsonb) for update skip locked loop
     perform private.empty_reading(v_owner);
   end loop;
 end;
@@ -133,6 +138,16 @@ $$;
 revoke all on function private.lock_portal(uuid), private.empty_reading(uuid), private.forget_old_readings() from public, anon, authenticated, service_role;
 -- It takes nothing and gives nothing back, and the student's own reading function starts with it.
 grant execute on function private.forget_old_readings() to authenticated;
+-- Also while nobody uses the import, where the database can run tasks by itself.
+do $$
+begin
+  if current_setting('cron.database_name', true) = current_database()
+    and exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron with schema pg_catalog;
+    perform cron.schedule('lernpilot-forget-old-readings', '*/15 * * * *', 'select private.forget_old_readings()');
+  end if;
+end;
+$$;
 
 -- The text shown before a Lyceum connection. The same date as PORTAL_TERMS in portal-import.ts; a new text needs a
 -- migration with the new date, which also ends the readings that are open (portal_access.run = null).
@@ -220,7 +235,8 @@ begin
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   if not (select private.has_current_terms()) then raise exception using errcode = '42501', message = 'Terms not accepted'; end if;
-  perform private.lock_portal((select auth.uid()));
+  -- Locks this student's reading first; one older than seven days can no longer be saved.
+  perform private.forget_old_readings();
   return private.confirm_stored_import(p_revision, p_subjects, p_periods);
 end;
 $$;
@@ -413,6 +429,12 @@ begin
   end if;
   perform private.lock_portal(v_owner);
   delete from auth.users where id = v_owner;
+  -- The login service's own log names the e-mail and the address. Where it is closed to us the account still goes.
+  begin
+    delete from auth.audit_log_entries where payload->>'actor_id' = v_owner::text;
+  exception when undefined_table or undefined_column or insufficient_privilege then
+    raise warning 'Sign-in log not cleaned (%)', sqlstate;
+  end;
 end;
 $$;
 revoke all on function public.delete_own_account() from public, anon, authenticated, service_role;

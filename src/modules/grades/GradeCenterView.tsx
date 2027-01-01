@@ -1,8 +1,8 @@
 import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
-import { CatalogEditor, GradeEditor, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, primary, secondary } from './GradeCenterForms';
-import { GradeOverviewButton } from './GradeOverviewPrint';
+import { CatalogEditor, GradeEditor, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, secondary } from './GradeCenterForms';
+import { GradeOverviewButton, unofficialNotice } from './GradeOverviewPrint';
 import { display, fullDate, problemLabels } from './gradeText';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
@@ -95,24 +95,24 @@ export function GradeCenterView({
   const uncategorized = rules?.mode === 'categories' && rules.categories.length
     ? entries.filter(entry => entry.adjustable && entry.categoryName === undefined).map(entry => entry.grade) : [];
   const waiting = (!catalog && !error) || Boolean(subject && period && !data && !loadError);
-  return <div className="lp-core-pages mx-auto max-w-5xl space-y-5 text-texto">
+  return <div className="lp-core-pages space-y-5 text-texto">
     <DesignPageHead eyebrow={t('Boletim')} title={t('Minhas notas')} action={
       <button type="button" className={secondary} onClick={actions.logout}>{t('Sair da conta')}</button>
     }>
-      <span className="break-words">{t('Conta de teste: {email}', { email })}</span>
+      <span className="break-words print:hidden">{t('Conta de teste: {email}', { email })}</span>
+      {/* Ctrl+P prints this page instead of the sheet: it says the same and leaves the e-mail out. */}
+      <strong className="hidden print:block">{unofficialNotice}</strong>
     </DesignPageHead>
     {error && <p role="alert" className={card}>{error}</p>}
     <fieldset className="min-w-0 space-y-4 disabled:opacity-70" disabled={busy}>
       <legend className="sr-only">{t('Gerenciar notas')}</legend>
       {catalog ? <div className="lp-appear space-y-4">
-        <div className={card + ' grid gap-3 sm:grid-cols-2'}>
+        <div className={card}><div className="grid gap-3 sm:grid-cols-2">
           <label>{t('Disciplina')}<select className={field} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.subjects.map(row =>
             <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivada)', { name: subjectName(row.name) }) : subjectName(row.name)}</option>)}</select></label>
           <label>{t('Período')}<select className={field} value={scope.periodId} onChange={event => actions.selectPeriod(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.periods.map(row =>
             <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name}</option>)}</select></label>
-        </div>
-        <CatalogEditor key={revision} subject={subject} period={period}
-          onSubject={actions.saveSubject} onPeriod={actions.savePeriod} />
+        </div></div>
       </div> : !error && <p role="status" className="lp-loading">{t('Carregando disciplinas e períodos…')}</p>}
       {catalog && (!subject || !period) && <p>{t('Crie ou selecione uma disciplina e um período para começar.')}</p>}
       {subject && period && !data && (loadError
@@ -121,15 +121,8 @@ export function GradeCenterView({
         {archived && <p role="status">{t('Seleção arquivada. Restaure a disciplina ou o período para editar.')}</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
         {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
-        {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
         {rules && uncategorized.length > 0 && <ImportedCategories key={scopeKey + '/categories'} rules={rules} grades={uncategorized}
           onSave={actions.assignCategories} />}
-        {!archived && <div ref={editor} tabIndex={-1}>
-          {editedGrade?.fixture_external_id ? <ImportedGradeEditor key={scopeKey + editedGrade.id} rules={rules} grade={editedGrade}
-            onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
-          : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}
-            onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
-        </div>}
         <section aria-label={t('Avaliações')} className={card}>
           <h2 className="font-semibold">{t('Avaliações')}</h2>
           {!data.entries.length && <p>{t('Nenhuma avaliação registrada neste período.')}</p>}
@@ -160,8 +153,17 @@ export function GradeCenterView({
             })}
           </ul>
         </section>
+        {!archived && <div ref={editor} tabIndex={-1}>
+          {editedGrade?.fixture_external_id ? <ImportedGradeEditor key={scopeKey + editedGrade.id} rules={rules} grade={editedGrade}
+            onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
+          : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}
+            onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
+        </div>}
+        {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
       </div>}
-      <button type="button" className={`${primary}${waiting ? ' lp-loading' : ''}`} onClick={actions.refresh}>{t('Atualizar dados')}</button>
+      {catalog && <CatalogEditor key={`catalog-${revision}`} subject={subject} period={period}
+        onSubject={actions.saveSubject} onPeriod={actions.savePeriod} />}
+      <button type="button" className={`${secondary}${waiting ? ' lp-loading' : ''}`} onClick={actions.refresh}>{t('Atualizar dados')}</button>
     </fieldset>
   </div>;
 }

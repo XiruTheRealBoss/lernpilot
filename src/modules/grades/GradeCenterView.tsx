@@ -45,7 +45,6 @@ export interface GradeCenterViewProps {
   editor: RefObject<HTMLDivElement>;
   entries: GradeEntryView[];
   actions: {
-    logout: () => void;
     selectSubject: (id: string) => void;
     selectPeriod: (id: string) => void;
     saveSubject: ComponentProps<typeof CatalogEditor>['onSubject'];
@@ -68,7 +67,7 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
   data: GradingResult; target?: number | null; targetError?: string; archived: boolean; onTarget: (target: number | null) => Promise<boolean>;
 }) {
   const result = data.calculation;
-  const average = result && <p aria-live="polite" className="min-h-11 content-center font-display text-2xl font-semibold">{result.average === null ? t('Média indisponível')
+  const average = result && <p aria-live="polite" className="min-h-11 content-center font-display text-3xl font-semibold">{result.average === null ? t('Média indisponível')
     : result.state === 'provisional' ? t('Média provisória: {grade}', { grade: display(result.average) }) : t('Média calculada: {grade}', { grade: display(result.average) })}</p>;
   return <section aria-label={t('Resultado da média')} className={card}>
     <h2 className="font-semibold">{t('Média calculada')}</h2>
@@ -96,9 +95,7 @@ export function GradeCenterView({
     ? entries.filter(entry => entry.adjustable && entry.categoryName === undefined).map(entry => entry.grade) : [];
   const waiting = (!catalog && !error) || Boolean(subject && period && !data && !loadError);
   return <div className="lp-core-pages space-y-5 text-texto">
-    <DesignPageHead eyebrow={t('Boletim')} title={t('Minhas notas')} action={
-      <button type="button" className={secondary} onClick={actions.logout}>{t('Sair da conta')}</button>
-    }>
+    <DesignPageHead eyebrow={t('Boletim')} title={t('Minhas notas')}>
       <span className="break-words print:hidden">{t('Conta de teste: {email}', { email })}</span>
       {/* Ctrl+P prints this page instead of the sheet: it says the same and leaves the e-mail out. */}
       <strong className="hidden print:block">{unofficialNotice}</strong>

@@ -170,7 +170,7 @@ export function HomeView({
       <nav aria-label={t('Dias de estudo')} className="grid grid-cols-7 gap-1 rounded-t-card bg-[#04102b] px-1.5 pt-1.5 text-[#b9c8ea] sm:px-3 sm:pt-3">
         {week.map((day) => <button key={day.offset} type="button" onClick={() => onSelectDay(day.offset)} aria-pressed={day.offset === offset}
           aria-label={t('{day}, {date}: {n} pendentes', { day: getWeekdayName(day.date), date: formatShortDate(day.date), n: day.count })}
-          className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-t-[14px] pb-2.5 pt-2 text-sm ${day.offset === offset ? 'bg-card text-texto' : 'bg-[#182445] hover:bg-[#22315a]'}`}>
+          className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-t-[14px] pb-2.5 pt-2 text-sm ${day.offset === offset ? 'bg-card text-texto dark:shadow-[inset_0_3px_0_#f26b1d]' : 'bg-[#182445] hover:bg-[#22315a] dark:bg-transparent'}`}>
           <span className="text-[min(.75rem,4.2vw)]">{new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day.date).replace('.', '')}</span>
           <span className={`font-display text-[1.1875rem] font-semibold leading-tight ${day.offset === offset ? '' : 'text-white'}`}>{day.date.getDate()}</span>
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${day.count ? 'bg-[#f26b1d]' : ''}`} />

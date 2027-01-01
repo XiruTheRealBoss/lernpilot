@@ -29,7 +29,7 @@ it('lets an alternative grade layout load a scope and save through the existing 
     );
   }
 
-  render(<GradeCenter user={user} onError={vi.fn()} onLogout={vi.fn()} view={AlternativeGrades} />);
+  render(<GradeCenter user={user} onError={vi.fn()} view={AlternativeGrades} />);
   const create = screen.getByRole('button', { name: 'Criar na vista alternativa' });
   await waitFor(() => expect(create).toBeEnabled());
   expect(scope).toHaveBeenCalledWith(user.id, { subjectId: first.id, periodId: period.id });

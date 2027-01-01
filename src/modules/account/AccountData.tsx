@@ -62,7 +62,7 @@ export function AccountData({ owner, onEnded, onError }: {
     <details>
       <summary className={summary}>{t('Baixar meus dados')}</summary>
       <form className="space-y-3 pb-3" onSubmit={download}>
-        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, lições e quem autorizou a conta e a leitura do Lyceum.')}</p>
+        <p className="text-sm text-texto-suave">{t('Um arquivo com o que esta conta guarda: e-mail, matérias, notas, provas, lições e quem autorizou a conta e a leitura do Lyceum.')}</p>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
         <button className={primary} disabled={busy}>{t('Baixar')}</button>

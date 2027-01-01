@@ -350,32 +350,33 @@ export default function LocalAccountApp({
       {ownData(user)}
     </div></DesignShell>
   );
+  const signOutButton = <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')} onClick={() => logout()}>{t('Sair')}</button>;
   if (user && !loading) {
     if (page === 'notas') return (
-      <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <GradeCenter key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
+      <DesignShell active="notas" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+        <GradeCenter key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
     if (page === 'provas') return (
-      <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <ExamsPage key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
+      <DesignShell active="provas" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+        <ExamsPage key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
     if (page === 'importar') return (
-      <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        <PortalImportPage key={user.id} user={user} onError={pageError} onLogout={() => logout()} />
+      <DesignShell active="importar" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+        <PortalImportPage key={user.id} user={user} onError={pageError} />
       </DesignShell>
     );
     if (page === 'progresso') return (
-      <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account">
-        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} onLogout={() => logout()} />
+      <DesignShell active="progresso" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} />
           : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
       </DesignShell>
     );
     return (
-      <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account">
+      <DesignShell active="tasks" sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={signOutButton}>
         <section aria-label={t('Área protegida')} className="lp-protected-account space-y-4">
-          <DesignPageHead title={t('Minhas lições de teste')} action={<button disabled={busy} className={secondary} onClick={() => logout()}>{t('Sair da conta')}</button>}>
+          <DesignPageHead title={t('Minhas lições de teste')}>
             <span className="break-all">{tx('Conta fictícia: {email}', { email: <strong>{user.email}</strong> })}</span>
           </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}

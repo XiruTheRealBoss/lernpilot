@@ -5,10 +5,9 @@ import { t } from '../../i18n';
 import { gradeCategory } from './engine';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
-export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterView }: {
+export function GradeCenter({ user, onError, view: View = GradeCenterView }: {
   user: AccountUser;
   onError: (failure: unknown) => void;
-  onLogout: () => void;
   view?: ComponentType<GradeCenterViewProps>;
 }) {
   const owner = user.id;
@@ -130,7 +129,6 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
       targetError={targetError?.key === key ? targetError.message : undefined} rules={rules} profileId={currentProfile?.id ?? null}
       editedGrade={editedGrade} deleting={deleting} editor={editor} entries={entries}
       actions={{
-        logout: onLogout,
         selectSubject: id => { setEditing(undefined); setDeleting(undefined); setSubjectId(id); },
         selectPeriod: id => { setEditing(undefined); setDeleting(undefined); setPeriodId(id); },
         saveSubject: (input, id) => perform(async () => {

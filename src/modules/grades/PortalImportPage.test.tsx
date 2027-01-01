@@ -24,7 +24,7 @@ function setup(...results: (PortalPreview | null)[]) {
   const confirm = vi.spyOn(portalClient, 'confirm').mockResolvedValue({ created: 2, updated: 0 });
   vi.spyOn(portalClient, 'connection').mockResolvedValue({ state: 'unavailable' });
   const onError = vi.fn();
-  render(<PortalImportPage user={user} onError={onError} onLogout={vi.fn()} />);
+  render(<PortalImportPage user={user} onError={onError} />);
   return { load, confirm, onError };
 }
 
@@ -90,7 +90,7 @@ it('lädt bei einer veralteten Vorschau neu und meldet, dass nichts gespeichert 
 
 it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
   const load = vi.spyOn(portalClient, 'preview').mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(null);
-  render(<PortalImportPage user={user} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<PortalImportPage user={user} onError={vi.fn()} />);
   expect(await screen.findByText('Não foi possível carregar a prévia.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Atualizar prévia' }));
   expect(await screen.findByText('Não há notas do portal para conferir.')).toBeInTheDocument();

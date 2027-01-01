@@ -7,7 +7,7 @@ import { gradeOverride, gradingRules, newGrade, periodEdit, periodInput, subject
 
 export const card = 'space-y-3 rounded-card border border-borda bg-card p-4 shadow-card sm:p-5';
 export const field = 'block min-h-11 w-full min-w-0 rounded-xl border border-borda bg-fundo px-3 py-2 text-texto';
-export const primary = 'min-h-11 rounded-xl bg-primaria px-4 py-2 text-white disabled:opacity-50';
+export const primary = 'lp-design-primary min-h-11 rounded-xl px-4 py-2 font-semibold disabled:opacity-50';
 export const secondary = 'min-h-11 rounded-xl border border-borda px-3 py-2 text-primaria disabled:opacity-50';
 /** Forms that are used once stay closed below the average. */
 const title = 'min-h-11 cursor-pointer content-center font-semibold';

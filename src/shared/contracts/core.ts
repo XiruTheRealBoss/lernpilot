@@ -11,7 +11,7 @@ export const credentialsSchema = z.object({
 export function strongPassword(password: string, email: string): boolean {
   const typed = password.normalize('NFKC').trim().toLowerCase();
   const name = email.trim().toLowerCase().split('@')[0];
-  return new Set(typed).size >= 5 && !(name.length >= 4 && typed.includes(name))
+  return new Set(typed).size >= 5 && typed !== email.trim().toLowerCase() && !(name.length >= 4 && typed.includes(name))
     && !['0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'].some(row => row.repeat(14).includes(typed));
 }
 

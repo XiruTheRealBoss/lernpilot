@@ -111,7 +111,7 @@ const vBar = (x: number, base: number, h: number, t: number) => {
 export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string; value: number; low?: boolean; note?: string }[]; refValue?: number; refLabel?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [tip, setTip] = useState<Tip>(null)
-  const labelW = w < 420 ? 104 : 148
+  const labelW = w < 420 ? 116 : 148
   const valueW = 40
   const rowH = 36
   const thick = 16
@@ -143,7 +143,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
               <g key={r.label} role="img" tabIndex={0} aria-label={`${r.label}: ${fmt1(r.value)}`} onPointerMove={() => show(labelW + bw)} onFocus={() => show(labelW + bw)} onBlur={() => setTip(null)} className="lp-stat-point focus-visible:[&>rect]:fill-blue-50 dark:focus-visible:[&>rect]:fill-blue-950">
                 <rect x={0} y={y} width={w} height={rowH} fill="transparent" />
                 <text x={r.low ? 18 : 0} y={y + rowH / 2 + 4} fontSize={13} fill={C.ink}>
-                  {r.label.length > (w < 420 ? 11 : 17) ? r.label.slice(0, w < 420 ? 10 : 16) + '…' : r.label}
+                  {r.label.length > (w < 420 ? 13 : 17) ? r.label.slice(0, w < 420 ? 12 : 16) + '…' : r.label}
                 </text>
                 {r.low && (
                   <text x={4} y={y + rowH / 2 + 5} fontSize={15} fontWeight={700} fill="currentColor" className="lp-stat-warn" aria-hidden="true">!</text>

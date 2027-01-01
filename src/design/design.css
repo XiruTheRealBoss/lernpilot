@@ -269,6 +269,12 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
   }
 }
 /* asked for one by one, as Safari does not know the first and would drop the glass with it */
+/* Sideways every line counts, and the page shows through more. */
+@media (max-height: 500px) {
+  .lp-design-tabbar > div { --glass: #fffffff2; }
+  .dark .lp-design-tabbar > div { --glass: #172b4bf2; }
+  .lp-design-tabbar :is(a, button) { min-height: 48px; gap: 1px; }
+}
 @media (max-width: 639px) and (prefers-reduced-transparency: reduce), (max-height: 500px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
 @media (max-width: 639px) and (prefers-contrast: more), (max-height: 500px) and (prefers-contrast: more) {
   .lp-design-tabbar > div { background: var(--glass-solid); }

@@ -327,6 +327,7 @@ describe('local HTTP authentication and task contract', () => {
   it('refuses a new password that is guessed first, and never an old one at sign-in', async () => {
     for (const password of ['aaaaaaaaaaaa', '123456789012', 'abcdefghijkl', 'learner-2027!', 'Learner@example.test'])
       expect(strongPassword(password, 'learner@example.test')).toBe(false);
+    expect(strongPassword('ana@escola.test', 'ana@escola.test')).toBe(false);
     expect(strongPassword('girassol roxo 7', 'learner@example.test')).toBe(true);
     const session = await preSession();
     const weak = await request('/api/v1/auth/register', 'POST', session, { email: 'new@example.test', password: 'aaaaaaaaaaaa', consent });

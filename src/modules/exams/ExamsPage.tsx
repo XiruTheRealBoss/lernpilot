@@ -14,8 +14,8 @@ interface Draft { id: string | null; title: string; scheduledOn: string; subject
 const emptyDraft: Draft = { id: null, title: '', scheduledOn: '', subjectId: '' };
 
 /** "Provas": the account's own exam dates. Only title, date and an optional subject; nothing is sent elsewhere. */
-export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
-  user: AccountUser; onError: (failure: unknown) => void; onLogout: () => void; now?: () => Date;
+export function ExamsPage({ user, onError, now = () => new Date() }: {
+  user: AccountUser; onError: (failure: unknown) => void; now?: () => Date;
 }) {
   const owner = user.id;
   const [exams, setExams] = useState<AccountExam[] | null>(null);
@@ -67,7 +67,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
   }
 
   const head = (
-    <DesignPageHead title={t('Provas')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
+    <DesignPageHead title={t('Provas')}>
       {t('Marque as datas das suas provas. Elas aparecem também em Meu progresso.')}
     </DesignPageHead>
   );

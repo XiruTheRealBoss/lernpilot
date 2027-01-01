@@ -432,3 +432,19 @@
 
 /* The tabs, the title and the content of the account share one column. */
 .lp-design-account, .lp-design-account ~ .lp-design-footer { max-width: calc(64rem + 2 * var(--lp-gutter)); }
+
+/* The app's own arrow instead of the browser's triangle. */
+.lp-design-account summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; list-style: none; text-decoration: none; }
+.lp-design-account summary::-webkit-details-marker { display: none; }
+.lp-design-account summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.lp-design-account details[open] > summary::after { rotate: 225deg; translate: 0 2px; }

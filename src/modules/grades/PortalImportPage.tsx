@@ -79,8 +79,8 @@ function GradeList({ title, hint, rows, names }: {
 }
 
 /** Preview of a delivered portal reading. Nothing is saved before the student confirms. */
-export function PortalImportPage({ user, onError, onLogout }: {
-  user: AccountUser; onError: (failure: unknown) => void; onLogout: () => void;
+export function PortalImportPage({ user, onError }: {
+  user: AccountUser; onError: (failure: unknown) => void;
 }) {
   const owner = user.id;
   const [preview, setPreview] = useState<PortalPreview | null>();
@@ -134,7 +134,7 @@ export function PortalImportPage({ user, onError, onLogout }: {
   }
 
   const frame = (content: ReactNode) => <section className="w-full space-y-6" aria-label={t('Importar notas')}>
-    <DesignPageHead title={t('Importar notas')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
+    <DesignPageHead title={t('Importar notas')}>
       {tx('Confira as notas do portal antes de salvar na conta {email}.', { email: <strong className="break-all">{user.email}</strong> })}{preview?.fictional && ` ${t('Estes dados são fictícios.')}`}
     </DesignPageHead>
     <LyceumConnect key={discarded} owner={owner} offerDates={Boolean(preview?.notices.some(notice => notice.code === 'no_date'))} onDone={received} onError={onError} />

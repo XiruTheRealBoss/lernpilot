@@ -66,8 +66,8 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note: s
 /** null while loading, 'failed' when the exam list could not be read. */
 type ExamState = AccountExam[] | null | 'failed';
 
-export function ProgressPage({ user, tasks, onError, onLogout, now = () => new Date() }: {
-  user: AccountUser; tasks: AccountTask[]; onError: (failure: unknown) => void; onLogout: () => void; now?: () => Date;
+export function ProgressPage({ user, tasks, onError, now = () => new Date() }: {
+  user: AccountUser; tasks: AccountTask[]; onError: (failure: unknown) => void; now?: () => Date;
 }) {
   const owner = user.id;
   const [catalog, setCatalog] = useState<GradeCatalog | null>(null);
@@ -113,7 +113,7 @@ export function ProgressPage({ user, tasks, onError, onLogout, now = () => new D
   const work = useMemo(() => taskProgress(tasks, new Date()), [tasks]);
 
   const head = (
-    <DesignPageHead title={t('Meu progresso')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
+    <DesignPageHead title={t('Meu progresso')}>
       {t('Calculado só com as notas, metas e lições desta conta. As regras não foram confirmadas por uma escola.')}
     </DesignPageHead>
   );
@@ -185,7 +185,7 @@ function Content({ loaded, work, taskCount, exams, today }: {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title={t('Média por matéria')} note={t('Média do perfil de cálculo de cada matéria')}
+        <ChartCard title={t('Média por matéria')} note={`${t('Média do perfil de cálculo de cada matéria')}. ${t('“!” é abaixo da meta.')}`}
           table={{ head: [t('Matéria'), t('Média'), t('Situação'), t('Notas lançadas')], rows: subjects.map(row =>
             [row.name, display(row.average), states[row.state], t('{n} de {total}', { n: row.graded, total: row.graded + row.pending })]) }}>
           {barsFit

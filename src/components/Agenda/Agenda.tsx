@@ -185,7 +185,7 @@ export function TaskRowView({ task, done, accent, when = whenLabel(task), mark, 
   return (
     <li data-task={task.id} className="scroll-my-20">
       <div className="relative flex items-center gap-1">
-        {mark || examNotice ? <span className="grid min-h-11 w-[max(44px,2rem)] shrink-0 place-items-center text-xs font-bold text-primaria">{mark ?? t('Prova')}</span>
+        {mark || examNotice ? <span className="grid min-h-11 w-[max(44px,2rem)] shrink-0 place-items-center text-xs font-bold text-primaria">{mark ?? <><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#f26b1d" fillRule="evenodd"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z" /></svg><span className="sr-only">{t('Prova')}</span></>}</span>
           : <label onClickCapture={dropSecondTap} className="grid min-h-11 w-[max(44px,2rem)] shrink-0 cursor-pointer place-items-center">
           <CheckCircle checked={isCompleted || task.status === 'entregue'} disabled={task.status === 'entregue'}
             onChange={onToggle} aria-label={t('Marcar "{title}" como feita', { title: task.title })} />

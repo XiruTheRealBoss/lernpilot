@@ -29,7 +29,7 @@ async function open(values: (number | null)[], saved: number | null, archived = 
   const read = vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: saved });
   const save = vi.spyOn(gradingClient, 'saveTarget').mockImplementation((_owner, input) => Promise.resolve({ target: input.target }));
   const onError = vi.fn();
-  render(<GradeCenter user={user} onError={onError} onLogout={vi.fn()} />);
+  render(<GradeCenter user={user} onError={onError} />);
   const field = await screen.findByRole('textbox', { name: 'Meta' }, { timeout: 5000 });
   const region = within(screen.getByRole('region', { name: 'Resultado da média' }));
   return { field, region, load, read, save, onError };

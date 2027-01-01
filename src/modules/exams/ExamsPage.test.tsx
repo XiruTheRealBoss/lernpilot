@@ -17,7 +17,7 @@ function setup(exams: AccountExam[], complete = true) {
   vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [math, old], periods: [] });
   vi.spyOn(examClient, 'list').mockResolvedValue({ exams, complete });
   const onError = vi.fn();
-  render(<ExamsPage user={user} onError={onError} onLogout={vi.fn()} now={now} />);
+  render(<ExamsPage user={user} onError={onError} now={now} />);
   return onError;
 }
 
@@ -84,7 +84,7 @@ it('meldet Fehler und gibt sie an die Konto-App weiter', async () => {
 it('zeigt einen Ladefehler mit neuem Versuch', async () => {
   vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
   const list = vi.spyOn(examClient, 'list').mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'x')).mockResolvedValue({ exams: [], complete: true });
-  render(<ExamsPage user={user} onError={vi.fn()} onLogout={vi.fn()} now={now} />);
+  render(<ExamsPage user={user} onError={vi.fn()} now={now} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as provas.');
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2));

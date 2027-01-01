@@ -25,7 +25,7 @@ export function GradeTargetRow({ average, target, needed, note }: { average: Rea
     {average}
     {target}
     {needed && <div aria-live="polite" className="min-h-11 content-center">
-      <p className="font-display text-2xl font-semibold tabular-nums text-primaria">{needed}</p>
+      <p className="font-semibold tabular-nums text-primaria">{needed}</p>
       {note && <p className="text-sm">{note}</p>}
     </div>}
   </div>;

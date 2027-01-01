@@ -120,7 +120,8 @@ export function createPortalGateway(client: (session: ProviderSession) => Supaba
       return result.data;
     },
     async begin(session, consent) {
-      const { data, error } = await client(session).rpc('begin_portal_reading', { p_allowed_by: consent.allowedBy, p_terms_version: consent.terms });
+      const { data, error } = await client(session).rpc('begin_portal_reading', {
+        p_allowed_by: consent.allowedBy, p_terms_version: consent.terms, p_school: consent.school });
       if (error) dbError(error);
       return uuidSchema.parse(data);
     },

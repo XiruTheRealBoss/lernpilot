@@ -5,6 +5,10 @@ const numberFormat = new Intl.NumberFormat(locale(), { maximumFractionDigits: 4 
 /** Shared by the Grade Center and the printed overview so both always show the same number. */
 export const display = (value: number | null) => value === null ? '—' : numberFormat.format(value);
 
+/** A plain school date ("YYYY-MM-DD") the way the chosen language writes it. */
+export const fullDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+
 export const problemLabels: Record<string, string> = {
   invalid_profile: t('As regras do perfil são inválidas.'),
   incomplete_profile: t('Informe o modo, a escala e o arredondamento.'),

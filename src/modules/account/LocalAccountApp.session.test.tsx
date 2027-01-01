@@ -211,7 +211,7 @@ describe('Q3: cross-tab session invalidation', () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Servidor indisponível.'));
     await showA();
     fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Rascunho privado' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(protectedArea()).not.toBeInTheDocument();
     // Once when the student asks for it and once when it is over.
     await waitFor(() => expect(heard).toEqual(Array(2).fill({ type: 'lp-session-invalidated', kind: 'signed-out' })));
@@ -244,7 +244,7 @@ describe('Q3: cross-tab session invalidation', () => {
     const first = render(<LocalAccountApp />);
     const second = render(<LocalAccountApp />);
     await waitFor(() => expect(screen.getAllByText(privateA.title)).toHaveLength(2));
-    fireEvent.click(within(first.container).getByRole('button', { name: 'Sair' }));
+    fireEvent.click(within(first.container).getByRole('button', { name: 'Sair da conta' }));
     await waitFor(() => expect(within(second.container).queryByText(privateA.title)).not.toBeInTheDocument());
     expect(within(second.container).queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
   });
@@ -252,7 +252,7 @@ describe('Q3: cross-tab session invalidation', () => {
   it('uses the storage event when BroadcastChannel is unavailable', async () => {
     vi.stubGlobal('BroadcastChannel', undefined);
     await showA();
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(localStorage.getItem(SESSION_STORAGE_KEYS['signed-out'])).toMatch(/\S/);
     await screen.findByRole('region', { name: 'Autenticação de teste' });
     cleanup();

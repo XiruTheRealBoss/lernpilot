@@ -15,7 +15,7 @@ export function TeacherProfiles({ profiles }: { profiles: TeacherProfile[] }) {
   return (
     <div className="space-y-4">
       <DesignPageHead eyebrow={t('Estilo de prova')} title={t('Professores')}>
-        {t('Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração ficam neste navegador.')}
+        {t('Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração somem quando você fecha esta aba.')}
       </DesignPageHead>
       <form
         className="lp-supporting-form"

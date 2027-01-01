@@ -25,6 +25,7 @@ async function submit() {
   fireEvent.change(screen.getByLabelText(/^E-mail/), { target: { value: ' aluno@example.test ' } });
   fireEvent.change(password(), { target: { value: ' segredo ' } });
   fireEvent.click(screen.getByRole('radio', { name: /responsável/ }));
+  fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.submit(password().form!);
 }
 
@@ -41,7 +42,7 @@ it('meldet sich an, leert das Passwort sofort und zeigt das Ergebnis', async () 
   for (const box of [...screen.getAllByRole('radio'), screen.getByRole('checkbox')]) { expect(box).toBeRequired(); expect(box).not.toBeChecked(); }
   await submit();
   expect(field.value).toBe('');
-  expect(connect).toHaveBeenCalledWith('a', { username: 'aluno@example.test', password: ' segredo ', consent: { allowedBy: 'guardian', terms: PORTAL_TERMS } });
+  expect(connect).toHaveBeenCalledWith('a', { username: 'aluno@example.test', password: ' segredo ', consent: { allowedBy: 'guardian', terms: PORTAL_TERMS, school: true } });
   await tick();
   expect(screen.getByRole('status')).toHaveTextContent('Entrando no Lyceum');
   expect(document.querySelector('input')).toBeNull();

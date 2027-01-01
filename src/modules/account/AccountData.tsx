@@ -6,7 +6,7 @@ const button = 'rounded-lg bg-primaria text-white px-4 py-2 disabled:opacity-50'
 const field = 'w-full rounded-lg border border-borda bg-white text-texto px-3 py-2';
 const summary = 'cursor-pointer py-2 font-semibold';
 
-/** Change the password, take a copy of everything, or delete the account. All ask for the password again. */
+/** Change the password, take a copy of everything, take back the Lyceum grades, or delete the account. All ask for the password again. */
 export function AccountData({ owner, onEnded, onError }: {
   owner: string; /** The account is signed out everywhere: deleted, or with a new password. */ onEnded: (message: string) => void; onError: (failure: unknown) => void;
 }) {
@@ -43,8 +43,8 @@ export function AccountData({ owner, onEnded, onError }: {
     await accountClient.deleteAccount(password, owner);
     onEnded(t('A conta e os dados dela foram apagados.'));
   });
-  const forgetPortal = (event: FormEvent<HTMLFormElement>) => void send(event, async () => {
-    await portalClient.erase(owner);
+  const forgetPortal = (event: FormEvent<HTMLFormElement>) => void send(event, async password => {
+    await portalClient.erase(password, owner);
     setMessage({ error: false, text: t('As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.') });
   });
   const change = (event: FormEvent<HTMLFormElement>) => void send(event, async (password, fields) => {
@@ -57,12 +57,12 @@ export function AccountData({ owner, onEnded, onError }: {
 
   return <section aria-label={t('Seus dados')} className="lp-protected-card space-y-2">
     <h2 className="font-semibold">{t('Seus dados')}</h2>
-    <p className="text-sm text-texto-suave">{t('Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e tarefas. Só você vê, depois de entrar com a senha.')}</p>
+    <p className="text-sm text-texto-suave">{t('Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e tarefas. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
     {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'lp-account-error' : undefined}>{message.text}</p>}
     <details>
       <summary className={summary}>{t('Baixar meus dados')}</summary>
       <form className="space-y-3 pb-3" onSubmit={download}>
-        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, tarefas e quem autorizou a leitura do Lyceum.')}</p>
+        <p className="text-sm text-texto-suave">{t('Um arquivo com tudo o que esta conta guarda: e-mail, matérias, notas, provas, tarefas e quem autorizou a conta e a leitura do Lyceum.')}</p>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
         <button className={button} disabled={busy}>{t('Baixar')}</button>
@@ -86,6 +86,8 @@ export function AccountData({ owner, onEnded, onError }: {
       <form className="space-y-3 pb-3" onSubmit={forgetPortal}>
         <p className="text-sm text-texto-suave">{t('Apaga tudo o que veio do Lyceum e os ajustes que você fez nessas notas, e desconecta. Não muda nada no Lyceum. As suas matérias e as notas que você digitou continuam.')}</p>
         <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar as notas do Lyceum')}</span></label>
+        <label className="block space-y-1"><span>{t('Senha da conta')}</span>
+          <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
         <button className="rounded-lg border border-current px-4 py-2 text-urgente disabled:opacity-50" disabled={busy}>{t('Apagar as notas do Lyceum')}</button>
       </form>
     </details>

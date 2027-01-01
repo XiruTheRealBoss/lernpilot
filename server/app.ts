@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, createTaskSchema, credentialsSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, createTaskSchema, credentialsSchema, registerSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -226,13 +226,15 @@ export function createApiServer(options: ApiOptions) {
       if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
-        const credentials = credentialsSchema.parse(await readJson(req));
+        const registering = path.endsWith('/register');
+        const { consent, ...credentials } = registering ? registerSchema.parse(await readJson(req))
+          : { ...credentialsSchema.parse(await readJson(req)), consent: undefined };
         limitSignIn(credentials.email, remote);
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
-          const provider = path.endsWith('/register')
-            ? await options.gateway.register(credentials) : await options.gateway.login(credentials);
+          const provider = consent
+            ? await options.gateway.register(credentials, consent) : await options.gateway.login(credentials);
           if (!provider) {
             send(res, 202, { data: { user: null, requiresConfirmation: true } });
             return;
@@ -249,7 +251,7 @@ export function createApiServer(options: ApiOptions) {
           }
           options.lyceum?.prune();
           res.setHeader('Set-Cookie', sessionCookie(created.cookieValue));
-          send(res, path.endsWith('/register') ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
+          send(res, registering ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
         });
         return;
       }
@@ -274,9 +276,10 @@ export function createApiServer(options: ApiOptions) {
       assertExpectedUser(provider);
       const removal = path === accountPath && method === 'DELETE';
       const change = path === `${accountPath}/password` && method === 'POST';
-      if (!url.search && (removal || change || (path === `${accountPath}/export` && method === 'POST'))) {
+      const forget = path === portalPath && method === 'DELETE' && !!options.portal;
+      if (!url.search && (removal || change || forget || (path === `${accountPath}/export` && method === 'POST'))) {
         const body = await readJson(req);
-        const { password } = (removal ? accountDeleteSchema : change ? accountPasswordSchema : accountExportSchema).parse(body);
+        const { password } = (removal || forget ? accountDeleteSchema : change ? accountPasswordSchema : accountExportSchema).parse(body);
         // Counted apart from the sign-in: only who already holds a session gets here.
         // Few for each session, more in total: one left open elsewhere must not keep the owner from changing the password.
         limiter.take(`password:${provider.user.id}:${session!.key}`, 5);
@@ -295,6 +298,14 @@ export function createApiServer(options: ApiOptions) {
             await options.gateway.deleteAccount(fresh);
             open = false;
             endAccount();
+            send(res, 200, { data: { deleted: true } });
+          } else if (forget) {
+            const owner = provider.user.id;
+            options.lyceum?.cancel(owner);
+            await store.inOrder(owner, () => store.exclusive(session!, async () => {
+              options.lyceum?.cancel(owner);
+              await options.portal!.erase(provider);
+            }));
             send(res, 200, { data: { deleted: true } });
           } else if (change) {
             await options.gateway.changePassword(fresh, accountPasswordSchema.parse(body).newPassword);
@@ -439,16 +450,6 @@ export function createApiServer(options: ApiOptions) {
         }
         if (method === 'POST') {
           send(res, 200, { data: await options.portal.confirm(provider, confirmPortalImport.parse(await readJson(req))) });
-          return;
-        }
-        if (method === 'DELETE') {
-          const owner = provider.user.id;
-          options.lyceum?.cancel(owner);
-          await store.inOrder(owner, () => store.exclusive(session!, async () => {
-            options.lyceum?.cancel(owner);
-            await options.portal!.erase(provider);
-          }));
-          send(res, 200, { data: { deleted: true } });
           return;
         }
       }

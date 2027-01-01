@@ -1,4 +1,4 @@
-import type { AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
+import type { AccountConsent, AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 
 export interface ProviderSession {
   accessToken: string;
@@ -7,7 +7,8 @@ export interface ProviderSession {
   user: AuthUser;
 }
 export interface InfrastructureGateway {
-  register(credentials: Credentials): Promise<ProviderSession | null>;
+  /** The answer about who allowed the account is stored with it and cannot be changed later. */
+  register(credentials: Credentials, consent: AccountConsent): Promise<ProviderSession | null>;
   login(credentials: Credentials): Promise<ProviderSession>;
   refresh(refreshToken: string): Promise<ProviderSession>;
   verify(accessToken: string): Promise<AuthUser>;

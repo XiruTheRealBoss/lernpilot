@@ -37,7 +37,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       };
       const logout = async () => {
         const done = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/logout');
-        await button('Sair').click();
+        await button('Sair da conta').click();
         assert.equal((await done).status(), 200);
         await expect(page.getByRole('region', { name: 'Autenticação de teste' })).toBeVisible();
       };

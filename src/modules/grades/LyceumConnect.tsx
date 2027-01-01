@@ -74,7 +74,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
     const form = event.currentTarget;
     const data = new FormData(form);
     const input: PortalSignIn = { username: String(data.get('lyceum-user') ?? '').trim(), password: String(data.get('lyceum-pass') ?? ''),
-      consent: { allowedBy: data.get('allowed-by') as PortalConsent['allowedBy'], terms: PORTAL_TERMS } };
+      consent: { allowedBy: data.get('allowed-by') as PortalConsent['allowedBy'], terms: PORTAL_TERMS, school: data.has('school-allowed') as true } };
     // Empties the fields at once. A new attempt needs the password again.
     form.reset();
     void act(() => portalClient.connect(owner, input));
@@ -115,7 +115,7 @@ export function LyceumConnect({ owner, offerDates, onDone, onError }: {
       <fieldset className="space-y-2"><legend className="pb-1">{t('Quem autoriza esta leitura?')}</legend>
         <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
         <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label></fieldset>
-      <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" required /><span>{t('A escola autorizou este teste.')}</span></label>
+      <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" name="school-allowed" required /><span>{t('A escola autorizou este teste.')}</span></label>
       <p className="text-sm text-texto-suave">{t('A senha é usada uma vez para entrar no Lyceum e não é salva. Depois de sair do LernPilot, você entra de novo.')}</p>
       <button type="submit" className={primary} disabled={asking}>{t('Conectar')}</button>
     </form>

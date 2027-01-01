@@ -97,6 +97,14 @@ export function AccountAuthView({
                     </button>
                   </div>
                 </div>
+                {mode === 'register' && <>
+                  <p className="lp-account-terms">{t('Esta conta guarda neste computador o seu e-mail e o que você escrever nela: matérias, notas, provas e tarefas. Outros alunos não veem. Quem cuida deste computador pode ver. Você pode baixar ou excluir tudo na página Tarefas, em “Seus dados”.')}</p>
+                  <fieldset className="lp-account-consent" disabled={busy}>
+                    <legend>{t('Quem autoriza esta conta?')}</legend>
+                    <label><input type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
+                    <label><input type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label>
+                  </fieldset>
+                </>}
                 <button type="submit" disabled={busy} className="lp-account-cta">{busy ? t('Aguarde…') : mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</button>
               </form>
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>

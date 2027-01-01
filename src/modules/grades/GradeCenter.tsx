@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading';
 import { ApiError, gradingClient, type AccountUser } from '../account/client';
+import { t } from '../../i18n';
 import { gradeCategory } from './engine';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
@@ -61,15 +62,15 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     void targetSaving.current.then(() => gradingClient.target(owner, { subjectId, periodId })).then(result => {
       if (active) { setTargetSnapshot({ key, value: result.target }); setTargetError(undefined); }
     }).catch((failure: unknown) => {
-      if (active) { setTargetError({ key, message: 'Não foi possível carregar sua meta.' }); onError(failure); }
+      if (active) { setTargetError({ key, message: t('Não foi possível carregar sua meta.') }); onError(failure); }
     });
     // Coming back to this scope must wait for the current target instead of showing the old one.
     return () => { active = false; setTargetSnapshot(undefined); };
   }, [owner, onError, subjectId, periodId, key]);
 
   function message(failure: unknown) {
-    if (failure instanceof ApiError && failure.code === 'GRADE_CONFLICT') return 'O perfil mudou em outra aba. Atualize a lista antes de editar.';
-    return failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
+    if (failure instanceof ApiError && failure.code === 'GRADE_CONFLICT') return t('O perfil mudou em outra aba. Atualize a lista antes de editar.');
+    return failure instanceof ApiError ? failure.message : t('Não foi possível concluir a solicitação.');
   }
   function perform(work: () => Promise<void>) {
     if (running.current) return;
@@ -92,7 +93,7 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     const saving = targetSaving.current.then(() => gradingClient.saveTarget(owner, { subjectId, periodId, target }))
       .then(() => { if (mounted.current) setTargetError(undefined); return true; })
       .catch((failure: unknown) => {
-        if (mounted.current) { setTargetError({ key, message: 'Sua meta não foi salva. Tente de novo.' }); onError(failure); }
+        if (mounted.current) { setTargetError({ key, message: t('Sua meta não foi salva. Tente de novo.') }); onError(failure); }
         return false;
       });
     targetSaving.current = saving;
@@ -116,7 +117,7 @@ export function GradeCenter({ user, onError, onLogout, view: View = GradeCenterV
     value: grade.personal_value ?? grade.value,
     weight: grade.personal_weight ?? grade.weight,
     personallyEdited: grade.personal_value !== null || grade.personal_weight !== null,
-    origin: grade.fixture_external_id ? (grade.fixture_external_id.startsWith('fixture') ? 'Importação fictícia' : 'Importado do Lyceum') : grade.source === 'manual' ? 'Registro manual' : 'Outro registro',
+    origin: grade.fixture_external_id ? (grade.fixture_external_id.startsWith('fixture') ? t('Importação fictícia') : t('Importado do Lyceum')) : grade.source === 'manual' ? t('Registro manual') : t('Outro registro'),
     conflicted: data.conflictedGradeIds.includes(grade.id),
   })) ?? [];
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
+import { profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedAnnouncement, NormalizedTask } from '../types';
 import { normalize, isCalledOff } from '../utils/announcementParser';
 import { getDaysRemaining } from '../utils/dateUtils';
@@ -83,7 +83,6 @@ export const useStudyStore = create<StudyState>()(
     },
   ),
 );
-followOtherTabs('study', () => useStudyStore.persist.rehydrate());
 
 export interface TeacherProfile {
   name: string;

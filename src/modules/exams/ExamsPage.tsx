@@ -3,6 +3,8 @@ import { examClient, gradingClient, type AccountExam, type AccountUser } from '.
 import type { GradeCatalog } from '../../shared/contracts/grading';
 import { DesignPageHead } from '../../design/DesignUi';
 import { card, field, primary, secondary } from '../grades/GradeCenterForms';
+import { t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
 
 /** Same school-date range the API accepts. */
@@ -37,7 +39,7 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
 
   const today = localToday(now());
   const { upcoming, past } = useMemo(() => splitExams(exams ?? [], today), [exams, today]);
-  const subjectName = (id: string | null) => id ? catalog?.subjects.find(subject => subject.id === id)?.name ?? 'Matéria removida' : null;
+  const subjectOf = (id: string | null) => id ? subjectName(catalog?.subjects.find(subject => subject.id === id)?.name ?? t('Matéria removida')) : null;
   const subjects = catalog?.subjects.filter(subject => !subject.archived || subject.id === draft.subjectId) ?? [];
 
   async function save(event: FormEvent) {
@@ -49,8 +51,8 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
       const saved = draft.id ? await examClient.update(owner, draft.id, input) : await examClient.create(owner, input);
       setExams(current => [...(current ?? []).filter(item => item.id !== saved.id), saved]);
       setDraft(emptyDraft);
-      setMessage(draft.id ? 'Prova atualizada.' : 'Prova salva.');
-    } catch (failure) { setMessage('Não foi possível salvar a prova.'); onError(failure); } finally { setBusy(false); }
+      setMessage(draft.id ? t('Prova atualizada.') : t('Prova salva.'));
+    } catch (failure) { setMessage(t('Não foi possível salvar a prova.')); onError(failure); } finally { setBusy(false); }
   }
 
   async function remove(item: AccountExam) {
@@ -60,78 +62,78 @@ export function ExamsPage({ user, onError, onLogout, now = () => new Date() }: {
       await examClient.remove(owner, item.id);
       setExams(current => (current ?? []).filter(row => row.id !== item.id));
       if (draft.id === item.id) setDraft(emptyDraft);
-      setMessage(`Prova "${item.title}" excluída.`);
-    } catch (failure) { setMessage('Não foi possível excluir a prova.'); onError(failure); } finally { setBusy(false); }
+      setMessage(t('Prova "{title}" excluída.', { title: item.title }));
+    } catch (failure) { setMessage(t('Não foi possível excluir a prova.')); onError(failure); } finally { setBusy(false); }
   }
 
   const head = (
-    <DesignPageHead title="Provas" action={<button type="button" className={secondary} onClick={onLogout}>Sair</button>}>
-      Marque as datas das suas provas. Elas aparecem também em Meu progresso.
+    <DesignPageHead title={t('Provas')} action={<button type="button" className={secondary} onClick={onLogout}>{t('Sair da conta')}</button>}>
+      {t('Marque as datas das suas provas. Elas aparecem também em Meu progresso.')}
     </DesignPageHead>
   );
   const shell = 'mx-auto w-full max-w-3xl space-y-6';
-  if (failed && !exams) return <section className={shell} aria-label="Provas">{head}
-    <p role="alert">Não foi possível carregar as provas.</p>
-    <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></section>;
-  if (!exams) return <section className={shell} aria-label="Provas">{head}<p role="status" className="lp-loading">Carregando…</p></section>;
+  if (failed && !exams) return <section className={shell} aria-label={t('Provas')}>{head}
+    <p role="alert">{t('Não foi possível carregar as provas.')}</p>
+    <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>{t('Tentar novamente')}</button></section>;
+  if (!exams) return <section className={shell} aria-label={t('Provas')}>{head}<p role="status" className="lp-loading">{t('Carregando…')}</p></section>;
 
   const row = (item: AccountExam, upcomingRow: boolean) => (
     <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-44 flex-1">
         <p className="break-words font-semibold">{item.title}</p>
         <p className="text-sm text-texto-suave">
-          {shortDate(item.scheduledOn, today)}{subjectName(item.subjectId) ? ` · ${subjectName(item.subjectId)}` : ''}
+          {shortDate(item.scheduledOn, today)}{subjectOf(item.subjectId) ? ` · ${subjectOf(item.subjectId)}` : ''}
         </p>
       </div>
       <span className={`text-sm font-semibold tabular-nums ${upcomingRow && item.scheduledOn <= today ? 'text-urgente' : ''}`}>
         {countdown(item.scheduledOn, today)}
       </span>
-      <button type="button" className={secondary} disabled={busy} aria-label={`Editar ${item.title}`}
+      <button type="button" className={secondary} disabled={busy} aria-label={t('Editar {title}', { title: item.title })}
         onClick={() => { setMessage(''); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
-        Editar
+        {t('Editar')}
       </button>
-      <button type="button" className={secondary} disabled={busy} aria-label={`Excluir ${item.title}`} onClick={() => void remove(item)}>Excluir</button>
+      <button type="button" className={secondary} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
     </li>
   );
 
   return (
-    <section className={shell} aria-label="Provas">
+    <section className={shell} aria-label={t('Provas')}>
       {head}
       <div className="lp-appear space-y-6">
-      <form onSubmit={save} className={card} aria-label={draft.id ? 'Editar prova' : 'Nova prova'}>
-        <h2 className="text-lg font-semibold">{draft.id ? 'Editar prova' : 'Nova prova'}</h2>
-        <label className="block space-y-1"><span>Título</span>
+      <form onSubmit={save} className={card} aria-label={draft.id ? t('Editar prova') : t('Nova prova')}>
+        <h2 className="text-lg font-semibold">{draft.id ? t('Editar prova') : t('Nova prova')}</h2>
+        <label className="block space-y-1"><span>{t('Título')}</span>
           <input className={field} value={draft.title} maxLength={200} required disabled={busy}
-            onChange={event => setDraft(current => ({ ...current, title: event.target.value }))} placeholder="Ex.: Prova de Matemática" />
+            onChange={event => setDraft(current => ({ ...current, title: event.target.value }))} placeholder={t('Ex.: Prova de Matemática')} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1"><span>Data</span>
+          <label className="block space-y-1"><span>{t('Data')}</span>
             <input type="date" className={field} value={draft.scheduledOn} min={MIN_DATE} max={MAX_DATE} required disabled={busy}
               onChange={event => setDraft(current => ({ ...current, scheduledOn: event.target.value }))} />
           </label>
-          <label className="block space-y-1"><span>Matéria (opcional)</span>
+          <label className="block space-y-1"><span>{t('Matéria (opcional)')}</span>
             <select className={field} value={draft.subjectId} disabled={busy}
               onChange={event => setDraft(current => ({ ...current, subjectId: event.target.value }))}>
-              <option value="">Sem matéria</option>
-              {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+              <option value="">{t('Sem matéria')}</option>
+              {subjects.map(subject => <option key={subject.id} value={subject.id}>{subjectName(subject.name)}</option>)}
             </select>
           </label>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button className={primary} disabled={busy || !draft.title.trim() || !draft.scheduledOn}>{draft.id ? 'Salvar alterações' : 'Adicionar prova'}</button>
-          {draft.id && <button type="button" className={secondary} disabled={busy} onClick={() => setDraft(emptyDraft)}>Cancelar</button>}
+          <button className={primary} disabled={busy || !draft.title.trim() || !draft.scheduledOn}>{draft.id ? t('Salvar alterações') : t('Adicionar prova')}</button>
+          {draft.id && <button type="button" className={secondary} disabled={busy} onClick={() => setDraft(emptyDraft)}>{t('Cancelar')}</button>}
         </div>
       </form>
       {message && <p role="status">{message}</p>}
-      {!complete && <p role="note">Mostrando as primeiras 500 provas.</p>}
+      {!complete && <p role="note">{t('Mostrando as primeiras 500 provas.')}</p>}
 
-      <section aria-label="Próximas provas" className="space-y-3">
-        <h2 className="text-lg font-semibold">Próximas provas</h2>
+      <section aria-label={t('Próximas provas')} className="space-y-3">
+        <h2 className="text-lg font-semibold">{t('Próximas provas')}</h2>
         {upcoming.length ? <ul className="space-y-2">{upcoming.map(item => row(item, true))}</ul>
-          : <p>Nenhuma prova marcada. Adicione a próxima acima.</p>}
+          : <p>{t('Nenhuma prova marcada. Adicione a próxima acima.')}</p>}
       </section>
       {past.length > 0 && <details className="space-y-2">
-        <summary className="cursor-pointer font-semibold">Provas passadas ({past.length})</summary>
+        <summary className="cursor-pointer font-semibold">{t('Provas passadas ({n})', { n: past.length })}</summary>
         <ul className="mt-2 space-y-2">{past.map(item => row(item, false))}</ul>
       </details>}
       </div>

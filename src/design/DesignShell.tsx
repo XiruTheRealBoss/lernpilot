@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
 import { t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
@@ -76,6 +76,12 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
   const contentId = useId();
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
   const menu = useFit(current?.id);
+  const tabs = useRef<HTMLElement>(null);
+  // On a narrow phone the tabs scroll sideways: the open one must be in view.
+  useEffect(() => {
+    const row = tabs.current, tab = row?.querySelector('[aria-current]');
+    if (row && tab) row.scrollLeft += tab.getBoundingClientRect().right - row.getBoundingClientRect().right;
+  }, [active]);
   const demo = mode === 'demo';
   const { unsaved } = useUnsaved();
   const home = sections[0]?.pages[0];
@@ -126,7 +132,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
         {unsaved && <p role="alert" className="mx-4 mb-3 rounded-card border border-borda bg-card p-3 text-sm text-texto">{t('Não deu para salvar neste navegador. O que você mudou agora some quando esta página fechar ou recarregar.')}</p>}
         <main id={contentId} tabIndex={-1} className={mode === 'account' ? 'lp-design-content lp-design-account' : 'lp-design-content'}>
           {current && current.pages.length > 1 && (
-            <nav aria-label={current.label} className="lp-design-subnav">
+            <nav ref={tabs} aria-label={current.label} className="lp-design-subnav">
               {current.pages.map((page) => (
                 <NavEntry key={page.id} item={page} current={page.id === active}>{page.label}</NavEntry>
               ))}

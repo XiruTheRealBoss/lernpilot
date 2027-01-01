@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { followOtherTabs, profileStorage } from '../infrastructure/profileStorage';
+import { profileStorage } from '../infrastructure/profileStorage';
 import type { NormalizedTask, TaskFilters, ViewMode } from '../types';
 import { normalize } from '../utils/announcementParser';
 
@@ -54,7 +54,6 @@ export const useTasksStore = create<TasksState>()(
     { name: 'tasks', storage: createJSONStorage(() => profileStorage) },
   ),
 );
-followOtherTabs('tasks', () => useTasksStore.persist.rehydrate());
 
 /** Aplica os filtros de turma, status e busca a uma lista de tarefas. */
 export function applyFilters(tasks: NormalizedTask[], filters: TaskFilters): NormalizedTask[] {

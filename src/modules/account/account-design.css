@@ -263,6 +263,35 @@
   font-size: .8125rem;
 }
 
+.lp-account-login .lp-account-consent {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.lp-account-consent legend {
+  padding-bottom: 4px;
+  color: #e2e8f0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.lp-account-login .lp-account-consent label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.lp-account-consent input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
 .lp-account-field {
   display: flex;
   min-height: 3rem;

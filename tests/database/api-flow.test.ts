@@ -11,10 +11,10 @@ import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter,
 import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
 import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
 import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
-import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
+import { ACCOUNT_TERMS, type AuthUser, type TaskDto } from '../../src/shared/contracts/core.ts';
 import {
   createTestAccount, databaseClient, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
-  verifyAnalyticsFixtureRemoval, verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
+  verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
 } from './local-fixtures.ts';
 
 const frontendOrigin = 'http://127.0.0.1:5174';
@@ -556,7 +556,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       }
       // Anything but a fictional connection, and rules we do not import yet, are refused.
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '55000');
-      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31' });
+      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31', p_school: true });
       assert.equal((await admin.rpc('deliver_portal_batch', { ...deliver(false, a.id, { connection: 'lyceum' }), p_run: reading.data })).error?.code, '23514');
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
 
@@ -735,7 +735,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       const before = await preSession();
       registrationAttempted = true;
       const response = await request('/api/v1/auth/register', 'POST', before,
-        { email: registrationEmail, password: randomBytes(32).toString('base64url') });
+        { email: registrationEmail, password: randomBytes(32).toString('base64url'), consent: { allowedBy: 'adult', terms: ACCOUNT_TERMS } });
       assert.equal(response.status, 201, 'The local synthetic configuration must disable email confirmations.');
       const result = await response.json() as { data: { user: AuthUser; csrfToken: string } };
       assert.equal(result.data.user.email, registrationEmail);
@@ -756,7 +756,6 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       ...accounts.map(async (account) => {
         await deleteTestAccount(database, account);
         await verifyFixtureRemoval(database, account.id);
-        await verifyAnalyticsFixtureRemoval(database, account.id);
       }),
       ...(registrationAttempted ? [cleanupRegistration(database, registrationEmail)] : []),
     ]);

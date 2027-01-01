@@ -146,9 +146,7 @@ export function RankedBars({ rows, refValue, refLabel }: { rows: { label: string
                   {r.label.length > (w < 420 ? 11 : 17) ? r.label.slice(0, w < 420 ? 10 : 16) + '…' : r.label}
                 </text>
                 {r.low && (
-                  <foreignObject x={0} y={y + rowH / 2 - 7} width={14} height={14}>
-                    <span className="lp-stat-warn" aria-hidden="true">!</span>
-                  </foreignObject>
+                  <text x={4} y={y + rowH / 2 + 5} fontSize={15} fontWeight={700} fill="currentColor" className="lp-stat-warn" aria-hidden="true">!</text>
                 )}
                 <path d={hBar(labelW, y + (rowH - thick) / 2, bw, thick)} fill={r.low ? C.low : C.series} className="lp-stat-grow-x" style={{ animationDelay: `${i * 35}ms` }} />
                 <text x={labelW + bw + 6} y={y + rowH / 2 + 4} fontSize={12.5} fontWeight={600} fill={C.ink} className="lp-stat-fade" style={{ animationDelay: `${220 + i * 35}ms` }}>{fmt1(r.value)}</text>

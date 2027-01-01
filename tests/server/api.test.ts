@@ -6,7 +6,9 @@ import { unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { csrfMatches, SessionStore } from '../../server/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
-import type { CreateTaskInput, Credentials, TaskDto, UpdateTaskInput } from '../../src/shared/contracts/core.ts';
+import { ACCOUNT_TERMS, type AccountConsent, type CreateTaskInput, type Credentials, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
+
+const consent: AccountConsent = { allowedBy: 'guardian', terms: ACCOUNT_TERMS };
 
 // These are real HTTP tests with a fake provider. They do NOT prove database/RLS isolation.
 class FakeGateway implements InfrastructureGateway {
@@ -19,6 +21,7 @@ class FakeGateway implements InfrastructureGateway {
   /** When set, any other password is refused and the same address keeps its account. */
   password = '';
   deleted: string[] = [];
+  consents: AccountConsent[] = [];
   initialLifetime = 3600_000;
   time = Date.now();
 
@@ -28,7 +31,7 @@ class FakeGateway implements InfrastructureGateway {
     this.users.set(session.accessToken, session);
     return session;
   }
-  async register(credentials: Credentials) { return this.confirmationRequired ? null : this.issue(credentials); }
+  async register(credentials: Credentials, answer: AccountConsent) { this.consents.push(answer); return this.confirmationRequired ? null : this.issue(credentials); }
   async login(credentials: Credentials) {
     if (this.offline) throw unavailable();
     if (this.password && credentials.password !== this.password) throw unauthenticated();
@@ -126,7 +129,7 @@ async function login(email = 'learner@example.test', password = 'Synthetic-test-
 describe('local HTTP authentication and task contract', () => {
   it('creates HttpOnly Strict cookies and keeps tokens/passwords out of responses', async () => {
     const before = await preSession();
-    const response = await request('/api/v1/auth/register', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12' });
+    const response = await request('/api/v1/auth/register', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12', consent });
     expect(response.status).toBe(201);
     expect(response.headers.get('set-cookie')).toContain('HttpOnly; SameSite=Strict');
     expect(response.headers.get('cache-control')).toBe('no-store');
@@ -225,19 +228,20 @@ describe('local HTTP authentication and task contract', () => {
   });
 
   it('allows only fictional test addresses, bounded passwords and strict credential fields', async () => {
+    const fine = { email: 'a@example.test', password: 'Synthetic-test-password-12', consent };
     const session = await preSession();
     for (const input of [
-      { email: 'real@example.com', password: 'Synthetic-test-password-12' },
-      { email: 'a@example.test', password: 'short' },
-      { email: 'a@example.test', password: 'x'.repeat(129) },
-      { email: 'a@example.test', password: 'Synthetic-test-password-12', role: 'admin' },
+      { ...fine, email: 'real@example.com' }, { ...fine, password: 'short' }, { ...fine, password: 'x'.repeat(129) }, { ...fine, role: 'admin' },
+      // Nobody allowed it, or for another text than the one on screen.
+      { ...fine, consent: undefined }, { ...fine, consent: { ...consent, allowedBy: 'friend' } }, { ...fine, consent: { ...consent, terms: '2020-01-01' } },
     ]) expect((await request('/api/v1/auth/register', 'POST', session, input)).status).toBe(400);
   });
 
   it('returns 202 for local email-confirmation configurations without exposing a session', async () => {
     gateway.confirmationRequired = true;
-    const response = await request('/api/v1/auth/register', 'POST', await preSession(), { email: 'a@example.test', password: 'Synthetic-test-password-12' });
+    const response = await request('/api/v1/auth/register', 'POST', await preSession(), { email: 'a@example.test', password: 'Synthetic-test-password-12', consent });
     expect(response.status).toBe(202);
+    expect(gateway.consents).toEqual([consent]);
     expect(await response.json()).toEqual({ data: { user: null, requiresConfirmation: true } });
   });
 

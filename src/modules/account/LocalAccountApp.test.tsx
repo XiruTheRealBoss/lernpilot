@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
 import type { AccountAuthViewProps } from './AccountAuthView';
+import { ACCOUNT_TERMS } from '../../shared/contracts/core';
 import { accountClient, ApiError, examClient, gradingClient, portalClient, type AccountTask } from './client';
 
 const a = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test' };
@@ -36,9 +37,11 @@ describe('separate local account surface', () => {
     const password = 'fictional-fixture-only';
     fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: a.email } });
     fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: password } });
+    expect(screen.getByLabelText('Eu mesmo. Tenho 18 anos ou mais.')).toBeRequired();
+    fireEvent.click(screen.getByLabelText('Meu responsável já autorizou. Tenho menos de 18 anos.'));
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta de teste' }));
     expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
-    expect(authenticate).toHaveBeenCalledExactlyOnceWith('register', a.email, password);
+    expect(authenticate).toHaveBeenCalledExactlyOnceWith('register', a.email, password, { allowedBy: 'guardian', terms: ACCOUNT_TERMS });
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
     expect(screen.queryByLabelText('Senha de teste (mínimo 12 caracteres)')).not.toBeInTheDocument();
   });
@@ -63,7 +66,7 @@ describe('separate local account surface', () => {
     fireEvent.change(screen.getByLabelText('Senha alternativa'), { target: { value: password } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
-    expect(authenticate).toHaveBeenCalledExactlyOnceWith('login', a.email, password);
+    expect(authenticate).toHaveBeenCalledExactlyOnceWith('login', a.email, password, undefined);
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
   });
 
@@ -83,7 +86,7 @@ describe('separate local account surface', () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(503, 'UNAVAILABLE', 'Servidor indisponível.'));
     render(<LocalAccountApp />);
     expect(await screen.findByText(owned.title)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('Você ainda não saiu');
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
@@ -97,7 +100,7 @@ describe('separate local account surface', () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(403, 'CSRF_DENIED', 'x'));
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(await screen.findByRole('button', { name: 'Sair de novo' })).toBeEnabled();
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'SESSION_EXPIRED', 'x'));
     fireEvent.click(screen.getByRole('button', { name: 'Sair de novo' }));
@@ -130,9 +133,13 @@ describe('separate local account surface', () => {
     const data = screen.getByRole('region', { name: 'Seus dados' });
     const box = within(data).getByRole('checkbox', { name: 'Quero apagar as notas do Lyceum', hidden: true });
     expect(box).toBeRequired();
-    fireEvent.submit(box.closest('form')!);
+    const form = box.closest('form')!;
+    const password = form.querySelector<HTMLInputElement>('input[type=password]')!;
+    expect(password).toBeRequired();
+    fireEvent.change(password, { target: { value: 'certa' } });
+    fireEvent.submit(form);
     expect(await within(data).findByRole('status')).toHaveTextContent('As notas do Lyceum foram apagadas desta conta.');
-    expect(erase).toHaveBeenCalledExactlyOnceWith(a.id);
+    expect(erase).toHaveBeenCalledExactlyOnceWith('certa', a.id);
     expect(screen.getByText(owned.title)).toBeInTheDocument();
   });
 
@@ -164,7 +171,7 @@ describe('separate local account surface', () => {
     render(<LocalAccountApp />);
     await screen.findByText(owned.title);
     fireEvent.submit(screen.getAllByLabelText('Senha da conta')[0].closest('form')!);
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     await screen.findByRole('region', { name: 'Autenticação de teste' });
     await act(async () => { arrive({ tasks: ['privado'] }); });
     expect(url).not.toHaveBeenCalled();
@@ -178,7 +185,7 @@ describe('separate local account surface', () => {
     vi.spyOn(accountClient, 'changePassword').mockReturnValue(new Promise(resolve => { changed = resolve; }));
     vi.spyOn(accountClient, 'authenticate').mockResolvedValueOnce(b).mockResolvedValueOnce(a);
     const swap = async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
       const area = await screen.findByRole('region', { name: 'Autenticação de teste' });
       fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: b.email } });
       const password = area.querySelector<HTMLInputElement>('input[type=password]')!;
@@ -205,7 +212,7 @@ describe('separate local account surface', () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));
     const first = render(<LocalAccountApp />);
     await screen.findByText(owned.title);
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     await screen.findByRole('button', { name: 'Sair de novo' });
     first.unmount();
     vi.mocked(accountClient.logout).mockClear();

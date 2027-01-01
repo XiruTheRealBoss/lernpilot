@@ -1,3 +1,4 @@
+import { subjectName } from '../../i18n/subjects';
 import type { GradingResult, GradeRecord } from '../../shared/contracts/grading.ts';
 import { isTarget, neededBase, neededGrade, type NeededGrade } from '../grades/neededGrade.ts';
 
@@ -51,7 +52,7 @@ export function subjectProgress(subject: { id: string; name: string }, result: G
   const assessments = realAssessments(result.entries);
   return {
     id: subject.id,
-    name: subject.name,
+    name: subjectName(subject.name),
     average: calculation?.average ?? null,
     state: calculation?.state ?? 'no_profile',
     scale: scale ? { min: scale.min, max: scale.max } : null,

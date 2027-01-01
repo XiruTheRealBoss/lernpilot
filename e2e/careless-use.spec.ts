@@ -69,6 +69,8 @@ for (const [pace, wait] of [['quick', 250], ['slow', 1500]] as const) test(`${pa
 });
 
 test('"Planejar" on Início opens the form of that test, and a new test has no teacher yet', async ({ page }) => {
+  // On a Friday the made-up notice is about today, and a test today is opened, not planned.
+  await page.clock.setFixedTime(new Date(2026, 11, 29, 10));
   await page.goto('/central');
   await page.getByRole('button', { name: /^Planejar: / }).first().click();
   await expect(page.getByRole('heading', { name: /^O que cai na prova de / })).toBeFocused();

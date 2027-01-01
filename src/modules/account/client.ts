@@ -5,6 +5,7 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
+import type { AccountConsent } from '../../shared/contracts/core';
 import { t } from '../../i18n';
 
 const session = sessionResponseSchema.shape.data;
@@ -48,12 +49,12 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
 export const accountClient = {
   async csrf() { const result = await request('/auth/csrf', z.object({ csrfToken: z.string() })); csrfToken = result.csrfToken; },
   async me() { const result = await request('/auth/me', session); csrfToken = result.csrfToken; return result.user; },
-  async authenticate(mode: 'login' | 'register', email: string, password: string) {
+  async authenticate(mode: 'login' | 'register', email: string, password: string, consent?: AccountConsent) {
     await this.csrf();
     const result = await request(`/auth/${mode}`, z.union([
       session,
       z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict(),
-    ]), 'POST', { email, password });
+    ]), 'POST', { email, password, consent });
     if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', t('Confirmação necessária. Verifique a configuração de e-mail do Supabase local.'));
     csrfToken = result.csrfToken;
     return result.user;
@@ -97,7 +98,7 @@ export const portalClient = {
   connect: (owner: string, input: PortalSignIn) => request('/portal-import/connection', portalConnection, 'POST', input, owner),
   refresh: (owner: string, dates: boolean) => request('/portal-import/connection', portalConnection, 'POST', { dates }, owner),
   /** Everything that came from the portal goes; the rest of the account stays. */
-  erase: async (owner: string) => { await request('/portal-import', z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner); },
+  erase: async (password: string, owner: string) => { await request('/portal-import', z.object({ deleted: z.literal(true) }), 'DELETE', { password, confirm: true }, owner); },
   disconnect: (owner: string) => request('/portal-import/connection', portalConnection, 'DELETE', undefined, owner),
 };
 

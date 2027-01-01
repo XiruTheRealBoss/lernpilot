@@ -20,12 +20,32 @@ revoke all on function private.bind_portal_student() from public, anon, authenti
 create trigger bind_portal_student after insert on public.portal_links
   for each row execute function private.bind_portal_student();
 
+-- Who allowed the account, asked before it exists. Empty only for accounts older than this question.
+-- The student can update the display name only, so the answer stays as it was given.
+alter table public.profiles
+  add column allowed_by text check (allowed_by in ('guardian', 'adult')),
+  add column terms_version text check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  add column allowed_at timestamptz;
+create or replace function private.create_profile() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_by text := new.raw_user_meta_data ->> 'allowed_by'; v_terms text := new.raw_user_meta_data ->> 'terms_version';
+begin
+  -- Also for a sign-up that goes straight to the login service.
+  if v_by is null or v_terms is null then
+    raise exception using errcode = '23514', message = 'Nobody allowed this account';
+  end if;
+  insert into public.profiles (id, allowed_by, terms_version, allowed_at) values (new.id, v_by, v_terms, clock_timestamp());
+  return new;
+end;
+$$;
+
 -- Who allowed the reading. A new answer never replaces an older one: a guardian's permission stays on record.
 create table public.portal_consents (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   allowed_by text not null check (allowed_by in ('guardian', 'adult')),
   terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  school_allowed boolean not null check (school_allowed),
   allowed_at timestamptz not null default clock_timestamp(),
   -- Set when the student deletes the portal data.
   ended_at timestamptz
@@ -82,13 +102,15 @@ revoke all on function private.lock_portal(uuid), private.empty_reading(uuid), p
 -- It takes nothing and gives nothing back, and the student's own reading function starts with it.
 grant execute on function private.forget_old_readings() to authenticated;
 
-create function public.begin_portal_reading(p_allowed_by text, p_terms_version text) returns uuid
+create function public.begin_portal_reading(p_allowed_by text, p_terms_version text, p_school boolean) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_owner uuid := (select auth.uid()); v_run uuid := gen_random_uuid(); v_by text; v_terms text;
 begin
   if v_owner is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
+  -- Checked here because the same answer as last time is not written again.
+  if p_school is not true then raise exception using errcode = '23514', message = 'The school has not allowed this'; end if;
   perform private.lock_portal(v_owner);
   insert into public.portal_access as a (owner_id, run, session_id)
   values (v_owner, v_run, ((select auth.jwt()) ->> 'session_id')::uuid)
@@ -97,7 +119,7 @@ begin
   select c.allowed_by, c.terms_version into v_by, v_terms from public.portal_consents c
     where c.owner_id = v_owner and c.ended_at is null order by c.allowed_at desc limit 1;
   if not found or (v_by, v_terms) is distinct from (p_allowed_by, p_terms_version) then
-    insert into public.portal_consents (owner_id, allowed_by, terms_version) values (v_owner, p_allowed_by, p_terms_version);
+    insert into public.portal_consents (owner_id, allowed_by, terms_version, school_allowed) values (v_owner, p_allowed_by, p_terms_version, p_school);
   end if;
   perform private.forget_old_readings();
   return v_run;
@@ -134,8 +156,8 @@ begin
   update public.portal_consents set ended_at = now() where owner_id = v_owner and ended_at is null;
 end;
 $$;
-revoke all on function public.begin_portal_reading(text, text), public.discard_portal_import(), public.erase_portal_data() from public, anon, authenticated, service_role;
-grant execute on function public.begin_portal_reading(text, text), public.discard_portal_import(), public.erase_portal_data() to authenticated;
+revoke all on function public.begin_portal_reading(text, text, boolean), public.discard_portal_import(), public.erase_portal_data() from public, anon, authenticated, service_role;
+grant execute on function public.begin_portal_reading(text, text, boolean), public.discard_portal_import(), public.erase_portal_data() to authenticated;
 
 -- As before, after the old readings went. Volatile now, so that it sees what was just removed.
 alter function public.read_portal_import() rename to stored_portal_import;
@@ -285,8 +307,10 @@ end;
 $$;
 
 -- The service key only delivers readings, through its function. Older projects gave it every right on these tables.
-revoke insert, update, delete, truncate, references, trigger on public.profiles, public.subjects, public.school_periods,
+revoke all on public.profiles, public.subjects, public.school_periods,
   public.grade_entries, public.tasks, public.exams, public.calendar_events, public.user_settings from service_role;
+-- The local tests still add evidence with this key; they cannot read it.
+revoke select on public.learning_evidence from service_role;
 
 -- Imported grades are a copy of the portal: students adjust them, they do not remove them one by one.
 -- erase_portal_data() removes them together, and deleting the account removes everything.

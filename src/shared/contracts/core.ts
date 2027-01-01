@@ -7,6 +7,12 @@ export const credentialsSchema = z.object({
   password: z.string().min(12).max(128),
 }).strict();
 
+/** Version of what the sign-up form says about the data. Changes together with that text. */
+export const ACCOUNT_TERMS = '2027-01-01';
+export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });
+export const registerSchema = credentialsSchema.extend({ consent: accountConsent });
+export type AccountConsent = z.infer<typeof accountConsent>;
+
 /** Taking the data away or deleting the account needs the password again. */
 export const accountExportSchema = z.object({ password: z.string().min(1).max(128) }).strict();
 export const accountPasswordSchema = accountExportSchema.extend({ newPassword: credentialsSchema.shape.password }).strict();

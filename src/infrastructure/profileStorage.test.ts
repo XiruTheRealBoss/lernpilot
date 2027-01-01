@@ -18,7 +18,7 @@ describe('synthetic profile boundaries', () => {
   });
   it('does not import unscoped legacy data and rejects corrupt storage', () => {
     localStorage.setItem('lernpilot_state', JSON.stringify({ notes: 'old' }));
-    localStorage.setItem('lernpilot:demo:v1:demo-a:study', '{bad json');
+    sessionStorage.setItem('lernpilot:demo:v1:demo-a:study', '{bad json');
     expect(createProfileStorage('demo-a').getItem('study')).toBeNull();
   });
   it('removes only known old credentials', () => {
@@ -29,6 +29,14 @@ describe('synthetic profile boundaries', () => {
     expect(localStorage.getItem('lernpilot_access_token')).toBeNull();
     expect(sessionStorage.getItem('lyr_sess')).toBeNull();
     expect(localStorage.getItem('unrelated')).toBe('keep');
+  });
+  it('keeps the demo in this tab and removes what older versions left for the next person', () => {
+    createProfileStorage('demo-a').setItem('study', JSON.stringify({ state: {} }));
+    expect(JSON.stringify(localStorage)).not.toContain('lernpilot:demo');
+    localStorage.setItem('lernpilot:demo:v1:demo-b:tasks', 'old');
+    localStorage.setItem('unrelated', 'keep');
+    removeLegacyCredentials();
+    expect([localStorage.getItem('lernpilot:demo:v1:demo-b:tasks'), localStorage.getItem('unrelated')]).toEqual([null, 'keep']);
   });
   it('uses an allowlist for profiles', () => {
     expect(getDemoProfileId('?demo&profile=demo-b')).toBe('demo-b');
@@ -41,7 +49,7 @@ describe('synthetic profile boundaries', () => {
     ['study', { tests: [{ id: 'invalid', date: '2026-02-31', topics: [] }] }],
     ['study', { teacherStyles: { Demo: { notes: 4 } } }],
   ])('rejects structurally invalid %s state', (name, state) => {
-    localStorage.setItem(`lernpilot:demo:v1:demo-a:${name}`, JSON.stringify({ state }));
+    sessionStorage.setItem(`lernpilot:demo:v1:demo-a:${name}`, JSON.stringify({ state }));
     expect(createProfileStorage('demo-a').getItem(name as string)).toBeNull();
   });
 });

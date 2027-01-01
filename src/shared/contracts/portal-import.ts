@@ -67,7 +67,7 @@ export type PortalConnection = z.infer<typeof portalConnection>;
 /** Version of the text the student or guardian agrees to before a reading. Change it with the text. */
 export const PORTAL_TERMS = '2026-12-31';
 /** Who allows the reading. Stored with the date, unlike the sign-in. */
-export const portalConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(PORTAL_TERMS) });
+export const portalConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(PORTAL_TERMS), school: z.literal(true) });
 export type PortalConsent = z.infer<typeof portalConsent>;
 /** Used once to sign in to the portal. Never stored, logged or sent back. */
 export const portalSignIn = z.strictObject({ username: z.string().trim().min(1).max(200), password: z.string().min(1).max(200), consent: portalConsent });

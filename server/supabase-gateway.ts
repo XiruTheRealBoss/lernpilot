@@ -1,5 +1,5 @@
 import { createClient, isAuthSessionMissingError, type Session, type User } from '@supabase/supabase-js';
-import type { AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
+import type { AccountConsent, AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
 import { ApiError, LIMIT_CODE, limitReached, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
@@ -79,8 +79,9 @@ export class SupabaseGateway implements InfrastructureGateway {
     });
   }
 
-  async register(credentials: Credentials): Promise<ProviderSession | null> {
-    const { data, error } = await this.client().auth.signUp(credentials);
+  async register(credentials: Credentials, consent: AccountConsent): Promise<ProviderSession | null> {
+    const { data, error } = await this.client().auth.signUp({ ...credentials,
+      options: { data: { allowed_by: consent.allowedBy, terms_version: consent.terms } } });
     if (error) {
       if (outage(error)) throw unavailable();
       throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');

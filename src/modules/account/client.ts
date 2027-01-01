@@ -54,6 +54,14 @@ export const accountClient = {
     csrfToken = result.csrfToken;
     return result.user;
   },
+  async forgotPassword(email: string) {
+    await this.csrf();
+    await request('/auth/forgot-password', z.object({ accepted: z.literal(true) }), 'POST', { email });
+  },
+  async resetPassword(token: string, password: string) {
+    await this.csrf();
+    await request('/auth/reset-password', z.object({ passwordChanged: z.literal(true) }), 'POST', { token, password });
+  },
   async logout(expectedUserId: string) { await request('/auth/logout', z.object({ loggedOut: z.literal(true) }), 'POST', {}, expectedUserId); csrfToken = undefined; },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title }, expectedUserId)).task; },

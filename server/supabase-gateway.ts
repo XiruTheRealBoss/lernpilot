@@ -1,7 +1,7 @@
 import { createClient, type Session, type User } from '@supabase/supabase-js';
-import type { AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
+import type { AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, invalidResetLink, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -126,6 +126,34 @@ export class SupabaseGateway implements InfrastructureGateway {
     }
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const { error } = await this.client().auth.resetPasswordForEmail(email, {
+      redirectTo: `${this.config.frontendOrigin}/reset-password`,
+    });
+    // Other refusals (such as the per-address mail limit) happen only for existing accounts,
+    // so reporting them would reveal who is registered.
+    if (error && (!error.status || error.status >= 500)) throw unavailable();
+  }
+
+  async resetPassword({ token, password }: ResetPasswordInput): Promise<{ userId: string; sessionsEnded: boolean }> {
+    const auth = this.client().auth;
+    const { data, error } = await auth.verifyOtp({ token_hash: token, type: 'recovery' });
+    if (error) {
+      if (!error.status || error.status >= 500) throw unavailable();
+      throw invalidResetLink();
+    }
+    const { user } = providerDto(data.session);
+    const update = await auth.updateUser({ password });
+    // The link is already used up here. Choosing the current password again still leaves the
+    // account with exactly the password that was typed, so it counts as done.
+    if (update.error && update.error.code !== 'same_password') {
+      if (!update.error.status || update.error.status >= 500) throw unavailable();
+      throw invalidResetLink();
+    }
+    const signOut = await auth.signOut({ scope: 'global' });
+    return { userId: user.id, sessionsEnded: !signOut.error };
   }
 
   async listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]> {

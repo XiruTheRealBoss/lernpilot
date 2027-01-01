@@ -26,6 +26,14 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 
 Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verweigerung und Logout wurden im ersten API-Lauf mit acht Untertests geprüft. Der vollständige reale Lauf mit 26 gezählten Tests ist erfolgreich beendet.
 
+## Passwort-Wiederherstellung
+
+- `/forgot-password` antwortet für jede gültige Adresse gleich und verrät nicht, ob ein Konto existiert. Ausnahmen: Ein Ausfall des Mailversands wird gemeldet, und Antwortzeiten sind nicht angeglichen.
+- Supabase Auth erzeugt den Link. Er gilt eine Stunde und einmal. Das Token steht hinter `#`, erreicht also keinen Webserver und kein Log; die Seite entfernt es sofort aus der Adresszeile. Erst das Absenden des neuen Passworts verbraucht den Link, nicht das Öffnen durch einen Mail-Scanner.
+- Das Zurücksetzen meldet niemanden an und beendet alle Sitzungen des Kontos. Bestätigt Supabase das Ende nicht, meldet die API 503 RESET_REVOCATION_UNCONFIRMED; das Passwort ist dann trotzdem geändert.
+- CSRF- und Origin-Prüfung gelten wie bei der Anmeldung, ebenso das gemeinsame Limit von zehn Versuchen pro Minute.
+- E-Mails landen ausschließlich im lokalen Mailpit. Für echten Versand fehlen SMTP-Anbieter, Absenderdomain und Produktionsfreigabe. Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist für diese Funktion noch nicht ausgeführt.
+
 ## RLS, Constraints und Ablaufzeit
 
 Migration angewendet; acht Tabellen mit RLS und Eigentümerpaar-FKs. UPDATE mit USING/WITH CHECK. Keine Autorisierung aus veränderbaren user_metadata. Privater Session-Lookup prüft eigene Auth-Sitzung, exp und not_after. SECURITY DEFINER nur für diesen Lookup und Profiltrigger, fixer leerer search_path und eingeschränkte Grants.

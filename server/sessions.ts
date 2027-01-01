@@ -61,6 +61,9 @@ export class SessionStore {
 
   touch(session: LocalSession): void { session.touchedAt = this.now(); }
   remove(session: LocalSession): void { this.entries.delete(session.key); }
+  removeUser(userId: string): void {
+    for (const [key, entry] of this.entries) if (entry.provider?.user.id === userId) this.entries.delete(key);
+  }
 
   /** Serializes refresh/login/logout so simultaneous requests cannot reuse rotating refresh tokens. */
   async exclusive<T>(session: LocalSession, action: () => Promise<T>): Promise<T> {

@@ -743,6 +743,30 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       assert.deepEqual(await tasks(registered), []);
       assert.equal((await request('/api/v1/auth/logout', 'POST', registered)).status, 200);
     });
+
+    // Real mail: Auth renders supabase/templates/recovery.html and the local Mailpit catches it.
+    await t.test('a recovery e-mail from the local stack changes the password once and ends the open session', async () => {
+      const forgot = await request('/api/v1/auth/forgot-password', 'POST', await preSession(), { email: b.email });
+      assert.equal(forgot.status, 202);
+      const mailpit = 'http://127.0.0.1:54324/api/v1';
+      let html = '';
+      for (let attempt = 0; attempt < 20 && !html; attempt++) {
+        const search = await fetch(`${mailpit}/search?query=${encodeURIComponent(`to:"${b.email}"`)}`);
+        const found = await search.json() as { messages: { ID: string }[] };
+        if (found.messages.length) html = (await (await fetch(`${mailpit}/message/${found.messages[0].ID}`)).json() as { HTML: string }).HTML;
+        else await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      const token = /href="http:\/\/127\.0\.0\.1:5174\/reset-password#token=([A-Za-z0-9_-]+)"/.exec(html)?.[1];
+      assert.ok(token, 'The e-mail must link to the reset page with its single-use token.');
+      const password = randomBytes(32).toString('base64url');
+      const reset = async () => request('/api/v1/auth/reset-password', 'POST', await preSession(), { token, password });
+      assert.equal((await reset()).status, 200);
+      assert.equal((await reset()).status, 400, 'A link must work only once.');
+      assert.equal((await request('/api/v1/auth/me', 'GET', sessionB)).status, 401);
+      assert.equal((await request('/api/v1/auth/login', 'POST', await preSession(), { email: b.email, password: b.password })).status, 401);
+      const renewed = await login({ ...b, password });
+      assert.equal((await request('/api/v1/auth/logout', 'POST', renewed)).status, 200);
+    });
   } finally {
     let closeServer = Promise.resolve();
     if (server.listening) {

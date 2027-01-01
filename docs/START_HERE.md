@@ -47,13 +47,14 @@ npm run dev
 
 6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Ein erfundenes Konto mit einer Adresse wie mein-test@example.test und einem neuen Passwort mit mindestens zwölf Zeichen erstellen. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
 7. Anmelden, Aufgaben erstellen, erledigen und löschen. Über die Oberfläche abmelden. Automatische Testkonten werden nach den Prüfungen gelöscht und sind keine nutzbaren Demo-Zugänge.
-8. Beenden: in beiden Server-Terminals Strg+C drücken. Im Clone-Ordner anschließend:
+8. Passwort vergessen testen: auf der Login-Seite **Esqueci minha senha** wählen und die `.test`-Adresse eines vorhandenen Kontos eingeben. Die E-Mail erscheint im lokalen Postfach http://127.0.0.1:54324. Nach einer Änderung an `supabase/config.jsonc` oder `supabase/templates/` den Stack vorher mit `npm run supabase:stop` und `npm run supabase:start` neu starten.
+9. Beenden: in beiden Server-Terminals Strg+C drücken. Im Clone-Ordner anschließend:
 
 ```powershell
 npm run supabase:stop
 ```
 
-9. Das stoppt den Stack ohne Datenreset. Optional Docker Desktop über dessen Menü beenden. Kein wsl --shutdown nötig.
+10. Das stoppt den Stack ohne Datenreset. Optional Docker Desktop über dessen Menü beenden. Kein wsl --shutdown nötig.
 
 Bei belegten Ports nur selbst gestartete alte LernPilot-Server mit Strg+C beenden. Keine fremden Prozesse schließen. Fehlende Pakete oder Images erfordern vor neuen Installationen/Downloads erneut ausdrückliche Zustimmung. Ein API-Neustart beendet die im Arbeitsspeicher gehaltenen Anwendungssitzungen; danach erneut anmelden.
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { createTaskSchema, credentialsSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { createTaskSchema, credentialsSchema, forgotPasswordSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -84,6 +84,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
+    '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
     '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
@@ -205,6 +206,25 @@ export function createApiServer(options: ApiOptions) {
       if ((analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
+      }
+      if (path === '/api/v1/auth/forgot-password' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        await options.gateway.requestPasswordReset(forgotPasswordSchema.parse(await readJson(req)).email);
+        send(res, 202, { data: { accepted: true } });
+        return;
+      }
+      if (path === '/api/v1/auth/reset-password' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        // Never signs anyone in: the person enters the new password on the sign-in page.
+        const { userId, sessionsEnded } = await options.gateway.resetPassword(resetPasswordSchema.parse(await readJson(req)));
+        store.removeUser(userId);
+        if (!sessionsEnded) {
+          throw new ApiError(503, 'RESET_REVOCATION_UNCONFIRMED', 'A senha foi trocada, mas o servidor ainda não confirmou o fim das outras sessões.');
+        }
+        send(res, 200, { data: { passwordChanged: true } });
+        return;
       }
       if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);

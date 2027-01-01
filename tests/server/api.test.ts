@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
-import { unavailable, unauthenticated } from '../../server/errors.ts';
+import { invalidResetLink, unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { csrfMatches } from '../../server/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
-import type { CreateTaskInput, Credentials, TaskDto, UpdateTaskInput } from '../../src/shared/contracts/core.ts';
+import type { CreateTaskInput, Credentials, ResetPasswordInput, TaskDto, UpdateTaskInput } from '../../src/shared/contracts/core.ts';
 
 // These are real HTTP tests with a fake provider. They do NOT prove database/RLS isolation.
 class FakeGateway implements InfrastructureGateway {
@@ -43,6 +43,16 @@ class FakeGateway implements InfrastructureGateway {
     return session.user;
   }
   async logout(session: ProviderSession) { this.users.delete(session.accessToken); }
+  readonly resetRequests: string[] = [];
+  readonly resetLinks = new Map<string, string>();
+  sessionsEnded = true;
+  async requestPasswordReset(email: string) { if (this.offline) throw unavailable(); this.resetRequests.push(email); }
+  async resetPassword({ token }: ResetPasswordInput) {
+    const userId = this.resetLinks.get(token);
+    if (!userId) throw invalidResetLink();
+    this.resetLinks.delete(token);
+    return { userId, sessionsEnded: this.sessionsEnded };
+  }
   async listTasks(session: ProviderSession, limit: number, after?: string) {
     this.observed.push(session);
     return [...this.tasks.values()].filter(task => task.ownerId === session.user.id && (!after || task.id > after)).slice(0, limit).map(({ ownerId: _owner, ...task }) => task);
@@ -384,6 +394,80 @@ describe('local HTTP authentication and task contract', () => {
     const limited = await request('/api/v1/auth/login', 'POST', session, { email: 'bad', password: 'short' });
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBe('60');
+  });
+
+  describe('password recovery', () => {
+    const link = 'a1'.repeat(28);
+    const password = 'Another-synthetic-password-34';
+    const forgot = '/api/v1/auth/forgot-password';
+    const reset = '/api/v1/auth/reset-password';
+
+    it('accepts a request without saying whether the account exists', async () => {
+      const response = await request(forgot, 'POST', await preSession(), { email: ' Learner@Example.test ' });
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ data: { accepted: true } });
+      expect(gateway.resetRequests).toEqual(['learner@example.test']);
+    });
+
+    it('requires the CSRF token, the own origin and a valid body before asking the provider', async () => {
+      const session = await preSession();
+      const email = 'learner@example.test';
+      expect((await request(forgot, 'POST', session, { email }, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+      expect((await request(forgot, 'POST', session, { email }, { Origin: 'https://evil.invalid' })).status).toBe(403);
+      expect((await request(forgot, 'POST', session, { email: 'someone@school.example' })).status).toBe(400);
+      expect((await request(forgot, 'POST', session, { email, redirectTo: 'https://evil.invalid' })).status).toBe(400);
+      expect((await request(forgot, 'GET', session)).status).toBe(401);
+      expect(gateway.resetRequests).toEqual([]);
+    });
+
+    it('ends every session of that account only, and signs nobody in', async () => {
+      const owner = await login('owner@example.test');
+      const other = await login('other@example.test');
+      gateway.resetLinks.set(link, owner.user.id);
+      const response = await request(reset, 'POST', await preSession(), { token: link, password });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(await response.json()).toEqual({ data: { passwordChanged: true } });
+      expect((await request('/api/v1/auth/me', 'GET', owner)).status).toBe(401);
+      expect((await request('/api/v1/auth/me', 'GET', other)).status).toBe(200);
+    });
+
+    it('refuses a used link, and keeps the link when the new password is not acceptable', async () => {
+      const owner = await login();
+      gateway.resetLinks.set(link, owner.user.id);
+      const session = await preSession();
+      for (const bad of ['short', 'x'.repeat(73), 'ã'.repeat(37)]) {
+        expect((await request(reset, 'POST', session, { token: link, password: bad })).status).toBe(400);
+      }
+      expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(200);
+      const again = await request(reset, 'POST', session, { token: link, password });
+      expect(again.status).toBe(400);
+      expect(await again.json()).toMatchObject({ error: { code: 'RESET_LINK_INVALID' } });
+    });
+
+    it('ends local sessions even if the provider does not confirm the sign-out', async () => {
+      const owner = await login();
+      gateway.resetLinks.set(link, owner.user.id);
+      gateway.sessionsEnded = false;
+      const response = await request(reset, 'POST', await preSession(), { token: link, password });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ error: { code: 'RESET_REVOCATION_UNCONFIRMED' } });
+      expect((await request('/api/v1/auth/me', 'GET', owner)).status).toBe(401);
+    });
+
+    it('shares the sign-in attempt limit and logs neither address, link nor password', async () => {
+      const session = await preSession();
+      await request(forgot, 'POST', session, { email: 'private@example.test' });
+      for (let index = 0; index < 9; index++) {
+        expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(400);
+      }
+      expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(429);
+      expect((await request(forgot, 'POST', session, { email: 'private@example.test' })).status).toBe(429);
+      const logged = JSON.stringify(logs);
+      expect(logged).toContain(forgot);
+      expect(logged).toContain(reset);
+      for (const secret of ['private@example.test', link, password]) expect(logged).not.toContain(secret);
+    });
   });
 
   it('keeps legacy school handlers disabled', async () => {

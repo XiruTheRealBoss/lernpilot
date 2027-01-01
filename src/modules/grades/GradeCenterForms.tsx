@@ -32,6 +32,9 @@ export type GradeDraft = Partial<Record<string, string>>;
 export type ProfileDraft = { fields: GradeDraft; categories: GradingRules['categories'] };
 const typedIn = (form: HTMLFormElement): GradeDraft => Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]));
 
+/** What the form of the rules shows before the student changes anything. */
+export const USUAL_RULES: GradingRules = { mode: 'direct', categories: [], scale: { min: 0, max: 10 }, rounding: { places: 2, method: 'half-away-from-zero' }, missingWeight: 'equal', allowProvisional: true };
+
 export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPeriod }: {
   drafts?: { subject?: GradeDraft; period?: GradeDraft };
   subject?: Subject; period?: Period;
@@ -43,7 +46,7 @@ export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPerio
     const data = formData(event);
     const input = { name: text(data, 'name') };
     const result = current ? subjectEdit.safeParse({ ...input, archived: current.archived }) : subjectInput.safeParse(input);
-    if (!result.success) { setError(t('Informe um nome válido para a disciplina.')); return; }
+    if (!result.success) { setError(t('Informe um nome válido para a matéria.')); return; }
     setError('');
     onSubject(result.data, current?.id);
   }
@@ -55,14 +58,14 @@ export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPerio
     setError('');
     onPeriod(result.data, current?.id);
   }
-  return <section aria-label={t('Disciplinas e períodos')} className={card}>
+  return <section aria-label={t('Matérias e períodos')} className={card}>
     <details className="space-y-3" open={!subject || !period || Boolean(drafts.subject ?? drafts.period)}>
-    <summary className={summary}><h2 className="inline">{t('Disciplinas e períodos')}</h2></summary>
+    <summary className={summary}><h2 className="inline">{t('Matérias e períodos')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
-      <form aria-label={t('Nova disciplina')} onSubmit={saveSubject} onChange={event => { drafts.subject = typedIn(event.currentTarget); }} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
-        <label>{t('Nova disciplina')}<input name="name" defaultValue={drafts.subject?.name} className={field} required maxLength={120} /></label>
-        <button className={primary}>{t('Criar disciplina')}</button>
+      <form aria-label={t('Nova matéria')} onSubmit={saveSubject} onChange={event => { drafts.subject = typedIn(event.currentTarget); }} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
+        <label>{t('Nova matéria')}<input name="name" defaultValue={drafts.subject?.name} className={field} required maxLength={120} /></label>
+        <button className={primary}>{t('Criar matéria')}</button>
       </form>
       <form aria-label={t('Novo período')} onSubmit={savePeriod} onChange={event => { drafts.period = typedIn(event.currentTarget); }} className="space-y-2" key={`period-${period?.id ?? 'none'}`}>
         <label>{t('Novo período')}<input name="name" defaultValue={drafts.period?.name} className={field} required maxLength={120} /></label>
@@ -76,11 +79,11 @@ export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPerio
     <details>
       <summary className="cursor-pointer underline">{t('Editar ou arquivar seleção')}</summary>
       <div className={grid + ' mt-3'}>
-        {subject && <form aria-label={t('Editar disciplina')} key={subject.id + subject.name} className="space-y-2" onSubmit={event => saveSubject(event, subject)}>
-          <label>{t('Nome da disciplina selecionada')}<input name="name" defaultValue={subject.name} className={field} required maxLength={120} /></label>
-          <div className="flex flex-wrap gap-2"><button className={primary}>{t('Salvar disciplina')}</button>
+        {subject && <form aria-label={t('Editar matéria')} key={subject.id + subject.name} className="space-y-2" onSubmit={event => saveSubject(event, subject)}>
+          <label>{t('Nome da matéria selecionada')}<input name="name" defaultValue={subject.name} className={field} required maxLength={120} /></label>
+          <div className="flex flex-wrap gap-2"><button className={primary}>{t('Salvar matéria')}</button>
             <button type="button" className={secondary} onClick={() => onSubject({ name: subject.name, archived: !subject.archived }, subject.id)}>
-              {subject.archived ? t('Restaurar disciplina') : t('Arquivar disciplina')}</button></div>
+              {subject.archived ? t('Restaurar matéria') : t('Arquivar matéria')}</button></div>
         </form>}
         {period && <form aria-label={t('Editar período')} key={period.id + period.name + period.starts_on + period.ends_on}
           className="space-y-2" onSubmit={event => savePeriod(event, period)}>
@@ -101,13 +104,14 @@ export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPerio
   </section>;
 }
 
-export function ProfileEditor({ initial, draft, onDraft, onSave }: {
+export function ProfileEditor({ initial: saved, draft, onDraft, onSave }: {
   initial: GradingRules | null; draft?: ProfileDraft; onDraft?: (draft: ProfileDraft) => void; onSave: (rules: GradingRules) => void;
 }) {
+  const initial = saved ?? USUAL_RULES;
   const typed = draft?.fields;
   const form = useRef<HTMLFormElement>(null);
-  const [categories, setCategories] = useState(draft?.categories ?? initial?.categories ?? []);
-  const [mode, setMode] = useState(typed?.mode ?? initial?.mode ?? 'direct');
+  const [categories, setCategories] = useState(draft?.categories ?? initial.categories);
+  const [mode, setMode] = useState(typed?.mode ?? initial.mode);
   const keep = (rows = categories) => { if (form.current) onDraft?.({ fields: typedIn(form.current), categories: rows }); };
   const change = (rows: typeof categories) => { setCategories(rows); keep(rows); };
   const [error, setError] = useState('');
@@ -130,20 +134,20 @@ export function ProfileEditor({ initial, draft, onDraft, onSave }: {
     onSave(result.data);
   }
   return <form aria-label={t('Perfil de avaliação')} ref={form} onSubmit={save} onChange={() => keep()} className={card}>
-    <details className="space-y-3" open={!initial || Boolean(draft)}>
+    <details className="space-y-3" open={!saved || Boolean(draft)}>
     <summary className={summary}><h2 className="inline">{t('Perfil de avaliação')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
-      <label>{t('Modo')}<select className={field} name="mode" value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
+      <label>{t('Modo')}<select className={field} name="mode" value={mode ?? undefined} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
         <option value="categories">{t('Por categorias')}</option><option value="direct">{t('Pesos individuais diretos')}</option>
       </select></label>
-      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={typed?.missing ?? initial?.missingWeight ?? 'equal'}>
+      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={typed?.missing ?? initial.missingWeight ?? undefined}>
         <option value="unknown">{t('Peso desconhecido')}</option><option value="equal">{t('Usar peso 1')}</option>
       </select></label>
-      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={typed?.min ?? (initial ? initial.scale?.min : 0)} /></label>
-      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={typed?.max ?? (initial ? initial.scale?.max : 10)} /></label>
-      <label>{t('Casas decimais')}<input className={field} name="places" type="number" min="0" max="4" defaultValue={typed?.places ?? initial?.rounding?.places ?? 2} /></label>
-      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={typed ? 'provisional' in typed : initial?.allowProvisional ?? true} />{' '}{t('Permitir média provisória')}</label>
+      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={typed?.min ?? initial.scale?.min} /></label>
+      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={typed?.max ?? initial.scale?.max} /></label>
+      <label>{t('Casas decimais')}<input className={field} name="places" type="number" min="0" max="4" defaultValue={typed?.places ?? initial.rounding?.places ?? 2} /></label>
+      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={typed ? 'provisional' in typed : initial.allowProvisional} />{' '}{t('Permitir média provisória')}</label>
     </div>
     <p className="text-sm">{t('O arredondamento é aplicado ao resultado final. Valores na metade são arredondados para longe de zero.')}</p>
     <fieldset hidden={mode !== 'categories'} disabled={mode !== 'categories'} className="min-w-0 space-y-2">

@@ -99,6 +99,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
         <p className="text-sm text-texto-suave">
           {shortDate(item.scheduledOn, today)}{subjectOf(item.subjectId) ? ` · ${subjectOf(item.subjectId)}` : ''}
         </p>
+        {onGrade && upcomingRow && !item.subjectId && <p className="text-sm text-texto-suave">{t('Edite e escolha a matéria para pôr no Boletim.')}</p>}
       </div>
       <span className={`text-sm font-semibold tabular-nums ${upcomingRow && item.scheduledOn <= today ? 'text-urgente' : ''}`}>
         {countdown(item.scheduledOn, today)}

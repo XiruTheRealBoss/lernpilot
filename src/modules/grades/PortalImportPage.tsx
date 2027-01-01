@@ -23,8 +23,8 @@ const noticeText: Record<PortalNotice['code'], string> = {
 };
 const blockedText: Record<NonNullable<PortalPreviewGrade['reason']>, string> = {
   no_scale: t('O portal não informou a escala desta nota.'),
-  archived: t('A disciplina ou o período está arquivado. Restaure no Boletim para importar.'),
-  moved: t('O portal mudou a disciplina ou o período desta nota. A nota salva continua como está.'),
+  archived: t('A matéria ou o período está arquivado. Restaure no Boletim para importar.'),
+  moved: t('O portal mudou a matéria ou o período desta nota. A nota salva continua como está.'),
   personal_out_of_scale: t('Seu ajuste não cabe na nova escala. Altere ou retire o ajuste antes.'),
 };
 const defaults = (rows: readonly Scope[]): Choices =>
@@ -174,10 +174,10 @@ export function PortalImportPage({ user, onError, place: given = {} }: {
       <details className="space-y-3" open={[...preview.subjects, ...preview.periods].some(row => !row.linkedId)}>
       <summary className="min-h-11 cursor-pointer content-center"><h2 className="inline font-semibold">{t('Para onde vão as notas')}</h2></summary>
       <p className="text-sm text-texto-suave">{t('Você escolhe uma vez. Nas próximas importações, a ligação já fica feita.')}</p>
-      <Matching legend={t('Disciplinas')} rows={preview.subjects} own={preview.catalog.subjects} choices={subjects} onChange={setSubjects} />
+      <Matching legend={t('Matérias')} rows={preview.subjects} own={preview.catalog.subjects} choices={subjects} onChange={setSubjects} />
       <Matching legend={t('Períodos')} rows={preview.periods} own={preview.catalog.periods} choices={periods} onChange={setPeriods} />
       </details>
-      {conflicting && <p role="alert">{t('Cada disciplina e cada período seu só pode receber uma entrada do portal.')}</p>}
+      {conflicting && <p role="alert">{t('Cada matéria e cada período seu só pode receber uma entrada do portal.')}</p>}
     </fieldset>}
     <GradeList title={t('Conflitos')} hint={t('O portal mudou notas que você ajustou. Guardamos a nova nota original e mantemos o seu ajuste.')} rows={group('conflict')} names={names} />
     <GradeList title={t('Notas novas')} rows={group('new')} names={names} />

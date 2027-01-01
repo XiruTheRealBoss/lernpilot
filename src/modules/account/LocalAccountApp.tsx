@@ -96,6 +96,7 @@ export default function LocalAccountApp({
   /** Where the student was and what was being written: hiding the tab takes the page away. */
   const places = useRef<Places>({ grades: {}, exams: {}, portal: {} });
   const clearAccount = useCallback(() => {
+    scrolled.current = 0;
     places.current = { grades: {}, exams: {}, portal: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
     setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false); setLoading(false);
@@ -114,8 +115,23 @@ export default function LocalAccountApp({
     if (!identity.current || lockedRef.current) return;
     lockedRef.current = true;
     // Commit synchronously so a page frozen or stored in the back/forward cache keeps no private content in its DOM.
+    scrolled.current = window.scrollY;
     if (mounted.current) flushSync(() => setLocked(true));
   }, []);
+  /** Back at the same place once the page has loaded again to that height. */
+  const scrolled = useRef(0);
+  useEffect(() => {
+    if (locked || !scrolled.current) return;
+    const until = Date.now() + 3000;
+    let frame = 0;
+    const back = () => {
+      if (!scrolled.current || window.scrollY > 0 || Date.now() > until) { scrolled.current = 0; return; }
+      if (document.documentElement.scrollHeight < scrolled.current + window.innerHeight) { frame = requestAnimationFrame(back); return; }
+      window.scrollTo(0, scrolled.current); scrolled.current = 0;
+    };
+    back();
+    return () => cancelAnimationFrame(frame);
+  }, [locked]);
   /** The message on screen says that the server did not answer: it goes when it does. */
   const unanswered = useRef(false);
   const confirmSession = useCallback(() => {

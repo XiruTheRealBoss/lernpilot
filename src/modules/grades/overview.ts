@@ -89,7 +89,7 @@ export function demoOverview(subject: LegacySubject, semester: Semester | 'ano',
   const pending = assessments.filter(({ nota }) => num(nota) === null).length;
   const average = annual ? annual.media : current?.media ?? null;
   return {
-    subject: subject.nomeDisciplina ?? t('Disciplina fictícia'), period: semester === 'ano' ? t('Ano') : t('{n}º semestre', { n: semester }),
+    subject: subject.nomeDisciplina ?? t('Matéria fictícia'), period: semester === 'ano' ? t('Ano') : t('{n}º semestre', { n: semester }),
     periodRange: null, createdOn: today(now), fictional: true,
     average: {
       label: average === null ? t('Média indisponível') : pending || annual?.complete === false ? t('Média parcial do exemplo') : t('Média do exemplo'), value: display(average),

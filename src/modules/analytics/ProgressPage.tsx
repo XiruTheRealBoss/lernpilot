@@ -180,7 +180,7 @@ function Content({ loaded, work, dated, taskCount, exams, today }: {
       <section aria-label={t('Resumo')} className="grid grid-cols-2 gap-3 [&>:last-child:nth-child(odd)]:max-lg:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-4">
         <Tile label={t('Média geral')} value={overallValue} note={overallNote} />
         <Tile label={t('Matérias com meta')} value={t('{n} de {total}', { n: withTarget.length, total: subjects.length })} note={t('Meta definida no Boletim')} />
-        <Tile label={t('Lições concluídas')} value={work.done} note={t('de {n} lições', { n: work.total })} />
+        <Tile label={t('Lições concluídas')} value={work.done} note={work.total === 1 ? t('de 1 lição') : t('de {n} lições', { n: work.total })} />
         {dated && <Tile label={t('Lições atrasadas')} value={work.overdue} note={t('Prazo passou sem conclusão')} />}
       </section>
 

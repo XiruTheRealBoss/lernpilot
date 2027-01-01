@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
 import { accountClient, ApiError, examClient, gradingClient, type AccountTask, type AccountUser } from './client';
+import { USUAL_RULES } from '../grades/GradeCenterForms';
 import { SESSION_CHANNEL, SESSION_STORAGE_KEYS } from './sessionSignal';
 
 // Q3 repair: cross-tab invalidation and lifecycle locking. Another tab is simulated with a real BroadcastChannel.
@@ -99,19 +100,23 @@ describe('Q3: cross-tab session invalidation', () => {
       periods: [{ id: id(4), name: '2º', archived: false, starts_on: '2098-08-01', ends_on: '2098-12-01' }, { id: id(5), name: '1º', archived: false, starts_on: '2099-02-01', ends_on: '2099-07-01' }] });
     const scope = vi.spyOn(gradingClient, 'scope').mockResolvedValue({ profiles: [], entries: [], portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false, calculation: null });
     vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+    const rules = vi.spyOn(gradingClient, 'profile').mockResolvedValue(undefined as never);
     await showA();
     fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Pôr Prova de Física no Boletim' }));
     expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova de Física');
     expect(screen.getByLabelText('Data da avaliação')).toHaveValue('2099-03-10');
     expect(scope).toHaveBeenLastCalledWith(a.id, { subjectId: id(3), periodId: id(5) });
+    // the usual rules are there at once, and are asked for only once
+    await waitFor(() => expect(rules).toHaveBeenCalledExactlyOnceWith(a.id, { subjectId: id(3), periodId: id(5), rules: USUAL_RULES, basedOn: null }));
+    await screen.findByLabelText('Máximo da escala');
     // the half-filled setup is there again after a look at another app
     fireEvent.change(screen.getByLabelText('Máximo da escala'), { target: { value: '15' } });
-    fireEvent.change(screen.getByLabelText('Nova disciplina', { selector: 'input' }), { target: { value: 'Química' } });
+    fireEvent.change(screen.getByLabelText('Nova matéria', { selector: 'input' }), { target: { value: 'Química' } });
     setVisibility('hidden');
     setVisibility('visible');
     expect(await screen.findByLabelText('Máximo da escala')).toHaveValue(15);
-    expect(screen.getByLabelText('Nova disciplina', { selector: 'input' })).toHaveValue('Química');
+    expect(screen.getByLabelText('Nova matéria', { selector: 'input' })).toHaveValue('Química');
   });
 
   it('shows another tab login only after the server confirms the identity', async () => {

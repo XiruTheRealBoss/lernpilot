@@ -113,16 +113,16 @@ export function GradeCenterView({
     <fieldset className="min-w-0 space-y-4 disabled:opacity-70" disabled={busy}>
       <legend className="sr-only">{t('Gerenciar notas')}</legend>
       {catalog ? <div className="lp-appear space-y-4">
-        <label className="block max-w-md">{t('Disciplina')}<select className={`${field} w-full`} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.subjects.map(row =>
+        <label className="block max-w-md">{t('Matéria')}<select className={`${field} w-full`} value={scope.subjectId} onChange={event => actions.selectSubject(event.target.value)}><option value="">{t('Selecione')}</option>{catalog.subjects.map(row =>
           <option value={row.id} key={row.id}>{row.archived ? t('{name} (arquivada)', { name: subjectName(row.name) }) : subjectName(row.name)}</option>)}</select></label>
         <PeriodTabs label={t('Período')} value={scope.periodId} onChange={actions.selectPeriod}
           options={catalog.periods.map(row => ({ id: row.id, label: row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name }))} />
-      </div> : !error && <p role="status" className="lp-loading">{t('Carregando disciplinas e períodos…')}</p>}
-      {catalog && (!subject || !period) && <p>{t('Crie ou selecione uma disciplina e um período para começar.')}</p>}
+      </div> : !error && <p role="status" className="lp-loading">{t('Carregando matérias e períodos…')}</p>}
+      {catalog && (!subject || !period) && <p>{t('Crie ou selecione uma matéria e um período para começar.')}</p>}
       {subject && period && !data && (loadError
         ? <p role="alert">{loadError}</p> : <p role="status" className="lp-loading">{t('Carregando notas…')}</p>)}
       {data && <div className="lp-appear space-y-4">
-        {archived && <p role="status">{t('Seleção arquivada. Restaure a disciplina ou o período para editar.')}</p>}
+        {archived && <p role="status">{t('Seleção arquivada. Restaure a matéria ou o período para editar.')}</p>}
         <Calculation key={`${scopeKey}/target`} data={data} target={target} targetError={targetError} archived={archived} onTarget={actions.saveTarget} />
         {rules && uncategorized.length > 0 && <ImportedCategories key={scopeKey + '/categories'} rules={rules} grades={uncategorized}
           onSave={actions.assignCategories} />}

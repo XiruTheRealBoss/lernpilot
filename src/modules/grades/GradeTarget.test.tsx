@@ -116,7 +116,7 @@ it('sends a target again after two failed saves in a row', async () => {
 
 it('shows the saved target, not the old one, after leaving the subject and coming back', async () => {
   const { field, read } = await open([8, null], null);
-  const select = screen.getByRole('combobox', { name: 'Disciplina' });
+  const select = screen.getByRole('combobox', { name: 'Matéria' });
   read.mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline'));
   fireEvent.change(field, { target: { value: '7' } });
   fireEvent.blur(field);
@@ -174,7 +174,7 @@ it('comes back to the same subject, with the grade being typed, when the page wa
     vi.spyOn(gradingClient, 'scope').mockResolvedValue(result([8, null]));
     vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
     const view = render(<GradeCenter user={user} onError={vi.fn()} place={place} />);
-    return { view, subject: await screen.findByLabelText('Disciplina') };
+    return { view, subject: await screen.findByLabelText('Matéria') };
   };
   const first = await mount();
   fireEvent.change(first.subject, { target: { value: second.subjectId } });

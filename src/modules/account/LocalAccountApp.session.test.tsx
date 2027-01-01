@@ -174,6 +174,17 @@ describe('Q3: cross-tab session invalidation', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('encerrada em outra aba'));
   });
 
+  it('shows nothing again on a late message while the sign-out is under way', async () => {
+    await showA();
+    vi.mocked(accountClient.me).mockClear();
+    localStorage.setItem('lernpilot:saindo', '1');
+    send('changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    expect(accountClient.me).not.toHaveBeenCalled();
+    expect(protectedArea()).not.toBeInTheDocument();
+    localStorage.removeItem('lernpilot:saindo');
+  });
+
   it('hides everything when the server has not confirmed the session for half an hour', async () => {
     await showA();
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));

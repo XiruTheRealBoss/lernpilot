@@ -102,7 +102,7 @@ test('knows whose data an address carries and never mixes two students', () => {
   expect(code('apix/api/rest/alunos/RA1/pessoa/9/disciplinasBoletim')).toBe('RA1');
   expect(code('apix/api/rest/alunos/codPessoa/9/codAluno/RA1/boletim')).toBe('RA1');
   expect(code('apix/api/rest/Prova/aluno/RA1/disciplina/F/provasBoletim')).toBe('RA1');
-  for (const path of ['apix/alunos/codPessoa/9/boletim', 'apix/pessoas/9/boletim', 'apix/alunos/RA1/codAluno/RA2/boletim', 'apix/alunos//boletim', 'apix/alunos/%E0/boletim']) expect(code(path)).toBeNull();
+  for (const path of ['apix/alunos/codPessoa/9/boletim', 'apix/pessoas/9/boletim', 'apix/alunos/RA1/codAluno/RA2/boletim', 'apix/alunos//boletim', 'apix/alunos/boletim', 'apix/api/rest/alunos/boletim', 'apix/alunos/%E0/boletim']) expect(code(path)).toBeNull();
   const report = (mark: number) => [{ nomeDisciplina: 'Física', codDisciplina: 'F', provas: [{ codigoProva: 'P1_1', nota: mark }] }];
   const at = (path: string) => `https://portal.example.test/aluno/apix/${path}`;
   const capture = new LyceumCapture();

@@ -21,9 +21,9 @@ const MAX_ANSWER = 5_000_000;
  * ".../alunos/codPessoa/<person>/codAluno/<code>/...". Null when it names nobody, or more than one.
  */
 export function studentIn(pathname: string): string | null {
-  // The portal itself lives under "/aluno/".
+  // The portal itself lives under "/aluno/". A code is always followed by what is asked about it: the last part is never one.
   const parts = pathname.replace(/^.*\/apix\//, '').split('/');
-  const named = parts.flatMap((part, index) => /^(?:alunos?|codAluno)$/i.test(part) ? [parts[index + 1] ?? ''] : [])
+  const named = parts.flatMap((part, index) => /^(?:alunos?|codAluno)$/i.test(part) ? [index + 2 < parts.length ? parts[index + 1]! : ''] : [])
     .filter(code => !/^(?:codPessoa|codAluno|pessoas?|user)$/i.test(code));
   if (!named[0] || new Set(named).size !== 1) return null;
   try { const code = decodeURIComponent(named[0]); return code.length <= 60 ? code : null; } catch { return null; }

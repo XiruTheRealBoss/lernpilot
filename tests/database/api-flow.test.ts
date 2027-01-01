@@ -555,7 +555,9 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
         assert.equal((await databaseClient(database).rpc(name, parameters)).error?.code, '42501');
       }
       // Anything but a fictional connection, and rules we do not import yet, are refused.
-      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '23514');
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '55000');
+      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31' });
+      assert.equal((await admin.rpc('deliver_portal_batch', { ...deliver(false, a.id, { connection: 'lyceum' }), p_run: reading.data })).error?.code, '23514');
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
 
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, true);

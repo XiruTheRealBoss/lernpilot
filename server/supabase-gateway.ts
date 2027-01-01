@@ -147,8 +147,10 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (result.error) {
       throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
     }
-    const { error } = await client.auth.signOut({ scope });
-    if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
+    // auth.signOut() hides a refusal. The one that matters: other devices would stay signed in.
+    const { error } = await client.auth.admin.signOut(result.data.session?.access_token ?? session.accessToken, scope);
+    const alreadyOver = scope === 'local' && [401, 403, 404].includes(error?.status ?? 0);
+    if (error && !alreadyOver) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
   }
 
   async listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]> {

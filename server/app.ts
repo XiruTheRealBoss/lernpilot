@@ -296,9 +296,9 @@ export function createApiServer(options: ApiOptions) {
             send(res, 200, { data: { deleted: true } });
           } else if (change) {
             await options.gateway.changePassword(fresh, accountPasswordSchema.parse(body).newPassword);
-            open = false;
             endAccount();
             await options.gateway.logout(fresh, 'global');
+            open = false;
             send(res, 200, { data: { changed: true } });
           } else {
             const data = await options.gateway.exportAccount(fresh);
@@ -412,14 +412,19 @@ export function createApiServer(options: ApiOptions) {
           if ('dates' in input) { send(res, 202, { data: lyceum.refresh(owner, input.dates) }); return; }
           const { username, password, consent } = input;
           // One after the other: a "disconnect" still under way must not end the reading that starts now.
-          const data = await store.exclusive(own, () => lyceum.signIn(owner, { username, password }, () => store.isActive(own), () => portal.begin(provider, consent)));
+          const data = await store.exclusive(own, () => store.inOrder(owner, () => lyceum.signIn(owner, { username, password }, () => store.isActive(own), () => portal.begin(provider, consent))));
           send(res, 202, { data });
           return;
         }
         if (method === 'DELETE' && portal) {
           // The program stops at once; the number it delivers with ends in the database, so nothing arrives late.
-          const data = lyceum?.cancel(owner) ?? { state: 'unavailable' };
-          await store.exclusive(session!, () => portal.discard(provider));
+          lyceum?.cancel(owner);
+          // In line with the other devices of the account: what was asked first ends first, and a later sign-in stays.
+          const data = await store.exclusive(session!, () => store.inOrder(owner, async () => {
+            const state = lyceum?.cancel(owner) ?? { state: 'unavailable' };
+            await portal.discard(provider);
+            return state;
+          }));
           send(res, 200, { data });
           return;
         }

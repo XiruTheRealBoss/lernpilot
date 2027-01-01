@@ -30,7 +30,7 @@ Der Schüler meldet sich auf `/account/import` direkt in LernPilot beim Portal a
 ### Erlaubnis und Ende einer Lesung
 
 - Vor jeder Anmeldung wird angegeben, wer die Lesung erlaubt (Erziehungsberechtigte oder ab 18 die Person selbst) und dass die Schule zugestimmt hat. `portal_access` speichert Person, Textfassung (`PORTAL_TERMS`) und Zeitpunkt.
-- `begin_portal_reading` vergibt dabei eine Nummer. `deliver_portal_batch` nimmt eine echte Lesung nur mit der aktuellen Nummer an. Trennen, Verwerfen oder eine neue Anmeldung beenden sie. Ein Programm, das noch läuft, kann danach nichts mehr speichern.
+- `begin_portal_reading` vergibt dabei eine Nummer. `deliver_portal_batch` nimmt eine echte Lesung nur mit der aktuellen Nummer an. Trennen, Verwerfen oder eine neue Anmeldung beenden sie. Sie gilt nur, solange die Anmeldung besteht, mit der sie begann: Nach Abmelden oder Passwortwechsel wird nichts mehr gespeichert. Ein Programm, das noch läuft, kann danach nichts mehr speichern.
 - „Descartar esta leitura“ und „Desconectar“ löschen eine nie bestätigte Lesung. Bestätigte Noten bleiben. Vergessene Lesungen verschwinden nach sieben Tagen mit der nächsten Lieferung.
 
 ### Wem das Boletim gehört

@@ -83,6 +83,15 @@ export class SessionStore {
   }
   remove(session: LocalSession): void { this.entries.delete(session.key); }
 
+  private readonly lines = new Map<string, Promise<unknown>>();
+  /** One after the other for the whole account, also from different devices. */
+  async inOrder<T>(owner: string, action: () => Promise<T>): Promise<T> {
+    const turn = (this.lines.get(owner) ?? Promise.resolve()).then(action);
+    const line = turn.catch(() => undefined);
+    this.lines.set(owner, line);
+    try { return await turn; } finally { if (this.lines.get(owner) === line) this.lines.delete(owner); }
+  }
+
   /** Serializes refresh/login/logout so simultaneous requests cannot reuse rotating refresh tokens. */
   async exclusive<T>(session: LocalSession, action: () => Promise<T>): Promise<T> {
     session.busy++;

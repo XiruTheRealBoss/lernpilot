@@ -27,7 +27,8 @@ create table public.portal_access (
   allowed_by text not null check (allowed_by in ('guardian', 'adult')),
   terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
   allowed_at timestamptz not null default now(),
-  run uuid
+  run uuid,
+  session_id uuid
 );
 alter table public.portal_access enable row level security;
 revoke all on public.portal_access from public, anon, authenticated, service_role;
@@ -42,9 +43,10 @@ begin
   if v_owner is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
-  insert into public.portal_access as a (owner_id, allowed_by, terms_version, run) values (v_owner, p_allowed_by, p_terms_version, v_run)
+  insert into public.portal_access as a (owner_id, allowed_by, terms_version, run, session_id)
+  values (v_owner, p_allowed_by, p_terms_version, v_run, ((select auth.jwt()) ->> 'session_id')::uuid)
   on conflict (owner_id) do update set allowed_by = excluded.allowed_by, terms_version = excluded.terms_version,
-    allowed_at = now(), run = excluded.run;
+    allowed_at = now(), run = excluded.run, session_id = excluded.session_id;
   return v_run;
 end;
 $$;
@@ -57,7 +59,7 @@ begin
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   -- First the number: this waits for a delivery under way, and none can follow.
-  update public.portal_access set run = null where owner_id = v_owner;
+  update public.portal_access set run = null, session_id = null where owner_id = v_owner;
   delete from public.portal_deliveries where owner_id = v_owner and not bound;
 end;
 $$;
@@ -69,6 +71,7 @@ grant execute on function public.begin_portal_reading(text, text), public.discar
 drop function public.deliver_portal_batch(uuid, jsonb, jsonb);
 create function public.deliver_portal_batch(p_owner uuid, p_batch jsonb, p_notices jsonb default '[]'::jsonb, p_run uuid default null)
 returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_stored boolean;
 begin
   if p_batch->>'schemaVersion' is distinct from '1'
     or jsonb_typeof(p_batch->'subjects') is distinct from 'array'
@@ -85,19 +88,23 @@ begin
     select 1 from jsonb_array_elements(p_batch->'grades') g group by g->>'externalId' having count(*) > 1
   ) then raise exception using errcode = '22023', message = 'Unsupported portal grade'; end if;
   if p_batch->>'connection' not like 'fixture-%' then
-    perform 1 from public.portal_access a where a.owner_id = p_owner and a.run = p_run for share;
+    -- It also ends with the sign-in that began it: nothing is stored after signing out or changing the password.
+    perform 1 from public.portal_access a where a.owner_id = p_owner and a.run = p_run
+      and exists (select 1 from auth.sessions s where s.id = a.session_id and s.user_id = p_owner and (s.not_after is null or s.not_after > now()))
+      for share of a;
     if not found then raise exception using errcode = '55000', message = 'Portal reading was ended'; end if;
   end if;
-  -- Readings nobody confirmed do not stay for ever.
-  delete from public.portal_deliveries where owner_id in (select d.owner_id from public.portal_deliveries d
-    where not d.bound and d.received_at < now() - interval '7 days' and d.owner_id <> p_owner for update skip locked);
   insert into public.portal_deliveries as d (owner_id, connection, revision, batch, notices)
   values (p_owner, p_batch->>'connection', (p_batch->>'revision')::integer, p_batch, p_notices)
   on conflict (owner_id) do update
     set connection = excluded.connection, revision = excluded.revision, batch = excluded.batch,
       notices = excluded.notices, received_at = now()
     where d.revision < excluded.revision and (d.connection = excluded.connection or not d.bound);
-  if found then return true; end if;
+  v_stored := found;
+  -- Readings nobody confirmed do not stay for ever. Last, and never waiting: two deliveries cleaning up each other's row would block.
+  delete from public.portal_deliveries where owner_id in (select d.owner_id from public.portal_deliveries d
+    where not d.bound and d.received_at < now() - interval '7 days' and d.owner_id <> p_owner for update skip locked);
+  if v_stored then return true; end if;
   if exists (select 1 from public.portal_deliveries d where d.owner_id = p_owner and d.bound
     and d.connection <> p_batch->>'connection') then
     raise exception using errcode = '55006', message = 'Portal delivery belongs to another student';

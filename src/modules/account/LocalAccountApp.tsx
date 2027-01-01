@@ -120,6 +120,7 @@ export default function LocalAccountApp({
       setError(old => previous || old === leavingElsewhere ? leavingMark() ? leavingElsewhere : signedOutElsewhere : old);
       return;
     }
+    if (leavingMark()) { setError(leavingElsewhere); return; }
     // The message is not proof of anything: show protected data only after the server confirms an identity.
     const expectedGeneration = generation.current;
     setLoading(true);
@@ -127,6 +128,7 @@ export default function LocalAccountApp({
       try {
         const current = await accountClient.me();
         if (expectedGeneration !== generation.current) return;
+        if (leavingMark()) { setError(leavingElsewhere); return; }
         if (previous && current.id !== previous.id) { setError(accountChanged); return; }
         const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
         if (expectedGeneration !== generation.current) return;

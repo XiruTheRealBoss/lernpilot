@@ -262,7 +262,6 @@
   "O perfil importado mudou depois do perfil pessoal.": "El perfil importado cambió después del perfil personal.",
   "O que a escola mandou": "Lo que envió la escuela",
   "O que falta entregar.": "Lo que falta entregar.",
-  "O que fica neste navegador": "Lo que queda en este navegador",
   "O que tem na central": "Qué hay en el panel",
   "O registro de estudo ou o vínculo dele não é válido.": "El registro de estudio o su vínculo no es válido.",
   "O resto da semana está livre.": "El resto de la semana está libre.",
@@ -530,7 +529,7 @@
   "A conta mudou em outra aba. Entre novamente para continuar.": "La cuenta cambió en otra pestaña. Entra de nuevo para continuar.",
   "A conta e tudo o que ela guarda são apagados. Não dá para desfazer.": "Se borra la cuenta y todo lo que guarda. No se puede deshacer.",
   "A conta e os dados dela foram apagados.": "Se borraron la cuenta y sus datos.",
-  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Na página Lições, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "También guardamos quién autorizó y cuándo, y un código cifrado del alumno, para no mezclar boletines. Lo que no guardes desaparece al desconectar. Si no desconectas, desaparece después de 7 días, la próxima vez que alguien use la importación. En la página Tareas, en “Tus datos”, puedes descargar todo, borrar las notas del Lyceum o eliminar la cuenta.",
+  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Em “Minha conta”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "También guardamos quién autorizó y cuándo, y un código cifrado del alumno, para no mezclar boletines. Lo que no guardes desaparece al desconectar. Si no desconectas, desaparece después de 7 días, la próxima vez que alguien use la importación. En “Mi cuenta” puedes descargar todo, borrar las notas del Lyceum o eliminar la cuenta.",
   "As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.": "Las notas del Lyceum se borraron de esta cuenta. Tus materias y las notas que escribiste siguen aquí.",
   "Apagar as notas do Lyceum": "Borrar las notas del Lyceum",
   "Quero apagar as notas do Lyceum": "Quiero borrar las notas del Lyceum",
@@ -810,5 +809,8 @@
   "E-mail de teste": "Correo de prueba",
   "Já entrei em outra aba": "Ya entré en otra pestaña",
   "Suas lições e notas, neste computador": "Tus tareas y notas, en esta computadora",
-  "Use um e-mail inventado, terminado em .test.": "Usa un correo inventado que termine en .test."
+  "Use um e-mail inventado, terminado em .test.": "Usa un correo inventado que termine en .test.",
+  "O que mais fica guardado, e por quanto tempo": "Qué más se guarda y por cuánto tiempo",
+  "Ajustes do boletim": "Ajustes del boletín",
+  "Preferências e dados": "Preferencias y datos"
 }

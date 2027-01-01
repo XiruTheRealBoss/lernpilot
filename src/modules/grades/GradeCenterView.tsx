@@ -137,7 +137,7 @@ export function GradeCenterView({
                       : t('Ajuste pessoal. Original: {grade} · peso original: {weight}.', { grade: display(grade.value), weight: display(grade.weight) })}</p>}
                     {conflicted && <p className="text-sm">{t('O original mudou depois do ajuste pessoal.')}</p>}
                   </div>
-                  <p className={`shrink-0 tabular-nums ${value === null ? 'text-sm text-texto-suave' : 'font-display text-xl font-semibold'}`}>{value === null ? t('Sem nota') : display(value)}</p>
+                  <p className={`shrink-0 ${value === null ? 'text-sm text-texto-suave' : 'font-display text-xl font-semibold'}`}>{value === null ? t('Sem nota') : display(value)}</p>
                 </div>
                 {(adjustable || editable) && <div className="flex flex-wrap gap-4">
                   <button type="button" className={quiet} aria-label={adjustable ? t('Ajustar {title}', { title: grade.label }) : t('Editar {title}', { title: grade.label })}
@@ -160,8 +160,9 @@ export function GradeCenterView({
             onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
         </div>}
         {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
-        {!archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
       </div>}
+      {catalog && <h2 className="pt-4 text-lg font-semibold">{t('Ajustes do boletim')}</h2>}
+      {data && !archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
       {catalog && <CatalogEditor key={`catalog-${revision}`} subject={subject} period={period}
         onSubject={actions.saveSubject} onPeriod={actions.savePeriod} />}
       <button type="button" className={`${secondary}${waiting ? ' lp-loading' : ''}`} onClick={actions.refresh}>{t('Atualizar dados')}</button>

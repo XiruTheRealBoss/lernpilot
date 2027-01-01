@@ -121,8 +121,9 @@ function whenLabel(task: NormalizedTask): string {
   if (!task.dueDate) return t('Sem data');
   const time = formatTime(task.dueDate);
   if (task.urgency === 'overdue') return task.daysRemaining === 0 ? t('Prazo encerrado hoje') : `${formatShortDate(task.dueDate)}, ${time}`;
-  if (task.daysRemaining === 0) return t('Hoje, {time}', { time });
-  if (task.daysRemaining === 1) return t('Amanhã, {time}', { time });
+  const wholeDay = task.fromAnnouncement && looksLikeTest(task); // the notice says the day of the test, not its time
+  if (task.daysRemaining === 0) return wholeDay ? t('Hoje') : t('Hoje, {time}', { time });
+  if (task.daysRemaining === 1) return wholeDay ? t('Amanhã') : t('Amanhã, {time}', { time });
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(task.dueDate);
 }
 

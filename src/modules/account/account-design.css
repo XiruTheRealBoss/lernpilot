@@ -119,9 +119,9 @@
   align-items: center;
   min-height: 2.75rem;
   padding: .5rem 1rem;
+  border: 1px solid #ffffff59;
   border-radius: 999px;
-  color: var(--lp-navy);
-  background: #fff;
+  color: #fff;
   font-size: .875rem;
   font-weight: 650;
 }
@@ -350,7 +350,7 @@
   border-radius: .75rem;
   padding: .65rem 1rem;
   color: var(--lp-ink);
-  background: #ffad78;
+  background: #f26b1d;
   font-family: var(--lp-font-display);
   font-weight: 700;
 }
@@ -418,9 +418,10 @@
     transition: background 180ms ease, transform 180ms ease;
   }
 
-  .lp-account-cta:not(:disabled):hover,
-  .lp-account-home-link:hover {
-    background: #ffe6d5;
+  .lp-account-home-link:hover { background: #ffffff1f; }
+
+  .lp-account-cta:not(:disabled):hover {
+    background: #ff8a45;
     transform: translateY(-1px);
   }
 }

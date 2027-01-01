@@ -60,7 +60,7 @@ export function GradeDemo() {
         <div className="flex flex-wrap" role="group" aria-label={t('Período das notas')}>
           {(['1', '2', 'ano'] as const).map((period) => (
             <button key={period} type="button" aria-pressed={semester === period} onClick={() => setSemester(period)}
-              className={`min-h-11 border-b-2 px-3.5 text-sm first:-ml-1 ${semester === period ? 'border-[#f26b1d] font-semibold text-texto' : 'border-borda font-medium text-texto-suave hover:text-texto'}`}>
+              className={`min-h-11 border-b-2 px-3.5 text-sm ${semester === period ? 'border-[#f26b1d] font-semibold text-texto' : 'border-borda font-medium text-texto-suave hover:text-texto'}`}>
               {period === 'ano' ? t('Ano') : t('{n}º semestre', { n: period })}
             </button>
           ))}

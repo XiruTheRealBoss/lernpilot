@@ -262,7 +262,6 @@
   "O perfil importado mudou depois do perfil pessoal.": "Das importierte Profil hat sich nach dem eigenen Profil geändert.",
   "O que a escola mandou": "Was die Schule geschickt hat",
   "O que falta entregar.": "Was noch abzugeben ist.",
-  "O que fica neste navegador": "Was in diesem Browser bleibt",
   "O que tem na central": "Was in der Zentrale ist",
   "O registro de estudo ou o vínculo dele não é válido.": "Der Lerneintrag oder seine Verknüpfung ist ungültig.",
   "O resto da semana está livre.": "Der Rest der Woche ist frei.",
@@ -530,7 +529,7 @@
   "A conta mudou em outra aba. Entre novamente para continuar.": "Das Konto wurde in einem anderen Tab gewechselt. Melde dich neu an, um weiterzumachen.",
   "A conta e tudo o que ela guarda são apagados. Não dá para desfazer.": "Das Konto und alles darin wird gelöscht. Das lässt sich nicht rückgängig machen.",
   "A conta e os dados dela foram apagados.": "Das Konto und seine Daten wurden gelöscht.",
-  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Na página Lições, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "Wir speichern auch, wer es wann erlaubt hat, und einen verschlüsselten Code des Schülers, damit Zeugnisse nicht durcheinanderkommen. Was du nicht speicherst, verschwindet beim Trennen. Ohne Trennen verschwindet es nach 7 Tagen, wenn das nächste Mal jemand den Import benutzt. Auf der Seite Aufgaben kannst du unter „Deine Daten“ alles herunterladen, die Noten aus dem Lyceum löschen oder das Konto löschen.",
+  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Em “Minha conta”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "Wir speichern auch, wer es wann erlaubt hat, und einen verschlüsselten Code des Schülers, damit Zeugnisse nicht durcheinanderkommen. Was du nicht speicherst, verschwindet beim Trennen. Ohne Trennen verschwindet es nach 7 Tagen, wenn das nächste Mal jemand den Import benutzt. Unter „Mein Konto“ kannst du alles herunterladen, die Noten aus dem Lyceum löschen oder das Konto löschen.",
   "As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.": "Die Noten aus dem Lyceum wurden aus diesem Konto gelöscht. Deine Fächer und die Noten, die du selbst eingetragen hast, bleiben.",
   "Apagar as notas do Lyceum": "Noten aus dem Lyceum löschen",
   "Quero apagar as notas do Lyceum": "Ich möchte die Noten aus dem Lyceum löschen",
@@ -810,5 +809,8 @@
   "E-mail de teste": "Test-E-Mail",
   "Já entrei em outra aba": "Ich bin schon in einem anderen Tab angemeldet",
   "Suas lições e notas, neste computador": "Deine Aufgaben und Noten, auf diesem Computer",
-  "Use um e-mail inventado, terminado em .test.": "Nimm eine erfundene E-Mail, die auf .test endet."
+  "Use um e-mail inventado, terminado em .test.": "Nimm eine erfundene E-Mail, die auf .test endet.",
+  "O que mais fica guardado, e por quanto tempo": "Was sonst noch gespeichert wird und wie lange",
+  "Ajustes do boletim": "Zeugnis einstellen",
+  "Preferências e dados": "Einstellungen und Daten"
 }

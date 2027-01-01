@@ -302,7 +302,8 @@ export function StartView({ loading, route, late, undated, upcoming, noticeCount
           </>}
         </div>
         <div className="space-y-4">
-          {nextTests.length > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => subjectName(test.subject)).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
+          {/* today's test is already the title and the first row */}
+          {nextTests.length > 0 && nextTests[0].days > 0 && <button type="button" onClick={() => onStudy()} aria-label={[t('Estudar para {subject}', { subject: nextTests.map((test) => subjectName(test.subject)).join(', ') }), ...nextTests.map(movedText)].filter(Boolean).join('. ')}
             className={`${card} flex w-full flex-wrap items-center gap-3 py-3 text-left hover:bg-borda/30`}>
             <DaysTile days={nextTests[0].days} />
             <span className="min-w-0 flex-[1_1_7rem]">{nextTests.map((test) => <span key={test.key} className="block break-words font-semibold">{testName(test)}{movedLine(test)}</span>)}<span className="block text-sm text-texto-suave">{formatWeekdayDate(nextTests[0].date)}</span></span>

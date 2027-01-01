@@ -73,7 +73,7 @@ test('"Planejar" on Início opens the form of that test, and a new test has no t
   await page.clock.setFixedTime(new Date(2026, 11, 29, 10));
   await page.goto('/central');
   await page.getByRole('button', { name: /^Planejar: / }).first().click();
-  await expect(page.getByRole('heading', { name: /^O que cai na prova de / })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /^Anote o que cai na prova de / })).toBeFocused();
   await expect(page.getByLabel('Matéria')).not.toHaveValue('');
   await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Cancelar' }).click();

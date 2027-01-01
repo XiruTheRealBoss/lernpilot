@@ -366,3 +366,4 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
   .lp-design-landing *, .lp-design-shell * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .lp-design-button:hover, .lp-design-features article:hover { translate: none; }
 }
+.lp-design-shell p, .lp-design-shell li { text-wrap: pretty; } /* no lone word or number on the last line */

@@ -262,7 +262,6 @@
   "O perfil importado mudou depois do perfil pessoal.": "The imported profile changed after the personal profile.",
   "O que a escola mandou": "What the school sent",
   "O que falta entregar.": "What's left to hand in.",
-  "O que fica neste navegador": "What stays in this browser",
   "O que tem na central": "What's in the hub",
   "O registro de estudo ou o vínculo dele não é válido.": "The study record or its link isn't valid.",
   "O resto da semana está livre.": "The rest of the week is free.",
@@ -530,7 +529,7 @@
   "A conta mudou em outra aba. Entre novamente para continuar.": "The account changed in another tab. Sign in again to continue.",
   "A conta e tudo o que ela guarda são apagados. Não dá para desfazer.": "The account and everything it keeps are deleted. This cannot be undone.",
   "A conta e os dados dela foram apagados.": "The account and its data were deleted.",
-  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Na página Lições, em “Seus dados”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "We also keep who allowed it and when, and a scrambled code of the student, so report cards do not get mixed up. What you do not save goes when you disconnect. If you do not disconnect, it goes after 7 days, the next time someone uses the import. On the Tasks page, under “Your data”, you can download everything, delete the Lyceum marks or delete the account.",
+  "Guardamos também quem autorizou e quando, e um código embaralhado do aluno, para não misturar boletins. O que você não salvar some ao desconectar. Se você não desconectar, some depois de 7 dias, na próxima vez que alguém usar a importação. Em “Minha conta”, você pode baixar tudo, apagar as notas do Lyceum ou excluir a conta.": "We also keep who allowed it and when, and a scrambled code of the student, so report cards do not get mixed up. What you do not save goes when you disconnect. If you do not disconnect, it goes after 7 days, the next time someone uses the import. Under “My account”, you can download everything, delete the Lyceum marks or delete the account.",
   "As notas do Lyceum foram apagadas desta conta. As suas matérias e as notas que você digitou continuam.": "The Lyceum marks were deleted from this account. Your subjects and the marks you typed in stay.",
   "Apagar as notas do Lyceum": "Delete the Lyceum marks",
   "Quero apagar as notas do Lyceum": "I want to delete the Lyceum marks",
@@ -810,5 +809,8 @@
   "E-mail de teste": "Test e-mail",
   "Já entrei em outra aba": "I already signed in on another tab",
   "Suas lições e notas, neste computador": "Your homework and marks, on this computer",
-  "Use um e-mail inventado, terminado em .test.": "Use a made-up e-mail ending in .test."
+  "Use um e-mail inventado, terminado em .test.": "Use a made-up e-mail ending in .test.",
+  "O que mais fica guardado, e por quanto tempo": "What else is kept, and for how long",
+  "Ajustes do boletim": "Report card settings",
+  "Preferências e dados": "Preferences and data"
 }

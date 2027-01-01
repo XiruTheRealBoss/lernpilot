@@ -263,20 +263,21 @@
   font-size: .8125rem;
 }
 
-.lp-account-login .lp-account-consent {
+:is(.lp-account-login, .lp-protected-card) .lp-account-consent {
   display: grid;
   min-width: 0;
   gap: 4px;
 }
 
+.lp-account-login .lp-account-consent legend { color: #e2e8f0; }
+
 .lp-account-consent legend {
   padding-bottom: 4px;
-  color: #e2e8f0;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.lp-account-login .lp-account-consent label {
+:is(.lp-account-login, .lp-protected-card) .lp-account-consent label {
   display: flex;
   min-height: 44px;
   align-items: center;
@@ -285,6 +286,10 @@
   font-weight: 400;
   cursor: pointer;
 }
+
+.lp-account-terms summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.lp-account-login .lp-account-terms { color: #cbd5e1; font-size: 0.875rem; }
+.lp-account-terms ul { display: grid; gap: 8px; margin: 0; padding: 0 0 8px 18px; list-style: disc; }
 
 .lp-account-consent input {
   width: 18px;

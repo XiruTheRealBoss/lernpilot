@@ -84,7 +84,7 @@ export function AccountData({ owner, onEnded, onError }: {
     <details>
       <summary className={summary}>{t('Apagar as notas do Lyceum')}</summary>
       <form className="space-y-3 pb-3" onSubmit={forgetPortal}>
-        <p className="text-sm text-texto-suave">{t('Apaga tudo o que veio do Lyceum e os ajustes que você fez nessas notas, e desconecta. Não muda nada no Lyceum. As suas matérias e as notas que você digitou continuam.')}</p>
+        <p className="text-sm text-texto-suave">{t('Apaga tudo o que veio do Lyceum e os ajustes que você fez nessas notas, e desconecta. Não muda nada no Lyceum. As suas matérias e as notas que você digitou continuam. Fica só o registro de quem autorizou, com a data do fim.')}</p>
         <label className="flex items-center gap-2"><input type="checkbox" required disabled={busy} /><span>{t('Quero apagar as notas do Lyceum')}</span></label>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>

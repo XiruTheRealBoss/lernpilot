@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDemoProfile, createProfileStorage, removeLegacyCredentials } from './profileStorage';
+import { clearDemoProfile, createProfileStorage, dropLeftDemo, removeLegacyCredentials } from './profileStorage';
 import { getDemoProfileId } from './runtime';
 
 describe('synthetic profile boundaries', () => {
@@ -29,6 +29,17 @@ describe('synthetic profile boundaries', () => {
     expect(localStorage.getItem('lernpilot_access_token')).toBeNull();
     expect(sessionStorage.getItem('lyr_sess')).toBeNull();
     expect(localStorage.getItem('unrelated')).toBe('keep');
+  });
+  it('throws the demo away when its page was closed for more than two minutes', () => {
+    const storage = createProfileStorage('demo-a');
+    const key = 'lernpilot:demo:v1:demo-a:study';
+    const left = (minutes: number) => sessionStorage.setItem('lernpilot:demo:seen', String(Date.now() - minutes * 60_000));
+    storage.setItem('study', JSON.stringify({ state: {} }));
+    left(1); dropLeftDemo(false);
+    left(20); dropLeftDemo(true); // put to sleep by the browser
+    expect(sessionStorage.getItem(key)).not.toBeNull();
+    dropLeftDemo(false);
+    expect(sessionStorage.getItem(key)).toBeNull();
   });
   it('keeps the demo in this tab and removes what older versions left for the next person', () => {
     createProfileStorage('demo-a').setItem('study', JSON.stringify({ state: {} }));

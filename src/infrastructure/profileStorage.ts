@@ -11,6 +11,24 @@ const LEGACY_DATA = ['lernpilot_cache', 'lernpilot_state', 'lernpilot_study', 'l
 /** True while the browser refuses to keep changes (full or blocked storage): they live only until the page reloads. */
 export const useUnsaved = create(() => ({ unsaved: false }));
 
+/** A browser that reopens its tabs gives their storage back too. So the demo ends when its page was closed for more than
+ * two minutes. A reload is quicker, and a tab the browser itself put to sleep says so. */
+const SEEN = 'lernpilot:demo:seen';
+export function dropLeftDemo(asleep = (globalThis.document as { wasDiscarded?: boolean } | undefined)?.wasDiscarded) {
+  try {
+    const seen = sessionStorage.getItem(SEEN);
+    if (seen === null || Date.now() - Number(seen) <= (asleep ? 30 : 2) * 60_000) return;
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
+  } catch { /* Storage can be unavailable. */ }
+}
+const markSeen = () => { try { sessionStorage.setItem(SEEN, String(Date.now())); } catch { /* Storage can be unavailable. */ } };
+dropLeftDemo();
+markSeen();
+if (typeof window !== 'undefined') {
+  window.setInterval(markSeen, 30_000);
+  window.addEventListener('pagehide', markSeen);
+}
+
 /** Only for this tab: what someone types in the demo must not wait for the next person at this computer.
  * Profiles isolate synthetic development data; this is not authentication. */
 export function createProfileStorage(profile: DemoProfileId): StateStorage {

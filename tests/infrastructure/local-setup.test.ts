@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ACCOUNT_TERMS } from '../../src/shared/contracts/core.ts';
 import { publicLocalEnvironment } from '../../scripts/configure-local-api.ts';
 
 const url = 'http://127.0.0.1:54321';
 const anon = `synthetic.${Buffer.from(JSON.stringify({ role: 'anon' })).toString('base64url')}.synthetic`;
+
+test('the database asks for the same terms as the app', () => {
+  const folder = new URL('../../supabase/migrations/', import.meta.url);
+  const dates = readdirSync(folder).sort().flatMap((file) =>
+    [...readFileSync(new URL(file, folder), 'utf8').matchAll(/function private\.account_terms\(\)[^']*'' as \$\$ select '([^']+)'/g)].map((match) => match[1]));
+  assert.equal(dates.at(-1), ACCOUNT_TERMS);
+});
 
 test('local setup serializes only the public configuration and discards privileged fields', () => {
   const text = publicLocalEnvironment({ API_URL: url, ANON_KEY: anon, SERVICE_ROLE_KEY: 'private-fixture', JWT_SECRET: 'private-fixture' });

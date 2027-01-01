@@ -9,6 +9,8 @@ export interface ProviderSession {
 export interface InfrastructureGateway {
   /** The answer about who allowed the account is stored with it and cannot be changed later. */
   register(credentials: Credentials, consent: AccountConsent): Promise<ProviderSession | null>;
+  /** The same answer, for an account older than the question or the text. */
+  acceptTerms(session: ProviderSession, consent: AccountConsent): Promise<void>;
   login(credentials: Credentials): Promise<ProviderSession>;
   refresh(refreshToken: string): Promise<ProviderSession>;
   verify(accessToken: string): Promise<AuthUser>;

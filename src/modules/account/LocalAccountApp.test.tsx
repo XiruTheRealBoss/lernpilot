@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
+import { openSessionSignal } from './sessionSignal';
 import type { AccountAuthViewProps } from './AccountAuthView';
 import { ACCOUNT_TERMS } from '../../shared/contracts/core';
 import { accountClient, ApiError, examClient, gradingClient, portalClient, type AccountTask } from './client';
@@ -15,6 +16,7 @@ const owned: AccountTask = {
 
 describe('separate local account surface', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.spyOn(accountClient, 'me').mockResolvedValue(a);
     vi.spyOn(accountClient, 'tasks').mockResolvedValue([owned]);
     vi.spyOn(accountClient, 'create').mockResolvedValue(owned);
@@ -68,6 +70,73 @@ describe('separate local account surface', () => {
     expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
     expect(authenticate).toHaveBeenCalledExactlyOnceWith('login', a.email, password, undefined);
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
+  });
+
+  it('asks who allows an account without the current terms, and opens nothing else before', async () => {
+    vi.mocked(accountClient.me).mockResolvedValue({ ...a, mustAccept: true });
+    const accept = vi.spyOn(accountClient, 'acceptTerms').mockResolvedValue(a);
+    render(<LocalAccountApp />);
+    expect(await screen.findByRole('heading', { name: 'Falta autorizar esta conta' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
+    expect(accountClient.tasks).not.toHaveBeenCalled();
+    // taking the data away and leaving stay possible
+    expect(screen.getByRole('region', { name: 'Seus dados' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeEnabled();
+    fireEvent.click(screen.getByLabelText('Meu responsável já autorizou. Tenho menos de 18 anos.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
+    expect(accept).toHaveBeenCalledExactlyOnceWith({ allowedBy: 'guardian', terms: ACCOUNT_TERMS }, a.id);
+    expect(await screen.findByText(owned.title)).toBeInTheDocument();
+  });
+
+  it('offers to sign out, not the sign-in form, when the server does not say who is here', async () => {
+    localStorage.setItem('lernpilot:conta-aberta', '1'); // left by the sign-in
+    vi.mocked(accountClient.me).mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'Fora do ar.'));
+    render(<LocalAccountApp />);
+    expect(await screen.findByRole('heading', { name: 'Não deu para saber se há uma conta aberta' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Autenticação de teste' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByText(owned.title)).toBeInTheDocument();
+  });
+
+  it('keeps the sign-in form for who never signed in here, also when the server is silent', async () => {
+    vi.mocked(accountClient.me).mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'Fora do ar.'));
+    render(<LocalAccountApp />);
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    // once somebody signed in, the browser remembers it until the server says nobody is here
+    expect(localStorage.getItem('lernpilot:conta-aberta')).toBeNull();
+  });
+
+  it('remembers an open account only until it signs out', async () => {
+    render(<LocalAccountApp />);
+    await screen.findByText(owned.title);
+    expect(localStorage.getItem('lernpilot:conta-aberta')).toBe('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    await waitFor(() => expect(localStorage.getItem('lernpilot:conta-aberta')).toBeNull());
+  });
+
+  it('signs out from there when the server answers again', async () => {
+    localStorage.setItem('lernpilot:conta-aberta', '1'); // left by the sign-in
+    vi.mocked(accountClient.me).mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'Fora do ar.'));
+    render(<LocalAccountApp />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair da conta' }));
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(accountClient.logout).toHaveBeenCalledExactlyOnceWith(a.id);
+  });
+
+  it('shows the account just opened when another tab finished signing out meanwhile', async () => {
+    vi.mocked(accountClient.me).mockRejectedValueOnce(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.')).mockResolvedValue(b);
+    let open!: (user: typeof b) => void;
+    vi.spyOn(accountClient, 'authenticate').mockReturnValue(new Promise((resolve) => { open = resolve; }));
+    render(<LocalAccountApp />);
+    fireEvent.change(await screen.findByLabelText('E-mail de teste terminado em .test'), { target: { value: b.email } });
+    fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: 'fictional-fixture-only' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    const other = openSessionSignal(() => undefined);
+    await act(async () => { other.publish('signed-out'); await new Promise((resolve) => setTimeout(resolve, 20)); });
+    await act(async () => { open(b); });
+    other.close();
+    expect(await screen.findByText(b.email)).toBeInTheDocument();
   });
 
   it('discards A data before acting with a different browser account', async () => {

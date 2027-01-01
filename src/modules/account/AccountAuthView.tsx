@@ -40,6 +40,29 @@ function AccountIcon({ kind }: { kind: 'user' | 'key' | 'eye' | 'eye-off' }) {
   );
 }
 
+/** What the account keeps, in full, and who allows it. A change of meaning also changes ACCOUNT_TERMS and private.account_terms(). */
+export function AccountTerms({ disabled }: { disabled: boolean }) {
+  return <>
+    <p>{t('Esta conta guarda neste computador o seu e-mail, o que você escrever nela e quem autorizou, com a data. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
+    <details className="lp-account-terms">
+      <summary>{t('Privacidade desta conta')}</summary>
+      <ul>
+        <li>{t('O que fica guardado: e-mail, senha embaralhada, matérias, notas, metas, provas e tarefas. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
+        <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
+        <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
+        <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
+        <li>{t('Seus direitos: na página Tarefas, em “Seus dados”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização.')}</li>
+        <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
+      </ul>
+    </details>
+    <fieldset className="lp-account-consent" disabled={disabled}>
+      <legend>{t('Quem autoriza esta conta?')}</legend>
+      <label><input type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
+      <label><input type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label>
+    </fieldset>
+  </>;
+}
+
 export function AccountAuthView({
   mode, email, password, loading, busy, error, onEmailChange, onPasswordChange, onSubmit, onToggleMode,
 }: AccountAuthViewProps) {
@@ -97,14 +120,7 @@ export function AccountAuthView({
                     </button>
                   </div>
                 </div>
-                {mode === 'register' && <>
-                  <p className="lp-account-terms">{t('Esta conta guarda neste computador o seu e-mail e o que você escrever nela: matérias, notas, provas e tarefas. Outros alunos não veem. Quem cuida deste computador pode ver. Você pode baixar ou excluir tudo na página Tarefas, em “Seus dados”.')}</p>
-                  <fieldset className="lp-account-consent" disabled={busy}>
-                    <legend>{t('Quem autoriza esta conta?')}</legend>
-                    <label><input type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
-                    <label><input type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label>
-                  </fieldset>
-                </>}
+                {mode === 'register' && <AccountTerms disabled={busy} />}
                 <button type="submit" disabled={busy} className="lp-account-cta">{busy ? t('Aguarde…') : mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</button>
               </form>
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>

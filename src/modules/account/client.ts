@@ -59,6 +59,8 @@ export const accountClient = {
     csrfToken = result.csrfToken;
     return result.user;
   },
+  /** Who allows an account older than the question or the text. */
+  async acceptTerms(consent: AccountConsent, expectedUserId: string) { return (await request('/account/terms', session, 'POST', consent, expectedUserId)).user; },
   async logout(expectedUserId: string) { await request('/auth/logout', z.object({ loggedOut: z.literal(true) }), 'POST', {}, expectedUserId); csrfToken = undefined; },
   async exportData(password: string, expectedUserId: string) { return (await request('/account/export', z.object({ export: z.record(z.string(), z.unknown()) }), 'POST', { password }, expectedUserId)).export; },
   async deleteAccount(password: string, expectedUserId: string) { await request('/account', z.object({ deleted: z.literal(true) }), 'DELETE', { password, confirm: true }, expectedUserId); csrfToken = undefined; },

@@ -1,6 +1,6 @@
 import { createClient, isAuthSessionMissingError, type Session, type User } from '@supabase/supabase-js';
 import type { AccountConsent, AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
-import { taskSchema } from '../src/shared/contracts/api.ts';
+import { ACCOUNT_TERMS, taskSchema } from '../src/shared/contracts/api.ts';
 import { ApiError, LIMIT_CODE, limitReached, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
@@ -117,10 +117,15 @@ export class SupabaseGateway implements InfrastructureGateway {
     const user = userDto(data.user);
     // getUser validates JWT/user state; the profile's RLS also checks auth.sessions.
     // This rejects signed-out JWTs that are still cryptographically unexpired.
-    const profile = await client.from('profiles').select('id').eq('id', user.id).maybeSingle();
+    const profile = await client.from('profiles').select('id,account_consents(terms_version)').eq('id', user.id).maybeSingle();
     if (profile.error) databaseError(profile.error);
     if (!profile.data) throw unauthenticated();
-    return user;
+    return profile.data.account_consents.some((consent) => consent.terms_version === ACCOUNT_TERMS) ? user : { ...user, mustAccept: true };
+  }
+
+  async acceptTerms(session: ProviderSession, consent: AccountConsent): Promise<void> {
+    const { error } = await this.client(session.accessToken).rpc('accept_account_terms', { p_allowed_by: consent.allowedBy, p_terms_version: consent.terms });
+    if (error) databaseError(error);
   }
 
   async exportAccount(session: ProviderSession): Promise<Record<string, unknown>> {

@@ -52,6 +52,7 @@ class FakeGateway implements InfrastructureGateway {
     this.users.set(next.accessToken, next);
     return next;
   }
+  async acceptTerms(session: ProviderSession, answer: AccountConsent) { this.consents.push(answer); delete this.users.get(session.accessToken)!.user.mustAccept; }
   async verify(accessToken: string) {
     if (this.offline) throw unavailable();
     const session = this.users.get(accessToken);
@@ -473,6 +474,26 @@ describe('local HTTP authentication and task contract', () => {
     gateway.verify = originalVerify;
     expect((await request('/api/v1/auth/me', 'GET', session)).status).toBe(401);
     expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(401);
+  });
+
+  it('opens nothing of an account nobody allowed under the current terms, until somebody does', async () => {
+    const session = await login();
+    const stored = [...gateway.users.values()].find(item => item.user.id === session.user.id)!;
+    stored.user = { ...stored.user, mustAccept: true };
+    const mine = { 'X-Lernpilot-User-Id': session.user.id };
+    for (const [path, method, body] of [['/api/v1/tasks', 'GET'], ['/api/v1/tasks', 'POST', { title: 'x' }], ['/api/v1/grades/catalog', 'GET'],
+      ['/api/v1/exams', 'GET'], ['/api/v1/portal-import', 'GET'], ['/api/v1/portal-import/connection', 'POST', {}]] as const) {
+      const refused = await request(path, method, session, body, mine);
+      expect([path, refused.status, (await refused.json()).error.code]).toEqual([path, 403, 'TERMS_REQUIRED']);
+    }
+    expect((await (await request('/api/v1/auth/me', 'GET', session)).json()).data.user.mustAccept).toBe(true);
+    expect((await request('/api/v1/account/export', 'POST', session, { password: 'x' }, mine)).status).toBe(200);
+    const terms = '/api/v1/account/terms';
+    expect((await request(terms, 'POST', session, { allowedBy: 'guardian', terms: '2026-01-01' }, mine)).status).toBe(400);
+    expect((await request(terms, 'POST', session, consent, { 'X-Lernpilot-User-Id': randomUUID() })).status).toBe(409);
+    const accepted = await request(terms, 'POST', session, consent, mine);
+    expect([accepted.status, (await accepted.json()).data.user]).toEqual([200, session.user]);
+    expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(200);
   });
 
   it('expires idle app sessions without automatically refreshing them', async () => {

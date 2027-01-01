@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, createTaskSchema, credentialsSchema, registerSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, createTaskSchema, credentialsSchema, registerSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -85,7 +85,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -181,7 +181,7 @@ export function createApiServer(options: ApiOptions) {
       const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
       const portalRequest = path === portalPath || path === connectionPath;
-      const accountRequest = [accountPath, `${accountPath}/export`, `${accountPath}/password`].includes(path);
+      const accountRequest = [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
       if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
@@ -274,6 +274,16 @@ export function createApiServer(options: ApiOptions) {
       const passiveCheck = (path === '/api/v1/auth/me' || path === connectionPath) && method === 'GET';
       const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
+      if (path === `${accountPath}/terms` && method === 'POST' && !url.search) {
+        await options.gateway.acceptTerms(provider, accountConsent.parse(await readJson(req)));
+        const { user } = await requireProvider(session, true);
+        send(res, 200, { data: { user, csrfToken: session!.csrfToken } });
+        return;
+      }
+      // Until then the student can only see who is signed in, take the data away, or throw it away.
+      if (provider.user.mustAccept && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
+        throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+      }
       const removal = path === accountPath && method === 'DELETE';
       const change = path === `${accountPath}/password` && method === 'POST';
       const forget = path === portalPath && method === 'DELETE' && !!options.portal;

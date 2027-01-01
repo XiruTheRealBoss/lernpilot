@@ -20,21 +20,53 @@ revoke all on function private.bind_portal_student() from public, anon, authenti
 create trigger bind_portal_student after insert on public.portal_links
   for each row execute function private.bind_portal_student();
 
--- Who allowed the account, asked before it exists. Empty only for accounts older than this question.
--- The student can update the display name only, so the answer stays as it was given.
-alter table public.profiles
-  add column allowed_by text check (allowed_by in ('guardian', 'adult')),
-  add column terms_version text check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
-  add column allowed_at timestamptz;
+-- The text shown when an account is created, by its date. The same date as ACCOUNT_TERMS in core.ts:
+-- a new text needs a migration with the new date, and every account is asked again.
+create function private.account_terms() returns text language sql immutable set search_path = '' as $$ select '2027-01-01' $$;
+-- Who allowed the account, once for each text. A new answer never replaces an older one.
+create table public.account_consents (
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  terms_version text not null,
+  allowed_by text not null check (allowed_by in ('guardian', 'adult')),
+  allowed_at timestamptz not null default clock_timestamp(),
+  primary key (owner_id, terms_version)
+);
+alter table public.account_consents enable row level security;
+revoke all on public.account_consents from public, anon, authenticated, service_role;
+grant select on public.account_consents to authenticated;
+create policy account_consents_own on public.account_consents for select to authenticated
+  using (owner_id = (select auth.uid()) and (select private.has_active_session()));
+create function private.has_current_terms() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.account_consents where owner_id = (select auth.uid()) and terms_version = private.account_terms());
+$$;
+-- For accounts older than the question, or than the text.
+create function public.accept_account_terms(p_allowed_by text, p_terms_version text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select auth.uid());
+begin
+  if v_owner is null or not (select private.has_active_session()) then
+    raise exception using errcode = '42501', message = 'Not signed in';
+  end if;
+  if p_terms_version is distinct from private.account_terms() then
+    raise exception using errcode = '23514', message = 'Not the current terms';
+  end if;
+  insert into public.account_consents (owner_id, terms_version, allowed_by) values (v_owner, p_terms_version, p_allowed_by)
+    on conflict do nothing;
+end;
+$$;
+revoke all on function private.account_terms(), private.has_current_terms(), public.accept_account_terms(text, text)
+  from public, anon, authenticated, service_role;
+grant execute on function private.has_current_terms(), public.accept_account_terms(text, text) to authenticated;
 create or replace function private.create_profile() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare v_by text := new.raw_user_meta_data ->> 'allowed_by'; v_terms text := new.raw_user_meta_data ->> 'terms_version';
 begin
   -- Also for a sign-up that goes straight to the login service.
-  if v_by is null or v_terms is null then
+  if v_by is null or v_terms is distinct from private.account_terms() then
     raise exception using errcode = '23514', message = 'Nobody allowed this account';
   end if;
-  insert into public.profiles (id, allowed_by, terms_version, allowed_at) values (new.id, v_by, v_terms, clock_timestamp());
+  insert into public.profiles (id) values (new.id);
+  insert into public.account_consents (owner_id, terms_version, allowed_by) values (new.id, v_terms, v_by);
   return new;
 end;
 $$;
@@ -109,6 +141,7 @@ begin
   if v_owner is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
+  if not (select private.has_current_terms()) then raise exception using errcode = '42501', message = 'Terms not accepted'; end if;
   -- Checked here because the same answer as last time is not written again.
   if p_school is not true then raise exception using errcode = '23514', message = 'The school has not allowed this'; end if;
   perform private.lock_portal(v_owner);
@@ -180,6 +213,7 @@ begin
   if (select auth.uid()) is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
+  if not (select private.has_current_terms()) then raise exception using errcode = '42501', message = 'Terms not accepted'; end if;
   perform private.lock_portal((select auth.uid()));
   return private.confirm_stored_import(p_revision, p_subjects, p_periods);
 end;
@@ -317,20 +351,33 @@ revoke select on public.learning_evidence from service_role;
 create policy grade_protect_original_delete on public.grade_entries as restrictive for delete to authenticated
   using (fixture_external_id is null);
 
--- Everything stored about the signed-in student. Row level security decides what that is.
-create function public.export_own_data() returns jsonb language plpgsql stable security invoker set search_path = '' as $$
+-- School data waits until somebody allowed the account under the current text, also for who asks the database directly.
+do $$
+declare v_table text;
+begin
+  foreach v_table in array array['subjects', 'school_periods', 'grade_entries', 'grading_profiles', 'grade_targets', 'tasks',
+    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links'] loop
+    execute format('create policy allowed_account on public.%I as restrictive for all to authenticated
+      using ((select private.has_current_terms())) with check ((select private.has_current_terms()))', v_table);
+  end loop;
+end;
+$$;
+
+-- Everything stored about the signed-in student, also before the current terms were accepted: so it does not go
+-- through row level security, and every query names the owner.
+create function public.export_own_data() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare v_result jsonb := '{}'::jsonb; v_rows jsonb; v_table text;
 begin
   if (select auth.uid()) is null or not (select private.has_active_session()) then
     raise exception using errcode = '42501', message = 'Not signed in';
   end if;
   foreach v_table in array array['subjects', 'school_periods', 'grade_entries', 'grading_profiles', 'grade_targets', 'tasks',
-    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links', 'portal_access', 'portal_consents'] loop
+    'exams', 'calendar_events', 'learning_evidence', 'user_settings', 'portal_deliveries', 'portal_links', 'portal_access', 'portal_consents', 'account_consents'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from public.%I t where t.owner_id = $1', v_table)
       into v_rows using (select auth.uid());
     v_result := v_result || jsonb_build_object(v_table, v_rows);
   end loop;
-  select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) into v_rows from public.profiles p;
+  select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) into v_rows from public.profiles p where p.id = (select auth.uid());
   return v_result || jsonb_build_object('profiles', v_rows);
 end;
 $$;

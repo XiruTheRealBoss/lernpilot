@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
+import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './AccountAuthView';
 import { AccountData } from './AccountData';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
@@ -41,8 +41,13 @@ const leavingElsewhere = t('Saindo em outra aba… Espere terminar antes de deix
 const notSignedOut = t('Você ainda não saiu: o servidor não respondeu. Não deixe este computador assim. Tente sair de novo.');
 /** A sign-out the server has not confirmed. Outlives a reload or a closed window, without saying whose it is. */
 const LEAVING = 'lernpilot:saindo';
+const consentOf = (form: HTMLFormElement): AccountConsent => ({ allowedBy: new FormData(form).get('allowed-by') as AccountConsent['allowedBy'], terms: ACCOUNT_TERMS });
 const leavingMark = () => { try { return localStorage.getItem(LEAVING) !== null; } catch { return false; } };
 const markLeaving = (pending: boolean) => { try { if (pending) localStorage.setItem(LEAVING, '1'); else localStorage.removeItem(LEAVING); } catch { /* only this window knows, then */ } };
+/** Somebody signed in with this browser and the server has not said since that nobody is here. It does not say who. */
+const OPEN = 'lernpilot:conta-aberta';
+const mayBeOpen = () => { try { return localStorage.getItem(OPEN) !== null; } catch { return true; } };
+const markOpen = (open: boolean) => { try { if (open) localStorage.setItem(OPEN, '1'); else localStorage.removeItem(OPEN); } catch { /* then it may be open */ } };
 /** The server ends an unused session after this time. A page without an answer for so long shows nothing private any more. */
 const UNCONFIRMED = 30 * 60_000;
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
@@ -82,6 +87,7 @@ export default function LocalAccountApp({
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
+    if (failure instanceof ApiError && failure.status === 401) markOpen(false);
     if (sessionInvalid(failure)) {
       const signedIn = identity.current !== null;
       clearAccount();
@@ -114,7 +120,7 @@ export default function LocalAccountApp({
   }, [clearAccount, handleError, lock]);
   // A page that is gone may still get an answer: it says nothing about who is here now.
   const pageError = useCallback((failure: unknown) => { if (identity.current === user) handleError(failure); }, [user, handleError]);
-  useEffect(() => { if (user) confirmedAt.current = Date.now(); }, [user]);
+  useEffect(() => { if (user) { confirmedAt.current = Date.now(); markOpen(true); } }, [user]);
   const receiveSignal = useCallback((kind: SessionSignalKind) => {
     const previous = identity.current ?? signalPrevious.current;
     clearAccount();
@@ -126,20 +132,21 @@ export default function LocalAccountApp({
     if (leavingMark()) { setError(leavingElsewhere); return; }
     // The message is not proof of anything: show protected data only after the server confirms an identity.
     const expectedGeneration = generation.current;
-    setLoading(true);
+    setLoading(true); setLeaving(undefined);
     void (async () => {
       try {
         const current = await accountClient.me();
         if (expectedGeneration !== generation.current) return;
         if (previous && current.id !== previous.id) { setError(accountChanged); return; }
-        const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
+        const owned = showsTasks(currentPage()) && !current.mustAccept ? await accountClient.tasks(current.id) : null;
         if (expectedGeneration !== generation.current) return;
         if (leavingMark()) { setError(leavingElsewhere); return; }
         identity.current = current; tasksFresh.current = owned !== null; setTasks(owned); setUser(current); setError('');
       } catch (failure) {
         if (expectedGeneration !== generation.current) return;
-        if (!previous && failure instanceof ApiError && failure.status === 401) return;
+        if (!previous && failure instanceof ApiError && failure.status === 401) { markOpen(false); return; }
         handleError(failure, false);
+        if (!sessionInvalid(failure) && mayBeOpen()) setLeaving('');
       } finally { if (expectedGeneration === generation.current) { setLoading(false); signalPrevious.current = null; } }
     })();
   }, [clearAccount, handleError]);
@@ -159,12 +166,13 @@ export default function LocalAccountApp({
         const current = await accountClient.me();
         // Whoever asked to leave before the page was closed leaves now, before anything is shown.
         if (pending) { if (active) logoutRef.current(current.id); return; }
-        const owned = showsTasks(currentPage()) ? await accountClient.tasks(current.id) : null;
+        const owned = showsTasks(currentPage()) && !current.mustAccept ? await accountClient.tasks(current.id) : null;
         if (leavingMark()) { if (active) setError(leavingElsewhere); return; }
         if (active && expectedGeneration === generation.current) { identity.current = current; tasksFresh.current = owned !== null; setUser(current); setTasks(owned); }
       } catch (failure) {
-        if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); if (active) setLeaving(undefined); return; }
-        if (active && expectedGeneration === generation.current) handleError(failure);
+        if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); markOpen(false); if (active) setLeaving(undefined); return; }
+        // No answer is not "nobody is signed in": the sign-in form would hide an account that is still open.
+        if (active && expectedGeneration === generation.current) { handleError(failure); if (!sessionInvalid(failure) && mayBeOpen()) setLeaving(''); }
       } finally { if (active && expectedGeneration === generation.current) setLoading(false); }
     };
     void initialize();
@@ -218,7 +226,7 @@ export default function LocalAccountApp({
   }, [confirmSession]);
   // Tasks already on screen stay visible while the current ones are read.
   useEffect(() => {
-    if (!user || !showsTasks(page)) return;
+    if (!user || user.mustAccept || !showsTasks(page)) return;
     if (tasksFresh.current) { tasksFresh.current = false; return; }
     const expectedGeneration = generation.current;
     const version = ++taskVersion.current;
@@ -244,15 +252,25 @@ export default function LocalAccountApp({
   }
   function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const consent: AccountConsent | undefined = mode === 'register'
-      ? { allowedBy: new FormData(event.currentTarget).get('allowed-by') as AccountConsent['allowedBy'], terms: ACCOUNT_TERMS } : undefined;
+    const consent = mode === 'register' ? consentOf(event.currentTarget) : undefined;
     void action(async (active) => {
       const current = await accountClient.authenticate(mode, email, password, consent);
       markLeaving(false);
       signal.current?.publish('changed');
-      if (!active()) return;
+      // Something in another tab came in between. The account is open all the same, so show whose it is.
+      if (!active()) { receiveSignal('changed'); return; }
       signalPrevious.current = null;
       identity.current = current; setPassword(''); setUser(current);
+    });
+  }
+  function acceptTerms(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const consent = consentOf(event.currentTarget);
+    void action(async (active, expectedUserId) => {
+      if (!expectedUserId) return;
+      const current = await accountClient.acceptTerms(consent, expectedUserId);
+      signal.current?.publish('changed');
+      if (active()) { identity.current = current; setUser(current); }
     });
   }
   function createTask(event: FormEvent) {
@@ -275,7 +293,7 @@ export default function LocalAccountApp({
       // Whoever signed in meanwhile has cleared the mark: "signed out" would take their screen and leave their session open.
       const nobodyElse = leavingMark();
       markLeaving(false); setLeaving(undefined);
-      if (nobodyElse) signal.current?.publish('signed-out');
+      if (nobodyElse) { markOpen(false); signal.current?.publish('signed-out'); }
     };
     void action(async () => {
       try {
@@ -306,6 +324,29 @@ export default function LocalAccountApp({
         </div>
       </section>
     </DesignShell>
+  );
+  const ownData = (shown: AccountUser) => <AccountData owner={shown.id} onError={pageError} onEnded={(message) => {
+    if (identity.current !== shown) return;
+    markOpen(false);
+    clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
+    setError(message);
+  }} />;
+  if (user?.mustAccept && !loading) return (
+    <main className="mx-auto max-w-xl space-y-4 p-6">
+      <section aria-label={t('Autorização da conta')} className="lp-protected-card space-y-4">
+        <h1 className="text-xl font-semibold">{t('Falta autorizar esta conta')}</h1>
+        <p className="break-words">{t('O texto sobre os seus dados é novo, ou esta conta é mais antiga que ele. Nada foi apagado. Para continuar, leia e responda.')}</p>
+        {error && <p role="alert" className="lp-account-error">{error}</p>}
+        <form className="space-y-4" onSubmit={acceptTerms}>
+          <AccountTerms disabled={busy} />
+          <div className="flex flex-wrap gap-3">
+            <button className={button} disabled={busy}>{busy ? t('Aguarde…') : t('Continuar')}</button>
+            <button type="button" className="rounded-lg border border-borda px-4 py-2" disabled={busy} onClick={() => logout()}>{t('Sair da conta')}</button>
+          </div>
+        </form>
+      </section>
+      {ownData(user)}
+    </main>
   );
   if (user && !loading) {
     if (page === 'notas') return (
@@ -363,23 +404,24 @@ export default function LocalAccountApp({
               </li>)}
             </ul>
           </section>
-          <AccountData owner={user.id} onError={pageError} onEnded={(message) => {
-            if (identity.current !== user) return;
-            clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
-            setError(message);
-          }} />
+          {ownData(user)}
           <p className="text-sm">{t('Somente dados fictícios.')}</p>
           <a href="/?demo">{t('Abrir demonstração offline separada')}</a>
         </div>
       </DesignShell>
     );
   }
+  // The server did not say who is here, and nobody asked to leave.
+  const unsure = leaving === '' && !leavingMark();
   if (leaving !== undefined && !loading) return (
     <main className="mx-auto max-w-xl p-6">
       <section aria-label={t('Saída não confirmada')} className="lp-protected-card space-y-4">
-        <h1 className="text-xl font-semibold">{t('Você ainda não saiu')}</h1>
+        <h1 className="text-xl font-semibold">{unsure ? t('Não deu para saber se há uma conta aberta') : t('Você ainda não saiu')}</h1>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
-        <button className={button} disabled={busy} onClick={() => logout()}>{busy ? t('Aguarde…') : t('Sair de novo')}</button>
+        <div className="flex flex-wrap gap-3">
+          {unsure && <button className={button} disabled={busy} onClick={() => receiveSignal('changed')}>{t('Tentar novamente')}</button>}
+          <button className={unsure ? 'rounded-lg border border-borda px-4 py-2' : button} disabled={busy} onClick={() => logout()}>{busy ? t('Aguarde…') : unsure ? t('Sair da conta') : t('Sair de novo')}</button>
+        </div>
       </section>
     </main>
   );

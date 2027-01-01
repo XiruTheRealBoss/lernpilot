@@ -5,6 +5,7 @@ import { DesignPageHead } from '../../design/DesignUi';
 import { card, field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
+import type { GradePlace } from '../grades/GradeCenter';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
 
 /** Same school-date range the API accepts. */
@@ -17,8 +18,8 @@ const emptyDraft: Draft = { id: null, title: '', scheduledOn: '', subjectId: '' 
 export interface ExamPlace { draft?: Draft; adding?: boolean }
 
 /** "Provas": the account's own exam dates. Only title, date and an optional subject; nothing is sent elsewhere. */
-export function ExamsPage({ user, onError, place: given = {}, now = () => new Date() }: {
-  user: AccountUser; onError: (failure: unknown) => void; place?: ExamPlace; now?: () => Date;
+export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () => new Date() }: {
+  user: AccountUser; onError: (failure: unknown) => void; place?: ExamPlace; onGrade?: (place: GradePlace) => void; now?: () => Date;
 }) {
   const owner = user.id;
   const [place] = useState(given);
@@ -47,6 +48,8 @@ export function ExamsPage({ user, onError, place: given = {}, now = () => new Da
   const today = localToday(now());
   const { upcoming, past } = useMemo(() => splitExams(exams ?? [], today), [exams, today]);
   const subjectOf = (id: string | null) => id ? subjectName(catalog?.subjects.find(subject => subject.id === id)?.name ?? t('Matéria removida')) : null;
+  const periodOf = (item: AccountExam) => catalog?.subjects.some(row => row.id === item.subjectId && !row.archived)
+    ? catalog.periods.find(row => !row.archived && row.starts_on <= item.scheduledOn && item.scheduledOn <= row.ends_on)?.id : undefined;
   const subjects = catalog?.subjects.filter(subject => !subject.archived || subject.id === draft.subjectId) ?? [];
 
   const original = exams?.find(item => item.id === draft.id);
@@ -100,11 +103,13 @@ export function ExamsPage({ user, onError, place: given = {}, now = () => new Da
       <span className={`text-sm font-semibold tabular-nums ${upcomingRow && item.scheduledOn <= today ? 'text-urgente' : ''}`}>
         {countdown(item.scheduledOn, today)}
       </span>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
       <button type="button" className={secondary} disabled={busy} aria-label={t('Editar {title}', { title: item.title })}
         onClick={() => { if (draft.id === item.id || written && !window.confirm(t('Descartar o que você escreveu?'))) return; setMessage(''); setAdding(false); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
         {t('Editar')}
       </button>
+      {onGrade && item.subjectId && periodOf(item) && <a className={`${quiet} inline-flex items-center`} href="/account/grades" aria-label={t('Pôr {title} no Boletim', { title: item.title })}
+        onClick={() => onGrade({ subjectId: item.subjectId ?? '', periodId: periodOf(item), draft: { label: item.title, date: item.scheduledOn } })}>{t('Pôr no Boletim')}</a>}
       <button type="button" className={quiet} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
       </div>
     </li>

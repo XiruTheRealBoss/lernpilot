@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { display, fullDate } from './gradeText';
 import { t } from '../../i18n';
 import { gradeOverride, gradingRules, newGrade, periodEdit, periodInput, subjectEdit, subjectInput,
@@ -27,7 +27,13 @@ const formData = (event: FormEvent<HTMLFormElement>) => {
 type Subject = GradeCatalog['subjects'][number];
 type Period = GradeCatalog['periods'][number];
 
-export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
+/** The fields of a form as typed so far, kept while the page is away. */
+export type GradeDraft = Partial<Record<string, string>>;
+export type ProfileDraft = { fields: GradeDraft; categories: GradingRules['categories'] };
+const typedIn = (form: HTMLFormElement): GradeDraft => Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]));
+
+export function CatalogEditor({ subject, period, drafts = {}, onSubject, onPeriod }: {
+  drafts?: { subject?: GradeDraft; period?: GradeDraft };
   subject?: Subject; period?: Period;
   onSubject: (input: SubjectInput | SubjectEdit, id?: string) => void;
   onPeriod: (input: PeriodInput | PeriodEdit, id?: string) => void;
@@ -50,19 +56,19 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
     onPeriod(result.data, current?.id);
   }
   return <section aria-label={t('Disciplinas e períodos')} className={card}>
-    <details className="space-y-3" open={!subject || !period}>
+    <details className="space-y-3" open={!subject || !period || Boolean(drafts.subject ?? drafts.period)}>
     <summary className={summary}><h2 className="inline">{t('Disciplinas e períodos')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
-      <form aria-label={t('Nova disciplina')} onSubmit={saveSubject} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
-        <label>{t('Nova disciplina')}<input name="name" className={field} required maxLength={120} /></label>
+      <form aria-label={t('Nova disciplina')} onSubmit={saveSubject} onChange={event => { drafts.subject = typedIn(event.currentTarget); }} className="space-y-2" key={`subject-${subject?.id ?? 'none'}`}>
+        <label>{t('Nova disciplina')}<input name="name" defaultValue={drafts.subject?.name} className={field} required maxLength={120} /></label>
         <button className={primary}>{t('Criar disciplina')}</button>
       </form>
-      <form aria-label={t('Novo período')} onSubmit={savePeriod} className="space-y-2" key={`period-${period?.id ?? 'none'}`}>
-        <label>{t('Novo período')}<input name="name" className={field} required maxLength={120} /></label>
+      <form aria-label={t('Novo período')} onSubmit={savePeriod} onChange={event => { drafts.period = typedIn(event.currentTarget); }} className="space-y-2" key={`period-${period?.id ?? 'none'}`}>
+        <label>{t('Novo período')}<input name="name" defaultValue={drafts.period?.name} className={field} required maxLength={120} /></label>
         <div className={grid}>
-          <label>{t('Início do novo período')}<input name="starts" type="date" className={field} required /></label>
-          <label>{t('Fim do novo período')}<input name="ends" type="date" className={field} required /></label>
+          <label>{t('Início do novo período')}<input name="starts" type="date" defaultValue={drafts.period?.starts} className={field} required /></label>
+          <label>{t('Fim do novo período')}<input name="ends" type="date" defaultValue={drafts.period?.ends} className={field} required /></label>
         </div>
         <button className={primary}>{t('Criar período')}</button>
       </form>
@@ -95,9 +101,15 @@ export function CatalogEditor({ subject, period, onSubject, onPeriod }: {
   </section>;
 }
 
-export function ProfileEditor({ initial, onSave }: { initial: GradingRules | null; onSave: (rules: GradingRules) => void }) {
-  const [categories, setCategories] = useState(initial?.categories ?? []);
-  const [mode, setMode] = useState(initial?.mode ?? 'direct');
+export function ProfileEditor({ initial, draft, onDraft, onSave }: {
+  initial: GradingRules | null; draft?: ProfileDraft; onDraft?: (draft: ProfileDraft) => void; onSave: (rules: GradingRules) => void;
+}) {
+  const typed = draft?.fields;
+  const form = useRef<HTMLFormElement>(null);
+  const [categories, setCategories] = useState(draft?.categories ?? initial?.categories ?? []);
+  const [mode, setMode] = useState(typed?.mode ?? initial?.mode ?? 'direct');
+  const keep = (rows = categories) => { if (form.current) onDraft?.({ fields: typedIn(form.current), categories: rows }); };
+  const change = (rows: typeof categories) => { setCategories(rows); keep(rows); };
   const [error, setError] = useState('');
   function save(event: FormEvent<HTMLFormElement>) {
     const data = formData(event);
@@ -117,21 +129,21 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
     setError('');
     onSave(result.data);
   }
-  return <form aria-label={t('Perfil de avaliação')} onSubmit={save} className={card}>
-    <details className="space-y-3" open={!initial}>
+  return <form aria-label={t('Perfil de avaliação')} ref={form} onSubmit={save} onChange={() => keep()} className={card}>
+    <details className="space-y-3" open={!initial || Boolean(draft)}>
     <summary className={summary}><h2 className="inline">{t('Perfil de avaliação')}</h2></summary>
     {error && <p role="alert">{error}</p>}
     <div className={grid}>
-      <label>{t('Modo')}<select className={field} value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
+      <label>{t('Modo')}<select className={field} name="mode" value={mode} onChange={e => setMode(e.target.value === 'direct' ? 'direct' : 'categories')}>
         <option value="categories">{t('Por categorias')}</option><option value="direct">{t('Pesos individuais diretos')}</option>
       </select></label>
-      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={initial?.missingWeight ?? 'equal'}>
+      <label>{t('Quando faltar peso individual')}<select className={field} name="missing" defaultValue={typed?.missing ?? initial?.missingWeight ?? 'equal'}>
         <option value="unknown">{t('Peso desconhecido')}</option><option value="equal">{t('Usar peso 1')}</option>
       </select></label>
-      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={initial ? initial.scale?.min : 0} /></label>
-      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={initial ? initial.scale?.max : 10} /></label>
-      <label>{t('Casas decimais')}<input className={field} name="places" type="number" min="0" max="4" defaultValue={initial?.rounding?.places ?? 2} /></label>
-      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={initial?.allowProvisional ?? true} />{' '}{t('Permitir média provisória')}</label>
+      <label>{t('Mínimo da escala')}<input className={field} name="min" type="number" step="0.0001" defaultValue={typed?.min ?? (initial ? initial.scale?.min : 0)} /></label>
+      <label>{t('Máximo da escala')}<input className={field} name="max" type="number" step="0.0001" defaultValue={typed?.max ?? (initial ? initial.scale?.max : 10)} /></label>
+      <label>{t('Casas decimais')}<input className={field} name="places" type="number" min="0" max="4" defaultValue={typed?.places ?? initial?.rounding?.places ?? 2} /></label>
+      <label className="self-end py-2"><input name="provisional" type="checkbox" defaultChecked={typed ? 'provisional' in typed : initial?.allowProvisional ?? true} />{' '}{t('Permitir média provisória')}</label>
     </div>
     <p className="text-sm">{t('O arredondamento é aplicado ao resultado final. Valores na metade são arredondados para longe de zero.')}</p>
     <fieldset hidden={mode !== 'categories'} disabled={mode !== 'categories'} className="min-w-0 space-y-2">
@@ -140,23 +152,20 @@ export function ProfileEditor({ initial, onSave }: { initial: GradingRules | nul
         <legend>{t('Categoria {n}', { n: index + 1 })}</legend>
         <div className={grid}>
           <label>{t('Nome da categoria {n}', { n: index + 1 })}<input required={mode === 'categories'}
-            className={field} name={'name-' + c.id} defaultValue={c.name} maxLength={120} /></label>
+            className={field} name={'name-' + c.id} defaultValue={typed?.['name-' + c.id] ?? c.name} maxLength={120} /></label>
           <label>{t('Peso da categoria {n} (%)', { n: index + 1 })}<input className={field}
-            name={'weight-' + c.id} type="number" step="0.01" min="0" max="100" defaultValue={c.percent ?? ''} /></label>
+            name={'weight-' + c.id} type="number" step="0.01" min="0" max="100" defaultValue={typed?.['weight-' + c.id] ?? c.percent ?? ''} /></label>
         </div>
-        <button type="button" className={secondary} onClick={() => setCategories(items => items.filter(item => item.id !== c.id))}>
+        <button type="button" className={secondary} onClick={() => change(categories.filter(item => item.id !== c.id))}>
           {t('Remover categoria {n}', { n: index + 1 })}</button>
       </fieldset>)}
       <button type="button" className={secondary} disabled={categories.length >= 32} onClick={() =>
-        setCategories(items => [...items, { id: crypto.randomUUID(), name: '', percent: null }])}>{t('Adicionar categoria')}</button>
+        change([...categories, { id: crypto.randomUUID(), name: '', percent: null }])}>{t('Adicionar categoria')}</button>
     </fieldset>
     <button className={primary}>{t('Salvar perfil')}</button>
     </details>
   </form>;
 }
-
-/** The fields of a new grade as typed so far. */
-export type GradeDraft = Partial<Record<string, string>>;
 
 export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraft, onCreate, onEdit, onCancel }: {
   scope: GradeScope; rules: GradingRules | null; profileId: string | null; grade?: GradeRecord; draft?: GradeDraft; onDraft?: (draft: GradeDraft) => void;
@@ -182,7 +191,7 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
   const title = grade ? t('Editar avaliação') : t('Nova avaliação');
   const typed = grade ? {} : draft;
   return <form aria-label={title} className={card} onSubmit={save}
-    onChange={event => { if (!grade) onDraft?.(Object.fromEntries([...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]))); }}>
+    onChange={event => { if (!grade) onDraft?.(typedIn(event.currentTarget)); }}>
     <details className="space-y-3" open={Boolean(grade) || Object.keys(typed).length > 0}>
     <summary className={summary}><h2 className="inline">{title}</h2></summary>
     {error && <p role="alert">{error}</p>}

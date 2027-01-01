@@ -79,6 +79,41 @@ describe('Q3: cross-tab session invalidation', () => {
     expect(screen.queryByDisplayValue('Prova de Biologia')).not.toBeInTheDocument();
   });
 
+  it('changes the title and the day of a lesson', async () => {
+    const edit = vi.spyOn(accountClient, 'edit').mockImplementation((id, title, dueAt) => Promise.resolve({ ...privateA, id, title, dueAt }));
+    await showA();
+    fireEvent.click(screen.getByRole('button', { name: `Editar ${privateA.title}` }));
+    const form = within(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
+    fireEvent.change(form.getByLabelText('Lição'), { target: { value: 'Lista 4 ' } });
+    fireEvent.change(form.getByLabelText('Entrega (opcional)'), { target: { value: '2027-02-10' } });
+    fireEvent.submit(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
+    expect(await screen.findByText(/Lista 4/)).toBeInTheDocument();
+    expect(edit).toHaveBeenCalledExactlyOnceWith(privateA.id, 'Lista 4', new Date('2027-02-10T23:59:00').toISOString(), a.id);
+    expect(screen.queryByRole('form', { name: /^Editar/ })).not.toBeInTheDocument();
+  });
+
+  it('takes a test to the report card with its name, day, subject and period filled in', async () => {
+    const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    vi.spyOn(examClient, 'list').mockResolvedValue({ complete: true, exams: [{ id: id(1), title: 'Prova de Física', scheduledOn: '2099-03-10', subjectId: id(3), periodId: null, createdAt: '2026-11-27T12:00:00Z', updatedAt: '2026-11-27T12:00:00Z' }] });
+    vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [{ id: id(2), name: 'Matemática', archived: false }, { id: id(3), name: 'Física', archived: false }],
+      periods: [{ id: id(4), name: '2º', archived: false, starts_on: '2098-08-01', ends_on: '2098-12-01' }, { id: id(5), name: '1º', archived: false, starts_on: '2099-02-01', ends_on: '2099-07-01' }] });
+    const scope = vi.spyOn(gradingClient, 'scope').mockResolvedValue({ profiles: [], entries: [], portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false, calculation: null });
+    vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+    await showA();
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Pôr Prova de Física no Boletim' }));
+    expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova de Física');
+    expect(screen.getByLabelText('Data da avaliação')).toHaveValue('2099-03-10');
+    expect(scope).toHaveBeenLastCalledWith(a.id, { subjectId: id(3), periodId: id(5) });
+    // the half-filled setup is there again after a look at another app
+    fireEvent.change(screen.getByLabelText('Máximo da escala'), { target: { value: '15' } });
+    fireEvent.change(screen.getByLabelText('Nova disciplina', { selector: 'input' }), { target: { value: 'Química' } });
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Máximo da escala')).toHaveValue(15);
+    expect(screen.getByLabelText('Nova disciplina', { selector: 'input' })).toHaveValue('Química');
+  });
+
   it('shows another tab login only after the server confirms the identity', async () => {
     vi.mocked(accountClient.me).mockRejectedValueOnce(unauthenticated());
     render(<LocalAccountApp />);

@@ -806,5 +806,8 @@
   "Excluir “{title}”?": "¿Eliminar “{title}”?",
   "Ver a demonstração, sem conta": "Ver la demostración, sin cuenta",
   "Precisa de {grade} em “{exam}”": "Necesita {grade} en “{exam}”",
-  "E-mail ou senha errados.": "Correo o contraseña incorrectos."
+  "E-mail ou senha errados.": "Correo o contraseña incorrectos.",
+  "Pôr no Boletim": "Pasar al boletín",
+  "Pôr {title} no Boletim": "Pasar {title} al boletín",
+  "Lição": "Tarea"
 }

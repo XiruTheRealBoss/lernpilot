@@ -1,7 +1,7 @@
 import type { ComponentProps, RefObject } from 'react';
 import { DesignPageHead } from '../../design/DesignUi';
 import type { GradeCatalog, GradeRecord, GradeScope, GradingResult, GradingRules } from '../../shared/contracts/grading';
-import { CatalogEditor, GradeEditor, type GradeDraft, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, quiet, secondary } from './GradeCenterForms';
+import { CatalogEditor, GradeEditor, type GradeDraft, type ProfileDraft, ImportedCategories, ImportedGradeEditor, ProfileEditor, card, field, quiet, secondary } from './GradeCenterForms';
 import { GradeOverviewButton, unofficialNotice } from './GradeOverviewPrint';
 import { display, fullDate, problemLabels } from './gradeText';
 import { t } from '../../i18n';
@@ -44,6 +44,8 @@ export interface GradeCenterViewProps {
   editedGrade?: GradeRecord;
   deleting?: string;
   draft?: GradeDraft;
+  profileDraft?: ProfileDraft;
+  catalogDrafts?: ComponentProps<typeof CatalogEditor>['drafts'];
   editor: RefObject<HTMLDivElement>;
   entries: GradeEntryView[];
   actions: {
@@ -56,6 +58,7 @@ export interface GradeCenterViewProps {
     createGrade: ComponentProps<typeof GradeEditor>['onCreate'];
     updateGrade: ComponentProps<typeof GradeEditor>['onEdit'];
     assignCategories: ComponentProps<typeof ImportedCategories>['onSave'];
+    keepProfile?: ComponentProps<typeof ProfileEditor>['onDraft'];
     keepDraft?: ComponentProps<typeof GradeEditor>['onDraft'];
     cancelEdit: () => void;
     editGrade: (id: string) => void;
@@ -95,7 +98,7 @@ function Calculation({ data, target, targetError, archived, onTarget }: {
 
 export function GradeCenterView({
   email, catalog, scope, subject, period, archived, busy, error, loadError, revision, scopeKey, data, target, targetError, rules,
-  profileId, editedGrade, draft, deleting, editor, entries, actions,
+  profileId, editedGrade, draft, profileDraft, catalogDrafts, deleting, editor, entries, actions,
 }: GradeCenterViewProps) {
   const uncategorized = rules?.mode === 'categories' && rules.categories.length
     ? entries.filter(entry => entry.adjustable && entry.categoryName === undefined).map(entry => entry.grade) : [];
@@ -163,8 +166,8 @@ export function GradeCenterView({
         {subject && period && <GradeOverviewButton overview={accountOverview({ subject, period, data, rules, entries })} />}
       </div>}
       {catalog && <h2 className="pt-4 text-lg font-semibold">{t('Ajustes do boletim')}</h2>}
-      {data && !archived && <ProfileEditor key={scopeKey} initial={rules} onSave={actions.saveProfile} />}
-      {catalog && <CatalogEditor key={`catalog-${revision}`} subject={subject} period={period}
+      {data && !archived && <ProfileEditor key={scopeKey} initial={rules} draft={profileDraft} onDraft={actions.keepProfile} onSave={actions.saveProfile} />}
+      {catalog && <CatalogEditor key={`catalog-${revision}`} subject={subject} period={period} drafts={catalogDrafts}
         onSubject={actions.saveSubject} onPeriod={actions.savePeriod} />}
       <button type="button" className={`${secondary}${waiting ? ' lp-loading' : ''}`} onClick={actions.refresh}>{t('Atualizar dados')}</button>
     </fieldset>

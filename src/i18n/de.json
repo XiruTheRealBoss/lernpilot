@@ -806,5 +806,8 @@
   "Excluir “{title}”?": "„{title}“ löschen?",
   "Ver a demonstração, sem conta": "Demo ansehen, ohne Konto",
   "Precisa de {grade} em “{exam}”": "Braucht {grade} in „{exam}“",
-  "E-mail ou senha errados.": "E-Mail oder Passwort falsch."
+  "E-mail ou senha errados.": "E-Mail oder Passwort falsch.",
+  "Pôr no Boletim": "Ins Zeugnis",
+  "Pôr {title} no Boletim": "{title} ins Zeugnis übernehmen",
+  "Lição": "Aufgabe"
 }

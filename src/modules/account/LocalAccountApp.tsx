@@ -75,6 +75,8 @@ export default function LocalAccountApp({
   const [password, setPassword] = useState('');
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  /** The lesson being changed. */
+  const [editing, setEditing] = useState('');
   /** Account whose sign-out the server has not confirmed yet. */
   const [leaving, setLeaving] = useState<string>();
   const generation = useRef(0);
@@ -96,7 +98,7 @@ export default function LocalAccountApp({
   const clearAccount = useCallback(() => {
     places.current = { grades: {}, exams: {}, portal: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEmail(''); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -293,11 +295,21 @@ export default function LocalAccountApp({
       if (active()) { identity.current = current; setUser(current); }
     });
   }
+  const endOf = (day: string) => day ? new Date(`${day}T23:59:00`).toISOString() : null;
+  function editTask(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    void action(async (active, expectedUserId) => {
+      if (!expectedUserId) return;
+      const updated = await accountClient.edit(id, String(fields.get('title')).trim(), endOf(String(fields.get('due'))), expectedUserId);
+      if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === id ? updated : item)); setEditing(''); }
+    });
+  }
   function createTask(event: FormEvent) {
     event.preventDefault();
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
-      const created = await accountClient.create(title, due ? new Date(`${due}T23:59:00`).toISOString() : null, expectedUserId);
+      const created = await accountClient.create(title, endOf(due), expectedUserId);
       if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); setDue(''); }
     });
   }
@@ -384,7 +396,8 @@ export default function LocalAccountApp({
     );
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams} />
+        <ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams}
+          onGrade={(place) => { Object.assign(places.current.grades, place, { profile: undefined, show: true }); }} />
       </DesignShell>
     );
     if (page === 'importar') return (
@@ -416,7 +429,14 @@ export default function LocalAccountApp({
             {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
             {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
-              {[...tasks ?? []].sort(byDue).map((task) => <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
+              {[...tasks ?? []].sort(byDue).map((task) => editing === task.id ? <li key={task.id} className="rounded-xl border border-borda p-3">
+                <form aria-label={t('Editar {title}', { title: task.title })} onSubmit={(event) => editTask(event, task.id)} className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-0 flex-1 basis-44">{t('Lição')}<input autoFocus name="title" defaultValue={task.title} required pattern=".*\S.*" maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
+                  <label>{t('Entrega (opcional)')}<input name="due" type="date" defaultValue={task.dueAt ? localToday(new Date(task.dueAt)) : ''} className={`${field} block`} disabled={busy} /></label>
+                  <button className={primary} disabled={busy}>{t('Salvar')}</button>
+                  <button type="button" className={secondary} onClick={() => setEditing('')}>{t('Cancelar')}</button>
+                </form>
+              </li> : <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
                 <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
                   <CheckCircle checked={task.completedAt !== null} disabled={busy} onChange={() => void action(async (active, expectedUserId) => {
                     if (!expectedUserId) return;
@@ -425,6 +445,7 @@ export default function LocalAccountApp({
                   })} />
                   <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}{task.dueAt && <span className={`block text-sm ${!task.completedAt && Date.parse(task.dueAt) < Date.now() ? 'text-urgente' : 'text-texto-suave'}`}>{shortDate(localToday(new Date(task.dueAt)), localToday(new Date()))}</span>}</span>
                 </label>
+                <button type="button" disabled={busy} className={quiet} aria-label={t('Editar {title}', { title: task.title })} onClick={() => setEditing(task.id)}>{t('Editar')}</button>
                 <button disabled={busy} className={quiet} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => window.confirm(t('Excluir “{title}”?', { title: task.title })) && void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
                   await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }

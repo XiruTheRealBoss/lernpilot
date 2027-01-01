@@ -75,6 +75,7 @@ export const accountClient = {
   },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
+  async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },
   async complete(id: string, completedAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { completedAt }, expectedUserId)).task; },
   async remove(id: string, expectedUserId: string) { await request(`/tasks/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, expectedUserId); },
 };

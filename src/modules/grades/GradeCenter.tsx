@@ -3,11 +3,11 @@ import type { GradeCatalog, GradingResult } from '../../shared/contracts/grading
 import { ApiError, gradingClient, type AccountUser } from '../account/client';
 import { t } from '../../i18n';
 import { gradeCategory } from './engine';
-import type { GradeDraft } from './GradeCenterForms';
+import type { GradeDraft, ProfileDraft } from './GradeCenterForms';
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
 /** What the account page remembers while the grades are off the screen. */
-export interface GradePlace { subjectId?: string; periodId?: string; draft?: GradeDraft }
+export interface GradePlace { subjectId?: string; periodId?: string; draft?: GradeDraft; profile?: ProfileDraft; catalog?: { subject?: GradeDraft; period?: GradeDraft }; /** The draft came from Provas: show its form. */ show?: boolean }
 
 export function GradeCenter({ user, onError, view: View = GradeCenterView, place = {} }: {
   user: AccountUser;
@@ -38,6 +38,7 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { Object.assign(place, { subjectId, periodId }); }, [place, subjectId, periodId]);
   useEffect(() => { if (editing) editor.current?.focus(); }, [editing]);
+  useEffect(() => { if (data && place.show && editor.current) { place.show = false; editor.current.focus(); } }, [data, place]);
   useEffect(() => {
     let active = true;
     void gradingClient.catalog(owner).then(value => {
@@ -133,21 +134,24 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
       revision={revision} scopeKey={key} data={data}
       target={targetSnapshot?.key === key ? targetSnapshot.value : undefined}
       targetError={targetError?.key === key ? targetError.message : undefined} rules={rules} profileId={currentProfile?.id ?? null}
-      editedGrade={editedGrade} draft={place.draft} deleting={deleting} editor={editor} entries={entries}
+      editedGrade={editedGrade} draft={place.draft} profileDraft={place.profile} catalogDrafts={place.catalog ??= {}} deleting={deleting} editor={editor} entries={entries}
       actions={{
-        selectSubject: id => { setEditing(undefined); setDeleting(undefined); place.draft = undefined; setSubjectId(id); },
-        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); place.draft = undefined; setPeriodId(id); },
+        selectSubject: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.profile = undefined; setSubjectId(id); },
+        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.profile = undefined; setPeriodId(id); },
         saveSubject: (input, id) => perform(async () => {
           const saved = await gradingClient.subject(owner, input, id);
+          if (!id) delete place.catalog?.subject;
           if (mounted.current) setSubjectId(saved.id);
         }),
         savePeriod: (input, id) => perform(async () => {
           const saved = await gradingClient.period(owner, input, id);
+          if (!id) delete place.catalog?.period;
           if (mounted.current) setPeriodId(saved.id);
         }),
         saveTarget,
         saveProfile: newRules => perform(async () => {
           await gradingClient.profile(owner, { ...scope, rules: newRules, basedOn: manual?.id ?? null });
+          place.profile = undefined;
         }),
         createGrade: input => perform(async () => { await gradingClient.create(owner, input); place.draft = undefined; }),
         updateGrade: (id, input) => perform(async () => { await gradingClient.edit(owner, id, input); }),
@@ -155,6 +159,7 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
         assignCategories: grades => perform(async () => {
           for (const { id, input } of grades) await gradingClient.edit(owner, id, input);
         }),
+        keepProfile: draft => { place.profile = draft; },
         keepDraft: draft => { place.draft = draft; },
         cancelEdit: () => setEditing(undefined),
         editGrade: id => { setEditing(id); setDeleting(undefined); },

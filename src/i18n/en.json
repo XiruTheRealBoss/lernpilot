@@ -806,5 +806,8 @@
   "Excluir “{title}”?": "Delete “{title}”?",
   "Ver a demonstração, sem conta": "See the demo, no account",
   "Precisa de {grade} em “{exam}”": "Needs {grade} in “{exam}”",
-  "E-mail ou senha errados.": "Wrong e-mail or password."
+  "E-mail ou senha errados.": "Wrong e-mail or password.",
+  "Pôr no Boletim": "Add to report card",
+  "Pôr {title} no Boletim": "Add {title} to the report card",
+  "Lição": "Homework"
 }

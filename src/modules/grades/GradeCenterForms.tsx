@@ -176,6 +176,7 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
   onCreate: (input: NewGrade) => void; onEdit: (id: string, input: EditGrade) => void; onCancel: () => void;
 }) {
   const [error, setError] = useState('');
+  const [outside, setOutside] = useState('');
   const scale = grade ? { min: grade.scale_min, max: grade.scale_max } : rules?.scale;
   function save(event: FormEvent<HTMLFormElement>) {
     const data = formData(event);
@@ -184,6 +185,10 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
       ...scope, ...placement, label: text(data, 'label'), recordedOn: text(data, 'date'), value: number(data, 'grade'),
       weight: number(data, 'weight'), scale: { min: number(data, 'min'), max: number(data, 'max') },
     });
+    const [value, min, max] = [number(data, 'grade'), number(data, 'min'), number(data, 'max')];
+    const wrong = value !== null && min !== null && max !== null && min < max && (value < min || value > max);
+    setOutside(wrong ? t('Digite um número de {min} a {max}.', { min: display(min), max: display(max) }) : '');
+    if (wrong) { setError(''); (event.currentTarget.elements.namedItem('grade') as HTMLInputElement).focus(); return; }
     if (!parsed.success) { setError(t('Confira data, escala, nota e peso. A nota deve estar dentro da escala.')); return; }
     setError('');
     if (!grade) onCreate(parsed.data);
@@ -193,12 +198,12 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
     }
   }
   const title = grade ? t('Editar avaliação') : t('Nova avaliação');
-  const typed = grade ? {} : draft;
+  const typed = draft;
   return <form aria-label={title} className={card} onSubmit={save}
-    onChange={event => { if (!grade) onDraft?.(typedIn(event.currentTarget)); }}>
+    onChange={event => onDraft?.(typedIn(event.currentTarget))}>
     <details className="space-y-3" open={Boolean(grade) || Object.keys(typed).length > 0}>
     <summary className={summary}><h2 className="inline">{title}</h2></summary>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="text-urgente">{error}</p>}
     <div className={grid}>
       <label>{t('Nome da avaliação (opcional)')}<input className={field} name="label" maxLength={200} defaultValue={typed.label ?? grade?.label} /></label>
       <label>{t('Data da avaliação')}<input className={field} name="date" type="date" required defaultValue={typed.date ?? grade?.recorded_on} /></label>
@@ -207,7 +212,8 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
         <option value="">{t('Sem categoria')}</option>
         {rules.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select></label>}
-      <label>{t('Nota (em branco se pendente)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={typed.grade ?? grade?.value ?? ''} /></label>
+      <label>{t('Nota (em branco se pendente)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={typed.grade ?? grade?.value ?? ''}
+        aria-invalid={Boolean(outside)} />{outside && <span role="alert" className="mt-1 block text-sm text-urgente">{outside}</span>}</label>
     </div>
     {/* the browser cannot point at a wrong field that is folded away */}
     <details className="space-y-3" open={!scale} onInvalidCapture={event => { event.currentTarget.open = true; }}>
@@ -227,8 +233,8 @@ export function GradeEditor({ scope, rules, profileId, grade, draft = {}, onDraf
 }
 
 /** Changes only the student's own values; the imported original always stays visible and unchanged. */
-export function ImportedGradeEditor({ rules, grade, onEdit, onCancel }: {
-  rules: GradingRules | null; grade: GradeRecord; onEdit: (id: string, input: EditGrade) => void; onCancel: () => void;
+export function ImportedGradeEditor({ rules, grade, draft = {}, onDraft, onEdit, onCancel }: {
+  rules: GradingRules | null; grade: GradeRecord; draft?: GradeDraft; onDraft?: (draft: GradeDraft) => void; onEdit: (id: string, input: EditGrade) => void; onCancel: () => void;
 }) {
   const [error, setError] = useState('');
   const byCategory = rules?.mode === 'categories';
@@ -247,16 +253,16 @@ export function ImportedGradeEditor({ rules, grade, onEdit, onCancel }: {
     onEdit(grade.id, { kind: 'override', ...parsed.data, ...(byCategory ? { categoryId: text(data, 'category') || null } : {}) });
   }
   const adjusted = grade.personal_value !== null || grade.personal_weight !== null;
-  return <form aria-label={t('Ajustar nota importada')} className={card} onSubmit={save}>
+  return <form aria-label={t('Ajustar nota importada')} className={card} onSubmit={save} onChange={event => onDraft?.(typedIn(event.currentTarget))}>
     <h2 className="font-semibold">{t('Ajustar nota importada')}</h2>
     <p className="break-words">{grade.label}</p>
     <p className="text-sm">{t('Original: {grade} · peso original: {weight} · escala de {min} a {max}. O ajuste vale só para você e não muda nada no Lyceum.', {
       grade: display(grade.value), weight: display(grade.weight), min: display(grade.scale_min), max: display(grade.scale_max) })}</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="text-urgente">{error}</p>}
     <div className={grid}>
-      <label>{t('Minha nota (em branco usa a original)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={grade.personal_value ?? ''} /></label>
-      <label>{t('Meu peso (em branco usa o original)')}<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={grade.personal_weight ?? ''} /></label>
-      {byCategory && <label>{t('Categoria da nota')}<CategorySelect rules={rules} name="category" initial={grade.personal_category_id} /></label>}
+      <label>{t('Minha nota (em branco usa a original)')}<input className={field} name="grade" type="number" step="0.0001" defaultValue={draft.grade ?? grade.personal_value ?? ''} /></label>
+      <label>{t('Meu peso (em branco usa o original)')}<input className={field} name="weight" type="number" step="0.0001" min="0.0001" defaultValue={draft.weight ?? grade.personal_weight ?? ''} /></label>
+      {byCategory && <label>{t('Categoria da nota')}<CategorySelect rules={rules} name="category" initial={draft.category ?? grade.personal_category_id} /></label>}
     </div>
     <div className="flex flex-wrap gap-2">
       <button className={primary}>{t('Salvar ajuste')}</button>

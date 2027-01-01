@@ -811,5 +811,8 @@
   "Lição": "Tarea",
   "de 1 lição": "de 1 tarea",
   "Você já tem “{name}” neste dia. Adicionar de novo?": "Ya tienes “{name}” ese día. ¿Añadirlo otra vez?",
-  "Edite e escolha a matéria para pôr no Boletim.": "Edítalo y elige la materia para pasarlo al boletín."
+  "Edite e escolha a matéria para pôr no Boletim.": "Edítalo y elige la materia para pasarlo al boletín.",
+  "Crie ou selecione um período para começar.": "Crea o elige un período para empezar.",
+  "Crie ou selecione uma matéria para começar.": "Crea o elige una materia para empezar.",
+  "Para pôr no Boletim, crie lá um período que tenha este dia.": "Para pasarlo al boletín, crea allí un período que incluya este día."
 }

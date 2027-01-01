@@ -56,7 +56,7 @@ const markOpen = (open: boolean) => { try { if (open) localStorage.setItem(OPEN,
 const UNCONFIRMED = 30 * 60_000;
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && failure.code !== 'LOGIN_FAILED' && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
-interface Places { grades: GradePlace; exams: ExamPlace; portal: ImportPlace }
+interface Places { grades: GradePlace; exams: ExamPlace; portal: ImportPlace; lesson?: { title: string; due: string } }
 /** Open lessons by deadline, then the ones without a day, then the finished ones. */
 const byDue = (a: AccountTask, b: AccountTask) => Number(a.completedAt !== null) - Number(b.completedAt !== null)
   || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9');
@@ -311,6 +311,7 @@ export default function LocalAccountApp({
       if (active()) { identity.current = current; setUser(current); }
     });
   }
+  function edit(id: string) { places.current.lesson = undefined; setEditing(id); }
   const endOf = (day: string) => day ? new Date(`${day}T23:59:00`).toISOString() : null;
   function editTask(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
@@ -318,7 +319,7 @@ export default function LocalAccountApp({
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
       const updated = await accountClient.edit(id, String(fields.get('title')).trim(), endOf(String(fields.get('due'))), expectedUserId);
-      if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === id ? updated : item)); setEditing(''); }
+      if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === id ? updated : item)); edit(''); }
     });
   }
   function createTask(event: FormEvent) {
@@ -446,11 +447,12 @@ export default function LocalAccountApp({
             {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
               {[...tasks ?? []].sort(byDue).map((task) => editing === task.id ? <li key={task.id} className="rounded-xl border border-borda p-3">
-                <form aria-label={t('Editar {title}', { title: task.title })} onSubmit={(event) => editTask(event, task.id)} className="flex flex-wrap items-end gap-2">
-                  <label className="min-w-0 flex-1 basis-44">{t('Lição')}<input autoFocus name="title" defaultValue={task.title} required pattern=".*\S.*" maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
-                  <label>{t('Entrega (opcional)')}<input name="due" type="date" defaultValue={task.dueAt ? localToday(new Date(task.dueAt)) : ''} className={`${field} block`} disabled={busy} /></label>
+                <form aria-label={t('Editar {title}', { title: task.title })} onSubmit={(event) => editTask(event, task.id)}
+                  onChange={(event) => { const fields = new FormData(event.currentTarget); places.current.lesson = { title: String(fields.get('title')), due: String(fields.get('due')) }; }} className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-0 flex-1 basis-44">{t('Lição')}<input autoFocus name="title" defaultValue={places.current.lesson?.title ?? task.title} required pattern=".*\S.*" maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
+                  <label>{t('Entrega (opcional)')}<input name="due" type="date" defaultValue={places.current.lesson?.due ?? (task.dueAt ? localToday(new Date(task.dueAt)) : '')} className={`${field} block`} disabled={busy} /></label>
                   <button className={primary} disabled={busy}>{t('Salvar')}</button>
-                  <button type="button" className={secondary} onClick={() => setEditing('')}>{t('Cancelar')}</button>
+                  <button type="button" className={secondary} onClick={() => edit('')}>{t('Cancelar')}</button>
                 </form>
               </li> : <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-borda p-3">
                 <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
@@ -461,7 +463,7 @@ export default function LocalAccountApp({
                   })} />
                   <span className={`min-w-0 [overflow-wrap:anywhere] ${task.completedAt ? 'line-through' : ''}`}>{task.title}{task.dueAt && <span className={`block text-sm ${!task.completedAt && Date.parse(task.dueAt) < Date.now() ? 'text-urgente' : 'text-texto-suave'}`}>{shortDate(localToday(new Date(task.dueAt)), localToday(new Date()))}</span>}</span>
                 </label>
-                <button type="button" disabled={busy} className={quiet} aria-label={t('Editar {title}', { title: task.title })} onClick={() => setEditing(task.id)}>{t('Editar')}</button>
+                <button type="button" disabled={busy} className={quiet} aria-label={t('Editar {title}', { title: task.title })} onClick={() => edit(task.id)}>{t('Editar')}</button>
                 <button disabled={busy} className={quiet} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => window.confirm(t('Excluir “{title}”?', { title: task.title })) && void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
                   await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }

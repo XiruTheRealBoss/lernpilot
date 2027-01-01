@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { gradingClient } from '../account/client';
+import type { GradeRecord, GradingResult } from '../../shared/contracts/grading';
 import { GradeCenter } from './GradeCenter';
+import { USUAL_RULES } from './GradeCenterForms';
 import type { GradeCenterViewProps } from './GradeCenterView';
 
 it('lets an alternative grade layout load a scope and save through the existing client', async () => {
@@ -37,4 +39,43 @@ it('lets an alternative grade layout load a scope and save through the existing 
   expect(await screen.findByText(saved.name)).toBeInTheDocument();
   expect(save).toHaveBeenCalledExactlyOnceWith(user.id, { name: saved.name }, undefined);
   expect(scope).toHaveBeenLastCalledWith(user.id, { subjectId: saved.id, periodId: period.id });
+});
+
+it('keeps a half-made change and the page in place, and says which value is wrong', async () => {
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const user = { id: id(1), email: 'example@example.test' };
+  const grade = {
+    id: id(4), subject_id: id(2), period_id: id(3), label: 'Prova 1', value: 7, scale_min: 0, scale_max: 10, weight: 1, recorded_on: '2026-09-10',
+    source: 'manual', grade_kind: 'assessment', fixture_external_id: null, personal_value: null, personal_weight: null, personal_category_id: null, category_id: null,
+  } as unknown as GradeRecord;
+  const result = {
+    profiles: [{ id: id(5), origin: 'manual', rules: USUAL_RULES }], entries: [grade], calculation: null, portalOriginalCalculation: null,
+    conflictedGradeIds: [], profileConflict: false,
+  } as unknown as GradingResult;
+  vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [{ id: id(2), name: 'Matemática', archived: false }],
+    periods: [{ id: id(3), name: '2º', archived: false, starts_on: '2026-08-01', ends_on: '2026-12-01' }] });
+  const scope = vi.spyOn(gradingClient, 'scope').mockResolvedValue(result);
+  vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+  const edit = vi.spyOn(gradingClient, 'edit').mockResolvedValue(grade);
+  const place = {};
+  const page = render(<GradeCenter user={user} onError={vi.fn()} place={place} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar Prova 1' }));
+  fireEvent.change(screen.getByLabelText(/^Nota \(em branco/), { target: { value: '65' } });
+  page.unmount();
+
+  render(<GradeCenter user={user} onError={vi.fn()} place={place} />);
+  const form = await screen.findByRole('form', { name: 'Editar avaliação' });
+  expect(screen.getByLabelText(/^Nota \(em branco/)).toHaveValue(65);
+  fireEvent.submit(form);
+  expect(screen.getByRole('alert')).toHaveTextContent('Digite um número de 0 a 10.');
+  expect(screen.getByLabelText(/^Nota \(em branco/)).toHaveFocus();
+  expect(edit).not.toHaveBeenCalled();
+
+  // while the saved grades load again, the ones on screen stay
+  scope.mockReturnValue(new Promise(() => {}));
+  fireEvent.change(screen.getByLabelText(/^Nota \(em branco/), { target: { value: '6.5' } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(scope).toHaveBeenCalledTimes(3));
+  expect(screen.getByText('Prova 1')).toBeInTheDocument();
+  expect(place).toMatchObject({ edit: undefined, editing: undefined });
 });

@@ -811,5 +811,8 @@
   "Lição": "Aufgabe",
   "de 1 lição": "von 1 Aufgabe",
   "Você já tem “{name}” neste dia. Adicionar de novo?": "Du hast „{name}“ an diesem Tag schon. Noch einmal hinzufügen?",
-  "Edite e escolha a matéria para pôr no Boletim.": "Bearbeite die Prüfung und wähle das Fach, um sie ins Zeugnis zu übernehmen."
+  "Edite e escolha a matéria para pôr no Boletim.": "Bearbeite die Prüfung und wähle das Fach, um sie ins Zeugnis zu übernehmen.",
+  "Crie ou selecione um período para começar.": "Lege einen Zeitraum an oder wähle einen aus, um zu beginnen.",
+  "Crie ou selecione uma matéria para começar.": "Lege ein Fach an oder wähle eines aus, um zu beginnen.",
+  "Para pôr no Boletim, crie lá um período que tenha este dia.": "Um sie ins Zeugnis zu übernehmen, lege dort einen Zeitraum an, der diesen Tag enthält."
 }

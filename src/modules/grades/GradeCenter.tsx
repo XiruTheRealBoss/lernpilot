@@ -7,7 +7,7 @@ import { USUAL_RULES, type GradeDraft, type ProfileDraft } from './GradeCenterFo
 import { GradeCenterView, type GradeCenterViewProps } from './GradeCenterView';
 
 /** What the account page remembers while the grades are off the screen. */
-export interface GradePlace { subjectId?: string; periodId?: string; draft?: GradeDraft; profile?: ProfileDraft; catalog?: { subject?: GradeDraft; period?: GradeDraft }; /** The draft came from Provas: show its form. */ show?: boolean }
+export interface GradePlace { subjectId?: string; periodId?: string; draft?: GradeDraft; /** The grade being changed, and what was typed for it. */ editing?: string; edit?: GradeDraft; profile?: ProfileDraft; catalog?: { subject?: GradeDraft; period?: GradeDraft }; /** The draft came from Provas: show its form. */ show?: boolean }
 
 export function GradeCenter({ user, onError, view: View = GradeCenterView, place = {} }: {
   user: AccountUser;
@@ -26,17 +26,19 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
   const [targetError, setTargetError] = useState<{ key: string; message: string }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<string>();
+  const [editing, setEditing] = useState(place.editing);
   const [deleting, setDeleting] = useState<string>();
   const running = useRef(false);
   const targetSaving = useRef<Promise<unknown>>(Promise.resolve());
   const mounted = useRef(false);
   const editor = useRef<HTMLDivElement>(null);
   const key = `${subjectId}/${periodId}/${revision}`;
-  const data = snapshot?.key === key ? snapshot.result : undefined;
+  // The last answer stays on screen while the same subject and period load again, so the page keeps its place.
+  const shown = snapshot?.key.startsWith(`${subjectId}/${periodId}/`) && loadError?.key !== key ? snapshot : undefined;
+  const data = shown?.result;
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useEffect(() => { Object.assign(place, { subjectId, periodId }); }, [place, subjectId, periodId]);
+  useEffect(() => { Object.assign(place, { subjectId, periodId, editing }); }, [place, subjectId, periodId, editing]);
   useEffect(() => { if (editing) editor.current?.focus(); }, [editing]);
   useEffect(() => { if (data && (data.profiles.length || data.entries.length) && place.show && editor.current) { place.show = false; editor.current.focus(); } }, [data, place]);
   useEffect(() => {
@@ -84,6 +86,7 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
     setBusy(true); setError('');
     void work().then(() => {
       if (!mounted.current) return;
+      place.edit = undefined;
       setEditing(undefined); setDeleting(undefined); setRevision(value => value + 1);
     }).catch((failure: unknown) => {
       if (mounted.current) { setError(message(failure)); onError(failure); }
@@ -140,14 +143,14 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
   return (
     <View
       email={user.email} catalog={catalog} scope={scope} subject={subject} period={period}
-      archived={archived} busy={busy} error={error} loadError={loadError?.key === key ? loadError.message : undefined}
-      revision={revision} scopeKey={key} data={data}
+      archived={archived} busy={busy || (shown !== undefined && shown.key !== key)} error={error} loadError={loadError?.key === key ? loadError.message : undefined}
+      revision={revision} scopeKey={shown?.key ?? key} data={data}
       target={targetSnapshot?.key === key ? targetSnapshot.value : undefined}
       targetError={targetError?.key === key ? targetError.message : undefined} rules={rules} profileId={currentProfile?.id ?? null}
-      editedGrade={editedGrade} draft={place.draft} profileDraft={place.profile} catalogDrafts={place.catalog ??= {}} deleting={deleting} editor={editor} entries={entries}
+      editedGrade={editedGrade} draft={editedGrade ? place.edit : place.draft} profileDraft={place.profile} catalogDrafts={place.catalog ??= {}} deleting={deleting} editor={editor} entries={entries}
       actions={{
-        selectSubject: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.profile = undefined; setSubjectId(id); },
-        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.profile = undefined; setPeriodId(id); },
+        selectSubject: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.edit = place.profile = undefined; setSubjectId(id); },
+        selectPeriod: id => { setEditing(undefined); setDeleting(undefined); place.draft = place.edit = place.profile = undefined; setPeriodId(id); },
         saveSubject: (input, id) => perform(async () => {
           const saved = await gradingClient.subject(owner, input, id);
           if (!id) delete place.catalog?.subject;
@@ -171,9 +174,9 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
           for (const { id, input } of grades) await gradingClient.edit(owner, id, input);
         }),
         keepProfile: draft => { place.profile = draft; },
-        keepDraft: draft => { place.draft = draft; },
-        cancelEdit: () => setEditing(undefined),
-        editGrade: id => { setEditing(id); setDeleting(undefined); },
+        keepDraft: draft => { if (editedGrade) place.edit = draft; else place.draft = draft; },
+        cancelEdit: () => { place.edit = undefined; setEditing(undefined); },
+        editGrade: id => { place.edit = undefined; setEditing(id); setDeleting(undefined); },
         requestDelete: setDeleting,
         removeGrade: id => perform(async () => { await gradingClient.remove(owner, id); }),
         cancelDelete: () => setDeleting(undefined),

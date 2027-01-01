@@ -121,7 +121,7 @@ export function AccountAuthView({
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
                 {mode === 'login' ? t('Criar uma conta de teste') : t('Já tenho uma conta de teste')}
               </button>
-              {mode === 'login' && <p><a href="/account">{t('Já entrei em outra aba')}</a></p>}
+              {mode === 'login' && <p><a href="/account" className="inline-flex min-h-11 items-center">{t('Já entrei em outra aba')}</a></p>}
             </section>
           )}
           <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>

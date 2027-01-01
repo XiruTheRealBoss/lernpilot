@@ -87,6 +87,13 @@ describe('Q3: cross-tab session invalidation', () => {
     const form = within(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
     fireEvent.change(form.getByLabelText('Lição'), { target: { value: 'Lista 4 ' } });
     fireEvent.change(form.getByLabelText('Entrega (opcional)'), { target: { value: '2027-02-10' } });
+    // a look at another app does not undo what was typed
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Lição')).toHaveValue('Lista 4 ');
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Lições' }));
+    expect(await screen.findByLabelText('Lição')).toHaveValue('Lista 4 ');
     fireEvent.submit(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
     expect(await screen.findByText(/Lista 4/)).toBeInTheDocument();
     expect(edit).toHaveBeenCalledExactlyOnceWith(privateA.id, 'Lista 4', new Date('2027-02-10T23:59:00').toISOString(), a.id);

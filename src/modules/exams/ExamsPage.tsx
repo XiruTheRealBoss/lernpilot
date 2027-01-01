@@ -48,7 +48,8 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
   const today = localToday(now());
   const { upcoming, past } = useMemo(() => splitExams(exams ?? [], today), [exams, today]);
   const subjectOf = (id: string | null) => id ? subjectName(catalog?.subjects.find(subject => subject.id === id)?.name ?? t('Matéria removida')) : null;
-  const periodOf = (item: AccountExam) => catalog?.subjects.some(row => row.id === item.subjectId && !row.archived)
+  const activeSubject = (item: AccountExam) => catalog?.subjects.some(row => row.id === item.subjectId && !row.archived);
+  const periodOf = (item: AccountExam) => catalog && activeSubject(item)
     ? catalog.periods.find(row => !row.archived && row.starts_on <= item.scheduledOn && item.scheduledOn <= row.ends_on)?.id : undefined;
   const subjects = catalog?.subjects.filter(subject => !subject.archived || subject.id === draft.subjectId) ?? [];
 
@@ -100,6 +101,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
           {shortDate(item.scheduledOn, today)}{subjectOf(item.subjectId) ? ` · ${subjectOf(item.subjectId)}` : ''}
         </p>
         {onGrade && upcomingRow && !item.subjectId && <p className="text-sm text-texto-suave">{t('Edite e escolha a matéria para pôr no Boletim.')}</p>}
+        {onGrade && activeSubject(item) && !periodOf(item) && <p className="text-sm text-texto-suave">{t('Para pôr no Boletim, crie lá um período que tenha este dia.')}</p>}
       </div>
       <span className={`text-sm font-semibold tabular-nums ${upcomingRow && item.scheduledOn <= today ? 'text-urgente' : ''}`}>
         {countdown(item.scheduledOn, today)}

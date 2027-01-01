@@ -118,7 +118,8 @@ export function GradeCenterView({
         <PeriodTabs label={t('Período')} value={scope.periodId} onChange={actions.selectPeriod}
           options={catalog.periods.map(row => ({ id: row.id, label: row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name }))} />
       </div> : !error && <p role="status" className="lp-loading">{t('Carregando matérias e períodos…')}</p>}
-      {catalog && (!subject || !period) && <p>{t('Crie ou selecione uma matéria e um período para começar.')}</p>}
+      {catalog && (!subject || !period) && <p>{subject ? t('Crie ou selecione um período para começar.') : period ? t('Crie ou selecione uma matéria para começar.')
+        : t('Crie ou selecione uma matéria e um período para começar.')}</p>}
       {subject && period && !data && (loadError
         ? <p role="alert">{loadError}</p> : <p role="status" className="lp-loading">{t('Carregando notas…')}</p>)}
       {data && <div className="lp-appear space-y-4">
@@ -159,7 +160,7 @@ export function GradeCenterView({
         </section>
         {!archived && <div ref={editor} tabIndex={-1}>
           {editedGrade?.fixture_external_id ? <ImportedGradeEditor key={scopeKey + editedGrade.id} rules={rules} grade={editedGrade}
-            onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
+            draft={draft} onDraft={actions.keepDraft} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />
           : <GradeEditor key={scopeKey + (editedGrade?.id ?? '/new')} scope={scope} rules={rules} profileId={profileId} grade={editedGrade}
             draft={draft} onDraft={actions.keepDraft} onCreate={actions.createGrade} onEdit={actions.updateGrade} onCancel={actions.cancelEdit} />}
         </div>}

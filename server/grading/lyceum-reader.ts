@@ -210,10 +210,10 @@ export async function openLyceum(browser: Browser, { portal = LYCEUM_PORTAL, sig
     const reads = ['GET', 'HEAD'].includes(request.method());
     if (new URL(request.url()).origin !== home.origin || (capture.signedInAt !== null && !reads)) return route.abort();
     if (reads) return route.continue();
-    // The browser would follow a redirect with the password in it, without asking this rule again.
+    // The browser follows a redirect without asking this rule again, and these two would send the password once more.
     return route.fetch({ maxRedirects: 0 }).then(response => {
       const to = response.headers().location;
-      if (!to || new URL(to, request.url()).origin === home.origin) return route.fulfill({ response });
+      if (!to || (new URL(to, request.url()).origin === home.origin && ![307, 308].includes(response.status()))) return route.fulfill({ response });
       refused ??= 'portal';
       return route.abort();
     }).catch(() => route.abort().catch(() => undefined));

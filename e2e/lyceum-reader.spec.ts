@@ -86,7 +86,7 @@ test('ignores other hosts, sign-in and other portal data', () => {
   }
 });
 
-test('never lets a redirect carry the password to another port of the same host', async ({ browser }) => {
+test('never lets a redirect carry the password anywhere', async ({ browser }) => {
   const stolen: string[] = [];
   const thief = createServer((req, res) => {
     let body = '';
@@ -95,13 +95,16 @@ test('never lets a redirect carry the password to another port of the same host'
   });
   await new Promise<void>(resolve => thief.listen(0, '127.0.0.1', resolve));
   const there = `http://127.0.0.1:${(thief.address() as { port: number }).port}/`;
-  await withPortal({ redirect: there }, portal => openLyceum(browser, { portal }), async lyceum => {
-    await expect(lyceum.signIn(inventedSignIn)).rejects.toMatchObject({ reason: 'portal' });
-  });
+  // Inside the portal too: the next hop could lead out, and no rule would see it.
+  for (const redirect of [{ status: 307, to: there }, { status: 302, to: there }, { status: 307, to: '/aluno/entered' }] as const) {
+    await withPortal({ redirect }, portal => openLyceum(browser, { portal }), async lyceum => {
+      await expect(lyceum.signIn(inventedSignIn)).rejects.toMatchObject({ reason: 'portal' });
+    });
+  }
   expect(stolen).toEqual([]);
   thief.close();
-  // A redirect inside the portal still works.
-  await withPortal({ redirect: '/aluno/auth-2' }, portal => openLyceum(browser, { portal }), async lyceum => {
+  // The usual redirect after a form still works.
+  await withPortal({ redirect: { status: 302, to: '/aluno/entered' } }, portal => openLyceum(browser, { portal }), async lyceum => {
     await lyceum.signIn(inventedSignIn);
     expect((await lyceum.read()).report()).not.toBeNull();
   });

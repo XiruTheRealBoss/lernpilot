@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './statistics.css'
 import { locale, t } from '../i18n';
 
-const numberFormat = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const numberFormat = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 2 })
 export const fmt1 = (value: number) => numberFormat.format(value)
 
 // Light and dark values live in statistics.css.

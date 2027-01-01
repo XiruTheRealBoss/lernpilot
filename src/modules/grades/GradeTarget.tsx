@@ -20,12 +20,12 @@ export function neededText(result: NeededGrade, exam?: string): string {
 }
 
 /** Average, own target and needed grade side by side. */
-export function GradeTargetRow({ average, target, needed, note }: { average: ReactNode; target?: ReactNode; needed?: string; note?: string }) {
+export function GradeTargetRow({ average, target, needed, note, todo }: { average: ReactNode; target?: ReactNode; needed?: string; note?: string; /** What is still missing, not a result: no pill, which looks like a button. */ todo?: boolean }) {
   return <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
     {average}
     {target}
     {needed && <div aria-live="polite" className="min-h-11 content-center">
-      <p className="w-fit rounded-full bg-[#ffe6d5] px-3 py-1.5 text-sm font-semibold text-[#7a2e05] dark:bg-[#4d3224] dark:text-[#ffcfae]">{needed}</p>
+      <p className={todo ? 'text-sm' : 'w-fit rounded-full bg-[#ffe6d5] px-3 py-1.5 text-sm font-semibold text-[#7a2e05] dark:bg-[#4d3224] dark:text-[#ffcfae]'}>{needed}</p>
       {note && <p className="text-sm">{note}</p>}
     </div>}
   </div>;
@@ -90,7 +90,7 @@ export function AccountTarget({ data, average, saved, disabled, onSave }: {
     ? result.problems.filter(problem => !data.calculation?.problems.includes(problem)).map(problem => problemLabels[problem]).join(' ') : '';
   const open = data.entries.filter(grade => (grade.personal_value ?? grade.value) === null);
   const note = result && 'partial' in result && result.partial ? t('Conta só as provas cadastradas.') : missing;
-  return <GradeTargetRow average={average} note={note}
+  return <GradeTargetRow average={average} note={note} todo={!result || result.status === 'missing_assessment' || result.status === 'incomplete'}
     target={<TargetField initial={saved} scale={base.rules.scale} disabled={disabled} onChange={setTarget} onCommit={commit} />}
     needed={result ? neededText(result, open.length === 1 ? open[0].label ?? undefined : undefined) : t('Escolha sua meta')} />;
 }

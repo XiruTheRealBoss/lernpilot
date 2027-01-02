@@ -119,6 +119,8 @@ test('home preserves status, calendar, task notes and profile isolation', async 
 });
 
 test('week selection, completion and exam shortcut keep working', async ({ page }, testInfo) => {
+  // The demo's test is always on a Friday, and only that day has "Ver prova".
+  await page.clock.setFixedTime(new Date('2027-01-08T12:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tarefas?demo&profile=demo-a');
   const days = page.getByRole('navigation', { name: 'Dias de estudo' }).getByRole('button');

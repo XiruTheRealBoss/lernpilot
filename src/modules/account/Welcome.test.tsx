@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ApiError, examClient, gradingClient, type AccountExam } from './client';
 import { Welcome, type WelcomePlace } from './Welcome';
@@ -100,4 +100,20 @@ it('uses the period the student already has, and says when the session is over',
   await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
   expect(gradingClient.period).not.toHaveBeenCalled();
   expect(gradingClient.saveTarget).toHaveBeenCalledWith(owner, { subjectId: id(1), periodId: id(9), target: 7 });
+});
+
+it('goes on with the next step when the exam was saved while the tab was hidden', async () => {
+  let answer = (_saved: AccountExam) => {};
+  vi.mocked(examClient.create).mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  const place: WelcomePlace = {};
+  const { unmount } = show(place);
+  fireEvent.click(await screen.findByLabelText('Matemática')); press('Continuar');
+  fireEvent.change(await screen.findByLabelText('Matéria'), { target: { value: id(1) } });
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-03-15' } });
+  press('Continuar');
+  unmount();
+  await act(async () => answer({} as AccountExam));
+  vi.mocked(gradingClient.catalog).mockResolvedValue({ subjects: [{ id: id(1), name: 'Matemática', archived: false }], periods: [] });
+  show(place);
+  expect(await screen.findByText('Primeiros passos: 3 de 3')).toBeInTheDocument();
 });

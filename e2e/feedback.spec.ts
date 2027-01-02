@@ -42,3 +42,32 @@ test('a message with a screenshot reaches the team without what the photo knows'
   await expect(dialog).toBeHidden();
   await expect(button).toBeFocused();
 });
+
+test('choosing a picture hides the page on a phone: text and picture are still there afterwards', async ({ page }) => {
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const replies: Record<string, unknown> = {
+      '/api/v1/auth/me': { user: { id: '00000000-0000-4000-8000-000000000001', email: 'ficticio@example.test' }, csrfToken: 'x'.repeat(43) },
+      '/api/v1/tasks': { tasks: [] },
+    };
+    return route.fulfill(replies[path] ? { json: { data: replies[path] } } : { status: 404, json: { error: { code: 'NOT_FOUND', message: '' } } });
+  });
+  const show = (state: 'hidden' | 'visible') => page.evaluate(value => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Falar com a equipe' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Conte em poucas palavras').fill('A lista não abre.');
+  const picking = page.waitForEvent('filechooser');
+  await dialog.getByLabel('Imagem da tela (opcional)').click();
+  const chooser = await picking;
+  await show('hidden');
+  await expect(page.getByText('A lista não abre.')).toHaveCount(0); // nothing private stays in a hidden page
+  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await chooser.setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(pixel, 'base64') });
+  await show('visible');
+  await expect(dialog.getByLabel('Conte em poucas palavras')).toHaveValue('A lista não abre.');
+  await expect(dialog.getByAltText('Imagem escolhida')).toBeVisible();
+});

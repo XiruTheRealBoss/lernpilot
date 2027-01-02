@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError, examClient, gradingClient, type AccountExam } from '../account/client';
 import { ExamsPage } from './ExamsPage';
@@ -101,4 +101,41 @@ it('zeigt einen Ladefehler mit neuem Versuch', async () => {
 it('weist auf eine abgeschnittene Liste hin', async () => {
   setup([exam(1, 'Prova', '2027-03-20')], false);
   expect(await screen.findByRole('note')).toHaveTextContent('primeiras 500 provas');
+});
+
+it('does not offer an exam again that was saved while the tab was hidden', async () => {
+  vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [math], periods: [] });
+  vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+  let answer = (_saved: AccountExam) => {};
+  vi.spyOn(examClient, 'create').mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  const place = {};
+  const show = () => render(<ExamsPage user={user} onError={vi.fn()} place={place} now={now} />);
+  const { unmount } = show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar prova' }));
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Prova de Química' } });
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-03-30' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar prova' }));
+  unmount();
+  await act(async () => answer(exam(7, 'Prova de Química', '2027-03-30')));
+  show();
+  await screen.findByRole('region', { name: 'Próximas provas' });
+  expect(screen.queryByLabelText('Título')).not.toBeInTheDocument();
+});
+
+it('keeps an exam that could not be saved while the tab was hidden', async () => {
+  vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [math], periods: [] });
+  vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+  let refuse = (_failure: Error) => {};
+  vi.spyOn(examClient, 'create').mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }));
+  const place = {};
+  const show = () => render(<ExamsPage user={user} onError={vi.fn()} place={place} now={now} />);
+  const { unmount } = show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar prova' }));
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Prova de Química' } });
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-03-30' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar prova' }));
+  unmount();
+  await act(async () => refuse(new ApiError(0, 'UNAVAILABLE', '')));
+  show();
+  expect(await screen.findByLabelText('Título')).toHaveValue('Prova de Química');
 });

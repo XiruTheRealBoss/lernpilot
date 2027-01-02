@@ -6,7 +6,6 @@ import { card, field, primary, quiet, secondary } from '../grades/GradeCenterFor
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
 import { keepExams } from '../offline/offlineCopy';
-import type { GradePlace } from '../grades/GradeCenter';
 import { StudyPlan, type PlanPlace } from './StudyPlan';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
 
@@ -21,7 +20,7 @@ export interface ExamPlace { draft?: Draft; adding?: boolean; plan?: PlanPlace }
 
 /** "Provas": the account's own exam dates. Only title, date and an optional subject; nothing is sent elsewhere. */
 export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () => new Date() }: {
-  user: AccountUser; onError: (failure: unknown) => void; place?: ExamPlace; onGrade?: (place: GradePlace) => void; now?: () => Date;
+  user: AccountUser; onError: (failure: unknown) => void; place?: ExamPlace; onGrade?: (exam: { subjectId: string; periodId: string; draft: { label: string; date: string } }) => boolean; now?: () => Date;
 }) {
   const owner = user.id;
   const [place] = useState(given);
@@ -71,13 +70,14 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
     event.preventDefault();
     if (busy) return;
     setBusy(true); setMessage('');
+    Object.assign(place, { draft: undefined, adding: false }); // the page may be away when the answer comes: nothing is saved twice
     const input = { title: draft.title.trim(), scheduledOn: draft.scheduledOn, subjectId: draft.subjectId || null };
     try {
       const saved = draft.id ? await examClient.update(owner, draft.id, input) : await examClient.create(owner, input);
       setExams(current => [...(current ?? []).filter(item => item.id !== saved.id), saved]);
       close();
       setMessage(draft.id ? t('Prova atualizada.') : t('Prova salva.'));
-    } catch (failure) { setMessage(t('Não foi possível salvar a prova.')); onError(failure); } finally { setBusy(false); }
+    } catch (failure) { Object.assign(place, { draft, adding }); setMessage(t('Não foi possível salvar a prova.')); onError(failure); } finally { setBusy(false); }
   }
 
   async function remove(item: AccountExam) {
@@ -123,7 +123,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
         {t('Editar')}
       </button>
       {onGrade && item.subjectId && periodOf(item) && <a className={`${quiet} inline-flex items-center`} href="/account/grades" aria-label={t('Pôr {title} no Boletim', { title: item.title })}
-        onClick={() => onGrade({ subjectId: item.subjectId ?? '', periodId: periodOf(item), draft: { label: item.title, date: item.scheduledOn } })}>{t('Pôr no Boletim')}</a>}
+        onClick={event => { if (!onGrade({ subjectId: item.subjectId ?? '', periodId: periodOf(item) ?? '', draft: { label: item.title, date: item.scheduledOn } })) event.preventDefault(); }}>{t('Pôr no Boletim')}</a>}
       <button type="button" className={quiet} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
       </div>
       {upcomingRow && planning === item.id && item.scheduledOn > today && <StudyPlan owner={owner} exam={item} today={today} place={place.plan ??= { examId: item.id }} onError={onError} />}

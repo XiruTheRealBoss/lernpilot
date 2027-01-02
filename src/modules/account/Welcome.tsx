@@ -53,6 +53,7 @@ export function Welcome({ owner, onError, place, now = () => new Date() }: { own
   const subjects = catalog.subjects.filter(subject => !subject.archived);
   const go = (next: Step) => {
     const to = next === 'target' && !subjects.length ? 'end' : next; // a grade to reach needs a subject
+    place.step = to; // also when the page is away by now: nothing is saved twice
     moved.current = true; mark(owner, to); setError(''); setStep(to);
   };
   const close = () => { mark(owner, 'end'); place.step = undefined; setClosed(true); };

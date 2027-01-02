@@ -162,12 +162,12 @@ export function GradeCenter({ user, onError, view: View = GradeCenterView, place
         saveSubject: (input, id) => perform(async () => {
           const saved = await gradingClient.subject(owner, input, id);
           if (!id) delete place.catalog?.subject;
-          if (mounted.current) setSubjectId(saved.id);
+          if (mounted.current) { if (!id) leave(saved.id, periodId); setSubjectId(saved.id); }
         }),
         savePeriod: (input, id) => perform(async () => {
           const saved = await gradingClient.period(owner, input, id);
           if (!id) delete place.catalog?.period;
-          if (mounted.current) setPeriodId(saved.id);
+          if (mounted.current) { if (!id) leave(subjectId, saved.id); setPeriodId(saved.id); }
         }),
         saveTarget,
         saveProfile: newRules => perform(async () => {

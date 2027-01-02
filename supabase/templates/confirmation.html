@@ -34,7 +34,7 @@
             </tr>
             <tr>
               <td class="lp-pad" style="padding:32px">
-                <p style="margin:0;font-size:16px;line-height:1.55">Recebemos um cadastro no Lernpilot com este endereço:</p>
+                <p style="margin:0;font-size:16px;line-height:1.55">Recebemos um cadastro com este endereço no Lernpilot, o app para organizar notas, provas e lições:</p>
                 <p style="margin:4px 0 16px;font-size:16px;line-height:1.55;font-weight:bold;word-break:break-word;overflow-wrap:anywhere">{{ .Email }}</p>
                 <p style="margin:0 0 24px;font-size:16px;line-height:1.55">Para ativar a conta, crie sua senha.</p>
                 <!-- After "#" the token is never sent to a web server and a mail scanner cannot use it up.
@@ -44,11 +44,11 @@
                     <td align="center" bgcolor="#ffad78" style="border-radius:12px;background:#ffad78;line-height:52px;mso-line-height-rule:exactly"><a href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="display:block;border-radius:12px;color:#020a1c;font-size:16px;line-height:52px;font-weight:bold;text-decoration:none">Criar senha</a></td>
                   </tr>
                 </table>
-                <p class="lp-muted" style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">O link vale por 1 hora e só funciona uma vez.</p>
-                <p class="lp-muted" style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#4a5a78"><strong class="lp-text" style="color:#04102b">Não compartilhe:</strong> quem tiver o link pode ativar sua conta.</p>
+                <p class="lp-muted" style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">Só o link mais recente funciona, uma única vez e por 1 hora. Venceu? <a class="lp-muted" href="{{ .SiteURL }}/register" style="color:#4a5a78;text-decoration:underline">Peça outro</a>.</p>
+                <p class="lp-muted" style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#4a5a78"><strong class="lp-text" style="color:#04102b">Não compartilhe:</strong> quem tiver o link pode criar a senha e entrar na conta.</p>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0">
                   <tr>
-                    <td class="lp-note lp-text" bgcolor="#eef3fb" style="padding:16px;border-radius:12px;background:#eef3fb;font-size:14px;line-height:1.5;color:#04102b"><strong>Não criou esta conta?</strong> Ignore este e&#8209;mail. Sem este link, ninguém ativa a conta.</td>
+                    <td class="lp-note lp-text" bgcolor="#eef3fb" style="padding:16px;border-radius:12px;background:#eef3fb;font-size:14px;line-height:1.5;color:#04102b"><strong>Não criou esta conta?</strong> Ignore este e&#8209;mail. Sem acesso ao seu e&#8209;mail, ninguém ativa a conta.</td>
                   </tr>
                 </table>
               </td>
@@ -58,8 +58,7 @@
             <tr>
               <td class="lp-pad lp-muted" style="padding:24px 32px 0;font-size:14px;line-height:1.5;color:#4a5a78">
                 <p style="margin:0">O botão não funciona? Copie este link e cole no navegador:<br><a class="lp-muted" href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="color:#4a5a78;text-decoration:underline;word-break:break-all">{{ .RedirectTo }}#token={{ .TokenHash }}</a></p>
-                <p style="margin:16px 0 0">O link venceu? <a class="lp-muted" href="{{ .SiteURL }}/register" style="color:#4a5a78;text-decoration:underline">Peça um novo link</a>.</p>
-                <p style="margin:16px 0 0">O Lernpilot organiza notas, provas e lições.<br>E&#8209;mail automático, não precisa responder.</p>
+                <p style="margin:16px 0 0">E&#8209;mail automático, não precisa responder.</p>
               </td>
             </tr>
           </table>

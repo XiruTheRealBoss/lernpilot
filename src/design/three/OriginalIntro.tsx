@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import * as THREE from 'three'
-import { disposeObjects, loadLocalModel } from './modelLifecycle'
+import { loadPlane } from '../scenes'
+import { disposeObjects, readModel } from './modelLifecycle'
 
 type Stage = 'load' | 'fly' | 'name' | 'out'
 const NAME = 'lernpilot'
@@ -33,7 +34,6 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
   useEffect(() => {
     let raf = 0
     let alive = true
-    const controller = new AbortController()
     const dispose: (() => void)[] = []
     const fail = () => { if (alive) onError() }
     const timeout = window.setTimeout(fail, 6500)
@@ -92,9 +92,9 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
         s.needsUpdate = true
       }
 
-      const plane = await loadLocalModel('/design-models/airplane.glb', controller.signal)
-      scene.add(plane)
+      const plane = await readModel(await loadPlane())
       if (!alive) { disposeObjects(plane); return }
+      scene.add(plane)
       const prop = plane.getObjectByName('helice')
       plane.rotation.order = 'YXZ' // yaw, then pitch, then bank about the nose: the face-the-camera angles below are then exact
 
@@ -227,7 +227,6 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
     })().catch(fail)
     return () => {
       alive = false
-      controller.abort()
       window.clearTimeout(timeout)
       cancelAnimationFrame(raf)
       dispose.reverse().forEach((release) => release())

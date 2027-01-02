@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { SESSION_KEY } from './LandingIntro';
 import { SceneBoundary } from './SceneBoundary';
+import { INTRO_SEEN, loadIntro, loadPlane } from './scenes';
 import './demo-intro.css';
 
-const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
+/** The app is already in use underneath: the sheet only comes once the plane can fly, and never just to go away again. */
+const OriginalIntro = lazy(() => Promise.all([loadIntro(), loadPlane()]).then(([scene]) => scene));
 
 /**
  * The demo link opens with the plane intro played over the app, which is already there underneath, so the light
@@ -15,7 +16,7 @@ function wanted() {
   if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   if (window.location.pathname.replace(/\/$/, '') !== '/demo') return false;
   try {
-    return !sessionStorage.getItem(SESSION_KEY);
+    return !sessionStorage.getItem(INTRO_SEEN);
   } catch {
     return true;
   }

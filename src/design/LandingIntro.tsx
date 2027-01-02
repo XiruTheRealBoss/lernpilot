@@ -2,12 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { SceneBoundary } from './SceneBoundary';
 import { LogoMark } from './Brand';
+import { INTRO_SEEN, loadIntro } from './scenes';
 import { t } from '../i18n';
 
-const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
+const OriginalIntro = lazy(loadIntro);
 
 type Stage = 'fly' | 'name' | 'out';
-export const SESSION_KEY = 'lernpilot:landing-intro';
 const FLIGHT_MS = 3200;
 const NAME_MS = 1695;
 const EXIT_MS = 1000;
@@ -15,7 +15,7 @@ const EXIT_MS = 1000;
 function introEnabled() {
   if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash) return false;
   try {
-    return !sessionStorage.getItem(SESSION_KEY);
+    return !sessionStorage.getItem(INTRO_SEEN);
   } catch {
     return false;
   }
@@ -31,7 +31,7 @@ export function LandingIntro() {
   useEffect(() => {
     if (!visible) return;
     try {
-      sessionStorage.setItem(SESSION_KEY, '1');
+      sessionStorage.setItem(INTRO_SEEN, '1');
     } catch {
       // The animation can still finish if storage is disabled.
     }

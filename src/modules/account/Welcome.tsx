@@ -6,6 +6,7 @@ import { localToday } from '../exams/examDates';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { TargetField } from '../grades/GradeTarget';
 import { ApiError, examClient, failureText, gradingClient } from './client';
+import { MARK } from './welcomeMark';
 
 type Step = 'subjects' | 'exam' | 'target' | 'end';
 const STEPS: readonly Step[] = ['subjects', 'exam', 'target'];
@@ -13,11 +14,8 @@ const USUAL = ['Matemática', 'Português', 'Redação', 'Literatura', 'Históri
   'Inglês', 'Alemão', 'Espanhol', 'Filosofia', 'Sociologia', 'Artes', 'Música', 'Educação Física'];
 const SCALE = { min: 0, max: 10 };
 
-/** How far this browser got with one account. Without it the server is asked: an account with a subject or an exam needs no introduction. */
-const MARK = 'lernpilot:primeiros-passos';
 const readMark = (owner: string) => { try { const [who, step] = (localStorage.getItem(MARK) ?? '').split(' '); return who === owner ? step : undefined; } catch { return undefined; } };
 const mark = (owner: string, step: Step) => { try { localStorage.setItem(MARK, `${owner} ${step}`); } catch { /* then it is asked again */ } };
-export const forgetWelcome = () => { try { localStorage.removeItem(MARK); } catch { /* nothing was kept */ } };
 
 /** What was chosen so far, kept while the page is away because the tab was hidden. */
 export interface WelcomePlace { step?: Step; chosen?: string[]; own?: string; exam?: { title: string; subjectId: string; date: string }; target?: number | null }

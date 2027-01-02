@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
-import { MotionConfig } from 'motion/react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { useTasksStore } from './hooks/useTasks';
 import { mockAnnouncements, mockSchoolNotices, mockTasks } from './data/mockTasks';
 import { splitPromos } from './modules/school-hub/notices';
@@ -11,15 +10,17 @@ import { TeacherProfiles } from './components/Teachers/TeacherProfiles';
 import { TestPrep } from './components/Tests/TestPrep';
 import { PrivacyPolicy } from './components/Privacy/Privacy';
 import { buildTeacherProfiles, useStudyStore, type AppTab } from './hooks/useStudy';
-import { GradeDemo } from './modules/grades/GradeDemo';
 import { getDemoProfileId } from './infrastructure/runtime';
 import { DesignShell, type DesignSection } from './design/DesignShell';
 import { DesignCard, DesignPageHead } from './design/DesignUi';
 import { DemoIntro } from './design/DemoIntro';
-import { Statistics } from './design/Statistics';
 import { demoPaths, demoTab } from './design/demoRoutes';
 import './design/core-pages.css';
 import { t } from './i18n';
+
+// The charts and the sliding tabs are as heavy as all the other pages together, so they come when they are opened.
+const GradeDemo = lazy(() => import('./modules/grades/GradeDemo').then(({ GradeDemo }) => ({ default: GradeDemo })));
+const Statistics = lazy(() => import('./design/Statistics').then(({ Statistics }) => ({ default: Statistics })));
 
 // Five sections, no more (design-site b4c9739/#9). Pages without their own menu entry are tabs inside their section.
 const SECTIONS: { id: string; label: string; pages: [{ id: AppTab; label: string }, ...{ id: AppTab; label: string }[]] }[] = [
@@ -62,7 +63,7 @@ export default function App() {
     id, label, pages: [link(first.id, first.label), ...rest.map((page) => link(page.id, page.label))],
   }));
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <DesignShell mode="demo" wide={tab === 'central'} active={tab} sections={sections} account={link('privacidade', t('Minha conta'))} controls={
         <button type="button" onClick={toggleDarkMode} className="lp-design-icon-link" aria-label={t('Modo escuro')} aria-pressed={darkMode}>
           <svg key={String(darkMode)} className="turn" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d={darkMode ? 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' : 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z'} /></svg>
@@ -82,12 +83,14 @@ export default function App() {
           )}
           {tab === 'provas' && <TestPrep tasks={displayedTasks} teachers={profiles.map((p) => p.name)} />}
           {tab === 'professores' && <TeacherProfiles profiles={profiles} />}
-          {tab === 'notas' && <GradeDemo key={profile} />}
-          {tab === 'estatisticas' && <Statistics tasks={displayedTasks} />}
+          <Suspense fallback={<p role="status" className="lp-loading">{t('Carregando…')}</p>}>
+            {tab === 'notas' && <GradeDemo key={profile} />}
+            {tab === 'estatisticas' && <Statistics tasks={displayedTasks} />}
+          </Suspense>
           {tab === 'privacidade' && <PrivacyPolicy />}
         </div>
       </DesignShell>
       <DemoIntro />
-    </MotionConfig>
+    </>
   );
 }

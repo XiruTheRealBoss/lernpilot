@@ -105,13 +105,13 @@ describe('e-mail confirmation', () => {
     expect(screen.getByLabelText('E-mail de teste terminado em .test')).toHaveValue(email);
   });
 
-  it('forgets the waiting address when the session changes in another tab', async () => {
+  it('leads to the sign-in form once the account was activated in another tab', async () => {
     await registerAddress();
     await screen.findByRole('heading', { name: 'Confirme seu e-mail' });
     const otherTab = openSessionSignal(() => undefined);
-    otherTab.publish('signed-out');
+    otherTab.publish('changed');
     otherTab.close();
-    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByText(email)).not.toBeInTheDocument();
   });
 });

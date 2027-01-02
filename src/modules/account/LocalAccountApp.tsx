@@ -35,7 +35,8 @@ function linkedPage(event: MouseEvent) {
 }
 const accountChanged = 'A conta mudou em outra aba. Entre novamente para continuar.';
 const signedOutElsewhere = 'A sessão foi encerrada em outra aba. Entre novamente para continuar.';
-const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
+// A wrong password is no ended session: the typed address stays.
+const sessionInvalid = (failure: unknown) => failure instanceof ApiError && (failure.status === 401 && failure.code !== 'LOGIN_FAILED' || failure.code === 'SESSION_CHANGED');
 
 export default function LocalAccountApp({
   authView: AuthView = AccountAuthView,
@@ -66,7 +67,9 @@ export default function LocalAccountApp({
   const signalPrevious = useRef<AccountUser | null>(null);
   const clearAccount = useCallback(() => {
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setRegistered(''); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setLocked(false);
+    // Another tab may just have activated the account, so the sign-in form is the next step.
+    setRegistered(''); setMode('login'); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {

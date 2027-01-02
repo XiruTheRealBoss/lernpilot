@@ -42,6 +42,17 @@ describe('separate local account surface', () => {
     expect(screen.queryByLabelText('Senha de teste (mínimo 12 caracteres)')).not.toBeInTheDocument();
   });
 
+  it('keeps the typed address after a wrong password', async () => {
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
+    vi.spyOn(accountClient, 'signIn').mockRejectedValue(new ApiError(401, 'LOGIN_FAILED', 'E-mail ou senha incorretos.'));
+    render(<LocalAccountApp />);
+    fireEvent.change(await screen.findByLabelText('E-mail de teste terminado em .test'), { target: { value: a.email } });
+    fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: 'fictional-fixture-only' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
+    expect(screen.getByLabelText('E-mail de teste terminado em .test')).toHaveValue(a.email);
+  });
+
   it('reuses the same account actions with a different authentication layout', async () => {
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
     const signIn = vi.spyOn(accountClient, 'signIn').mockResolvedValue(a);

@@ -432,3 +432,4 @@
 .lp-account-save { margin: -.5rem; padding: .5rem; border-radius: 1rem; backdrop-filter: blur(12px); position: sticky; z-index: 10; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
 
 .lp-account-intro > a { display: inline-block; margin-top: 1rem; }
+.lp-account-legal a { display: inline-block; padding-block: .375rem; text-decoration: underline; text-underline-offset: 0.22em; }

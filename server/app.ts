@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, createTaskSchema, credentialsSchema, registerSchema, strongPassword, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, confirmEmailSchema, createTaskSchema, credentialsSchema, forgotPasswordSchema, registerSchema, resetPasswordSchema, strongPassword, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -90,7 +90,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password', '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -231,23 +231,48 @@ export function createApiServer(options: ApiOptions) {
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
       }
-      if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
+      if (path === '/api/v1/auth/register' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
-        const registering = path.endsWith('/register');
-        const { consent, ...credentials } = registering ? registerSchema.parse(await readJson(req))
-          : { ...credentialsSchema.parse(await readJson(req)), consent: undefined };
+        const { email, consent } = registerSchema.parse(await readJson(req));
+        limitSignIn(email, remote);
+        await options.gateway.register(email, consent);
+        send(res, 202, { data: { accepted: true } });
+        return;
+      }
+      if (path === '/api/v1/auth/forgot-password' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        await options.gateway.requestPasswordReset(forgotPasswordSchema.parse(await readJson(req)).email);
+        send(res, 202, { data: { accepted: true } });
+        return;
+      }
+      if ((path === '/api/v1/auth/reset-password' || path === '/api/v1/auth/confirm-email') && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        const confirming = path.endsWith('/confirm-email');
+        const input = (confirming ? confirmEmailSchema : resetPasswordSchema).parse(await readJson(req));
+        // Before the link is used. Whose link it is shows only afterwards, so the rule about the own e-mail is not checked here.
+        requireStrong(input.password, '');
+        // Never signs anyone in: the person enters the new password on the sign-in page.
+        const { userId, sessionsEnded } = await (confirming ? options.gateway.confirmEmail(input) : options.gateway.resetPassword(input));
+        store.removeAccount(userId);
+        options.lyceum?.prune();
+        if (!sessionsEnded) {
+          throw new ApiError(503, 'REVOCATION_UNCONFIRMED', 'A senha foi salva, mas o servidor ainda não confirmou o fim das outras sessões.');
+        }
+        send(res, 200, { data: { passwordChanged: true } });
+        return;
+      }
+      if (path === '/api/v1/auth/login' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        const credentials = credentialsSchema.parse(await readJson(req));
         limitSignIn(credentials.email, remote);
-        if (registering) requireStrong(credentials.password, credentials.email);
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
-          const provider = consent
-            ? await options.gateway.register(credentials, consent) : await options.gateway.login(credentials);
-          if (!provider) {
-            send(res, 202, { data: { user: null, requiresConfirmation: true } });
-            return;
-          }
+          const provider = await options.gateway.login(credentials);
           const user = await options.gateway.verify(provider.accessToken);
           if (user.id !== provider.user.id) throw unauthenticated();
           // Remove the old pre-login session before minting the authenticated one.
@@ -260,7 +285,7 @@ export function createApiServer(options: ApiOptions) {
           }
           options.lyceum?.prune();
           res.setHeader('Set-Cookie', sessionCookie(created.cookieValue));
-          send(res, registering ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
+          send(res, 200, { data: { user, csrfToken: created.session.csrfToken } });
         });
         return;
       }

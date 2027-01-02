@@ -288,7 +288,7 @@ describe('Q3: cross-tab session invalidation', () => {
 
   it('publishes a change after a successful login only', async () => {
     vi.mocked(accountClient.me).mockRejectedValueOnce(unauthenticated());
-    const authenticate = vi.spyOn(accountClient, 'authenticate').mockRejectedValueOnce(new ApiError(401, 'INVALID_CREDENTIALS', 'Credenciais inválidas.'));
+    const authenticate = vi.spyOn(accountClient, 'signIn').mockRejectedValueOnce(new ApiError(401, 'INVALID_CREDENTIALS', 'Credenciais inválidas.'));
     render(<LocalAccountApp />);
     const form = await screen.findByRole('region', { name: 'Autenticação de teste' });
     fireEvent.change(within(form).getByLabelText(/E-mail/), { target: { value: a.email } });

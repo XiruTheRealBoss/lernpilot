@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>Ative sua conta no Lernpilot</title>
+    <style>
+      :root{color-scheme:light dark}
+      @media (max-width:560px){.lp-wide{width:100%!important}.lp-pad{padding-left:24px!important;padding-right:24px!important}}
+      @media (prefers-color-scheme:dark){
+        .lp-page{background:#020a1c!important}
+        .lp-card{background:#0b1a3a!important;border-color:#2a3c66!important}
+        .lp-text{color:#eef3ff!important}
+        .lp-muted{color:#b8c4dc!important}
+        .lp-note{background:#13254b!important}
+      }
+    </style>
+  </head>
+  <!-- Colours follow the sign-in page. Every gradient has a flat colour behind it for mail programs without gradients. -->
+  <body class="lp-page lp-text" style="margin:0;padding:0;background:#f4f7fc;font-family:Arial,Helvetica,sans-serif;color:#04102b">
+    <div style="display:none;max-height:0;overflow:hidden">Crie sua senha para começar. O link vale por 1 hora.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+    <table class="lp-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f7fc">
+      <tr>
+        <td align="center" style="padding:32px 16px">
+          <!-- Outlook does not know calc() or max-width and uses the 520 of the attribute; others fill the screen up to 520px. -->
+          <table class="lp-card lp-wide" role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:calc(100%);max-width:520px;table-layout:fixed;background:#ffffff;border:1px solid #dfe6f2;border-radius:24px;border-collapse:separate;overflow:hidden">
+            <tr>
+              <td class="lp-pad" bgcolor="#04102b" style="padding:28px 32px 36px;border-radius:23px 23px 0 0;background-color:#04102b;background-image:radial-gradient(circle at 100% 0%,rgba(242,107,29,.55),rgba(242,107,29,0) 46%),radial-gradient(circle at 0% 100%,rgba(37,99,235,.75),rgba(37,99,235,0) 58%)">
+                <p style="margin:0;font-size:20px;line-height:1.3;font-weight:bold;letter-spacing:-.3px;color:#ffffff">Lernpilot</p>
+                <h1 style="margin:32px 0 0;font-size:34px;line-height:1.1;letter-spacing:-1px;color:#ffffff">Ative <span style="color:#ffb27a;white-space:nowrap">sua conta.</span></h1>
+              </td>
+            </tr>
+            <tr>
+              <td class="lp-pad" style="padding:32px">
+                <p style="margin:0;font-size:16px;line-height:1.55">Recebemos um cadastro com este endereço no Lernpilot, o app para organizar notas, provas e lições:</p>
+                <p style="margin:4px 0 16px;font-size:16px;line-height:1.55;font-weight:bold;word-break:break-word;overflow-wrap:anywhere">{{ .Email }}</p>
+                <p style="margin:0 0 24px;font-size:16px;line-height:1.55">Para ativar a conta, crie sua senha.</p>
+                <!-- After "#" the token is never sent to a web server and a mail scanner cannot use it up.
+                     Outlook ignores padding on links, so the button gets its height from the line height. -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#ffad78" style="border-radius:12px;background:#ffad78;line-height:52px;mso-line-height-rule:exactly"><a href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="display:block;border-radius:12px;color:#020a1c;font-size:16px;line-height:52px;font-weight:bold;text-decoration:none">Criar senha</a></td>
+                  </tr>
+                </table>
+                <p class="lp-muted" style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">Só o link mais recente funciona, uma única vez e por 1 hora. Venceu? <a class="lp-muted" href="{{ .SiteURL }}/register" style="color:#4a5a78;text-decoration:underline">Peça outro</a>.</p>
+                <p class="lp-muted" style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#4a5a78"><strong class="lp-text" style="color:#04102b">Não compartilhe:</strong> quem tiver o link pode criar a senha e entrar na conta.</p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0">
+                  <tr>
+                    <td class="lp-note lp-text" bgcolor="#eef3fb" style="padding:16px;border-radius:12px;background:#eef3fb;font-size:14px;line-height:1.5;color:#04102b"><strong>Não criou esta conta?</strong> Ignore este e&#8209;mail. Sem acesso ao seu e&#8209;mail, ninguém ativa a conta.</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+          <table class="lp-wide" role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:calc(100%);max-width:520px;table-layout:fixed">
+            <tr>
+              <td class="lp-pad lp-muted" style="padding:24px 32px 0;font-size:14px;line-height:1.5;color:#4a5a78">
+                <p style="margin:0">O botão não funciona? Copie este link e cole no navegador:<br><a class="lp-muted" href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="color:#4a5a78;text-decoration:underline;word-break:break-all">{{ .RedirectTo }}#token={{ .TokenHash }}</a></p>
+                <p style="margin:16px 0 0">E&#8209;mail automático, não precisa responder.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

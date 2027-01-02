@@ -16,12 +16,17 @@ export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) { super(message); }
 }
 
+export const failureText = (failure: unknown) => failure instanceof ApiError ? failure.message : t('Não deu certo agora. Tente de novo daqui a pouco.');
+
+/** The server makes up to four requests to Auth here, each with a limit of 8 seconds. Giving up earlier would hide that the link is used. */
+const slowPaths = ['/auth/reset-password', '/auth/confirm-email'];
+
 let csrfToken: string | undefined;
 async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', body?: unknown, expectedUserId?: string): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
-      method, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12_000),
+      method, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(slowPaths.includes(path) ? 35_000 : 12_000),
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(!csrfToken || path === '/auth/me' || path === '/auth/csrf' ? {} : { 'X-CSRF-Token': csrfToken }),
         ...(expectedUserId ? { 'X-Lernpilot-User-Id': expectedUserId } : {}) },
@@ -50,15 +55,28 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
 export const accountClient = {
   async csrf() { const result = await request('/auth/csrf', z.object({ csrfToken: z.string() })); csrfToken = result.csrfToken; },
   async me() { const result = await request('/auth/me', session); csrfToken = result.csrfToken; return result.user; },
-  async authenticate(mode: 'login' | 'register', email: string, password: string, consent?: AccountConsent) {
+  async signIn(email: string, password: string) {
     await this.csrf();
-    const result = await request(`/auth/${mode}`, z.union([
-      session,
-      z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict(),
-    ]), 'POST', { email, password, consent });
-    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', t('Confirmação necessária. Verifique a configuração de e-mail do Supabase local.'));
+    const result = await request('/auth/login', session, 'POST', { email, password });
     csrfToken = result.csrfToken;
     return result.user;
+  },
+  /** Also sends a new link, as long as the address is not confirmed. */
+  async register(email: string, consent: AccountConsent) {
+    await this.csrf();
+    await request('/auth/register', z.object({ accepted: z.literal(true) }), 'POST', { email, consent });
+  },
+  async confirmEmail(token: string, password: string) {
+    await this.csrf();
+    await request('/auth/confirm-email', z.object({ passwordChanged: z.literal(true) }), 'POST', { token, password });
+  },
+  async forgotPassword(email: string) {
+    await this.csrf();
+    await request('/auth/forgot-password', z.object({ accepted: z.literal(true) }), 'POST', { email });
+  },
+  async resetPassword(token: string, password: string) {
+    await this.csrf();
+    await request('/auth/reset-password', z.object({ passwordChanged: z.literal(true) }), 'POST', { token, password });
   },
   /** Who allows an account older than the question or the text. */
   async acceptTerms(consent: AccountConsent, expectedUserId: string) { return (await request('/account/terms', session, 'POST', consent, expectedUserId)).user; },

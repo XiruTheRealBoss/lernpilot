@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { createClient, isAuthSessionMissingError, type Session, type User } from '@supabase/supabase-js';
-import type { AccountConsent, AuthUser, Credentials, CreateTaskInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
+import type { AccountConsent, AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { ACCOUNT_TERMS, taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, LIMIT_CODE, limitReached, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, invalidLink, LIMIT_CODE, limitReached, passwordNotSaved, rateLimited, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -79,14 +80,17 @@ export class SupabaseGateway implements InfrastructureGateway {
     });
   }
 
-  async register(credentials: Credentials, consent: AccountConsent): Promise<ProviderSession | null> {
-    const { data, error } = await this.client().auth.signUp({ ...credentials,
-      options: { data: { allowed_by: consent.allowedBy, terms_version: consent.terms } } });
+  async register(email: string, consent: AccountConsent): Promise<void> {
+    // Auth wants a password at once. Nobody learns this one: the real password is set with the link,
+    // so whoever registers somebody else's address first gains nothing by it.
+    const { data, error } = await this.client().auth.signUp({ email, password: randomBytes(32).toString('base64url'),
+      options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email`, data: { allowed_by: consent.allowedBy, terms_version: consent.terms } } });
     if (error) {
+      if (error.status === 429) throw rateLimited(); // No e-mail was sent: saying "check your inbox" would be wrong.
       if (outage(error)) throw unavailable();
       throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');
     }
-    return data.session ? providerDto(data.session) : null;
+    if (data.session) throw unavailable(); // enable_confirmations is off, so no e-mail was sent.
   }
 
   async login(credentials: Credentials): Promise<ProviderSession> {
@@ -159,6 +163,43 @@ export class SupabaseGateway implements InfrastructureGateway {
     // auth.signOut() hides a refusal. The one that matters: other devices would stay signed in.
     const { error } = await client.auth.admin.signOut(result.data.session?.access_token ?? session.accessToken, scope);
     if (error && !alreadyOver(error)) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const { error } = await this.client().auth.resetPasswordForEmail(email, {
+      redirectTo: `${this.config.frontendOrigin}/reset-password`,
+    });
+    // The limit on all requests says nothing about an account, and no e-mail was sent.
+    if (error?.code === 'over_request_rate_limit') throw rateLimited();
+    // Other refusals (such as the per-address mail limit) happen only for existing accounts,
+    // so reporting them would reveal who is registered.
+    if (error && (!error.status || error.status >= 500)) throw unavailable();
+  }
+
+  // 'signup' and 'recovery' each accept only their own kind of link.
+  confirmEmail(input: ResetPasswordInput) { return this.setPassword('signup', input); }
+  resetPassword(input: ResetPasswordInput) { return this.setPassword('recovery', input); }
+
+  private async setPassword(type: 'signup' | 'recovery', { token, password }: ResetPasswordInput): Promise<{ userId: string; sessionsEnded: boolean }> {
+    const auth = this.client().auth;
+    const { data, error } = await auth.verifyOtp({ token_hash: token, type });
+    if (error) {
+      if (!error.status || error.status >= 500) throw unavailable();
+      if (error.status === 429) throw rateLimited(); // The link was not looked at and stays valid.
+      throw invalidLink();
+    }
+    const { user } = providerDto(data.session);
+    let update = await auth.updateUser({ password });
+    // The link is already used up here, so a short failure of Auth gets a second chance. Choosing the
+    // current password again leaves the account with the password that was typed, so it counts as done.
+    if (update.error && update.error.code !== 'same_password') update = await auth.updateUser({ password });
+    if (update.error && update.error.code !== 'same_password') {
+      await auth.signOut({ scope: 'local' }); // Leaves no unused recovery session behind, if Auth still answers.
+      throw passwordNotSaved();
+    }
+    // auth.signOut() hides a refusal, as in logout().
+    const signOut = await auth.admin.signOut(data.session!.access_token, 'global');
+    return { userId: user.id, sessionsEnded: !signOut.error };
   }
 
   async listTasks(session: ProviderSession, limit: number, after?: string): Promise<TaskDto[]> {

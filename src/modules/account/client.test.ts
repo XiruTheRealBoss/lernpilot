@@ -34,6 +34,13 @@ describe('account requests remain bound to their expected identity', () => {
     expect(fetch.mock.calls[2][1]?.headers).toMatchObject({ 'X-Lernpilot-User-Id': a.id, 'X-CSRF-Token': 'b'.repeat(43) });
   });
 
+  it('names a wrong password instead of an ended session', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response({ csrfToken: 'a'.repeat(43) }))
+      .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: { code: 'LOGIN_FAILED' } }) } as Response));
+    await expect(accountClient.signIn(a.email, 'fictional-fixture-only')).rejects.toThrow('E-mail ou senha errados.');
+  });
+
   it('binds logout to the identity captured before clearing the screen', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(response({ user: a, csrfToken: 'a'.repeat(43) }))

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
+import { backupDue, backupFolder, BackupError, containerTools, makeBackup } from './database-backup.ts';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const projectId = 'lernpilot-integration';
@@ -124,12 +125,40 @@ export async function startAndVerify(args: string[], env: NodeJS.ProcessEnv,
   }
 }
 
+/** Once a day, when the local stack starts or stops, and always before the tables change or the data goes. */
+export function backupWanted(args: string[], due: () => boolean): 'before' | 'after' | undefined {
+  if ((args[0] === 'migration' && args[1] === 'up') || (args[0] === 'stop' && args.includes('--no-backup'))) return 'before';
+  if (args[0] === 'stop' || args[0] === 'start') return due() ? args[0] === 'stop' ? 'before' : 'after' : undefined;
+  return undefined;
+}
+
+function backUp(env: NodeJS.ProcessEnv): boolean {
+  try {
+    const { path } = makeBackup(containerTools(env.LERNPILOT_DOCKER_EXECUTABLE!), backupFolder());
+    process.stderr.write(`LernPilot: Datenbank gesichert und Wiederherstellung geprüft: ${path}\n`);
+    return true;
+  } catch (error) {
+    process.stderr.write(`LernPilot: KEINE Sicherung der Datenbank${error instanceof BackupError ? ` (${error.message})` : ''}.\n`);
+    return false;
+  }
+}
+
 export async function main(args = process.argv.slice(2)): Promise<number> {
   validateLocalCommand(args);
   const env = prepareLocalEnvironment();
   const start = args[0] === 'start';
   if (start && args.some(arg => arg === '--network-id' || arg.startsWith('--network-id='))) throw new Error('Project network is fixed by the launcher.');
-  return start ? startAndVerify([...args, '--network-id', network], env) : runCli(args, env);
+  const without = args.includes('--ohne-sicherung');
+  const command = args.filter(arg => arg !== '--ohne-sicherung');
+  const wanted = without ? undefined : backupWanted(command, () => backupDue(backupFolder(), new Date()));
+  // Not for a plain stop: it keeps the data.
+  if (wanted === 'before' && !backUp(env) && (command[0] === 'migration' || command.includes('--no-backup'))) {
+    process.stderr.write('LernPilot: nicht ausgeführt. Wenn nichts zu sichern ist, --ohne-sicherung anhängen.\n');
+    return 1;
+  }
+  const code = await (start ? startAndVerify([...command, '--network-id', network], env) : runCli(command, env));
+  if (wanted === 'after' && code === 0) backUp(env);
+  return code;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

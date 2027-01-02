@@ -1,0 +1,17 @@
+{
+  "id": "/account",
+  "name": "Lernpilot",
+  "short_name": "Lernpilot",
+  "description": "Lições, provas e notas da escola num lugar só. Projeto de estudantes, ainda em teste.",
+  "lang": "pt-BR",
+  "start_url": "/account",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#04102b",
+  "theme_color": "#04102b",
+  "icons": [
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

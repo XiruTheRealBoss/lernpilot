@@ -1,5 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { PrivacyLink, TermsLink } from './LegalLinks';
 import { Brand, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
@@ -259,6 +260,7 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
       </main>
       <footer className="lp-design-landing-footer">
         <p>{tx('{brand} Não é um app oficial da escola. © {year}', { brand: <Brand />, year: new Date().getFullYear() })}</p>
+        <p className="flex flex-wrap gap-x-6 gap-y-2"><TermsLink /><PrivacyLink /></p>
       </footer>
     </div>
   );

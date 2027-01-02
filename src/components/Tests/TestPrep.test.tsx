@@ -80,6 +80,11 @@ describe('Provas', () => {
     ['Prova de Matemática com gabarito para preencher', true], ['Prova de Física: aula de revisão cancelada', true], ['Prova de Química sobre partículas suspensas', true],
     ['Gabarito da prova', false], ['Prova de Física: resultado disponível', false], ['Prova suspensa', false],
     ['Prova: gabarito', false], ['Prova de Física: notas publicadas', false], ['Prova de Física: resultado', false], ['Prova de Física: não tem consulta', true], ['Klausur Mathematik abgesagt', false],
+    ['Faremos a prova na sexta-feira', true], ['Próxima aula teremos prova', true], ['Informo que a prova será dia 12/03', true], ['Vocês terão prova sexta', true],
+    ['Prova de história sexta: levem o documento assinado', true], ['Prova de matemática dia 12, depois faremos a correção', true],
+    ['Teremos prova sexta e a aula de segunda foi cancelada', true], ['Recuperação: prova na sexta', true], ['Recuperação de Matemática', true],
+    ['Matemática P2: exercícios 1 a 10', false], ['Recuperação: lista de exercícios', false], ['Faremos a correção da prova', false], ['Depois da prova faremos a correção', false],
+    ['Aula teste de robótica', false], ['Trazer o boletim e a prova assinados', false],
   ])('tells a test from homework by where the test word stands: %s', (title, expected) => {
     expect(looksLikeTest(lesson(title, new Date(2027, 0, 1, 23)))).toBe(expected);
   });

@@ -28,6 +28,8 @@ describe('promo separation', () => {
       'O passeio foi adiado. Acompanhem no Instagram da escola.',
       'Lembrete: lição sobre a venda de escravizados no Brasil colonial.',
       'Lições sobre promoção da saúde.',
+      'Simulado sábado: vagas limitadas.',
+      'Teste de inglês na sexta, vagas limitadas na sala 3.',
     ]) expect(isPromo(n(text)), text).toBe(false);
   });
 

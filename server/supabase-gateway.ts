@@ -8,6 +8,7 @@ import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
 import { createGradingGateway } from './grading/gateway.ts';
 import { createExamsGateway } from './exams/gateway.ts';
+import { createGuardianGateway } from './guardian-gateway.ts';
 import { createPortalGateway } from './grading/portal-gateway.ts';
 
 function userDto(user: User): AuthUser {
@@ -64,6 +65,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   readonly grading = createGradingGateway(session => this.client(session.accessToken));
   readonly exams = createExamsGateway(session => this.client(session.accessToken));
   readonly portal = createPortalGateway(session => this.client(session.accessToken));
+  readonly guardian = createGuardianGateway(session => this.client(session?.accessToken));
 
   constructor(config: ServerConfig) { this.config = config; }
 
@@ -121,15 +123,23 @@ export class SupabaseGateway implements InfrastructureGateway {
     const user = userDto(data.user);
     // getUser validates JWT/user state; the profile's RLS also checks auth.sessions.
     // This rejects signed-out JWTs that are still cryptographically unexpired.
-    const profile = await client.from('profiles').select('id,account_consents(terms_version)').eq('id', user.id).maybeSingle();
+    const profile = await client.from('profiles').select('id,account_consents(terms_version),guardian_answers(allowed)').eq('id', user.id)
+      .order('id', { referencedTable: 'guardian_answers', ascending: false }).limit(1, { referencedTable: 'guardian_answers' }).maybeSingle();
     if (profile.error) databaseError(profile.error);
     if (!profile.data) throw unauthenticated();
-    return profile.data.account_consents.some((consent) => consent.terms_version === ACCOUNT_TERMS) ? user : { ...user, mustAccept: true };
+    const { account_consents: consents, guardian_answers: [latest] } = profile.data;
+    return { ...user, ...(consents.some((consent) => consent.terms_version === ACCOUNT_TERMS) ? {} : { mustAccept: true }),
+      ...(latest?.allowed === false ? { paused: true } : {}) };
   }
 
   async acceptTerms(session: ProviderSession, consent: AccountConsent): Promise<void> {
     const { error } = await this.client(session.accessToken).rpc('accept_account_terms', { p_allowed_by: consent.allowedBy, p_terms_version: consent.terms });
     if (error) databaseError(error);
+  }
+
+  async forgetExpired(): Promise<void> {
+    const { error } = await this.client().rpc('forget_expired_data');
+    if (error) throw unavailable();
   }
 
   async exportAccount(session: ProviderSession): Promise<Record<string, unknown>> {

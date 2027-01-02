@@ -1,11 +1,19 @@
 import { z } from 'zod';
 
 /** Local test accounts only. No school addresses or real student data. */
-export const credentialsSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254)
-    .refine(value => value.endsWith('.test'), 'Use a fictional .test address.'),
-  password: z.string().min(12).max(128),
+const emailSchema = z.string().trim().toLowerCase().email().max(254)
+  .refine(value => value.endsWith('.test'), 'Use a fictional .test address.');
+const passwordSchema = z.string().min(12).max(128);
+export const credentialsSchema = z.object({ email: emailSchema, password: passwordSchema }).strict();
+export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
+/** `token` is the single-use value from an e-mail link, never an access token. */
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{20,256}$/),
+  // Supabase Auth refuses more than 72 bytes, but only after the link has been used up.
+  password: passwordSchema.refine(value => new TextEncoder().encode(value).length <= 72, 'Use at most 72 bytes.'),
 }).strict();
+/** The confirmation link sets the first password, so only the owner of the mailbox ever knows it. */
+export const confirmEmailSchema = resetPasswordSchema;
 
 /** Refuses what is guessed first: few different characters, a plain sequence, the e-mail. Before real accounts, add a list of leaked passwords. */
 export function strongPassword(password: string, email: string): boolean {
@@ -18,7 +26,8 @@ export function strongPassword(password: string, email: string): boolean {
 /** Version of what the sign-up form says about the data. Changes together with that text. */
 export const ACCOUNT_TERMS = '2027-01-01';
 export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });
-export const registerSchema = credentialsSchema.extend({ consent: accountConsent });
+/** The password follows behind the link in the e-mail. */
+export const registerSchema = forgotPasswordSchema.extend({ consent: accountConsent });
 export type AccountConsent = z.infer<typeof accountConsent>;
 
 /** Taking the data away or deleting the account needs the password again. */
@@ -49,6 +58,7 @@ export const taskListQuerySchema = z.object({
 }).strict();
 
 export type Credentials = z.infer<typeof credentialsSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true }

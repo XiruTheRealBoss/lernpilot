@@ -19,12 +19,31 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 - Supabase übernimmt Passwortprüfung, keine eigene Passwortkryptografie. Account-Oberfläche erlaubt nur fiktive .test-Adressen.
 - Tokens bleiben im begrenzten Server-Arbeitsspeicher. Browser erhält eine undurchsichtige HttpOnly-/SameSiteStrict-Kennung, keine JWTs im Browserstorage.
 - Rotation bei Login, maximal acht Stunden, 30 Minuten Inaktivität, serialisierter Refresh. Serverneustart beendet lokale Sitzungen.
+- „Minha conta“ zeigt, wo das Konto offen ist, und meldet andere Geräte einzeln oder alle ab. Gespeichert werden nur Browserart, System und Zeiten, und nur solange die Sitzung lebt: keine vollständige Browserkennung, keine IP, kein Ort. Die Kennung in der Liste ist nicht das Cookie. Ohne erneute Passwortabfrage, weil Abmelden das Konto schützt.
 - Origin/Host/CSRF und erwartete Nutzer-ID binden Aktionen an geprüfte Identität. Ein Nutzer-ID-Header allein gewährt keine Rechte.
 - Normale DB-Zugriffe verwenden öffentlichen Schlüssel und geprüften Nutzer-JWT. Kein Service-Schlüssel im Server-Referenzablauf oder Frontend.
 - Strikte Zod-Eingaben, Owner vom Server, Bodylimit 20 KiB, maximal 100 Aufgaben je Liste, Feld-/Zeitlimits und lokaler Rate-Limiter.
 - Logs enthalten Request-ID, grobes Routenmuster, Status/Dauer; keine Bodies, E-Mails, Noten, IPs, Cookies oder Tokens.
 
 Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verweigerung und Logout wurden im ersten API-Lauf mit acht Untertests geprüft. Der vollständige reale Lauf mit 26 gezählten Tests ist erfolgreich beendet.
+
+## E-Mail-Bestätigung bei der Registrierung
+
+- Die Registrierung fragt die Adresse ab und wer das Konto erlaubt, aber kein Passwort. Das legt man erst auf der Seite hinter dem Link fest. So bestimmt es die Person mit Zugriff auf das Postfach; wer eine fremde Adresse zuerst registriert, kommt nicht in das Konto. Bis dahin steht bei Supabase Auth ein zufälliges Passwort, das niemand erfährt.
+- Bekannte Restlücke: Wer Supabase Auth direkt erreicht, kann eine fremde Adresse mit einem eigenen Passwort registrieren. Der Link überschreibt es. Bricht die Verbindung zu Auth aber genau beim Einlösen des Links ab oder scheitert das Speichern auch beim zweiten Versuch, ist die Adresse bestätigt und das fremde Passwort gilt, bis die Inhaberin oder der Inhaber ein neues setzt. Nach gescheitertem Speichern fordert die Seite dazu auf, nach einem Abbruch beim Einlösen erst beim nächsten Versuch. Lokal ist Auth nur auf diesem Rechner erreichbar. Vor echten Konten muss die direkte Registrierung bei Auth gesperrt sein.
+- Mit der Adresse wird gefragt, wer das Konto erlaubt. Supabase Auth behält die Antwort der ersten Registrierung, auch wenn jemand anders die Adresse eingegeben hat. Vor echten Konten muss die Person mit dem Postfach selbst antworten.
+- Link, Token und Speichern folgen denselben Regeln und demselben Code wie die Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`, niemand wird angemeldet, alle Sitzungen enden. Ein Link gilt nur für seinen eigenen Zweck.
+- Die Registrierung verrät nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Bei einem Mail-Limit (429) oder Ausfall des Mailversands kommt eine Fehlermeldung nur für Adressen ohne bestätigtes Konto, weil nur dort eine E-Mail fällig ist. Sonst stünde dort, eine E-Mail sei unterwegs, obwohl keine kommt. Ein neuer Link ist einfach eine erneute Registrierung.
+- Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist auch hierfür noch nicht ausgeführt.
+
+## Passwort-Wiederherstellung
+
+- `/forgot-password` antwortet für jede gültige Adresse gleich und verrät nicht, ob ein Konto existiert. Ausnahmen: Ein Ausfall des Mailversands wird gemeldet, und Antwortzeiten sind nicht angeglichen.
+- Supabase Auth erzeugt den Link. Er gilt eine Stunde und einmal. Das Token steht hinter `#`, erreicht also keinen Webserver und kein Log; die Seite entfernt es sofort aus der Adresszeile. Erst das Absenden des neuen Passworts verbraucht den Link, nicht das Öffnen durch einen Mail-Scanner.
+- Das Zurücksetzen meldet niemanden an und beendet alle Sitzungen des Kontos. Bestätigt Supabase das Ende nicht, meldet die API 503 REVOCATION_UNCONFIRMED; das Passwort ist dann trotzdem geändert.
+- Für das neue Passwort gelten hier und bei der Registrierung dieselben Regeln wie beim Ändern in „Minha conta“, geprüft vor dem Verbrauch des Links. Ausnahme: Ob es die eigene E-Mail-Adresse enthält, prüft die API nicht, denn das Konto steht erst nach dem Einlösen fest.
+- CSRF- und Origin-Prüfung gelten wie bei der Anmeldung, ebenso das gemeinsame Limit von zehn Versuchen pro Minute.
+- E-Mails landen ausschließlich im lokalen Mailpit. Für echten Versand fehlen SMTP-Anbieter, Absenderdomain und Produktionsfreigabe. Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist für diese Funktion noch nicht ausgeführt.
 
 ## RLS, Constraints und Ablaufzeit
 

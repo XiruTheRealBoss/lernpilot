@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
-import { unavailable, unauthenticated } from '../../server/errors.ts';
+import { invalidLink, unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { RateLimiter } from '../../server/rate-limit.ts';
 import { csrfMatches, SessionStore } from '../../server/sessions.ts';
+import { accountSessionList, type AccountSession } from '../../src/shared/contracts/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
-import { ACCOUNT_TERMS, strongPassword, type AccountConsent, type CreateTaskInput, type Credentials, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
+import { ACCOUNT_TERMS, strongPassword, type AccountConsent, type CreateTaskInput, type Credentials, type ResetPasswordInput, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
 
 const consent: AccountConsent = { allowedBy: 'guardian', terms: ACCOUNT_TERMS };
 
@@ -18,7 +19,6 @@ class FakeGateway implements InfrastructureGateway {
   readonly observed: ProviderSession[] = [];
   refreshCount = 0;
   offline = false;
-  confirmationRequired = false;
   /** When set, any other password is refused and the same address keeps its account. */
   password = '';
   deleted: string[] = [];
@@ -32,7 +32,6 @@ class FakeGateway implements InfrastructureGateway {
     this.users.set(session.accessToken, session);
     return session;
   }
-  async register(credentials: Credentials, answer: AccountConsent) { this.consents.push(answer); return this.confirmationRequired ? null : this.issue(credentials); }
   async login(credentials: Credentials) {
     if (this.offline) throw unavailable();
     if (this.password && credentials.password !== this.password) throw unauthenticated();
@@ -59,6 +58,24 @@ class FakeGateway implements InfrastructureGateway {
     const session = this.users.get(accessToken);
     if (!session || session.expiresAt <= this.time) throw unauthenticated();
     return session.user;
+  }
+  readonly registrations: string[] = [];
+  readonly confirmationLinks = new Map<string, string>();
+  async register(email: string, answer: AccountConsent) { if (this.offline) throw unavailable(); this.registrations.push(email); this.consents.push(answer); }
+  async confirmEmail({ token }: ResetPasswordInput) {
+    const userId = this.confirmationLinks.get(token);
+    if (!this.confirmationLinks.delete(token) || !userId) throw invalidLink();
+    return { userId, sessionsEnded: this.sessionsEnded };
+  }
+  readonly resetRequests: string[] = [];
+  readonly resetLinks = new Map<string, string>();
+  sessionsEnded = true;
+  async requestPasswordReset(email: string) { if (this.offline) throw unavailable(); this.resetRequests.push(email); }
+  async resetPassword({ token }: ResetPasswordInput) {
+    const userId = this.resetLinks.get(token);
+    if (!userId) throw invalidLink();
+    this.resetLinks.delete(token);
+    return { userId, sessionsEnded: this.sessionsEnded };
   }
   async logout(session: ProviderSession, scope = 'local') {
     for (const [token, item] of this.users) if (token === session.accessToken || (scope === 'global' && item.user.id === session.user.id)) this.users.delete(token);
@@ -131,8 +148,8 @@ async function login(email = 'learner@example.test', password = 'Synthetic-test-
 describe('local HTTP authentication and task contract', () => {
   it('creates HttpOnly Strict cookies and keeps tokens/passwords out of responses', async () => {
     const before = await preSession();
-    const response = await request('/api/v1/auth/register', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12', consent });
-    expect(response.status).toBe(201);
+    const response = await request('/api/v1/auth/login', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12' });
+    expect(response.status).toBe(200);
     expect(response.headers.get('set-cookie')).toContain('HttpOnly; SameSite=Strict');
     expect(response.headers.get('cache-control')).toBe('no-store');
     const body = await response.text();
@@ -230,21 +247,11 @@ describe('local HTTP authentication and task contract', () => {
   });
 
   it('allows only fictional test addresses, bounded passwords and strict credential fields', async () => {
-    const fine = { email: 'a@example.test', password: 'Synthetic-test-password-12', consent };
+    const fine = { email: 'a@example.test', password: 'Synthetic-test-password-12' };
     const session = await preSession();
     for (const input of [
       { ...fine, email: 'real@example.com' }, { ...fine, password: 'short' }, { ...fine, password: 'x'.repeat(129) }, { ...fine, role: 'admin' },
-      // Nobody allowed it, or for another text than the one on screen.
-      { ...fine, consent: undefined }, { ...fine, consent: { ...consent, allowedBy: 'friend' } }, { ...fine, consent: { ...consent, terms: '2020-01-01' } },
-    ]) expect((await request('/api/v1/auth/register', 'POST', session, input)).status).toBe(400);
-  });
-
-  it('returns 202 for local email-confirmation configurations without exposing a session', async () => {
-    gateway.confirmationRequired = true;
-    const response = await request('/api/v1/auth/register', 'POST', await preSession(), { email: 'a@example.test', password: 'Synthetic-test-password-12', consent });
-    expect(response.status).toBe(202);
-    expect(gateway.consents).toEqual([consent]);
-    expect(await response.json()).toEqual({ data: { user: null, requiresConfirmation: true } });
+    ]) expect((await request('/api/v1/auth/login', 'POST', session, input)).status).toBe(400);
   });
 
   it('creates, reads, updates and deletes a task with the verified identity', async () => {
@@ -330,7 +337,7 @@ describe('local HTTP authentication and task contract', () => {
     expect(strongPassword('ana@escola.test', 'ana@escola.test')).toBe(false);
     expect(strongPassword('girassol roxo 7', 'learner@example.test')).toBe(true);
     const session = await preSession();
-    const weak = await request('/api/v1/auth/register', 'POST', session, { email: 'new@example.test', password: 'aaaaaaaaaaaa', consent });
+    const weak = await request('/api/v1/auth/confirm-email', 'POST', session, { token: 'b2'.repeat(28), password: 'aaaaaaaaaaaa' });
     expect([weak.status, (await weak.json()).error.code]).toEqual([400, 'PASSWORD_REFUSED']);
     gateway.password = 'aaaaaaaaaaaa';
     expect((await request('/api/v1/auth/login', 'POST', session, { email: 'learner@example.test', password: 'aaaaaaaaaaaa' })).status).toBe(200);
@@ -439,6 +446,60 @@ describe('local HTTP authentication and task contract', () => {
     gateway.verify = verify;
     expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(200);
     expect(gateway.refreshCount).toBe(1);
+  });
+
+  describe('where the account is open', () => {
+    const list = async (session: BrowserSession) => (await (await request('/api/v1/account/sessions', 'GET', session)).json()).data.sessions as AccountSession[];
+    const status = (session: BrowserSession) => request('/api/v1/auth/me', 'GET', session).then(response => response.status);
+    const loginWith = async (userAgent: string, email = 'learner@example.test') => {
+      const before = await preSession();
+      const response = await request('/api/v1/auth/login', 'POST', before, { email, password: gateway.password }, { 'User-Agent': userAgent });
+      const body = await response.json();
+      return { cookie: response.headers.get('set-cookie')!.split(';')[0], csrf: body.data.csrfToken as string, user: body.data.user };
+    };
+    const chromebook = 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const phone = 'Mozilla/5.0 (Linux; Android 14; PRIVATE-MODEL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    beforeEach(() => { gateway.password = 'Synthetic-test-password-12'; });
+
+    it('shows only the own devices, with time and without anything that identifies more', async () => {
+      const school = await loginWith(chromebook);
+      gateway.time += 60_000;
+      const own = await loginWith(phone);
+      const other = await loginWith(phone, 'other@example.test');
+      const response = await request('/api/v1/account/sessions', 'GET', own);
+      const text = await response.clone().text();
+      const { sessions } = (await response.json()).data;
+      expect(accountSessionList.parse({ sessions }).sessions.map(item => [item.browser, item.system, item.current])).toEqual([['chrome', 'android', true], ['chrome', 'chromeos', false]]);
+      expect(Date.parse(sessions[0].signedInAt) - Date.parse(sessions[1].signedInAt)).toBe(60_000);
+      for (const secret of [school.cookie.split('=')[1], school.csrf, 'PRIVATE-MODEL', 'Mozilla', '127.0.0.1', 'access-', 'refresh-']) expect(text).not.toContain(secret);
+      expect(await list(other)).toHaveLength(1);
+      expect((await request('/api/v1/account/sessions', 'GET', await preSession())).status).toBe(401);
+    });
+
+    it('signs out one device and leaves the others alone', async () => {
+      const [school, home, own] = [await loginWith(chromebook), await loginWith(phone), await loginWith(phone)];
+      const other = await loginWith(phone, 'other@example.test');
+      const target = (await list(own)).find(item => item.system === 'chromeos')!;
+      expect((await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', { ...own, csrf: 'x'.repeat(43) })).status).toBe(403);
+      expect(await (await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', other)).json()).toEqual({ data: { ended: 0, confirmed: true } });
+      expect(await status(school)).toBe(200);
+      expect(await (await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', own)).json()).toEqual({ data: { ended: 1, confirmed: true } });
+      expect(await Promise.all([school, home, own, other].map(status))).toEqual([401, 200, 200, 200]);
+      expect(gateway.users.size).toBe(3); // ended at the provider too
+      const here = (await list(own)).find(item => item.current)!;
+      expect((await request(`/api/v1/account/sessions/${here.id}`, 'DELETE', own)).status).toBe(409);
+      expect((await request('/api/v1/account/sessions/not-an-id', 'DELETE', own)).status).toBe(400);
+      expect(JSON.stringify(logs)).not.toContain(target.id);
+    });
+
+    it('signs out all other devices, also when the provider does not confirm', async () => {
+      const [school, home, own] = [await loginWith(chromebook), await loginWith(phone), await loginWith(phone)];
+      const other = await loginWith(phone, 'other@example.test');
+      gateway.logout = async () => { throw unavailable(); };
+      expect(await (await request('/api/v1/account/sessions', 'DELETE', own)).json()).toEqual({ data: { ended: 2, confirmed: false } });
+      expect(await Promise.all([school, home, own, other].map(status))).toEqual([401, 401, 200, 200]);
+      expect(await list(own)).toHaveLength(1);
+    });
   });
 
   it('keeps the five newest sign-ins of an account and ends the older ones at the provider', async () => {
@@ -597,6 +658,143 @@ describe('local HTTP authentication and task contract', () => {
     const limited = await request('/api/v1/auth/login', 'POST', session, { email: 'bad', password: 'short' });
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBe('60');
+  });
+
+  describe('registration with e-mail confirmation', () => {
+    const link = 'b2'.repeat(28);
+    const password = 'Synthetic-test-password-12';
+    const register = '/api/v1/auth/register';
+    const confirm = '/api/v1/auth/confirm-email';
+
+    it('takes the address and who allows the account, and opens no session', async () => {
+      const response = await request(register, 'POST', await preSession(), { email: ' Learner@Example.test ', consent });
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ data: { accepted: true } });
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(gateway.registrations).toEqual(['learner@example.test']);
+      expect(gateway.consents).toEqual([consent]);
+    });
+
+    it('sets the password with a confirmation link once and signs nobody in', async () => {
+      gateway.confirmationLinks.set(link, randomUUID());
+      gateway.resetLinks.set('a1'.repeat(28), randomUUID());
+      expect((await request(confirm, 'POST', await preSession(), { token: 'a1'.repeat(28), password })).status).toBe(400);
+      const response = await request(confirm, 'POST', await preSession(), { token: link, password });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ data: { passwordChanged: true } });
+      expect(response.headers.get('set-cookie')).toBeNull();
+      const again = await request(confirm, 'POST', await preSession(), { token: link, password });
+      expect(again.status).toBe(400);
+      expect((await again.json()).error.code).toBe('LINK_INVALID');
+    });
+
+    it('requires the CSRF token, the own origin and a valid body before using a link', async () => {
+      const session = await preSession();
+      gateway.confirmationLinks.set(link, randomUUID());
+      for (const [path, body] of [[register, { email: 'a@example.test', consent }], [confirm, { token: link, password }]] as const) {
+        expect((await request(path, 'POST', session, body, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+        expect((await request(path, 'POST', session, body, { Origin: 'https://evil.invalid' })).status).toBe(403);
+        expect((await request(path, 'POST', session, { ...body, extra: 1 })).status).toBe(400);
+      }
+      for (const [path, body] of [[register, { email: 'real@example.com', consent }], [register, { email: 'a@example.test', consent, password }],
+        // Nobody allowed it, or for another text than the one on screen.
+        [register, { email: 'a@example.test' }], [register, { email: 'a@example.test', consent: { ...consent, allowedBy: 'friend' } }],
+        [register, { email: 'a@example.test', consent: { ...consent, terms: '2020-01-01' } }],
+        [confirm, { token: link }], [confirm, { token: 'short', password }]] as const) {
+        expect((await request(path, 'POST', session, body)).status).toBe(400);
+      }
+      expect(gateway.registrations).toEqual([]);
+      expect(gateway.confirmationLinks.has(link)).toBe(true);
+    });
+
+    it('shares the limit of the other sign-in requests', async () => {
+      const session = await preSession();
+      for (let attempt = 0; attempt < 10; attempt++) expect((await request(register, 'POST', session, { email: `a${attempt}@example.test`, consent })).status).toBe(202);
+      expect((await request(confirm, 'POST', session, { token: link, password })).status).toBe(429);
+    });
+  });
+
+  describe('password recovery', () => {
+    const link = 'a1'.repeat(28);
+    const password = 'Another-synthetic-password-34';
+    const forgot = '/api/v1/auth/forgot-password';
+    const reset = '/api/v1/auth/reset-password';
+
+    it('accepts a request without saying whether the account exists', async () => {
+      const response = await request(forgot, 'POST', await preSession(), { email: ' Learner@Example.test ' });
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ data: { accepted: true } });
+      expect(gateway.resetRequests).toEqual(['learner@example.test']);
+    });
+
+    it('requires the CSRF token, the own origin and a valid body before asking the provider', async () => {
+      const session = await preSession();
+      const email = 'learner@example.test';
+      expect((await request(forgot, 'POST', session, { email }, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+      expect((await request(forgot, 'POST', session, { email }, { Origin: 'https://evil.invalid' })).status).toBe(403);
+      expect((await request(forgot, 'POST', session, { email: 'someone@school.example' })).status).toBe(400);
+      expect((await request(forgot, 'POST', session, { email, redirectTo: 'https://evil.invalid' })).status).toBe(400);
+      expect((await request(forgot, 'GET', session)).status).toBe(401);
+      expect(gateway.resetRequests).toEqual([]);
+    });
+
+    it('ends every session of that account only, and signs nobody in', async () => {
+      const owner = await login('owner@example.test');
+      const other = await login('other@example.test');
+      gateway.resetLinks.set(link, owner.user.id);
+      const response = await request(reset, 'POST', await preSession(), { token: link, password });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(await response.json()).toEqual({ data: { passwordChanged: true } });
+      expect((await request('/api/v1/auth/me', 'GET', owner)).status).toBe(401);
+      expect((await request('/api/v1/auth/me', 'GET', other)).status).toBe(200);
+    });
+
+    it('refuses a used link, and keeps the link when the new password is not acceptable', async () => {
+      const owner = await login();
+      gateway.resetLinks.set(link, owner.user.id);
+      const session = await preSession();
+      for (const bad of ['short', 'x'.repeat(73), 'ã'.repeat(37)]) {
+        expect((await request(reset, 'POST', session, { token: link, password: bad })).status).toBe(400);
+      }
+      expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(200);
+      const again = await request(reset, 'POST', session, { token: link, password });
+      expect(again.status).toBe(400);
+      expect(await again.json()).toMatchObject({ error: { code: 'LINK_INVALID' } });
+    });
+
+    it('refuses a password that is guessed first without using up the link', async () => {
+      const owner = await login();
+      gateway.resetLinks.set(link, owner.user.id);
+      const response = await request(reset, 'POST', await preSession(), { token: link, password: 'aaaaaaaaaaaaaa' });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: { code: 'PASSWORD_REFUSED' } });
+      expect(gateway.resetLinks.has(link)).toBe(true);
+    });
+
+    it('ends local sessions even if the provider does not confirm the sign-out', async () => {
+      const owner = await login();
+      gateway.resetLinks.set(link, owner.user.id);
+      gateway.sessionsEnded = false;
+      const response = await request(reset, 'POST', await preSession(), { token: link, password });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ error: { code: 'REVOCATION_UNCONFIRMED' } });
+      expect((await request('/api/v1/auth/me', 'GET', owner)).status).toBe(401);
+    });
+
+    it('shares the sign-in attempt limit and logs neither address, link nor password', async () => {
+      const session = await preSession();
+      await request(forgot, 'POST', session, { email: 'private@example.test' });
+      for (let index = 0; index < 9; index++) {
+        expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(400);
+      }
+      expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(429);
+      expect((await request(forgot, 'POST', session, { email: 'private@example.test' })).status).toBe(429);
+      const logged = JSON.stringify(logs);
+      expect(logged).toContain(forgot);
+      expect(logged).toContain(reset);
+      for (const secret of ['private@example.test', link, password]) expect(logged).not.toContain(secret);
+    });
   });
 
   it('keeps legacy school handlers disabled', async () => {

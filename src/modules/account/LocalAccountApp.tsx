@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Form
 import { flushSync } from 'react-dom';
 import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './AccountAuthView';
 import { AccountData } from './AccountData';
+import { ConfirmationPending } from './EmailConfirmationApp';
+import { AccountSessions } from './AccountSessions';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
@@ -70,6 +72,8 @@ export default function LocalAccountApp({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** Waiting for the link in the e-mail. */
+  const [registered, setRegistered] = useState<{ email: string; consent: AccountConsent }>();
   const [mode, setMode] = useState<'login' | 'register'>(() => window.location.pathname.replace(/\/$/, '') === '/register' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -99,7 +103,9 @@ export default function LocalAccountApp({
     scrolled.current = 0;
     places.current = { grades: {}, exams: {}, portal: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false);
+    // Another tab may just have activated the account, so the sign-in form is the next step.
+    setRegistered(undefined); setMode('login'); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -292,7 +298,12 @@ export default function LocalAccountApp({
     event.preventDefault();
     const consent = mode === 'register' ? consentOf(event.currentTarget) : undefined;
     void action(async (active) => {
-      const current = await accountClient.authenticate(mode, email, password, consent);
+      if (consent) {
+        await accountClient.register(email, consent);
+        if (active()) setRegistered({ email: email.trim(), consent });
+        return;
+      }
+      const current = await accountClient.signIn(email, password);
       markLeaving(false);
       signal.current?.publish('changed');
       // Something in another tab came in between. The account is open all the same, so show whose it is.
@@ -407,6 +418,7 @@ export default function LocalAccountApp({
         <div className="space-y-4">
           <DesignPageHead title={t('Minha conta')}><span className="break-all">{user.email}</span></DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
+          <AccountSessions key={user.id} owner={user.id} onError={pageError} />
           {ownData(user)}
         </div>
       </DesignShell>
@@ -491,6 +503,10 @@ export default function LocalAccountApp({
   );
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">{t('Verificando sessão…')}</p>;
+  if (registered) return <ConfirmationPending {...registered} onSignIn={() => {
+    flushSync(() => { setRegistered(undefined); setMode('login'); });
+    document.getElementById('account-email')?.focus();
+  }} />;
   return (
     <AuthView
       mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}

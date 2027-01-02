@@ -1,8 +1,13 @@
+import { homedir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
+
 export interface ServerConfig {
   port: number;
   frontendOrigin: string;
   supabaseUrl: string;
   supabasePublicKey: string;
+  /** Outside the project: the development server hands out files from in there. One for each port. */
+  sessionFile: string;
 }
 
 /** This entry point deliberately supports local HTTP development only. */
@@ -21,6 +26,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('A porta da API não é válida.');
   const frontendOrigin = requireLocalUrl(env.LERNPILOT_FRONTEND_ORIGIN ?? 'http://127.0.0.1:5174', 'Frontend-Origin').origin;
   const supabaseUrl = requireLocalUrl(env.SUPABASE_URL ?? 'http://127.0.0.1:54321', 'Supabase-URL').origin;
+  const sessionFile = env.LERNPILOT_SESSION_FILE || join(homedir(), '.lernpilot', `sessions-${port}.json`);
+  if (!isAbsolute(sessionFile)) throw new Error('O caminho do arquivo de sessões precisa ser absoluto.');
   const supabasePublicKey = env.SUPABASE_PUBLISHABLE_KEY ?? '';
   // New public keys are preferred. Legacy local anon JWTs remain supported, but no privileged key.
   let legacyAnon = false;
@@ -31,5 +38,5 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   if ((!supabasePublicKey.startsWith('sb_publishable_') && !legacyAnon) || supabasePublicKey.length > 4096) {
     throw new Error('Use só uma chave local do Supabase, do tipo publishable ou anon.');
   }
-  return { port, frontendOrigin, supabaseUrl, supabasePublicKey };
+  return { port, frontendOrigin, supabaseUrl, supabasePublicKey, sessionFile };
 }

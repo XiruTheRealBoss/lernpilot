@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Form
 import { flushSync } from 'react-dom';
 import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './AccountAuthView';
 import { AccountData } from './AccountData';
+import { AccountSessions } from './AccountSessions';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
@@ -407,6 +408,7 @@ export default function LocalAccountApp({
         <div className="space-y-4">
           <DesignPageHead title={t('Minha conta')}><span className="break-all">{user.email}</span></DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
+          <AccountSessions key={user.id} owner={user.id} onError={pageError} />
           {ownData(user)}
         </div>
       </DesignShell>

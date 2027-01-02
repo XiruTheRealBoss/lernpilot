@@ -45,6 +45,8 @@ $env:LERNPILOT_LOCAL_API = '1'
 npm run dev
 ```
 
+   Nachrichten aus „Falar com a equipe“ zeigt `npm run feedback`. Eine davon löschen: `npm run feedback -- delete ID`.
+
 6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Dort eine erfundene Adresse wie mein-test@example.test eingeben und wählen, wer das Konto erlaubt, danach den Link in der E-Mail im lokalen Postfach http://127.0.0.1:54324 öffnen, ein neues Passwort mit mindestens zwölf Zeichen festlegen und **Ativar conta** wählen. Erst dann ist die Anmeldung möglich. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
 7. Anmelden, Aufgaben erstellen, erledigen und löschen. Über die Oberfläche abmelden. Automatische Testkonten werden nach den Prüfungen gelöscht und sind keine nutzbaren Demo-Zugänge.
 8. Passwort vergessen testen: auf der Login-Seite **Esqueci minha senha** wählen und die `.test`-Adresse eines vorhandenen Kontos eingeben. Die E-Mail erscheint im lokalen Postfach http://127.0.0.1:54324. Nach einer Änderung an `supabase/config.jsonc` oder `supabase/templates/` den Stack vorher mit `npm run supabase:stop` und `npm run supabase:start` neu starten.

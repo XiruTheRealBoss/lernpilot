@@ -14,6 +14,7 @@ import { editGrade, gradeScope, gradingRead, newGrade, periodEdit, periodInput,
   saveGradeTarget, saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
 import type { GradingGateway } from './grading/gateway.ts';
 import type { ExamsGateway } from './exams/gateway.ts';
+import { feedbackInput, MAX_FEEDBACK_BODY, type FeedbackInput } from '../src/shared/contracts/feedback.ts';
 import type { PortalGateway } from './grading/portal-gateway.ts';
 import type { LyceumConnection } from './grading/lyceum-connection.ts';
 import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
@@ -27,6 +28,7 @@ const examsPath = '/api/v1/exams';
 const portalPath = '/api/v1/portal-import';
 const connectionPath = `${portalPath}/connection`;
 const accountPath = '/api/v1/account';
+const feedbackPath = '/api/v1/feedback';
 const sessionsPath = `${accountPath}/sessions`;
 
 export interface ApiOptions {
@@ -37,17 +39,19 @@ export interface ApiOptions {
   portal?: PortalGateway;
   /** Local portal connection. Left out unless it was switched on for this computer. */
   lyceum?: LyceumConnection;
+  /** Where messages to the team go. */
+  feedback?: (message: FeedbackInput) => void;
   frontendOrigin: string;
   port?: number;
   now?: () => number;
   logger?: (entry: { requestId: string; route: string; status: number; durationMs: number }) => void;
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readJson(req: IncomingMessage, maximum = MAX_BODY): Promise<unknown> {
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
     throw new ApiError(415, 'JSON_REQUIRED', 'O pedido precisa estar em JSON.');
   }
-  if (Number(req.headers['content-length'] ?? 0) > MAX_BODY) {
+  if (Number(req.headers['content-length'] ?? 0) > maximum) {
     throw new ApiError(413, 'BODY_TOO_LARGE', 'O pedido é grande demais.');
   }
   return new Promise((resolve, reject) => {
@@ -57,7 +61,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
     req.on('data', (chunk: Buffer) => {
       if (rejected) return;
       length += chunk.length;
-      if (length > MAX_BODY) {
+      if (length > maximum) {
         rejected = true;
         chunks.length = 0;
         req.pause();
@@ -86,6 +90,7 @@ function requireStrong(password: string, email: string): void {
 }
 
 function routePattern(path: string): string {
+  if (path === feedbackPath) return path;
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
   if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id`;
@@ -194,7 +199,7 @@ export function createApiServer(options: ApiOptions) {
       const portalRequest = path === portalPath || path === connectionPath;
       const sessionsRequest = path === sessionsPath || path.startsWith(`${sessionsPath}/`);
       const accountRequest = sessionsRequest || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
-      if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === feedbackPath || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -321,6 +326,14 @@ export function createApiServer(options: ApiOptions) {
       // Until then the student can only see who is signed in, take the data away, or throw it away.
       if (provider.user.mustAccept && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
         throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+      }
+      if (path === feedbackPath && method === 'POST' && options.feedback && !url.search) {
+        limiter.take(`feedback:${provider.user.id}`, 5, 3_600_000);
+        limiter.take('feedback', 50, 3_600_000);
+        // Who sent it goes no further than these counters.
+        options.feedback(feedbackInput.parse(await readJson(req, MAX_FEEDBACK_BODY)));
+        send(res, 201, { data: { received: true } });
+        return;
       }
       if (path === sessionsPath && method === 'GET' && !url.search) {
         send(res, 200, { data: { sessions: store.listAccount(provider.user.id, session!) } });

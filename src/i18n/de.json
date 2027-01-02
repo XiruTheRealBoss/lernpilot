@@ -880,5 +880,8 @@
   "Os outros aparelhos foram desconectados.": "Die anderen Geräte wurden abgemeldet.",
   "Para sair deste aparelho, use “Sair”.": "Um dich auf diesem Gerät abzumelden, nimm „Verlassen“.",
   "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "An einem Schulcomputer vergessen, dich abzumelden? Melde ihn hier ab. Wenn du ein Gerät nicht erkennst, ändere auch dein Passwort.",
-  "{device}, com {browser}": "{device}, mit {browser}"
+  "{device}, com {browser}": "{device}, mit {browser}",
+  "Lição criada.": "Aufgabe angelegt.",
+  "Lição atualizada.": "Aufgabe geändert.",
+  "Lição \"{title}\" excluída.": "Aufgabe „{title}“ gelöscht."
 }

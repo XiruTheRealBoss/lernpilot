@@ -146,7 +146,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
           <button type="button" className={secondary} disabled={busy} onClick={close}>{t('Cancelar')}</button>
         </div>
       </form>}
-      {message && <p role="status">{message}</p>}
+      <p role="status" className={message ? '' : 'sr-only'}>{message}</p>
       {!complete && <p role="note">{t('Mostrando as primeiras 500 provas.')}</p>}
 
       <section aria-label={t('Próximas provas')} className="space-y-3">

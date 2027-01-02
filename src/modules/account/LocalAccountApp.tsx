@@ -5,6 +5,12 @@ import { AccountData } from './AccountData';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { AccountSessions } from './AccountSessions';
 import { Feedback } from './Feedback';
+import { OfflineCard } from '../offline/OfflineCard';
+import { ReminderCard } from '../offline/ReminderCard';
+import { remindOnly, stopReminders } from '../offline/reminders';
+import { OfflinePage } from '../offline/OfflinePage';
+import { closeCopy, forgetCopy, keepTasks, readCopy, refreshCopy, sendChanges, unreachable } from '../offline/offlineCopy';
+import { GuardianCard } from './GuardianCard';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
 import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
@@ -84,6 +90,11 @@ export default function LocalAccountApp({
   const [editing, setEditing] = useState('');
   /** Account whose sign-out the server has not confirmed yet. */
   const [leaving, setLeaving] = useState<string>();
+  /** Account whose copy on this device is shown, because the server does not answer. */
+  const [offline, setOffline] = useState<string>();
+  const offlineRef = useRef<string | undefined>(undefined);
+  /** What became of the changes made without internet. */
+  const [notice, setNotice] = useState('');
   const generation = useRef(0);
   // Counts task changes so that a slower reading never replaces a newer state.
   const taskVersion = useRef(0);
@@ -108,9 +119,27 @@ export default function LocalAccountApp({
     // Another tab may just have activated the account, so the sign-in form is the next step.
     setRegistered(undefined); setMode('login'); setLoading(false);
   }, []);
+  const showOffline = useCallback((owner?: string) => { offlineRef.current = owner; setOffline(owner); }, []);
+  /** Shows the copy of this device, if there is one and nobody else was here. */
+  const openOffline = useCallback((failure: unknown, previous?: string) => {
+    const copy = unreachable(failure) && !leavingMark() ? readCopy() : null;
+    if (!copy?.tasks || previous && copy.owner !== previous) return false;
+    const written = places.current;
+    clearAccount(); signalPrevious.current = null; setError(''); setNotice(''); showOffline(copy.owner);
+    if (previous) places.current = written;
+    return true;
+  }, [clearAccount, showOffline]);
+  /** First of all when the server says who is here: send what was changed without internet. */
+  const arrive = useCallback(async (current: AccountUser) => {
+    void remindOnly(current.id).catch(() => undefined);
+    if (current.mustAccept || current.paused) { closeCopy(); return; }
+    const { sent, refused } = await sendChanges(current.id);
+    setNotice([sent === 1 ? t('1 mudança feita sem internet foi enviada.') : sent > 1 ? t('{n} mudanças feitas sem internet foram enviadas.', { n: sent }) : '',
+      refused.length ? t('O servidor não aceitou: {titles}.', { titles: refused.join(', ') }) : ''].filter(Boolean).join(' '));
+  }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
-    if (failure instanceof ApiError && failure.status === 401) markOpen(false);
+    if (failure instanceof ApiError && failure.status === 401 && failure.code !== 'LOGIN_FAILED') { markOpen(false); closeCopy(); }
     if (sessionInvalid(failure)) {
       const signedIn = identity.current !== null;
       clearAccount();
@@ -141,7 +170,7 @@ export default function LocalAccountApp({
   }, [locked]);
   /** The message on screen says that the server did not answer: it goes when it does. */
   const unanswered = useRef(false);
-  const confirmSession = useCallback(() => {
+  const confirmSession = useCallback((moved?: unknown) => {
     const previous = identity.current;
     if (!previous || document.visibilityState === 'hidden') return;
     const expectedGeneration = generation.current;
@@ -155,20 +184,30 @@ export default function LocalAccountApp({
       else if (unanswered.current) setError('');
       unanswered.current = false;
     }).catch((failure: unknown) => {
-      if (expectedGeneration !== generation.current) return;
+      if (expectedGeneration !== generation.current 
+        // A form in front of the student stays: it can be saved when the server is back.
+        || (lockedRef.current || moved === true) && openOffline(failure, previous.id)) return;
       handleError(failure);
       unanswered.current = true;
       if (Date.now() - confirmedAt.current > UNCONFIRMED) lock();
     });
-  }, [clearAccount, handleError, lock]);
+  }, [clearAccount, handleError, lock, openOffline]);
   // A page that is gone may still get an answer: it says nothing about who is here now.
   const pageError = useCallback((failure: unknown) => { if (identity.current === user) handleError(failure); }, [user, handleError]);
-  useEffect(() => { if (user) { confirmedAt.current = Date.now(); markOpen(true); } }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    confirmedAt.current = Date.now(); markOpen(true);
+    if (!user.mustAccept && !user.paused) void refreshCopy(user.id).catch(() => undefined); // the older copy stays
+  }, [user]);
+  useEffect(() => { if (user && tasks) keepTasks(user.id, tasks); }, [user, tasks]);
   const receiveSignal = useCallback((kind: SessionSignalKind) => {
     const previous = identity.current ?? signalPrevious.current;
+    const written = { owner: offlineRef.current, places: places.current };
     clearAccount();
     signalPrevious.current = kind === 'signed-out' ? null : previous;
+    showOffline();
     if (kind === 'signed-out') {
+      forgetCopy();
       setError(old => previous || old === leavingElsewhere ? leavingMark() ? leavingElsewhere : signedOutElsewhere : old);
       return;
     }
@@ -180,19 +219,22 @@ export default function LocalAccountApp({
       try {
         const current = await accountClient.me();
         if (expectedGeneration !== generation.current) return;
-        if (previous && current.id !== previous.id) { setError(accountChanged); return; }
-        const owned = showsTasks(currentPage()) && !current.mustAccept ? await accountClient.tasks(current.id) : null;
+        if (previous && current.id !== previous.id) { forgetCopy(); setError(accountChanged); return; }
+        await arrive(current);
+        const owned = showsTasks(currentPage()) && !current.mustAccept && !current.paused ? await accountClient.tasks(current.id) : null;
         if (expectedGeneration !== generation.current) return;
         if (leavingMark()) { setError(leavingElsewhere); return; }
+        if (written.owner === current.id) places.current = written.places;
         identity.current = current; tasksFresh.current = owned !== null; setTasks(owned); setUser(current); setError('');
       } catch (failure) {
         if (expectedGeneration !== generation.current) return;
-        if (!previous && failure instanceof ApiError && failure.status === 401) { markOpen(false); return; }
+        if (!previous && failure instanceof ApiError && failure.status === 401) { markOpen(false); closeCopy(); return; }
+        if (openOffline(failure, previous?.id)) return;
         handleError(failure, false);
         if (!sessionInvalid(failure) && mayBeOpen()) setLeaving('');
       } finally { if (expectedGeneration === generation.current) { setLoading(false); signalPrevious.current = null; } }
     })();
-  }, [clearAccount, handleError]);
+  }, [clearAccount, handleError, arrive, openOffline, showOffline]);
   useEffect(() => {
     mounted.current = true;
     const channel = openSessionSignal(receiveSignal);
@@ -209,18 +251,35 @@ export default function LocalAccountApp({
         const current = await accountClient.me();
         // Whoever asked to leave before the page was closed leaves now, before anything is shown.
         if (pending) { if (active) logoutRef.current(current.id); return; }
-        const owned = showsTasks(currentPage()) && !current.mustAccept ? await accountClient.tasks(current.id) : null;
+        await arrive(current);
+        const owned = showsTasks(currentPage()) && !current.mustAccept && !current.paused ? await accountClient.tasks(current.id) : null;
         if (leavingMark()) { if (active) setError(leavingElsewhere); return; }
         if (active && expectedGeneration === generation.current) { identity.current = current; tasksFresh.current = owned !== null; setUser(current); setTasks(owned); }
       } catch (failure) {
-        if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); markOpen(false); if (active) setLeaving(undefined); return; }
+        if (failure instanceof ApiError && failure.status === 401) { markLeaving(false); markOpen(false); closeCopy(); if (active) setLeaving(undefined); return; }
         // No answer is not "nobody is signed in": the sign-in form would hide an account that is still open.
-        if (active && expectedGeneration === generation.current) { handleError(failure); if (!sessionInvalid(failure) && mayBeOpen()) setLeaving(''); }
+        if (active && expectedGeneration === generation.current && !openOffline(failure)) { handleError(failure); if (!sessionInvalid(failure) && mayBeOpen()) setLeaving(''); }
       } finally { if (active && expectedGeneration === generation.current) setLoading(false); }
     };
     void initialize();
     return () => { active = false; };
-  }, [handleError]);
+  }, [handleError, arrive, openOffline]);
+  /** The server may be back. The copy stays on screen until it has answered. */
+  const reconnect = useCallback(() => {
+    setBusy(true);
+    void accountClient.me().then(() => true, (failure: unknown) => !unreachable(failure)).then(answered => {
+      setBusy(false);
+      if (answered && offlineRef.current && mounted.current) receiveSignal('changed');
+    });
+  }, [receiveSignal]);
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => { if (document.visibilityState === 'visible') reconnect(); };
+    const timer = window.setInterval(again, 30_000);
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+    return () => { window.clearInterval(timer); window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again); };
+  }, [offline, reconnect]);
   useEffect(() => {
     // "Back" can bring the page as it was left, and the next person may be another one: no typed password stays in it.
     const leave = () => { flushSync(() => setPassword('')); lock(); };
@@ -250,10 +309,10 @@ export default function LocalAccountApp({
       const next = currentPage();
       if (next === shown) return;
       shown = next;
-      setPage(next); setError('');
+      setPage(next); setError(''); setNotice('');
     };
     const click = (event: MouseEvent) => {
-      const target = identity.current && !lockedRef.current ? linkedPage(event) : undefined;
+      const target = identity.current && !lockedRef.current || offlineRef.current ? linkedPage(event) : undefined;
       if (!target) return;
       event.preventDefault();
       if (pageAt(target) !== currentPage()) {
@@ -262,16 +321,16 @@ export default function LocalAccountApp({
         show();
       }
       // As with a full load, every change of page asks the server who is signed in.
-      confirmSession();
+      confirmSession(true);
     };
-    const back = () => { show(); confirmSession(); };
+    const back = () => { show(); confirmSession(true); };
     document.addEventListener('click', click);
     window.addEventListener('popstate', back);
     return () => { document.removeEventListener('click', click); window.removeEventListener('popstate', back); };
   }, [confirmSession]);
   // Tasks already on screen stay visible while the current ones are read.
   useEffect(() => {
-    if (!user || user.mustAccept || !showsTasks(page)) return;
+    if (!user || user.mustAccept || user.paused || !showsTasks(page)) return;
     if (tasksFresh.current) { tasksFresh.current = false; return; }
     const expectedGeneration = generation.current;
     const version = ++taskVersion.current;
@@ -306,6 +365,7 @@ export default function LocalAccountApp({
       }
       const current = await accountClient.signIn(email, password);
       markLeaving(false);
+      await arrive(current);
       signal.current?.publish('changed');
       // Something in another tab came in between. The account is open all the same, so show whose it is.
       if (!active()) { receiveSignal('changed'); return; }
@@ -343,7 +403,9 @@ export default function LocalAccountApp({
     });
   }
   function logout(known?: string) {
-    const expectedUserId = known ?? identity.current?.id ?? leaving;
+    const expectedUserId = known ?? identity.current?.id ?? offlineRef.current ?? leaving;
+    forgetCopy(); showOffline(); setNotice('');
+    const quiet = stopReminders(expectedUserId).catch(() => undefined);
     clearAccount(); signalPrevious.current = null;
     if (expectedUserId === undefined) return;
     markLeaving(true);
@@ -356,6 +418,7 @@ export default function LocalAccountApp({
     };
     void action(async () => {
       try {
+        await quiet; // it needs the session that ends now
         // After a reload only the server knows whose session is left.
         await accountClient.logout(expectedUserId || (await accountClient.me()).id);
       } catch (failure) {
@@ -372,6 +435,12 @@ export default function LocalAccountApp({
   }
   const logoutRef = useRef(logout);
   logoutRef.current = logout;
+  if (offline && !loading) return (
+    <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account" controls={<button type="button" className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')}
+      onClick={() => { if (!readCopy()?.changes.length || window.confirm(t('Ainda há mudanças que não foram enviadas. Apagar mesmo assim?'))) logout(); }}>{t('Sair')}</button>}>
+      <OfflinePage key={page} owner={offline} page={page} busy={busy} onRetry={reconnect} />
+    </DesignShell>
+  );
   if (user && !loading && locked) return (
     <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account">
       <section aria-label={t('Verificação de sessão')} className="lp-protected-card space-y-4">
@@ -386,7 +455,7 @@ export default function LocalAccountApp({
   );
   const ownData = (shown: AccountUser) => <AccountData owner={shown.id} onError={pageError} onEnded={(message) => {
     if (identity.current !== shown) return;
-    markOpen(false);
+    markOpen(false); forgetCopy(); void stopReminders().catch(() => undefined);
     clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
     setError(message);
   }} />;
@@ -407,6 +476,21 @@ export default function LocalAccountApp({
       {ownData(user)}
     </div></DesignShell>
   );
+  if (user?.paused && !loading) return (
+    <DesignShell active="" sections={[]} exit={leaveAccountArea} mode="account"><div className="mx-auto max-w-xl space-y-4">
+      <section aria-label={t('Conta parada')} className="lp-protected-card space-y-4">
+        <h1 className="text-xl font-semibold">{t('Conta parada')}</h1>
+        <p>{t('O seu responsável não autoriza esta conta. Fale com ele: se ele autorizar de novo nos próximos dias, tudo volta.')}</p>
+        {error && <p role="alert" className="lp-account-error">{error}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button className={primary} disabled={busy} onClick={() => receiveSignal('changed')}>{t('Tentar novamente')}</button>
+          <button type="button" className={secondary} disabled={busy} onClick={() => logout()}>{t('Sair da conta')}</button>
+        </div>
+      </section>
+      <GuardianCard owner={user.id} onError={pageError} />
+      {ownData(user)}
+    </div></DesignShell>
+  );
   const signOutButton = <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')} onClick={() => logout()}>{t('Sair')}</button>;
   // Its own messages stand in the dialog. Only the end of the session concerns the page.
   const help = user && <Feedback key={user.id} owner={user.id} page={page} onError={(failure) => { if (sessionInvalid(failure)) pageError(failure); }} />;
@@ -421,7 +505,10 @@ export default function LocalAccountApp({
         <div className="space-y-4">
           <DesignPageHead title={t('Minha conta')}><span className="break-all">{user.email}</span></DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
+          <GuardianCard key={`guardian-${user.id}`} owner={user.id} onError={pageError} />
           <AccountSessions key={user.id} owner={user.id} onError={pageError} />
+          <OfflineCard key={`offline-${user.id}`} owner={user.id} onError={pageError} />
+          <ReminderCard key={`reminders-${user.id}`} owner={user.id} onError={pageError} />
           {ownData(user)}
         </div>
       </DesignShell>
@@ -450,6 +537,7 @@ export default function LocalAccountApp({
             <span className="break-all">{tx('Conta de teste: {email}', { email: <strong>{user.email}</strong> })}</span>{' '}{t('Somente dados fictícios.')}
           </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
           <div className="lp-protected-card space-y-4">
             <form onSubmit={createTask} className="space-y-2">
               <div className="flex flex-wrap items-end gap-2">

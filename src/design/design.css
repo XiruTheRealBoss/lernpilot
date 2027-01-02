@@ -36,7 +36,7 @@
 
 
 /* Shared styles for the approved design, scoped to Lernpilot surfaces. */
-.lp-design-landing, .lp-design-shell, .lp-account {
+.lp-design-landing, .lp-design-shell, .lp-account, .lp-legal {
   --lp-ink: #020a1c;
   --lp-navy: #04102b;
   --lp-paper: #f4f7fc;
@@ -390,3 +390,5 @@ html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the foc
 
 /* What closes is gone at once, and its arrow with it. */
 main [aria-expanded='false'] svg { transition-duration: 0s; }
+.lp-design-legal { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.lp-design-legal a { min-height: 2.75rem; align-content: center; text-decoration: underline; text-underline-offset: .25em; }

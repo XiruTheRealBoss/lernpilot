@@ -5,10 +5,13 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
-import type { AccountConsent } from '../../shared/contracts/core';
+import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
+import { packPlan, studyPlan, type PlannedSession } from '../../shared/contracts/study-plan';
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
+import { reminderKey } from '../../shared/contracts/reminders';
 import { t } from '../../i18n';
 import { feedbackReceived, type FeedbackInput } from '../../shared/contracts/feedback';
+import { guardianLink, guardianView, ownGuardian } from '../../shared/contracts/guardian';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -48,6 +51,8 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
           code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
           code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
           code.success && code.data.error.code === 'FEEDBACK_FULL' ? t('A caixa de mensagens está cheia. Tente outro dia.') :
+          code.success && code.data.error.code === 'GUARDIAN_REFUSED' ? t('O seu responsável não autoriza esta conta. Recarregue a página.') :
+          code.success && code.data.error.code === 'GUARDIAN_REQUIRED' ? t('Falta a confirmação do seu responsável. Crie o link em “Minha conta”.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
@@ -94,10 +99,19 @@ export const accountClient = {
     }
     return true;
   },
+  guardian(expectedUserId: string) { return request('/account/guardian', ownGuardian, 'GET', undefined, expectedUserId); },
+  createGuardianLink(expectedUserId: string) { return request('/account/guardian', guardianLink, 'POST', undefined, expectedUserId); },
+  /** The next two are for a guardian, who has a link and no account. */
+  async viewGuardianLink(token: string) { await this.csrf(); return request('/guardian/view', guardianView, 'POST', { token }); },
+  async answerGuardianLink(token: string, allowed: boolean) { await this.csrf(); return request('/guardian/answer', guardianView, 'POST', { token, allowed, terms: ACCOUNT_TERMS }); },
   async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
   /** Signs out one other device, or all of them. */
   endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },
   async feedback(input: FeedbackInput, expectedUserId: string) { await request('/feedback', feedbackReceived, 'POST', input, expectedUserId); },
+  /** null where the server cannot remind anybody. */
+  async reminderKey(expectedUserId: string) { return (await request('/account/reminders', reminderKey, 'GET', undefined, expectedUserId)).publicKey; },
+  async saveReminder(endpoint: string, timezone: string, expectedUserId: string) { await request('/account/reminders', z.object({ saved: z.literal(true) }), 'POST', { endpoint, timezone }, expectedUserId); },
+  async dropReminder(endpoint: string, expectedUserId: string) { await request('/account/reminders', z.object({ deleted: z.literal(true) }), 'DELETE', { endpoint }, expectedUserId); },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
   async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },
@@ -147,5 +161,8 @@ export const examClient = {
   },
   create: async (owner: string, input: CreateExamInput) => (await request('/exams', z.object({ exam }), 'POST', input, owner)).exam,
   update: async (owner: string, id: string, input: UpdateExamInput) => (await request(`/exams/${id}`, z.object({ exam }), 'PATCH', input, owner)).exam,
+  plan: async (owner: string, exam: string) => (await request(`/exams/${exam}/plan`, studyPlan, 'GET', undefined, owner)).sessions,
+  savePlan: async (owner: string, exam: string, sessions: PlannedSession[]) => (await request(`/exams/${exam}/plan`, studyPlan, 'POST', packPlan(sessions), owner)).sessions,
+  tick: async (owner: string, exam: string, id: string, done: boolean) => { await request(`/exams/${exam}/plan/${id}`, z.object({ saved: z.literal(true) }), 'PATCH', { done }, owner); },
   remove: async (owner: string, id: string) => { await request(`/exams/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner); },
 };

@@ -5,7 +5,9 @@ import { DesignPageHead } from '../../design/DesignUi';
 import { card, field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
+import { keepExams } from '../offline/offlineCopy';
 import type { GradePlace } from '../grades/GradeCenter';
+import { StudyPlan, type PlanPlace } from './StudyPlan';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
 
 /** Same school-date range the API accepts. */
@@ -15,7 +17,7 @@ interface Draft { id: string | null; title: string; scheduledOn: string; subject
 const emptyDraft: Draft = { id: null, title: '', scheduledOn: '', subjectId: '' };
 
 /** What was being written, kept while the page is away because the tab was hidden. */
-export interface ExamPlace { draft?: Draft; adding?: boolean }
+export interface ExamPlace { draft?: Draft; adding?: boolean; plan?: PlanPlace }
 
 /** "Provas": the account's own exam dates. Only title, date and an optional subject; nothing is sent elsewhere. */
 export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () => new Date() }: {
@@ -30,6 +32,8 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
   const [attempt, setAttempt] = useState(0);
   const [draft, setDraft] = useState<Draft>(place.draft ?? emptyDraft);
   const [adding, setAdding] = useState(place.adding ?? false);
+  /** The exam whose study plan is open. */
+  const [planning, setPlanning] = useState(place.plan?.examId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -43,6 +47,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
     return () => { active = false; };
   }, [owner, onError, attempt]);
 
+  useEffect(() => { if (exams && catalog) keepExams(owner, exams, catalog.subjects); }, [owner, exams, catalog]);
   useEffect(() => { place.draft = draft; place.adding = adding; }, [place, draft, adding]);
 
   const today = localToday(now());
@@ -56,6 +61,10 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
   const original = exams?.find(item => item.id === draft.id);
   const written = original ? draft.title !== original.title || draft.scheduledOn !== original.scheduledOn || draft.subjectId !== (original.subjectId ?? '')
     : Boolean(draft.title || draft.scheduledOn || draft.subjectId);
+  const openPlan = (id?: string) => {
+    if (place.plan?.topics && !window.confirm(t('Descartar o que você escreveu?'))) return;
+    place.plan = id ? { examId: id } : undefined; setPlanning(id);
+  };
   const close = () => { setDraft(emptyDraft); setAdding(false); };
 
   async function save(event: FormEvent) {
@@ -107,6 +116,8 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
         {countdown(item.scheduledOn, today)}
       </span>
       <div className="flex flex-wrap gap-3">
+      {upcomingRow && item.scheduledOn > today && <button type="button" className={secondary} aria-expanded={planning === item.id} aria-label={t('Plano de estudo de {title}', { title: item.title })}
+        onClick={() => openPlan(planning === item.id ? undefined : item.id)}>{t('Plano de estudo')}</button>}
       <button type="button" className={secondary} disabled={busy} aria-label={t('Editar {title}', { title: item.title })}
         onClick={() => { if (draft.id === item.id || written && !window.confirm(t('Descartar o que você escreveu?'))) return; setMessage(''); setAdding(false); setDraft({ id: item.id, title: item.title, scheduledOn: item.scheduledOn, subjectId: item.subjectId ?? '' }); }}>
         {t('Editar')}
@@ -115,6 +126,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
         onClick={() => onGrade({ subjectId: item.subjectId ?? '', periodId: periodOf(item), draft: { label: item.title, date: item.scheduledOn } })}>{t('Pôr no Boletim')}</a>}
       <button type="button" className={quiet} disabled={busy} aria-label={t('Excluir {title}', { title: item.title })} onClick={() => void remove(item)}>{t('Excluir')}</button>
       </div>
+      {upcomingRow && planning === item.id && item.scheduledOn > today && <StudyPlan owner={owner} exam={item} today={today} place={place.plan ??= { examId: item.id }} onError={onError} />}
     </li>
   );
 

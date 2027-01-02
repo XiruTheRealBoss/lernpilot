@@ -76,3 +76,31 @@ test('the app can be installed', async ({ page, request }) => {
   expect(manifest).toMatchObject({ start_url: '/account', display: 'standalone' });
   for (const icon of manifest.icons) expect((await request.get(icon.src)).headers()['content-type']).toBe('image/png');
 });
+
+test('an empty signal shows only that something is due, and nothing without the consent of this device', async ({ context, page, baseURL }) => {
+  const started = context.waitForEvent('serviceworker');
+  await page.goto('/demo');
+  const worker = await started;
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  // The small browser of the CI has no notifications, so the worker notes what it would show.
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as { shown: unknown[]; registration: { showNotification: unknown } };
+    scope.shown = [];
+    scope.registration.showNotification = async (title: string, { body }: { body: string }) => { scope.shown.push({ title, body }); };
+  });
+  const shown = () => worker.evaluate(() => (globalThis as unknown as { shown: unknown[] }).shown);
+  const cdp = await context.newCDPSession(page);
+  const registration = new Promise<string>(resolve => cdp.on('ServiceWorker.workerRegistrationUpdated', event => { if (event.registrations[0]) resolve(event.registrations[0].registrationId); }));
+  await cdp.send('ServiceWorker.enable');
+  const registrationId = await registration;
+  const signal = () => cdp.send('ServiceWorker.deliverPushMessage', { origin: baseURL!, registrationId, data: '' });
+  const reminder = [{ title: 'Lernpilot', body: 'Você tem algo marcado para amanhã.' }];
+  await signal(); // this device never asked for reminders
+  await page.evaluate(async () => { await (await caches.open('lernpilot-lembretes')).put('/lembrete.json', new Response('{"body":"Você tem algo marcado para amanhã."}')); });
+  await signal();
+  await expect.poll(shown).toEqual(reminder);
+  await page.evaluate(async () => { await caches.delete('lernpilot-lembretes'); });
+  await signal();
+  await page.waitForTimeout(500);
+  expect(await shown()).toEqual(reminder);
+});

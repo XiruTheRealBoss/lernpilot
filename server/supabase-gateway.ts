@@ -9,6 +9,7 @@ import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
 import { createGradingGateway } from './grading/gateway.ts';
 import { createExamsGateway } from './exams/gateway.ts';
 import { createGuardianGateway } from './guardian-gateway.ts';
+import { createReminderGateway } from './reminders.ts';
 import { createPortalGateway } from './grading/portal-gateway.ts';
 
 function userDto(user: User): AuthUser {
@@ -66,6 +67,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   readonly exams = createExamsGateway(session => this.client(session.accessToken));
   readonly portal = createPortalGateway(session => this.client(session.accessToken));
   readonly guardian = createGuardianGateway(session => this.client(session?.accessToken));
+  readonly reminders = createReminderGateway(session => this.client(session?.accessToken));
 
   constructor(config: ServerConfig) { this.config = config; }
 

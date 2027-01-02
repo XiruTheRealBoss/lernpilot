@@ -64,7 +64,11 @@ const privacy = (): Page => ({
     ] },
     { title: t('Os seus direitos'), text: [t('Em “Minha conta” você, ou o seu responsável com você, pode ver, corrigir, baixar e apagar os dados. É preciso a senha da conta. Se você a esqueceu, peça um link novo na página de entrada.')] },
     { title: t('Se você tem menos de 18 anos'), text: [t('O seu responsável recebe um link, lê este texto e decide. Ele pode retirar a autorização quando quiser. A conta para na hora. Sem autorização, o app não recebe dados reais da escola.')] },
-    { title: t('O que fica no navegador'), text: [t('Um cookie mantém a conta aberta. O navegador também lembra o idioma que você escolheu. Não há cookies de outras empresas.')] },
+    { title: t('O que fica no navegador'), list: [
+      t('Um cookie mantém a conta aberta. O navegador também lembra o idioma que você escolheu. Não há cookies de outras empresas.'),
+      t('Só se você ligar: uma cópia das lições e provas para ler sem internet, sem notas. Ela some quando você sai da conta ou depois de 14 dias sem conexão.'),
+      t('Só se você ligar: lembretes na véspera. Guardamos o endereço do seu navegador para isso. O aviso passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, o endereço é apagado.'),
+    ] },
   ],
   other: { href: TERMS_PATH, label: t('Termos de uso') },
 });

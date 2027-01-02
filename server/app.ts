@@ -16,6 +16,8 @@ import { editGrade, gradeScope, gradingRead, newGrade, periodEdit, periodInput,
   saveGradeTarget, saveGradingProfile, subjectEdit, subjectInput } from '../src/shared/contracts/grading.ts';
 import type { GradingGateway } from './grading/gateway.ts';
 import type { ExamsGateway } from './exams/gateway.ts';
+import { answerGuardianLink, viewGuardianLink } from '../src/shared/contracts/guardian.ts';
+import type { GuardianGateway } from './guardian-gateway.ts';
 import type { PortalGateway } from './grading/portal-gateway.ts';
 import type { LyceumConnection } from './grading/lyceum-connection.ts';
 import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
@@ -31,6 +33,8 @@ const examsPath = '/api/v1/exams';
 const portalPath = '/api/v1/portal-import';
 const connectionPath = `${portalPath}/connection`;
 const accountPath = '/api/v1/account';
+const ownGuardianPath = `${accountPath}/guardian`;
+const guardianPath = '/api/v1/guardian';
 const sessionsPath = `${accountPath}/sessions`;
 
 export interface ApiOptions {
@@ -39,6 +43,7 @@ export interface ApiOptions {
   grading?: GradingGateway;
   exams?: ExamsGateway;
   portal?: PortalGateway;
+  guardian?: GuardianGateway;
   /** Local portal connection. Left out unless it was switched on for this computer. */
   lyceum?: LyceumConnection;
   frontendOrigin: string;
@@ -94,6 +99,7 @@ function requireStrong(password: string, email: string): void {
 }
 
 function routePattern(path: string): string {
+  if ([ownGuardianPath, `${guardianPath}/view`, `${guardianPath}/answer`].includes(path)) return path;
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
   if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id`;
@@ -214,7 +220,7 @@ export function createApiServer(options: ApiOptions) {
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
       const portalRequest = path === portalPath || path === connectionPath;
       const sessionsRequest = path === sessionsPath || path.startsWith(`${sessionsPath}/`);
-      const accountRequest = sessionsRequest || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
+      const accountRequest = sessionsRequest || path === ownGuardianPath || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
       if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
@@ -289,6 +295,18 @@ export function createApiServer(options: ApiOptions) {
         send(res, 200, { data: { passwordChanged: true } });
         return;
       }
+      // Whoever holds the link answers, without an account and without touching the one that may be open in this browser.
+      if (options.guardian && (path === `${guardianPath}/view` || path === `${guardianPath}/answer`) && method === 'POST') {
+        limiter.take(`${remote}:guardian`, 20);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        const body = await readJson(req);
+        if (path.endsWith('/view')) send(res, 200, { data: await options.guardian.view(viewGuardianLink.parse(body).token) });
+        else {
+          const { token, allowed, terms } = answerGuardianLink.parse(body);
+          send(res, 200, { data: await options.guardian.answer(token, allowed, terms) });
+        }
+        return;
+      }
       if (path === '/api/v1/auth/login' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
@@ -342,6 +360,19 @@ export function createApiServer(options: ApiOptions) {
       // Until then the student can only see who is signed in, take the data away, or throw it away.
       if (provider.user.mustAccept && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
         throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+      }
+      // The same while a guardian does not allow the account. The database refuses it as well.
+      if (provider.user.paused && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
+        options.lyceum?.cancel(provider.user.id);
+        throw new ApiError(403, 'GUARDIAN_REFUSED', 'O seu responsável não autoriza esta conta.');
+      }
+      if (path === ownGuardianPath && options.guardian && !url.search) {
+        if (method === 'GET') { send(res, 200, { data: await options.guardian.own(provider) }); return; }
+        if (method === 'POST') {
+          limiter.take(`guardian:${provider.user.id}`, 10);
+          send(res, 201, { data: await options.guardian.createLink(provider) });
+          return;
+        }
       }
       if (path === sessionsPath && method === 'GET' && !url.search) {
         send(res, 200, { data: { sessions: store.listAccount(provider.user.id, session!) } });

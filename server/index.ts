@@ -11,7 +11,7 @@ const gateway = new SupabaseGateway(config);
 const lyceum = process.env.LERNPILOT_LYCEUM === '1' ? createLyceumConnection() : undefined;
 const errorLog = createErrorLog(errorLogFile(config.port));
 const server = createApiServer({
-  gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, lyceum, frontendOrigin: config.frontendOrigin, port: config.port,
+  gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, guardian: gateway.guardian, lyceum, frontendOrigin: config.frontendOrigin, port: config.port,
   sessions: sessionFile(config.sessionFile, text => process.stderr.write(`${text}\n`)),
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
   onFault: errorLog.add,

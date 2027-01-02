@@ -99,3 +99,11 @@ it('stays connected when one answer is lost, and says so only until the next one
   await tick(20_000);
   expect(screen.queryByText('Não foi possível falar com o servidor local.')).not.toBeInTheDocument();
 });
+
+it('sagt, wenn die Zustimmung der Eltern fehlt', async () => {
+  const { connect } = await setup({ state: 'idle' });
+  connect.mockRejectedValue(new ApiError(403, 'GUARDIAN_REQUIRED', 'Falta a confirmação do seu responsável. Crie o link em “Minha conta”.'));
+  await submit();
+  await tick();
+  expect(screen.getByRole('alert')).toHaveTextContent('Crie o link em “Minha conta”.');
+});

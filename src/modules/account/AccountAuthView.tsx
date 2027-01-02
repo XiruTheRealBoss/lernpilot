@@ -15,21 +15,26 @@ export interface AccountAuthViewProps {
   onToggleMode: () => void;
 }
 
+/** What the account stores. A change needs a new ACCOUNT_TERMS. */
+export function TermsText({ open }: { open?: boolean }) {
+  return <details open={open} className="lp-account-terms">
+    <summary>{t('Privacidade desta conta')}</summary>
+    <ul>
+      <li>{t('O que fica guardado: e-mail, senha embaralhada, datas de entrada, matérias, notas, metas, provas e lições. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
+      <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
+      <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
+      <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
+      <li>{t('Seus direitos: em “Minha conta”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização. É preciso a senha da conta; se você esqueceu, peça a quem cuida deste computador.')}</li>
+      <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
+    </ul>
+  </details>;
+}
+
 /** What the account keeps, in full, and who allows it. A change of meaning also changes ACCOUNT_TERMS and private.account_terms(). */
 export function AccountTerms({ disabled }: { disabled: boolean }) {
   return <>
     <p>{t('Esta conta guarda neste computador o seu e-mail, o que você escrever nela e quem autorizou, com a data. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
-    <details className="lp-account-terms">
-      <summary>{t('Privacidade desta conta')}</summary>
-      <ul>
-        <li>{t('O que fica guardado: e-mail, senha embaralhada, datas de entrada, matérias, notas, metas, provas e lições. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
-        <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
-        <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
-        <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
-        <li>{t('Seus direitos: em “Minha conta”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização. É preciso a senha da conta; se você esqueceu, peça a quem cuida deste computador.')}</li>
-        <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
-      </ul>
-    </details>
+    <TermsText />
     <fieldset className="lp-account-consent" disabled={disabled}>
       <legend>{t('Quem autoriza esta conta?')}</legend>
       <label><input type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>

@@ -116,6 +116,8 @@ describe('e-mail confirmation through the Supabase SDK', () => {
     await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 403, code: 'EMAIL_NOT_CONFIRMED' });
     replies['POST /token'] = { status: 400, body: { code: 'invalid_credentials', msg: 'Invalid login credentials' } };
     await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 401, code: 'LOGIN_FAILED' });
+    replies['POST /token'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
+    await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
   });
 
   it('sends a new link, hides refusals and reports an outage', async () => {

@@ -31,7 +31,7 @@ Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verwe
 - Ein neues Konto ist erst nach dem Klick auf den Link aus der E-Mail nutzbar. Vorher antwortet die Anmeldung mit 403 EMAIL_NOT_CONFIRMED, und zwar nur bei richtigem Passwort.
 - Link und Token folgen denselben Regeln wie bei der Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`. Nicht das Öffnen der Seite, sondern erst der Button bestätigt. Die Bestätigung meldet niemanden an.
 - Registrierung und erneutes Senden verraten nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Registriert jemand eine noch unbestätigte Adresse sofort noch einmal, kann Supabase Auth mit einem Limit (429) antworten.
-- Bekannte Grenze: Registriert jemand eine fremde Adresse zuerst, gilt nach der Bestätigung dessen Passwort. Wer so eine unerwartete E-Mail bekommt, soll sie ignorieren. „Esqueci minha senha“ setzt ein eigenes Passwort und beendet alle Sitzungen. Vor echten Konten neu bewerten.
+- Bekannte Grenze: Registriert jemand eine fremde Adresse zuerst und der Besitzer danach ebenfalls, gilt nach der Bestätigung das Passwort der ersten Person. Sie kommt dann in das Konto, der Besitzer nicht. „Esqueci minha senha“ setzt ein eigenes Passwort und beendet alle Sitzungen. Nur mit erfundenen Testkonten vertretbar; vor echten Konten muss das Passwort erst nach der Bestätigung festgelegt werden.
 - Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist auch hierfür noch nicht ausgeführt.
 
 ## Passwort-Wiederherstellung

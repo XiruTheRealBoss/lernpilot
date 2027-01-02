@@ -3,14 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
     <title>Confirme seu e-mail no Lernpilot</title>
-    <style>@media (max-width:560px){.lp-card{width:100%!important}.lp-pad{padding-left:24px!important;padding-right:24px!important}}</style>
+    <style>
+      :root{color-scheme:light dark}
+      @media (max-width:560px){.lp-card{width:100%!important}.lp-pad{padding-left:24px!important;padding-right:24px!important}}
+      @media (prefers-color-scheme:dark){
+        .lp-page{background:#020a1c!important}
+        .lp-card{background:#0b1a3a!important;border-color:#2a3c66!important}
+        .lp-text{color:#eef3ff!important}
+        .lp-muted{color:#b8c4dc!important}
+        .lp-line{border-color:#2a3c66!important}
+      }
+    </style>
   </head>
   <!-- Colours follow the sign-in page. Every gradient has a flat colour behind it for mail programs without gradients. -->
-  <body style="margin:0;padding:0;background:#f4f7fc;font-family:'Public Sans',Arial,Helvetica,sans-serif;color:#04102b">
-    <div style="display:none;max-height:0;overflow:hidden">Confirme para ativar sua conta. O link vale por 1 hora.</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f7fc">
+  <body class="lp-page lp-text" style="margin:0;padding:0;background:#f4f7fc;font-family:'Public Sans',Arial,Helvetica,sans-serif;color:#04102b">
+    <div style="display:none;max-height:0;overflow:hidden">Confirme para ativar sua conta. O link vale por 1 hora.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+    <table class="lp-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f7fc">
       <tr>
         <td align="center" style="padding:32px 16px">
           <!-- Outlook does not know calc() or max-width and uses the 520 of the attribute; others fill the screen up to 520px. -->
@@ -28,16 +39,16 @@
                 <!-- After "#" the token is never sent to a web server and a mail scanner cannot use it up. -->
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td align="center" bgcolor="#ffad78" style="border-radius:12px;background:#ffad78;mso-padding-alt:16px 24px"><a href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="display:block;padding:16px 24px;border-radius:12px;color:#020a1c;font-size:16px;line-height:1.25;font-weight:bold;text-decoration:none">Confirmar e-mail</a></td>
+                    <td align="center" bgcolor="#ffad78" style="border-radius:12px;background:#ffad78;mso-padding-alt:16px 24px"><a href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="display:block;padding:16px 24px;border-radius:12px;color:#020a1c;font-size:16px;line-height:1.25;font-weight:bold;text-decoration:none">Continuar para ativar</a></td>
                   </tr>
                 </table>
-                <p style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">Na página que abrir, toque em <strong style="color:#04102b">Ativar conta</strong> para terminar. O link vale por 1 hora e só funciona uma vez.</p>
-                <p style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">O botão não funciona? Copie este link e cole no navegador:<br><a href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="color:#1948ae;text-decoration:underline;word-break:break-all">{{ .RedirectTo }}#token={{ .TokenHash }}</a></p>
-                <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid #dfe6f2;font-size:14px;line-height:1.5;color:#4a5a78"><strong style="color:#04102b">Não foi você?</strong> Ignore este e-mail. Sem a confirmação, ninguém entra nessa conta.</p>
+                <p class="lp-muted" style="margin:20px 0 0;font-size:14px;line-height:1.5;color:#4a5a78">Na página que abrir, toque em <strong class="lp-text" style="color:#04102b">Ativar conta</strong>. O link vale por 1 hora e só funciona uma vez. Venceu? Entre com sua senha e peça outro.</p>
+                <p class="lp-muted lp-line" style="margin:24px 0 0;padding-top:20px;border-top:1px solid #dfe6f2;font-size:14px;line-height:1.5;color:#4a5a78"><strong class="lp-text" style="color:#04102b">Não foi você?</strong> Ignore este e-mail. Sem a confirmação, ninguém entra nessa conta.</p>
+                <p class="lp-muted" style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#4a5a78">O botão não funciona? Copie este link e cole no navegador:<br><a class="lp-muted" href="{{ .RedirectTo }}#token={{ .TokenHash }}" style="color:#4a5a78;text-decoration:underline;word-break:break-all">{{ .RedirectTo }}#token={{ .TokenHash }}</a></p>
               </td>
             </tr>
           </table>
-          <p style="margin:20px 0 0;font-size:13px;line-height:1.55;color:#4a5a78">O Lernpilot organiza notas, provas e lições.<br>E-mail automático, não precisa responder.</p>
+          <p class="lp-muted" style="margin:20px 0 0;font-size:13px;line-height:1.55;color:#4a5a78">O Lernpilot organiza notas, provas e lições.<br>E-mail automático, não precisa responder.</p>
         </td>
       </tr>
     </table>

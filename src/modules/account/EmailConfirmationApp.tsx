@@ -20,7 +20,7 @@ function ResendConfirmation({ email: known, onRequest }: { email?: string; onReq
   }
   return <>
     {error && <FormError key={error}>{error}</FormError>}
-    {sent && <p ref={note} role="status" tabIndex={-1}>Se este e-mail ainda espera a confirmação, enviamos um novo link. Use sempre o mais recente.</p>}
+    {sent && <p ref={note} role="status" tabIndex={-1}>Se este e-mail ainda espera a confirmação, enviamos um novo link. Use sempre o mais recente. Não chegou? Espere alguns minutos e peça outro.</p>}
     <form onSubmit={(event) => void submit(event)}>
       {known === undefined && <EmailField value={email} onChange={setEmail} disabled={busy} />}
       <button type="submit" disabled={busy} className={known === undefined ? 'lp-account-cta' : 'lp-account-link'}>{busy ? 'Aguarde…' : 'Enviar novo link'}</button>

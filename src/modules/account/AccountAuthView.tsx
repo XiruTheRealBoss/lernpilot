@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { AccountFrame, EmailField, PasswordField } from './AccountFrame';
+import { AccountFrame, EmailField, FormError, PasswordField } from './AccountFrame';
 
 export interface AccountAuthViewProps {
   mode: 'login' | 'register';
@@ -19,7 +19,7 @@ export function AccountAuthView({
 }: AccountAuthViewProps) {
   return (
     <AccountFrame>
-      {error && <p role="alert" className="lp-account-error">{error}</p>}
+      {error && <FormError key={error}>{error}</FormError>}
       {loading ? <p role="status">Verificando sessão…</p> : (
         <section className="lp-account-login" aria-label="Autenticação de teste">
           <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>

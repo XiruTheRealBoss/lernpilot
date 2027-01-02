@@ -90,6 +90,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { data, error } = await this.client().auth.signInWithPassword(credentials);
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
+      if (error.status === 429) throw rateLimited(); // The password was not checked.
       // Auth checks the password first, so this answer reveals nothing to strangers.
       if (error.code === 'email_not_confirmed') throw emailNotConfirmed();
       throw new ApiError(401, 'LOGIN_FAILED', 'Não foi possível entrar. Confira o e-mail e a senha de teste.');

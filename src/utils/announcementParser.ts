@@ -119,7 +119,8 @@ export function parseDateFromText(text: string, reference: Date | null = new Dat
   // "Lista da aula do dia 3 para amanhã": the deadline is what follows "até" or "para", if that is a date.
   for (const marker of [/\bate\b/g, /\b(?:para|pra)\b(?!\s+quem\b)/g]) {
     for (const { index } of norm.matchAll(marker)) {
-      const date = dateIn(norm.slice(index).split(/\s+/, 6).join(' '), reference);
+      // "para a prova de quarta da semana que vem" is not cut before the week
+      const date = dateIn(/^\S+(?:\s+\S+){0,5}(?:\s+(?:d?[ao]\s+)?(?:proxima\s+)?semana(?:\s+que\s+vem)?\b)?/.exec(norm.slice(index))![0], reference);
       if (date) return date;
     }
   }
@@ -179,20 +180,45 @@ function dateIn(norm: string, reference: Date | null): Date | null {
 }
 
 const TEST_WORD = String.raw`(?:provas?|avaliac\w+|testes?|simulados?|exames?|p[1-4]|av[1-4]|klausur|klassenarbeit|prufung)`;
+const EVENT = String.raw`(?:aula|passeio|reuniao|saida|excursao|visita|palestra|festa|jogo|treino|monitoria|evento|feira|plantao|atividade|trabalho|entrega)s?`;
+/** Where the sentence turns to something else that can be off: "prova sexta e a aula de segunda foi cancelada". */
+const OTHER_THING = String.raw`\be\s+(?:[ao]s?\s+(?!d[aeo]s?\b)\w|${EVENT}\b)|\b(?:mas|porque|pois)\s+(?!(?:(?:infelizmente|ela|ele|ja|agora)\s+)?(?:foi|esta|sera|vai ser)\b)`;
+/** "A prova e a aula foram canceladas": one plural for both. Not after "teremos", which says that the test takes place. */
+const BOTH_OFF = String.raw`(?<!\b(?:tem|temos|tera|teremos|terao|ha|havera|ter|faremos|fazer)\s+(?:[ao]s?\s+|uma?\s+)?)\b${TEST_WORD}(?:\s+d[aeo]s?\s+[\w/-]+)*\s+e\s+(?:(?!\bsobre\b)[^,;.!?:()])*(?<!\bnao (?:foram |estao |serao )?)\b(?:cancelad|suspens)[ao]s\b`;
+/** That other thing with its own day, which is not the day of the test */
+const OTHER_OFF = new RegExp(String.raw`(?:${OTHER_THING}|(?:^|,)\s*(?:[ao]s?\s+)?${EVENT}\b)[^,;.!?:()]*\b(?:cancelad|suspens)[ao]s?\b`, 'g');
 /** Called off, unless the same text gives it another day. "Prova sobre soluções e suspensões" is still a test. */
-const TEST_OFF = new RegExp(String.raw`\bnao (?:ha|havera|tem|tera|teremos|vai ter) (?:a |mais )?${TEST_WORD}\b|\b${TEST_WORD}\b(?:(?!\bsobre\b)[^,;.!?:()])*(?:[:(]\s*)?(?<!\bnao (?:foi |esta |sera |e )?)\b(?:cancelad[ao]s?|suspens[ao]s?|abgesagt|entfallt|fallt aus)\b|\bcancelad\w* (?:a |o )?${TEST_WORD}\b`);
+const TEST_OFF = new RegExp(String.raw`\bnao (?:ha|havera|tem|tera|teremos|vai ter) (?:a |mais )?${TEST_WORD}\b|\b${TEST_WORD}\b(?:(?!\bsobre\b|${OTHER_THING})[^,;.!?:()])*(?:[:(]\s*)?(?<!\bnao (?:foi |esta |sera |e )?)\b(?:cancelad[ao]s?|suspens[ao]s?|abgesagt|entfallt|fallt aus)\b|\bcancelad\w* (?:a |o )?${TEST_WORD}\b|${BOTH_OFF}`);
 /** "foi cancelada e passou para sexta": the new day is what counts. When in doubt the test stays on the list. */
 const NEW_DAY = /\b(?:passou|passa|mudou|sera|ficou|fica|vai ser|nova prova)\s+(?:\w+\s+)?(?:para|pra|n[ao]|em|dia|amanha|segunda|terca|quarta|quinta|sexta|sabado|\d)/;
 /** Expects normalized text. Only the start is read: the time grows with the square of the length. */
 export const isCalledOff = (norm: string) => TEST_OFF.test(norm.slice(0, 5000)) && !/remarc|adiad|transferid|nova data|verschoben/.test(norm) && !NEW_DAY.test(norm);
 const MOVED = /\b(?:(?:foi|foram|esta|estao)\s+(?:\w+\s+)?)?(?<!\bnao\s+(?:foi\s+|esta\s+|sera\s+)?)(?:adiad|remarcad|transferid)[ao]s?\b(?!\s+(?:para|pra)\s+(?:[ao]\s+)?(?:sala|auditorio|ginasio|quadra|laboratorio))|\bnova\s+data\b/;
+const A_DAY = String.raw`(?:dia\s+)?(?:\d{1,2}(?:/\d|\s+de\s|\b)|(?:proxim[ao]\s+)?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)\b|amanha\b|hoje\b)`;
+const HAS_DAY = new RegExp(String.raw`\b${A_DAY}`);
+/** "do dia 12/03", "de sexta": the day something had, not the one it gets */
+const OLD_DAY = new RegExp(String.raw`\bd[aeo]\s+${A_DAY}(?:\d*(?:/\d+)?)(?:-feira)?`, 'g');
+const WENT_TO = new RegExp(String.raw`\b(?:passou|mudou|ficou)\s+(?:\w+\s+)?(?:para|pra)\s+(?:[ao]\s+)?${A_DAY}`);
+const TASK_NOUN = /\b(?:entregas?|trabalhos?|listas?|licao|licoes|tarefas?|atividades?|aulas?|passeios?|reuniao|reunioes|apresentac\w+|excurs\w+|visitas?|palestras?|festas?|jogos?)\b/;
 /** The part of a normalized text that says the day of what was put off: "a prova do dia 12 foi adiada para o dia 19". */
 const newDayIn = (norm: string) => {
   const text = norm.slice(0, 5000);
-  const moved = MOVED.exec(text);
-  // "No dia 19/03 faremos a prova adiada": without "foi" and with no day after it, the day before the word is the new one
-  if (moved && (/^(?:foi|foram|esta)/.test(moved[0]) || /\d|amanha|segunda|terca|quarta|quinta|sexta|sabado/.test(text.slice(moved.index)))) return text.slice(moved.index);
-  return TEST_OFF.test(text) ? text.slice(Math.max(0, text.search(NEW_DAY))) : text;
+  const moved = MOVED.exec(text) ?? WENT_TO.exec(text);
+  const aboutTest = text.search(ANY_TEST_WORD) >= 0;
+  const from = (index: number) => `${aboutTest ? 'prova ' : ''}${text.slice(index)}`; // still a test for whoever reads "até"
+  if (moved) {
+    const before = text.slice(0, moved.index);
+    const part = Math.max(before.lastIndexOf(','), before.lastIndexOf(';'), before.lastIndexOf('.'), before.lastIndexOf(' e '));
+    // "Prova na sexta, e a entrega do trabalho foi adiada para segunda": the test stays where it was
+    if (part > 0 && !/^(?:foram|estao)|^\w+[ao]s\b/.test(moved[0]) && TASK_NOUN.test(before.slice(part))
+      && before.slice(part).search(ANY_TEST_WORD) < 0 && before.search(ANY_TEST_WORD) >= 0) return before.slice(0, part);
+    const after = text.slice(moved.index);
+    // "No dia 19/03 teremos a prova que foi adiada": the day before the word is the new one
+    if (/\bque\s+$/.test(before) && !HAS_DAY.test(after.replace(OLD_DAY, '')) && HAS_DAY.test(before.replace(OLD_DAY, ''))) return before.replace(OLD_DAY, '');
+    // "No dia 19/03 faremos a prova adiada": the same without "foi" and with no day after it
+    if (/^(?:foi|foram|esta|passou|mudou|ficou)/.test(moved[0]) || HAS_DAY.test(after)) return from(moved.index);
+  }
+  return TEST_OFF.test(text) ? from(Math.max(0, text.search(NEW_DAY))) : text.replace(OTHER_OFF, '');
 };
 const ANY_TEST_WORD = new RegExp(String.raw`\b${TEST_WORD}\b`, 'g');
 

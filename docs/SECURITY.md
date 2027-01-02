@@ -17,13 +17,17 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 ## Identität, Sitzungen und API
 
 - Supabase übernimmt Passwortprüfung, keine eigene Passwortkryptografie. Account-Oberfläche erlaubt nur fiktive .test-Adressen.
-- Tokens bleiben im begrenzten Server-Arbeitsspeicher. Browser erhält eine undurchsichtige HttpOnly-/SameSiteStrict-Kennung, keine JWTs im Browserstorage.
-- Rotation bei Login, maximal acht Stunden, 30 Minuten Inaktivität, serialisierter Refresh. Serverneustart beendet lokale Sitzungen.
+- Lesbare Tokens gibt es nur im begrenzten Server-Arbeitsspeicher. Browser erhält eine undurchsichtige HttpOnly-/SameSiteStrict-Kennung, keine JWTs im Browserstorage.
+- Rotation bei Login, maximal acht Stunden, 30 Minuten Inaktivität, serialisierter Refresh.
+- Ein Serverneustart meldet niemanden ab. Angemeldete Sitzungen stehen dafür in `~/.lernpilot/sessions-PORT.json` (Ort änderbar mit `LERNPILOT_SESSION_FILE`), außerhalb des Projekts, weil der Entwicklungsserver Projektdateien ausliefert. Tokens, E-Mail und CSRF-Code sind mit AES-256-GCM verschlüsselt. Der Schlüssel entsteht aus dem Cookie, das nur der Browser hat: Mit der Datei allein kann niemand Tokens lesen oder sich anmelden. Offen stehen nur Hashes von Cookie und Konto, Browserart, System und Zeiten.
+- Beide Zeitgrenzen gelten über den Neustart hinweg. Die letzte Nutzung wird höchstens jede Minute gespeichert, eine Sitzung endet nach einem Absturz also bis zu eine Minute früher, nie später. Abgelaufene Einträge löscht der laufende Server jede Minute, sonst der nächste Start. Ist die Datei beschädigt oder nicht schreibbar, müssen sich alle neu anmelden; eine veraltete Datei wird gelöscht, damit keine beendete Sitzung zurückkommt.
+- Wird ein Gerät abgemeldet, das sich seit dem Neustart nicht gemeldet hat, kann der Server Supabase nicht benachrichtigen. Die Tokens dieser Sitzung sind dann mit dem Eintrag vernichtet, nur ihr Datensatz bleibt bei Supabase bis zu dessen Ablauf.
 - „Minha conta“ zeigt, wo das Konto offen ist, und meldet andere Geräte einzeln oder alle ab. Gespeichert werden nur Browserart, System und Zeiten, und nur solange die Sitzung lebt: keine vollständige Browserkennung, keine IP, kein Ort. Die Kennung in der Liste ist nicht das Cookie. Ohne erneute Passwortabfrage, weil Abmelden das Konto schützt.
 - Origin/Host/CSRF und erwartete Nutzer-ID binden Aktionen an geprüfte Identität. Ein Nutzer-ID-Header allein gewährt keine Rechte.
 - Normale DB-Zugriffe verwenden öffentlichen Schlüssel und geprüften Nutzer-JWT. Kein Service-Schlüssel im Server-Referenzablauf oder Frontend.
 - Strikte Zod-Eingaben, Owner vom Server, Bodylimit 20 KiB, maximal 100 Aufgaben je Liste, Feld-/Zeitlimits und lokaler Rate-Limiter.
 - Logs enthalten Request-ID, grobes Routenmuster, Status/Dauer; keine Bodies, E-Mails, Noten, IPs, Cookies oder Tokens.
+- Serverfehler (5xx) und abgestürzte Konto-Seiten stehen zusätzlich in `.lernpilot/errors-PORT.jsonl` im Benutzerordner (Ort änderbar mit `LERNPILOT_ERROR_LOG`), 14 Tage und höchstens 1 MB. Erfasst werden nur Zeit, Bereich, Fehlerart und Stelle im Code. Die Fehlermeldung selbst fehlt absichtlich, weil dort Eingaben, Noten oder Adressen stehen können. Seiten melden ohne Cookie und ohne Kontobezug an `POST /api/v1/crashes`; der Server nimmt nur diese festen Felder an, höchstens zehn Meldungen pro Minute. Die Offline-Demo meldet nichts.
 
 Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verweigerung und Logout wurden im ersten API-Lauf mit acht Untertests geprüft. Der vollständige reale Lauf mit 26 gezählten Tests ist erfolgreich beendet.
 
@@ -63,7 +67,7 @@ Server und UI entfernen lokale geschützte Sitzung/Daten vor dem Upstream-Widerr
 
 ## Vor Produktion und echten Daten offen
 
-Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, dauerhafter/mehrinstanzfähiger Sessionstore, verteilte Limits, Backup/Restore und Vorfallprozess separat entwerfen und prüfen. Die veröffentlichte Seite erlaubt keine Inline-Skripte und kein Einbetten in andere Seiten (`index.html`, `vercel.json`); nur der Entwicklungsserver lockert das (`vite.config.ts`). Inline-Styles bleiben für Motion erlaubt. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
+Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, mehrinstanzfähiger Sessionstore, verteilte Limits, verschlüsselte Sicherungen an einem zweiten Ort und Vorfallprozess separat entwerfen und prüfen. Die veröffentlichte Seite erlaubt keine Inline-Skripte und kein Einbetten in andere Seiten (`index.html`, `vercel.json`); nur der Entwicklungsserver lockert das (`vite.config.ts`). Inline-Styles bleiben für Motion erlaubt. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
 
 Vor echten Schülerdaten: Verantwortliche/Kontakt, Zwecke/Datenflüsse, Anbieter/Regionen, Rechte, Aufbewahrung/Löschung einschließlich Backups und Betroffenenrechte festlegen und testen. LGPD-/Minderjährigenschutz mit geeigneten Erwachsenen und Datenschutzfachleuten klären. ANPD betont das im Einzelfall vorrangige Kindeswohl; keine pauschale Rechtskonformität. [ANPD](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
 

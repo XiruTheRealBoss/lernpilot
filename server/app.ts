@@ -16,6 +16,8 @@ import type { GradingGateway } from './grading/gateway.ts';
 import type { ExamsGateway } from './exams/gateway.ts';
 import { answerGuardianLink, viewGuardianLink } from '../src/shared/contracts/guardian.ts';
 import type { GuardianGateway } from './guardian-gateway.ts';
+import { dropReminder, saveReminder } from '../src/shared/contracts/reminders.ts';
+import type { PushKey, ReminderGateway } from './reminders.ts';
 import type { PortalGateway } from './grading/portal-gateway.ts';
 import type { LyceumConnection } from './grading/lyceum-connection.ts';
 import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
@@ -30,6 +32,7 @@ const portalPath = '/api/v1/portal-import';
 const connectionPath = `${portalPath}/connection`;
 const accountPath = '/api/v1/account';
 const ownGuardianPath = `${accountPath}/guardian`;
+const remindersPath = `${accountPath}/reminders`;
 const guardianPath = '/api/v1/guardian';
 const sessionsPath = `${accountPath}/sessions`;
 
@@ -40,6 +43,8 @@ export interface ApiOptions {
   exams?: ExamsGateway;
   portal?: PortalGateway;
   guardian?: GuardianGateway;
+  /** Left out unless the server has a key for the push services. */
+  reminders?: { gateway: ReminderGateway; key: PushKey };
   /** Local portal connection. Left out unless it was switched on for this computer. */
   lyceum?: LyceumConnection;
   frontendOrigin: string;
@@ -91,7 +96,7 @@ function requireStrong(password: string, email: string): void {
 }
 
 function routePattern(path: string): string {
-  if ([ownGuardianPath, `${guardianPath}/view`, `${guardianPath}/answer`].includes(path)) return path;
+  if ([remindersPath, ownGuardianPath, `${guardianPath}/view`, `${guardianPath}/answer`].includes(path)) return path;
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
   if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id`;
@@ -199,7 +204,7 @@ export function createApiServer(options: ApiOptions) {
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
       const portalRequest = path === portalPath || path === connectionPath;
       const sessionsRequest = path === sessionsPath || path.startsWith(`${sessionsPath}/`);
-      const accountRequest = sessionsRequest || path === ownGuardianPath || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
+      const accountRequest = sessionsRequest || path === ownGuardianPath || path === remindersPath || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
       if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
@@ -344,6 +349,22 @@ export function createApiServer(options: ApiOptions) {
       if (provider.user.paused && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
         options.lyceum?.cancel(provider.user.id);
         throw new ApiError(403, 'GUARDIAN_REFUSED', 'O seu responsável não autoriza esta conta.');
+      }
+      if (path === remindersPath && !url.search) {
+        if (method === 'GET') { send(res, 200, { data: { publicKey: options.reminders?.key.publicKey ?? null } }); return; }
+        if (options.reminders && method === 'DELETE') {
+          await options.reminders.gateway.drop(provider, dropReminder.parse(await readJson(req)).endpoint);
+          send(res, 200, { data: { deleted: true } });
+          return;
+        }
+        if (options.reminders && method === 'POST') {
+          if (provider.user.mustAccept) throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+          if (provider.user.paused) throw new ApiError(403, 'GUARDIAN_REFUSED', 'O seu responsável não autoriza esta conta.');
+          const { endpoint, timezone } = saveReminder.parse(await readJson(req));
+          await options.reminders.gateway.save(provider, endpoint, timezone, options.reminders.key.readerHash);
+          send(res, 201, { data: { saved: true } });
+          return;
+        }
       }
       if (path === ownGuardianPath && options.guardian && !url.search) {
         if (method === 'GET') { send(res, 200, { data: await options.guardian.own(provider) }); return; }

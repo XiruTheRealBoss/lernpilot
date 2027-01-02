@@ -24,7 +24,7 @@ export function strongPassword(password: string, email: string): boolean {
 }
 
 /** Version and first day of the terms of use, the privacy page and what the sign-up form says. Changes together with those texts. */
-export const ACCOUNT_TERMS = '2027-01-03';
+export const ACCOUNT_TERMS = '2027-01-04';
 export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });
 /** The password follows behind the link in the e-mail. */
 export const registerSchema = forgotPasswordSchema.extend({ consent: accountConsent });

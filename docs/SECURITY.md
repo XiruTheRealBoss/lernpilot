@@ -27,6 +27,7 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 - Normale DB-Zugriffe verwenden öffentlichen Schlüssel und geprüften Nutzer-JWT. Kein Service-Schlüssel im Server-Referenzablauf oder Frontend.
 - Strikte Zod-Eingaben, Owner vom Server, Bodylimit 20 KiB, maximal 100 Aufgaben je Liste, Feld-/Zeitlimits und lokaler Rate-Limiter.
 - Logs enthalten Request-ID, grobes Routenmuster, Status/Dauer; keine Bodies, E-Mails, Noten, IPs, Cookies oder Tokens.
+- Serverfehler (5xx) und abgestürzte Konto-Seiten stehen zusätzlich in `.lernpilot/errors-PORT.jsonl` im Benutzerordner (Ort änderbar mit `LERNPILOT_ERROR_LOG`), 14 Tage und höchstens 1 MB. Erfasst werden nur Zeit, Bereich, Fehlerart und Stelle im Code. Die Fehlermeldung selbst fehlt absichtlich, weil dort Eingaben, Noten oder Adressen stehen können. Seiten melden ohne Cookie und ohne Kontobezug an `POST /api/v1/crashes`; der Server nimmt nur diese festen Felder an, höchstens zehn Meldungen pro Minute. Die Offline-Demo meldet nichts.
 
 Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verweigerung und Logout wurden im ersten API-Lauf mit acht Untertests geprüft. Der vollständige reale Lauf mit 26 gezählten Tests ist erfolgreich beendet.
 

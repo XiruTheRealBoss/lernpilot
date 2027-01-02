@@ -25,6 +25,7 @@
     "build": "npm run typecheck && vite build",
     "build:dev": "npm run typecheck && vite build --mode development",
     "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "errors": "node --env-file-if-exists=.env.local scripts/show-errors.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build:dev && npm run build"
   },
   "dependencies": {

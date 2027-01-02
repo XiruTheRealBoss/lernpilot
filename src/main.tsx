@@ -14,6 +14,9 @@ const recoveryMode = path === '/forgot-password' || path === '/reset-password';
 const confirmationMode = path === '/confirm-email';
 const demoMode = path === '/demo' || Object.values(demoPaths).includes(path)
   || new URLSearchParams(window.location.search).has('demo');
+// The demo reports nothing: it makes no requests at all.
+const crashes = accountMode || recoveryMode || confirmationMode
+  ? import('./infrastructure/crashReport').then(reports => { reports.watchCrashes(); return reports; }, () => undefined) : undefined;
 const Entry = accountMode
   ? lazy(() => import('./modules/account/LocalAccountApp'))
   : recoveryMode ? lazy(() => import('./modules/account/PasswordRecoveryApp'))
@@ -37,5 +40,5 @@ const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 
   </div>
 </main>;
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><SceneBoundary fallback={broken}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
+  <StrictMode><SceneBoundary fallback={broken} onError={error => void crashes?.then(reports => reports?.reportCrash('render', error))}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
 );

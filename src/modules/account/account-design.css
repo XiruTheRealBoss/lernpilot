@@ -251,7 +251,6 @@
 }
 
 .lp-account-login p > a {
-  display: inline-block;
   padding-block: .375rem;
 }
 
@@ -307,7 +306,7 @@
   border-radius: .5rem;
 }
 
-.lp-account :is(a, button, input):focus-visible {
+.lp-account :is(a, button, input, h2, p):focus-visible {
   outline: 2px solid #ffb27a;
   outline-offset: 3px;
 }

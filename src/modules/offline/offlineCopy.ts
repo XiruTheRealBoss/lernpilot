@@ -19,9 +19,11 @@ const change = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('lesson'), id: z.string().uuid(), at: instant, title: text, dueAt: instant.nullable(), tried: z.literal(true).optional() }),
   z.object({ kind: z.literal('exam'), id: z.string().uuid(), at: instant, title: text, scheduledOn: z.iso.date(), tried: z.literal(true).optional() }),
 ]);
+/** The server gives no more lessons than this. One just created would be one too many, and the whole copy unreadable. */
+const MAX_TASKS = 100;
 const copySchema = z.object({
   owner: z.string().uuid(), confirmedAt: instant,
-  tasks: z.array(lesson).max(100).nullable(), exams: z.array(examDay).max(500).nullable(), changes: z.array(change).max(200),
+  tasks: z.array(lesson).max(MAX_TASKS).nullable(), exams: z.array(examDay).max(500).nullable(), changes: z.array(change).max(200),
 });
 export type OfflineCopy = z.infer<typeof copySchema>;
 export type OfflineChange = z.infer<typeof change>;
@@ -57,7 +59,7 @@ export function closeCopy() {
 
 export function keepTasks(owner: string, tasks: AccountTask[]) {
   const copy = ownCopy(owner);
-  if (copy) write({ ...copy, confirmedAt: new Date().toISOString(), tasks: tasks.map(({ id, title, dueAt, completedAt }) => ({ id, title, dueAt, completedAt })) });
+  if (copy) write({ ...copy, confirmedAt: new Date().toISOString(), tasks: tasks.slice(0, MAX_TASKS).map(({ id, title, dueAt, completedAt }) => ({ id, title, dueAt, completedAt })) });
 }
 
 export function keepExams(owner: string, exams: AccountExam[], subjects: { id: string; name: string }[]) {

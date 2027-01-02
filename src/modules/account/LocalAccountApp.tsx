@@ -411,7 +411,7 @@ export default function LocalAccountApp({
     <DesignShell active="" sections={[]} exit={leaveAccountArea} mode="account"><div className="mx-auto max-w-xl space-y-4">
       <section aria-label={t('Conta parada')} className="lp-protected-card space-y-4">
         <h1 className="text-xl font-semibold">{t('Conta parada')}</h1>
-        <p>{t('O seu responsável não autoriza esta conta. Nada foi apagado. Fale com ele: se ele autorizar de novo, tudo volta.')}</p>
+        <p>{t('O seu responsável não autoriza esta conta. Fale com ele: se ele autorizar de novo nos próximos dias, tudo volta.')}</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
         <div className="flex flex-wrap gap-3">
           <button className={primary} disabled={busy} onClick={() => receiveSignal('changed')}>{t('Tentar novamente')}</button>

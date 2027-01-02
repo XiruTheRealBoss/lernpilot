@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { ACCOUNT_TERMS } from './core.ts';
 
 const state = z.enum(['none', 'allowed', 'outdated', 'refused']);
+/** After a refusal the account waits this long for another answer, then private.forget_expired() deletes it. */
+export const REFUSED_DAYS = 30;
 const moment = z.iso.datetime({ offset: true }).nullable();
 /** Both pages show this: which answer counts now, and since when. */
 export type GuardianState = z.infer<typeof state>;

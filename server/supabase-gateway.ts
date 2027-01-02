@@ -137,6 +137,11 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (error) databaseError(error);
   }
 
+  async forgetExpired(): Promise<void> {
+    const { error } = await this.client().rpc('forget_expired_data');
+    if (error) throw unavailable();
+  }
+
   async exportAccount(session: ProviderSession): Promise<Record<string, unknown>> {
     const { data, error } = await this.client(session.accessToken).rpc('export_own_data');
     if (error) databaseError(error);

@@ -3,7 +3,7 @@ import type { GuardianLink, OwnGuardian } from '../../shared/contracts/guardian'
 import { locale, t } from '../../i18n';
 import { field, quiet, secondary } from '../grades/GradeCenterForms';
 import { accountClient, failureText } from './client';
-import { answerTime } from './answerTime';
+import { answerTime, deletionDay } from './answerTime';
 
 const onlyHere = ['127.0.0.1', 'localhost'];
 
@@ -50,7 +50,7 @@ export function GuardianCard({ owner, onError }: { owner: string; onError: (fail
       <button type="button" className={quiet} onClick={() => { setFailed(false); setAttempt(count => count + 1); }}>{t('Tentar novamente')}</button></div>
       : !guardian ? <p role="status">{t('Carregando…')}</p> : <>
         <p>{guardian.state === 'allowed' ? t('O seu responsável autorizou em {date}.', { date: answered })
-          : guardian.state === 'refused' ? t('O seu responsável não autoriza esta conta desde {date}.', { date: answered })
+          : guardian.state === 'refused' ? t('O seu responsável não autoriza esta conta desde {date}. Se nada mudar, ela e tudo o que guarda são apagados em {end}.', { date: answered, end: guardian.answeredAt ? deletionDay(guardian.answeredAt) : '' })
             : guardian.state === 'outdated' ? t('O texto mudou. O seu responsável precisa autorizar de novo.')
               : t('O seu responsável ainda não confirmou. Até lá, use só dados inventados: o Lyceum fica fechado.')}</p>
         {link ? <div className="space-y-2">

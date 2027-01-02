@@ -16,7 +16,11 @@ const server = createApiServer({
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
   onFault: errorLog.add,
 });
+// The database does this by itself where it can (pg_cron). Here it also happens at the start and once a day.
+const forgetExpired = () => void gateway.forgetExpired().catch(() => process.stderr.write('Abgelaufene Daten konnten nicht gelöscht werden. Nächster Versuch in 24 Stunden.\n'));
+setInterval(forgetExpired, 86_400_000).unref();
 server.listen(config.port, '127.0.0.1', () => {
+  forgetExpired();
   errorLog.prune();
   process.stdout.write(`Lokale LernPilot-Test-API: http://127.0.0.1:${config.port}\n`);
 });

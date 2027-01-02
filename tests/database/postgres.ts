@@ -35,9 +35,10 @@ export function startPostgres() {
   sql(`
     create role anon; create role authenticated; create role service_role bypassrls; create role postgres; create role supabase_auth_admin;
     create schema auth; grant usage on schema auth to anon, authenticated, service_role;
-    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, created_at timestamptz default now());
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, created_at timestamptz default now(),
+      email_confirmed_at timestamptz, confirmation_sent_at timestamptz, last_sign_in_at timestamptz);
     create table auth.sessions (id uuid primary key, user_id uuid references auth.users on delete cascade, not_after timestamptz, created_at timestamptz default now());
-    create table auth.audit_log_entries (id uuid primary key, payload json);
+    create table auth.audit_log_entries (id uuid primary key default gen_random_uuid(), payload json, created_at timestamptz default now());
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;`);
   const migrations = new URL('../../supabase/migrations/', import.meta.url);
@@ -46,7 +47,7 @@ export function startPostgres() {
     sql, as, attempt,
     /** A confirmed account with an open sign-in; the session has the id of the account. */
     addAccount(id: string, email: string, allowedBy: 'guardian' | 'adult', terms: string) {
-      sql(`insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${email}', '${JSON.stringify({ allowed_by: allowedBy, terms_version: terms })}');
+      sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('${id}', '${email}', '${JSON.stringify({ allowed_by: allowedBy, terms_version: terms })}', now());
         insert into auth.sessions (id, user_id) values ('${id}', '${id}');`);
     },
     stop() { run('pg_ctl', ['-D', data, '-m', 'immediate', 'stop']); rmSync(home, { recursive: true, force: true }); },

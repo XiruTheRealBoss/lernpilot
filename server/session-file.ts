@@ -16,7 +16,7 @@ const savedFile = z.strictObject({ version: z.literal(1), sessions: z.array(save
 const sealedContent = z.strictObject({
   csrfToken: z.string().min(1),
   provider: z.strictObject({ accessToken: z.string(), refreshToken: z.string(), expiresAt: z.number(),
-    user: z.strictObject({ id: z.string(), email: z.string(), mustAccept: z.literal(true).optional(), paused: z.literal(true).optional() }) }),
+    user: z.strictObject({ id: z.string(), email: z.string(), mustAccept: z.literal(true).optional() }) }),
 });
 export type SealedContent = z.infer<typeof sealedContent>;
 

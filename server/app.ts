@@ -157,7 +157,7 @@ export function createApiServer(options: ApiOptions) {
         // The account may have been deleted, or its password changed, while the provider was answering.
         if (user.id !== previous.user.id || !store.isActive(session)) throw unauthenticated();
         // Saved when the account itself changed; otherwise with the next use.
-        const changed = session.provider?.user.mustAccept !== user.mustAccept || session.provider?.user.paused !== user.paused || session.provider?.user.email !== user.email;
+        const changed = session.provider?.user.mustAccept !== user.mustAccept || session.provider?.user.email !== user.email;
         session.provider = { ...provider, user };
         if (changed) store.save();
         if (activity) store.touch(session);

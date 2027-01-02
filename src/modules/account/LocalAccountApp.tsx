@@ -5,6 +5,8 @@ import { AccountData } from './AccountData';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { AccountSessions } from './AccountSessions';
 import { OfflineCard } from '../offline/OfflineCard';
+import { ReminderCard } from '../offline/ReminderCard';
+import { remindOnly, stopReminders } from '../offline/reminders';
 import { OfflinePage } from '../offline/OfflinePage';
 import { closeCopy, forgetCopy, keepTasks, readCopy, refreshCopy, sendChanges, unreachable } from '../offline/offlineCopy';
 import { GuardianCard } from './GuardianCard';
@@ -128,6 +130,7 @@ export default function LocalAccountApp({
   }, [clearAccount, showOffline]);
   /** First of all when the server says who is here: send what was changed without internet. */
   const arrive = useCallback(async (current: AccountUser) => {
+    void remindOnly(current.id).catch(() => undefined);
     if (current.mustAccept || current.paused) { closeCopy(); return; }
     const { sent, refused } = await sendChanges(current.id);
     setNotice([sent === 1 ? t('1 mudança feita sem internet foi enviada.') : sent > 1 ? t('{n} mudanças feitas sem internet foram enviadas.', { n: sent }) : '',
@@ -401,6 +404,7 @@ export default function LocalAccountApp({
   function logout(known?: string) {
     const expectedUserId = known ?? identity.current?.id ?? offlineRef.current ?? leaving;
     forgetCopy(); showOffline(); setNotice('');
+    const quiet = stopReminders(expectedUserId).catch(() => undefined);
     clearAccount(); signalPrevious.current = null;
     if (expectedUserId === undefined) return;
     markLeaving(true);
@@ -413,6 +417,7 @@ export default function LocalAccountApp({
     };
     void action(async () => {
       try {
+        await quiet; // it needs the session that ends now
         // After a reload only the server knows whose session is left.
         await accountClient.logout(expectedUserId || (await accountClient.me()).id);
       } catch (failure) {
@@ -449,7 +454,7 @@ export default function LocalAccountApp({
   );
   const ownData = (shown: AccountUser) => <AccountData owner={shown.id} onError={pageError} onEnded={(message) => {
     if (identity.current !== shown) return;
-    markOpen(false); forgetCopy();
+    markOpen(false); forgetCopy(); void stopReminders().catch(() => undefined);
     clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
     setError(message);
   }} />;
@@ -500,6 +505,7 @@ export default function LocalAccountApp({
           <GuardianCard key={`guardian-${user.id}`} owner={user.id} onError={pageError} />
           <AccountSessions key={user.id} owner={user.id} onError={pageError} />
           <OfflineCard key={`offline-${user.id}`} owner={user.id} onError={pageError} />
+          <ReminderCard key={`reminders-${user.id}`} owner={user.id} onError={pageError} />
           {ownData(user)}
         </div>
       </DesignShell>

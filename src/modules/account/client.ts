@@ -7,6 +7,7 @@ import { portalConnection, portalImportResult, portalPreview, type ConfirmPortal
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
 import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
+import { reminderKey } from '../../shared/contracts/reminders';
 import { t } from '../../i18n';
 import { guardianLink, guardianView, ownGuardian } from '../../shared/contracts/guardian';
 
@@ -103,6 +104,10 @@ export const accountClient = {
   async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
   /** Signs out one other device, or all of them. */
   endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },
+  /** null where the server cannot remind anybody. */
+  async reminderKey(expectedUserId: string) { return (await request('/account/reminders', reminderKey, 'GET', undefined, expectedUserId)).publicKey; },
+  async saveReminder(endpoint: string, timezone: string, expectedUserId: string) { await request('/account/reminders', z.object({ saved: z.literal(true) }), 'POST', { endpoint, timezone }, expectedUserId); },
+  async dropReminder(endpoint: string, expectedUserId: string) { await request('/account/reminders', z.object({ deleted: z.literal(true) }), 'DELETE', { endpoint }, expectedUserId); },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
   async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },

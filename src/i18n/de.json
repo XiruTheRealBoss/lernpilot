@@ -995,5 +995,15 @@
   "Este texto é um rascunho da equipe. Antes de dados reais, um adulto responsável e um especialista em proteção de dados precisam revisá-lo.": "Dieser Text ist ein Entwurf des Teams. Vor echten Daten müssen ihn eine verantwortliche erwachsene Person und eine Fachperson für Datenschutz prüfen.",
   "Outras páginas": "Weitere Seiten",
   "Com a sua resposta, você aceita estes textos: {terms} e {privacy}.": "Mit deiner Antwort akzeptierst du diese Texte: {terms} und {privacy}.",
-  "Sou mãe, pai ou responsável legal por este aluno e li os textos acima.": "Ich bin für diese Person erziehungsberechtigt und habe die Texte oben gelesen."
+  "Sou mãe, pai ou responsável legal por este aluno e li os textos acima.": "Ich bin für diese Person erziehungsberechtigt und habe die Texte oben gelesen.",
+  "Só se você ligar: uma cópia das lições e provas para ler sem internet, sem notas. Ela some quando você sai da conta ou depois de 14 dias sem conexão.": "Nur wenn du es einschaltest: eine Kopie deiner Aufgaben und Prüfungen zum Lesen ohne Internet, ohne Noten. Sie verschwindet beim Abmelden oder nach 14 Tagen ohne Verbindung.",
+  "Só se você ligar: lembretes na véspera. Guardamos o endereço do seu navegador para isso. O aviso passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, o endereço é apagado.": "Nur wenn du es einschaltest: Erinnerungen am Vorabend. Dafür speichern wir die Adresse deines Browsers. Die Nachricht läuft über den Dienst des Browser-Herstellers, zum Beispiel Google oder Apple, der nur ein leeres Signal bekommt. Beim Abmelden wird die Adresse gelöscht.",
+  "Você tem algo marcado para amanhã. Abra o Lernpilot para ver.": "Für morgen steht etwas an. Öffne Lernpilot, um es zu sehen.",
+  "Este aparelho não lembra mais.": "Dieses Gerät erinnert dich nicht mehr.",
+  "Pronto. Este aparelho lembra você na véspera.": "Fertig. Dieses Gerät erinnert dich am Vorabend.",
+  "O navegador não permite avisos. Mude isso nas configurações do navegador e tente de novo.": "Der Browser erlaubt keine Mitteilungen. Ändere das in den Browser-Einstellungen und versuche es noch einmal.",
+  "Recarregue a página e tente de novo.": "Lade die Seite neu und versuche es noch einmal.",
+  "Lembretes": "Erinnerungen",
+  "Lembrar neste aparelho, na véspera às 18h": "Auf diesem Gerät erinnern, am Vorabend um 18 Uhr",
+  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "Die Nachricht sagt nur, dass für morgen etwas ansteht: nie Noten, Titel oder Fächer. Sie läuft über den Dienst des Browser-Herstellers, zum Beispiel Google oder Apple, der nur ein leeres Signal bekommt. Beim Abmelden hören die Erinnerungen auf."
 }

@@ -995,5 +995,15 @@
   "Este texto é um rascunho da equipe. Antes de dados reais, um adulto responsável e um especialista em proteção de dados precisam revisá-lo.": "This text is a draft by the team. Before real data is used, a responsible adult and a data protection specialist have to review it.",
   "Outras páginas": "Other pages",
   "Com a sua resposta, você aceita estes textos: {terms} e {privacy}.": "With your answer you accept these texts: {terms} and {privacy}.",
-  "Sou mãe, pai ou responsável legal por este aluno e li os textos acima.": "I am the mother, father or legal guardian of this student and have read the texts above."
+  "Sou mãe, pai ou responsável legal por este aluno e li os textos acima.": "I am the mother, father or legal guardian of this student and have read the texts above.",
+  "Só se você ligar: uma cópia das lições e provas para ler sem internet, sem notas. Ela some quando você sai da conta ou depois de 14 dias sem conexão.": "Only if you turn it on: a copy of homework and tests to read without internet, without grades. It goes away when you sign out or after 14 days without a connection.",
+  "Só se você ligar: lembretes na véspera. Guardamos o endereço do seu navegador para isso. O aviso passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, o endereço é apagado.": "Only if you turn it on: reminders the evening before. For that we keep the address of your browser. The message goes through the service of the browser's maker, for example Google or Apple, which receives only an empty signal. When you sign out, the address is deleted.",
+  "Você tem algo marcado para amanhã. Abra o Lernpilot para ver.": "You have something planned for tomorrow. Open Lernpilot to see it.",
+  "Este aparelho não lembra mais.": "This device no longer reminds you.",
+  "Pronto. Este aparelho lembra você na véspera.": "Done. This device reminds you the evening before.",
+  "O navegador não permite avisos. Mude isso nas configurações do navegador e tente de novo.": "The browser does not allow notifications. Change this in the browser settings and try again.",
+  "Recarregue a página e tente de novo.": "Reload the page and try again.",
+  "Lembretes": "Reminders",
+  "Lembrar neste aparelho, na véspera às 18h": "Remind me on this device, the evening before at 6 pm",
+  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "The message says only that something is planned for tomorrow: never grades, titles or subjects. It goes through the service of the browser's maker, for example Google or Apple, which receives only an empty signal. When you sign out, the messages stop."
 }

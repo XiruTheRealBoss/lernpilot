@@ -31,3 +31,17 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') event.respondWith(page(request));
   else if (FILES.includes(url.pathname)) event.respondWith(caches.match(url.pathname).then(kept => kept ?? fetch(request)));
 });
+
+// The signal is empty. The text was left here when the student asked for reminders (reminders.ts) and never names a lesson or a grade.
+self.addEventListener('push', event => {
+  event.waitUntil(caches.match('/lembrete.json').then(kept => kept?.json()).catch(() => undefined).then(text => text
+    && self.registration.showNotification('Lernpilot', { body: String(text.body), tag: 'lembrete', icon: '/icons/192.png' })));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then(windows => {
+    const open = windows.find(client => new URL(client.url).pathname.startsWith('/account'));
+    return open ? open.focus() : self.clients.openWindow('/account');
+  }));
+});

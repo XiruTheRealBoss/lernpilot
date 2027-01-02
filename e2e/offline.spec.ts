@@ -76,3 +76,23 @@ test('the app can be installed', async ({ page, request }) => {
   expect(manifest).toMatchObject({ start_url: '/account', display: 'standalone' });
   for (const icon of manifest.icons) expect((await request.get(icon.src)).headers()['content-type']).toBe('image/png');
 });
+
+test('an empty signal shows only that something is due, and nothing without the consent of this device', async ({ context, page, baseURL }) => {
+  await context.grantPermissions(['notifications']);
+  await page.goto('/demo');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const cdp = await context.newCDPSession(page);
+  const registration = new Promise<string>(resolve => cdp.on('ServiceWorker.workerRegistrationUpdated', event => { if (event.registrations[0]) resolve(event.registrations[0].registrationId); }));
+  await cdp.send('ServiceWorker.enable');
+  const registrationId = await registration;
+  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title, body }) => ({ title, body })));
+  const signal = () => cdp.send('ServiceWorker.deliverPushMessage', { origin: baseURL!, registrationId, data: '' });
+  await page.evaluate(async () => { await (await caches.open('lernpilot-lembretes')).put('/lembrete.json', new Response('{"body":"Você tem algo marcado para amanhã."}')); });
+  await signal();
+  await expect.poll(shown).toEqual([{ title: 'Lernpilot', body: 'Você tem algo marcado para amanhã.' }]);
+  await page.evaluate(async () => { for (const note of await (await navigator.serviceWorker.ready).getNotifications()) note.close(); await caches.delete('lernpilot-lembretes'); });
+  await expect.poll(shown).toEqual([]);
+  await signal();
+  await page.waitForTimeout(500);
+  expect((await shown()).filter(note => note.title === 'Lernpilot')).toEqual([]);
+});

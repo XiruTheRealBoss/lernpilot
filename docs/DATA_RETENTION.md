@@ -13,6 +13,8 @@ Stand: 2. Januar 2027. Die Fristen stehen auch im Text, dem jedes Konto zustimmt
 | Gelesene, nicht übernommene Lyceum-Daten | 7 Tage | `private.forget_old_readings()` |
 | Anmeldeprotokoll von Supabase Auth | 90 Tage, bei Kontolöschung sofort | `private.forget_expired()` |
 | Anmeldung im Server (nur im Arbeitsspeicher) | 10 oder 30 Minuten ohne Nutzung | `server/sessions.ts` |
+| Kopie für offline auf dem eigenen Gerät | bis zum Abmelden, höchstens 14 Tage ohne Server | `src/modules/offline/offlineCopy.ts` |
+| Adresse eines Browsers für Erinnerungen | bis zum Ausschalten, Abmelden oder Löschen des Kontos | `push_subscriptions` |
 | Demo ohne Konto | bleibt im Browser, bis die Person sie löscht | `src/infrastructure/profileStorage.ts` |
 
 Eine fehlende Antwort der Eltern löscht nichts: Das Konto darf dann nur erfundene Daten enthalten.

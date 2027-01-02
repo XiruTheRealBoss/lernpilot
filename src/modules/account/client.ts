@@ -8,6 +8,7 @@ import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '
 import type { AccountConsent } from '../../shared/contracts/core';
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
 import { t } from '../../i18n';
+import { feedbackReceived, type FeedbackInput } from '../../shared/contracts/feedback';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -46,6 +47,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
           code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :
           code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
           code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
+          code.success && code.data.error.code === 'FEEDBACK_FULL' ? t('A caixa de mensagens está cheia. Tente outro dia.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
@@ -95,6 +97,7 @@ export const accountClient = {
   async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
   /** Signs out one other device, or all of them. */
   endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },
+  async feedback(input: FeedbackInput, expectedUserId: string) { await request('/feedback', feedbackReceived, 'POST', input, expectedUserId); },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
   async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },

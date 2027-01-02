@@ -880,5 +880,21 @@
   "Os outros aparelhos foram desconectados.": "Die anderen Geräte wurden abgemeldet.",
   "Para sair deste aparelho, use “Sair”.": "Um dich auf diesem Gerät abzumelden, nimm „Verlassen“.",
   "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "An einem Schulcomputer vergessen, dich abzumelden? Melde ihn hier ab. Wenn du ein Gerät nicht erkennst, ändere auch dein Passwort.",
-  "{device}, com {browser}": "{device}, mit {browser}"
+  "{device}, com {browser}": "{device}, mit {browser}",
+  "Falar com a equipe": "Team schreiben",
+  "Mensagem enviada": "Nachricht gesendet",
+  "Obrigado! A equipe vai ler.": "Danke! Das Team liest sie.",
+  "Fechar": "Schließen",
+  "Sobre o que é": "Worum es geht",
+  "Algo não funciona": "Etwas funktioniert nicht",
+  "Tenho uma ideia": "Ich habe eine Idee",
+  "Conte em poucas palavras": "Beschreib es kurz",
+  "Não escreva nomes, notas nem senhas. A mensagem vai sem o seu nome e sem o seu e-mail, por isso a equipe não consegue responder.": "Schreib keine Namen, Noten oder Passwörter. Die Nachricht geht ohne deinen Namen und deine E-Mail-Adresse raus. Das Team kann deshalb nicht antworten.",
+  "Imagem da tela (opcional)": "Bildschirmfoto (freiwillig)",
+  "Confira antes: a imagem não pode mostrar nomes nem notas.": "Prüfe vorher: Das Bild darf keine Namen oder Noten zeigen.",
+  "Imagem escolhida": "Ausgewähltes Bild",
+  "Tirar a imagem": "Bild entfernen",
+  "Não deu para usar esta imagem. Escolha outra.": "Dieses Bild geht nicht. Wähle ein anderes.",
+  "Enviar": "Senden",
+  "A caixa de mensagens está cheia. Tente outro dia.": "Das Postfach ist voll. Versuch es an einem anderen Tag."
 }

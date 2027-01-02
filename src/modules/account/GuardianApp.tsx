@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACCOUNT_TERMS } from '../../shared/contracts/core';
 import type { GuardianView } from '../../shared/contracts/guardian';
 import { t, tx } from '../../i18n';
-import { answerTime } from './answerTime';
+import { answerTime, deletionDay } from './answerTime';
 import { TermsText } from './AccountAuthView';
 import { AccountFrame, FormError } from './AccountFrame';
 import { accountClient, ApiError, failureText } from './client';
@@ -61,7 +61,7 @@ export default function GuardianApp() {
               {refuse(t('Retirar a autorização'))}
             </> : view.state === 'refused' && view.answeredAt ? <>
               <p role="status">{t('Sem autorização desde {date}. O aluno não pode mais ver nem mudar o que salvou, e a leitura do portal da escola terminou.', { date: answerTime(view.answeredAt) })}</p>
-              <p>{t('Nada foi apagado. Para apagar tudo, o aluno exclui a conta em “Minha conta”.')}</p>
+              <p>{t('Sem uma nova autorização, a conta e tudo o que ela guarda são apagados em {date}. Para apagar antes, o aluno exclui a conta em “Minha conta”.', { date: deletionDay(view.answeredAt) })}</p>
               {allow(t('Autorizar de novo'))}
             </> : <>
               <p>{view.state === 'outdated' ? t('O texto sobre os dados mudou. Leia e responda de novo.') : t('Sem a sua autorização, a conta não recebe dados reais da escola.')}</p>

@@ -60,6 +60,10 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
   return parsed.data.data;
 }
 
+/** As many lessons as the database keeps for one account (limit_rows). */
+export const MAX_TASKS = 2000;
+const TASK_PAGE = 100;
+
 export const accountClient = {
   async csrf() { const result = await request('/auth/csrf', z.object({ csrfToken: z.string() })); csrfToken = result.csrfToken; },
   async me() { const result = await request('/auth/me', session); csrfToken = result.csrfToken; return result.user; },
@@ -112,7 +116,18 @@ export const accountClient = {
   async reminderKey(expectedUserId: string) { return (await request('/account/reminders', reminderKey, 'GET', undefined, expectedUserId)).publicKey; },
   async saveReminder(endpoint: string, timezone: string, expectedUserId: string) { await request('/account/reminders', z.object({ saved: z.literal(true) }), 'POST', { endpoint, timezone }, expectedUserId); },
   async dropReminder(endpoint: string, expectedUserId: string) { await request('/account/reminders', z.object({ deleted: z.literal(true) }), 'DELETE', { endpoint }, expectedUserId); },
-  async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
+  /** All of them: the server gives pages of 100 by id, and an id says nothing about what is new or due. */
+  async tasks(expectedUserId: string): Promise<AccountTask[]> {
+    const tasks: AccountTask[] = [];
+    while (tasks.length < MAX_TASKS) {
+      const after = tasks[tasks.length - 1]?.id;
+      const query = after ? `?${new URLSearchParams({ after })}` : '';
+      const batch = (await request(`/tasks${query}`, z.object({ tasks: z.array(task).max(TASK_PAGE) }), 'GET', undefined, expectedUserId)).tasks;
+      tasks.push(...batch);
+      if (batch.length < TASK_PAGE) break;
+    }
+    return tasks;
+  },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
   async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },
   async complete(id: string, completedAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { completedAt }, expectedUserId)).task; },

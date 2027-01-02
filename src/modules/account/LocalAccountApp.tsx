@@ -566,7 +566,7 @@ export default function LocalAccountApp({
             <form onSubmit={createTask} className="space-y-2">
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1 basis-44">{t('Nova lição')}<input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
-                <label>{t('Entrega (opcional)')}<input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={`${field} block`} disabled={busy} /></label>
+                <label>{t('Entrega (opcional)')}<input type="date" min="2000-01-01" max="2100-12-31" value={due} onChange={(e) => setDue(e.target.value)} className={`${field} block`} disabled={busy} /></label>
                 <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
               </div>
             </form>
@@ -578,7 +578,7 @@ export default function LocalAccountApp({
                 <form aria-label={t('Editar {title}', { title: task.title })} onSubmit={(event) => editTask(event, task.id)}
                   onChange={(event) => { const fields = new FormData(event.currentTarget); places.current.lesson = { title: String(fields.get('title')), due: String(fields.get('due')) }; }} className="flex flex-wrap items-end gap-2">
                   <label className="min-w-0 flex-1 basis-44">{t('Lição')}<input autoFocus name="title" defaultValue={places.current.lesson?.title ?? task.title} required pattern=".*\S.*" maxLength={200} className={`${field} w-full`} disabled={busy} /></label>
-                  <label>{t('Entrega (opcional)')}<input name="due" type="date" defaultValue={places.current.lesson?.due ?? (task.dueAt ? localToday(new Date(task.dueAt)) : '')} className={`${field} block`} disabled={busy} /></label>
+                  <label>{t('Entrega (opcional)')}<input name="due" type="date" min="2000-01-01" max="2100-12-31" defaultValue={places.current.lesson?.due ?? (task.dueAt ? localToday(new Date(task.dueAt)) : '')} className={`${field} block`} disabled={busy} /></label>
                   <button className={primary} disabled={busy}>{t('Salvar')}</button>
                   <button type="button" className={secondary} onClick={() => edit('')}>{t('Cancelar')}</button>
                 </form>

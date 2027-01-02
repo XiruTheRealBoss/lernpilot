@@ -49,6 +49,7 @@ function ResetPassword() {
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [spent, setSpent] = useState(false);
+  const [signedInAs, setSignedInAs] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const [token, setToken] = useLinkToken(() => { setError(''); setDone(false); setSpent(false); });
   // The form disappears on success; move the focus so it is not lost. Errors take it themselves.
@@ -59,18 +60,20 @@ function ResetPassword() {
     // Supabase Auth counts bytes, so accented letters count twice.
     if (new TextEncoder().encode(password).length > 72) { setError('A senha é longa demais. Letras com acento contam em dobro.'); return; }
     setBusy(true); setError('');
-    const finish = () => {
+    const finish = async () => {
+      // The link may belong to another account than the one that is open in this browser.
+      setSignedInAs(await accountClient.me().then(user => user.email, () => ''));
       setPassword(''); setRepeated(''); setDone(true);
       // Other tabs ask the server again and leave the account if its session has ended.
       const signal = openSessionSignal(() => undefined);
       signal.publish('changed');
       signal.close();
     };
-    try { await accountClient.resetPassword(token, password); finish(); }
+    try { await accountClient.resetPassword(token, password); await finish(); }
     catch (failure) {
       const code = failure instanceof ApiError ? failure.code : '';
       if (code === 'RESET_REVOCATION_UNCONFIRMED') {
-        finish();
+        await finish();
         setError('O servidor ainda não confirmou o fim das sessões em outros aparelhos.');
       } else if (code === 'RESET_LINK_INVALID' || code === 'RESET_NOT_SAVED') {
         setToken(''); setPassword(''); setRepeated(''); setSpent(true);
@@ -85,7 +88,8 @@ function ResetPassword() {
       {error && <FormError key={error}>{error}</FormError>}
       {done ? <>
         <p role="status">Sua nova senha já vale. Entre com ela para continuar.</p>
-        <p><a href="/login">Entrar</a></p>
+        {signedInAs ? <p>Neste navegador, a conta <strong className="lp-account-address">{signedInAs}</strong> está aberta. <a href="/account">Abra essa conta</a> e saia dela antes de entrar com outra.</p>
+          : <p><a href="/login">Entrar</a></p>}
       </> : !token ? <>
         <p>{spent ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'}</p>
         <p><a href="/forgot-password">Pedir novo link</a></p>

@@ -85,6 +85,13 @@ describe('password recovery through the Supabase SDK', () => {
     await expect(gateway.resetPassword(input)).resolves.toEqual({ userId: user.id, sessionsEnded: true });
   });
 
+  it('tries again when Auth fails for a moment, because the link is already used up', async () => {
+    let failures = 1;
+    Object.defineProperty(replies, 'PUT /user', { get: () => failures-- > 0 ? { status: 500, body: {} } : { status: 200, body: user } });
+    await expect(gateway.resetPassword(input)).resolves.toEqual({ userId: user.id, sessionsEnded: true });
+    expect(calls.map(call => call.route)).toEqual(['POST /verify', 'PUT /user', 'PUT /user', 'POST /logout']);
+  });
+
   it('does not claim success when the update or the sign-out fails', async () => {
     replies['POST /logout'] = { status: 500, body: { code: 'unexpected_failure', msg: 'down' } };
     await expect(gateway.resetPassword(input)).resolves.toMatchObject({ sessionsEnded: false });

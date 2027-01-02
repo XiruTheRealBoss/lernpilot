@@ -4,7 +4,7 @@ import { accountClient, ApiError, failureText } from './client';
 import { useLinkToken } from './linkToken';
 
 /** Asks for a new link. Worded the same for every address, so it does not reveal who has an account. */
-function ResendConfirmation({ email: known }: { email?: string }) {
+function ResendConfirmation({ email: known, onRequest }: { email?: string; onRequest?: () => void }) {
   const [email, setEmail] = useState(known ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -13,7 +13,7 @@ function ResendConfirmation({ email: known }: { email?: string }) {
   useEffect(() => { if (sent) note.current?.focus(); }, [sent]);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setBusy(true); setError(''); setSent(false);
+    setBusy(true); setError(''); setSent(false); onRequest?.();
     try { await accountClient.resendConfirmation(email); setSent(true); }
     catch (failure) { setError(failureText(failure)); }
     finally { setBusy(false); }
@@ -51,15 +51,22 @@ export default function EmailConfirmationApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [spent, setSpent] = useState(false);
+  const [signedInAs, setSignedInAs] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
-  const [token, setToken] = useLinkToken(() => { setError(''); setDone(false); });
+  const [token, setToken] = useLinkToken(() => { setError(''); setDone(false); setSpent(false); });
   useEffect(() => { if (done) heading.current?.focus(); }, [done]);
   async function confirm() {
     setBusy(true); setError('');
-    try { await accountClient.confirmEmail(token); setDone(true); }
+    try {
+      await accountClient.confirmEmail(token);
+      // The link may belong to another account than the one that is open in this browser.
+      setSignedInAs(await accountClient.me().then(user => user.email, () => ''));
+      setDone(true);
+    }
     catch (failure) {
       if (failure instanceof ApiError && failure.code === 'CONFIRMATION_LINK_INVALID') {
-        setToken('');
+        setToken(''); setSpent(true);
         setError('O link não é válido, já foi usado ou venceu.');
       } else setError(failureText(failure));
     } finally { setBusy(false); }
@@ -70,15 +77,17 @@ export default function EmailConfirmationApp() {
         <h2 ref={heading} tabIndex={-1}>{done ? 'E-mail confirmado' : 'Confirme seu e-mail'}</h2>
         {error && <FormError key={error}>{error}</FormError>}
         {done ? <>
-          <p role="status">Sua conta está ativa. Entre com seu e-mail e sua senha.</p>
-          <p><a href="/login">Entrar</a></p>
+          <p role="status">A conta está ativa. Entre com o e-mail e a senha dela.</p>
+          {signedInAs ? <p>Neste navegador, a conta <strong className="lp-account-address">{signedInAs}</strong> está aberta. <a href="/account">Abra essa conta</a> e saia dela antes de entrar com outra.</p>
+            : <p><a href="/login">Entrar</a></p>}
+          <p>Não lembra a senha? <a href="/forgot-password">Crie uma nova</a>.</p>
         </> : token ? <>
           {/* A click, not the page load, uses up the link: mail scanners also open pages. */}
-          <p>Confirme para ativar sua conta de teste.</p>
-          <button type="button" disabled={busy} className="lp-account-cta" onClick={() => void confirm()}>{busy ? 'Aguarde…' : 'Confirmar e-mail'}</button>
+          <p>Falta um clique para ativar sua conta de teste.</p>
+          <button type="button" disabled={busy} className="lp-account-cta" onClick={() => void confirm()}>{busy ? 'Aguarde…' : 'Ativar conta'}</button>
         </> : <>
-          <p>Já confirmou antes? Então é só <a href="/login">entrar</a>. Se não, peça um novo link.</p>
-          <ResendConfirmation />
+          <p>{spent ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'} Se já ativou a conta, é só <a href="/login">entrar</a>.</p>
+          <ResendConfirmation onRequest={() => setError('')} />
         </>}
       </section>
     </AccountFrame>

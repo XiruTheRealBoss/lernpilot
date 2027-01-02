@@ -66,7 +66,7 @@ export default function LocalAccountApp({
   const signalPrevious = useRef<AccountUser | null>(null);
   const clearAccount = useCallback(() => {
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setUnconfirmed(null); setLocked(false); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -321,7 +321,10 @@ export default function LocalAccountApp({
   }
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
-  if (unconfirmed) return <ConfirmationPending {...unconfirmed} onSignIn={() => { setUnconfirmed(null); setMode('login'); }} />;
+  if (unconfirmed) return <ConfirmationPending {...unconfirmed} onSignIn={() => {
+    flushSync(() => { setUnconfirmed(null); setMode('login'); });
+    document.getElementById('account-email')?.focus();
+  }} />;
   return (
     <AuthView
       mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}

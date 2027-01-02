@@ -125,6 +125,8 @@ describe('e-mail confirmation through the Supabase SDK', () => {
     expect(new URLSearchParams(calls[0].query).get('redirect_to')).toBe(page);
     replies['POST /resend'] = { status: 429, body: { code: 'over_email_send_rate_limit', msg: 'wait' } };
     await expect(gateway.resendConfirmation(user.email)).resolves.toBeUndefined();
+    replies['POST /resend'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
+    await expect(gateway.resendConfirmation(user.email)).rejects.toMatchObject({ status: 429 });
     replies['POST /resend'] = { status: 500, body: {} };
     await expect(gateway.resendConfirmation(user.email)).rejects.toMatchObject({ status: 503 });
   });

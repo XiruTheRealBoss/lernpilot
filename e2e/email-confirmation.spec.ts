@@ -32,7 +32,7 @@ test('a new account is activated through the link in the e-mail', async ({ page 
   await page.goto(`/confirm-email#token=${token}`);
   await expect(page).toHaveURL('/confirm-email');
   expect(sent['confirm-email']).toBeUndefined();
-  await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
+  await page.getByRole('button', { name: 'Ativar conta' }).click();
   await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
   expect(sent['confirm-email']).toEqual({ token });
   expect(requested.filter(url => url.includes(token) && !new URL(url).hash.includes(token))).toEqual([]);

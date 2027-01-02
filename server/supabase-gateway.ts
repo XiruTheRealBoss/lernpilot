@@ -135,6 +135,7 @@ export class SupabaseGateway implements InfrastructureGateway {
   async resendConfirmation(email: string): Promise<void> {
     const { error } = await this.client().auth.resend({ type: 'signup', email,
       options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email` } });
+    if (error?.code === 'over_request_rate_limit') throw rateLimited(); // Applies to everyone; no e-mail was sent.
     // As with the password reset, other refusals would reveal which addresses are registered.
     if (error && (!error.status || error.status >= 500)) throw unavailable();
   }

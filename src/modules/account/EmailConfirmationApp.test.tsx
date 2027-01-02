@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import EmailConfirmationApp from './EmailConfirmationApp';
 import LocalAccountApp from './LocalAccountApp';
 import { accountClient, ApiError } from './client';
+import { openSessionSignal } from './sessionSignal';
 
 const token = 'b2'.repeat(28);
 const email = 'a@example.test';
 const password = 'fictional-fixture-only';
 const open = (path: string) => { window.history.replaceState(null, '', path); };
-const confirmButton = () => screen.getByRole('button', { name: 'Confirmar e-mail' });
+const confirmButton = () => screen.getByRole('button', { name: 'Ativar conta' });
 
 describe('e-mail confirmation', () => {
   let confirm: MockInstance<typeof accountClient.confirmEmail>;
@@ -45,6 +46,23 @@ describe('e-mail confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar novo link' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Se este e-mail ainda espera a confirmação');
     expect(resend).toHaveBeenCalledExactlyOnceWith(email);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('points back to the e-mail after a reload, because the link still works', () => {
+    open('/confirm-email');
+    render(<EmailConfirmationApp />);
+    expect(screen.getByText(/Abra o link do e-mail de novo/)).toBeInTheDocument();
+  });
+
+  it('names the account that is already open instead of offering to sign in', async () => {
+    confirm.mockResolvedValue();
+    vi.mocked(accountClient.me).mockResolvedValue({ id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test' });
+    open(`/confirm-email#token=${token}`);
+    render(<EmailConfirmationApp />);
+    fireEvent.click(confirmButton());
+    expect(await screen.findByText('b@example.test')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 
   it('keeps the link after an outage', async () => {
@@ -76,6 +94,7 @@ describe('e-mail confirmation', () => {
     expect(resend).toHaveBeenCalledExactlyOnceWith(email);
     fireEvent.click(screen.getByRole('button', { name: 'Voltar para entrar' }));
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail de teste terminado em .test')).toHaveFocus();
     expect(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)')).toHaveValue('');
   });
 
@@ -83,6 +102,17 @@ describe('e-mail confirmation', () => {
     authenticate.mockRejectedValue(new ApiError(403, 'EMAIL_NOT_CONFIRMED', 'x'));
     await submitAccountForm('/login', 'Entrar');
     expect(await screen.findByText(/Antes de entrar, abra o link/)).toBeInTheDocument();
+  });
+
+  it('forgets the waiting address when the session changes in another tab', async () => {
+    authenticate.mockRejectedValue(new ApiError(409, 'CONFIRMATION_REQUIRED', 'x'));
+    await submitAccountForm('/register', 'Criar conta de teste');
+    await screen.findByRole('heading', { name: 'Confirme seu e-mail' });
+    const otherTab = openSessionSignal(() => undefined);
+    otherTab.publish('signed-out');
+    otherTab.close();
+    expect(await screen.findByRole('region', { name: 'Autenticação de teste' })).toBeInTheDocument();
+    expect(screen.queryByText(email)).not.toBeInTheDocument();
   });
 
   it('refuses a password that Auth would not accept before sending it', async () => {

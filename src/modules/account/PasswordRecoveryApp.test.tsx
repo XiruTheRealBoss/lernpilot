@@ -56,6 +56,27 @@ describe('password recovery', () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
+  it('reads the token even if a full stop was copied with the link', async () => {
+    open(`/reset-password#token=${token}.`);
+    fillPasswords();
+    await screen.findByRole('heading', { name: 'Senha trocada' });
+    expect(reset).toHaveBeenCalledExactlyOnceWith(token, password);
+  });
+
+  it('never shortens a pasted password silently', () => {
+    open(`/reset-password#token=${token}`);
+    expect(screen.getByLabelText('Nova senha de teste')).not.toHaveAttribute('maxlength');
+  });
+
+  it('keeps the link after a temporary limit', async () => {
+    reset.mockRejectedValueOnce(new ApiError(429, 'RATE_LIMITED', 'Muitas tentativas.'));
+    open(`/reset-password#token=${token}`);
+    fillPasswords();
+    expect(await screen.findByRole('alert')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }));
+    expect(await screen.findByRole('heading', { name: 'Senha trocada' })).toBeInTheDocument();
+  });
+
   it('explains a password over 72 bytes without using up the link', async () => {
     open(`/reset-password#token=${token}`);
     fillPasswords('ã'.repeat(37));

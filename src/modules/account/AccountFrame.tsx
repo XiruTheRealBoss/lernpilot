@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brand } from '../../design/Brand';
 import './account-design.css';
 
@@ -40,7 +40,7 @@ export function EmailField({ value, disabled, onChange }: { value: string; disab
 }
 
 export function PasswordField({ id, label, value, maxLength, autoComplete, disabled, onChange }: {
-  id: string; label: string; value: string; maxLength: number;
+  id: string; label: string; value: string; maxLength?: number;
   autoComplete: 'current-password' | 'new-password'; disabled: boolean; onChange: (value: string) => void;
 }) {
   const [show, setShow] = useState(false);
@@ -58,6 +58,13 @@ export function PasswordField({ id, label, value, maxLength, autoComplete, disab
       </div>
     </div>
   );
+}
+
+/** Takes the focus, because the button that caused the error was disabled meanwhile. Use the message as key. */
+export function FormError({ children }: { children: string }) {
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { note.current?.focus(); }, []);
+  return <p ref={note} role="alert" tabIndex={-1} className="lp-account-error">{children}</p>;
 }
 
 /** Page around every signed-out account form: background, header and introduction. */

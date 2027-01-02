@@ -1,7 +1,7 @@
 import { createClient, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, invalidResetLink, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, invalidResetLink, rateLimited, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -142,6 +142,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { data, error } = await auth.verifyOtp({ token_hash: token, type: 'recovery' });
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
+      if (error.status === 429) throw rateLimited(); // The link was not looked at and stays valid.
       throw invalidResetLink();
     }
     const { user } = providerDto(data.session);

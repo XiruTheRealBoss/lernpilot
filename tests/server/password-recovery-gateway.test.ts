@@ -70,6 +70,11 @@ describe('password recovery through the Supabase SDK', () => {
     expect(calls.map(call => call.route)).toEqual(['POST /verify']);
   });
 
+  it('keeps a link apart from a temporary limit of Auth', async () => {
+    replies['POST /verify'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
+    await expect(gateway.resetPassword(input)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+  });
+
   it('treats the current password as done and still signs out everywhere', async () => {
     replies['PUT /user'] = { status: 422, body: { code: 'same_password', msg: 'same' } };
     await expect(gateway.resetPassword(input)).resolves.toEqual({ userId: user.id, sessionsEnded: true });

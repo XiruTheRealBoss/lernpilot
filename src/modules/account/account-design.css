@@ -250,6 +250,11 @@
   font-size: .875rem;
 }
 
+.lp-account-login p > a {
+  display: inline-block;
+  padding-block: .375rem;
+}
+
 .lp-account-login form {
   display: grid;
   gap: 1rem;

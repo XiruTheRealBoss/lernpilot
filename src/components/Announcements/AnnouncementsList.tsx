@@ -1,4 +1,7 @@
+import { locale, t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 import type { NormalizedAnnouncement } from '../../types';
+import { Chevron } from '../../design/DesignUi';
 import '../../design/design.css';
 import '../../design/supporting-pages.css';
 
@@ -17,22 +20,21 @@ function NoticeCard({ announcement }: { announcement: NormalizedAnnouncement }) 
     <details className="lp-design-card group">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
         <span className="min-w-0">
-          <span className="line-clamp-2 whitespace-pre-line break-words font-semibold group-open:line-clamp-none group-open:font-normal">{announcement.text}</span>
+          <span className="line-clamp-3 whitespace-pre-line break-words font-semibold group-open:line-clamp-none group-open:font-normal">{announcement.text}</span>
           <span className="lp-supporting-muted mt-1 block text-xs tabular-nums">
-            {announcement.courseName}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
+            {subjectName(announcement.courseName)}, {announcement.teacherName} · {formatAnnouncementDate(announcement.creationTime)}
           </span>
         </span>
-        <span aria-hidden="true" className="lp-supporting-muted group-open:rotate-90">›</span>
+        <Chevron className="group-open:rotate-90" />
       </summary>
-      <p className="lp-supporting-notice-label">Aviso de exemplo, sem conexão com a escola.</p>
+      <p className="lp-supporting-notice-label">{t('Aviso de exemplo, sem conexão com a escola.')}</p>
     </details>
   );
 }
 
-/** Formata a data de criação de um anúncio em pt-BR. */
 function formatAnnouncementDate(date: Date | null): string {
-  if (!date) return 'sem data';
-  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+  if (!date) return t('Sem data');
+  return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 }
 
 /** Lista de anúncios das professoras nas últimas 2 semanas. */
@@ -42,16 +44,16 @@ export function AnnouncementsList({ announcements, promos = [] }: AnnouncementsL
   const sorted = [...announcements].sort(byNewest);
 
   return (
-    <section className="space-y-4" aria-label="Avisos">
+    <section className="space-y-4" aria-label={t('Avisos')}>
       <ul className="space-y-3">
         {sorted.map((announcement) => (
           <li key={announcement.id}><NoticeCard announcement={announcement} /></li>
         ))}
       </ul>
       {promos.length > 0 && (
-        <details className="space-y-3">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Divulgação da escola ({promos.length})</summary>
-          <p className="lp-supporting-muted text-sm">O Alex, assistente do Lernpilot, separou estes para não esconder os avisos que importam.</p>
+        <details className="group/promos space-y-3">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"><Chevron className="group-open/promos:rotate-90" />{t('Divulgação da escola ({n})', { n: promos.length })}</summary>
+          <p className="lp-supporting-muted text-sm">{t('Estes ficam separados para não esconder os avisos que importam.')}</p>
           <ul className="space-y-3">
             {[...promos].sort(byNewest).map((announcement) => (
               <li key={announcement.id}><NoticeCard announcement={announcement} /></li>

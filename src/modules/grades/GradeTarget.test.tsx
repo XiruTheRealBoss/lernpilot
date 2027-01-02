@@ -29,7 +29,7 @@ async function open(values: (number | null)[], saved: number | null, archived = 
   const read = vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: saved });
   const save = vi.spyOn(gradingClient, 'saveTarget').mockImplementation((_owner, input) => Promise.resolve({ target: input.target }));
   const onError = vi.fn();
-  render(<GradeCenter user={user} onError={onError} onLogout={vi.fn()} />);
+  render(<GradeCenter user={user} onError={onError} />);
   const field = await screen.findByRole('textbox', { name: 'Meta' }, { timeout: 5000 });
   const region = within(screen.getByRole('region', { name: 'Resultado da média' }));
   return { field, region, load, read, save, onError };
@@ -41,9 +41,9 @@ it('shows the needed grade next to the average and follows every keystroke befor
   expect(region.getByText('Média provisória: 8')).toBeInTheDocument();
   expect(region.getByText('Escolha sua meta')).toBeInTheDocument();
   fireEvent.change(field, { target: { value: '7' } });
-  expect(region.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(region.getByText('Precisa de 6 em “Prova 2”')).toBeInTheDocument();
   fireEvent.change(field, { target: { value: '7,25' } });
-  expect(region.getByText('Precisa de 6,5')).toBeInTheDocument();
+  expect(region.getByText('Precisa de 6,5 em “Prova 2”')).toBeInTheDocument();
   expect(save).not.toHaveBeenCalled();
   fireEvent.blur(field);
   fireEvent.blur(field);
@@ -56,10 +56,10 @@ it('shows the needed grade next to the average and follows every keystroke befor
 
 it('recalculates from the saved target when the grades change', async () => {
   const { region, load } = await open([8, null], 7);
-  expect(region.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(region.getByText('Precisa de 6 em “Prova 2”')).toBeInTheDocument();
   load.mockResolvedValue(result([4, null]));
   fireEvent.click(screen.getByRole('button', { name: 'Atualizar dados' }));
-  expect(await screen.findByText('Precisa de 10')).toBeInTheDocument();
+  expect(await screen.findByText('Precisa de 10 em “Prova 2”')).toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Meta' })).toHaveValue('7');
 });
 
@@ -94,7 +94,7 @@ it('reports a failed save and sends the same target again on the next attempt', 
   fireEvent.blur(field);
   expect(await region.findByText('Sua meta não foi salva. Tente de novo.')).toBeInTheDocument();
   expect(onError).toHaveBeenCalledOnce();
-  expect(region.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(region.getByText('Precisa de 6 em “Prova 2”')).toBeInTheDocument();
   fireEvent.blur(field);
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(region.queryByText('Sua meta não foi salva. Tente de novo.')).not.toBeInTheDocument();
@@ -116,7 +116,7 @@ it('sends a target again after two failed saves in a row', async () => {
 
 it('shows the saved target, not the old one, after leaving the subject and coming back', async () => {
   const { field, read } = await open([8, null], null);
-  const select = screen.getByRole('combobox', { name: 'Disciplina' });
+  const select = screen.getByRole('combobox', { name: 'Matéria' });
   read.mockRejectedValueOnce(new ApiError(0, 'UNAVAILABLE', 'offline'));
   fireEvent.change(field, { target: { value: '7' } });
   fireEvent.blur(field);
@@ -128,7 +128,7 @@ it('shows the saved target, not the old one, after leaving the subject and comin
   fireEvent.change(select, { target: { value: '' } });
   fireEvent.change(select, { target: { value: scope.subjectId } });
   expect(await screen.findByRole('textbox', { name: 'Meta' })).toHaveValue('7');
-  expect(screen.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(screen.getByText('Precisa de 6 em “Prova 2”')).toBeInTheDocument();
   expect(screen.queryByText('Não foi possível carregar sua meta.')).not.toBeInTheDocument();
 });
 
@@ -162,5 +162,30 @@ it('loads the target only after a pending save has reached the server', async ()
 it('is read-only for an archived subject', async () => {
   const { field, region } = await open([8, null], 7, true);
   expect(field).toBeDisabled();
-  expect(region.getByText('Precisa de 6')).toBeInTheDocument();
+  expect(region.getByText('Precisa de 6 em “Prova 2”')).toBeInTheDocument();
+});
+
+it('comes back to the same subject, with the grade being typed, when the page was taken away', async () => {
+  const second = { ...scope, subjectId: uuid(5) };
+  const place = {};
+  const mount = async () => {
+    vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [{ id: scope.subjectId, name: 'Matemática', archived: false }, { id: second.subjectId, name: 'História', archived: false }],
+      periods: [{ id: scope.periodId, name: '2º semestre', archived: false, starts_on: '2026-08-01', ends_on: '2026-12-01' }] });
+    vi.spyOn(gradingClient, 'scope').mockResolvedValue(result([8, null]));
+    vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+    const view = render(<GradeCenter user={user} onError={vi.fn()} place={place} />);
+    return { view, subject: await screen.findByLabelText('Matéria') };
+  };
+  const first = await mount();
+  fireEvent.change(first.subject, { target: { value: second.subjectId } });
+  fireEvent.change(await screen.findByLabelText('Nome da avaliação (opcional)'), { target: { value: 'Prova P2' } });
+  first.view.unmount();
+  const back = await mount();
+  expect(back.subject).toHaveValue(second.subjectId);
+  expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova P2');
+  // another subject starts with an empty form, and the first one still has what was typed
+  fireEvent.change(back.subject, { target: { value: scope.subjectId } });
+  expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('');
+  fireEvent.change(back.subject, { target: { value: second.subjectId } });
+  await waitFor(() => expect(screen.getByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova P2'));
 });

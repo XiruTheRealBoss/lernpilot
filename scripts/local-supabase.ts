@@ -54,7 +54,7 @@ export function validateLocalCommand(args: string[]): void {
 }
 
 export function redactLine(line: string): string {
-  if (/(?:ANON_KEY|SECRET_KEY|SERVICE_ROLE_KEY|PUBLISHABLE_KEY|JWT_SECRET|DB_URL|password)/i.test(line)) return '[Sensitive local status omitted]';
+  if (/(?:(?:anon|secret|service[_ -]?role|publishable|access)[_ -]?key|jwt[_ -]?secret|db[_ -]?url|password)/i.test(line)) return '[Sensitive local status omitted]';
   return line.replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[REDACTED_JWT]')
     .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g, '[REDACTED_KEY]')
     .replace(/postgres(?:ql)?:\/\/\S+/gi, '[REDACTED_DATABASE_URL]');

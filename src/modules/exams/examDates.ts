@@ -4,6 +4,8 @@
  * Background: docs/analytics/EXAMS.md.
  */
 
+import { locale, t } from '../../i18n';
+
 export interface DatedExam { id: string; title: string; scheduledOn: string; subjectId: string | null }
 
 const DAY = 86_400_000;
@@ -22,16 +24,16 @@ export const addDays = (date: string, days: number) => fromTime(toTime(date) + d
 /** "Hoje", "Amanhã", "Faltam 5 dias", "Ontem", "Há 3 dias". */
 export function countdown(date: string, today: string): string {
   const days = daysBetween(today, date);
-  if (days === 0) return 'Hoje';
-  if (days === 1) return 'Amanhã';
-  if (days === -1) return 'Ontem';
-  return days > 0 ? `Faltam ${days} dias` : `Há ${-days} dias`;
+  if (days === 0) return t('Hoje');
+  if (days === 1) return t('Amanhã');
+  if (days === -1) return t('Ontem');
+  return days > 0 ? t('Faltam {n} dias', { n: days }) : t('Há {n} dias', { n: -days });
 }
 
 /** "15/03" for lists and chart axes; the year is added only when it differs from today's. */
 export function shortDate(date: string, today?: string): string {
-  const base = `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-  return today && today.slice(0, 4) !== date.slice(0, 4) ? `${base}/${date.slice(0, 4)}` : base;
+  return new Date(toTime(date)).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC',
+    ...(today && today.slice(0, 4) !== date.slice(0, 4) ? { year: 'numeric' as const } : {}) });
 }
 
 /** Upcoming (today included) soonest first; past ones most recent first. Ties keep a stable title order. */

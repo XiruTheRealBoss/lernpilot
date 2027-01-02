@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ApiError, unavailable } from '../errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unavailable } from '../errors.ts';
 import type { ProviderSession } from '../types.ts';
 import { toClientEvidence, type AnalyticsGateway, type EvidenceDto, type EvidenceRecord, type EvidenceRow } from './evidence.ts';
 
@@ -35,6 +35,7 @@ export async function persistEvidence(client: SupabaseClient, row: EvidenceRow,
     if (error.code === '23503' || error.code === '23514') {
       throw new ApiError(400, 'INVALID_REFERENCE', 'O registro de estudo ou o vínculo dele não é válido.');
     }
+    if (error.code === LIMIT_CODE) throw limitReached();
     if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
     throw unavailable();
   }

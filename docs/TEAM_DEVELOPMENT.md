@@ -33,7 +33,7 @@ npm --version
 
    Zeilenenden regelt `.gitattributes`: Textdateien kommen auf jedem System mit LF an, unabhängig von `core.autocrlf`. **Bestehender Klon von vor dem 11. Dezember 2026:** Er behält alte CRLF-Dateien, bis sie neu ausgecheckt werden. Einmalig, nachdem eigene Änderungen committet sind, im Clone-Ordner ausführen: `git rm -r --cached -q .` und danach `git reset --hard`. Alternativ neu klonen.
 
-3. Nur nach eigener Installationsfreigabe npm ci ausführen. Dadurch werden die festgelegten Projektpakete installiert. Keine Abhängigkeiten spontan aktualisieren.
+3. Nur nach eigener Installationsfreigabe `npm ci --ignore-scripts` ausführen. Dadurch werden die festgelegten Projektpakete installiert. Keine Abhängigkeiten spontan aktualisieren.
 4. Docker Desktop öffnen und Engine-Bereitschaft abwarten. Installationspfad auswählen:
 
 ```powershell
@@ -56,6 +56,12 @@ $env:LERNPILOT_DOCKER_EXECUTABLE = "$env:LOCALAPPDATA\Programs\DockerDesktop\res
 ```powershell
 node scripts/local-supabase.ts migration list
 node scripts/local-supabase.ts migration up
+```
+
+Danach einmal die erfundenen Testdaten freischalten. Nur in der lokalen Testdatenbank ausführen:
+
+```powershell
+node scripts/local-supabase.ts db query --file tests/database/enable-fixtures.sql
 ```
 
 8. Lokale API-Konfiguration erzeugen:

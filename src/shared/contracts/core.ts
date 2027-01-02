@@ -13,9 +13,29 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema.refine(value => new TextEncoder().encode(value).length <= 72, 'Use at most 72 bytes.'),
 }).strict();
 
+/** Refuses what is guessed first: few different characters, a plain sequence, the e-mail. Before real accounts, add a list of leaked passwords. */
+export function strongPassword(password: string, email: string): boolean {
+  const typed = password.normalize('NFKC').trim().toLowerCase();
+  const name = email.trim().toLowerCase().split('@')[0];
+  return new Set(typed).size >= 5 && typed !== email.trim().toLowerCase() && !(name.length >= 4 && typed.includes(name))
+    && !['0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'].some(row => row.repeat(14).includes(typed));
+}
+
+/** Version of what the sign-up form says about the data. Changes together with that text. */
+export const ACCOUNT_TERMS = '2027-01-01';
+export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });
+export const registerSchema = credentialsSchema.extend({ consent: accountConsent });
+export type AccountConsent = z.infer<typeof accountConsent>;
+
+/** Taking the data away or deleting the account needs the password again. */
+export const accountExportSchema = z.object({ password: z.string().min(1).max(128) }).strict();
+export const accountPasswordSchema = accountExportSchema.extend({ newPassword: credentialsSchema.shape.password }).strict();
+export const accountDeleteSchema = accountExportSchema.extend({ confirm: z.literal(true) }).strict();
+
 export const uuidSchema = z.string().uuid();
 const instantSchema = z.string().datetime({ offset: true })
-  .refine(value => Number.isFinite(Date.parse(value)), 'Invalid timestamp.');
+  // The offset can push the year out of what the database can write.
+  .refine(value => { const year = new Date(value).getUTCFullYear(); return year >= 1 && year <= 9999; }, 'Invalid timestamp.');
 const taskFields = {
   title: z.string().trim().min(1).max(200),
   description: z.string().max(4000),
@@ -38,7 +58,7 @@ export type Credentials = z.infer<typeof credentialsSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-export interface AuthUser { id: string; email: string }
+export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true }
 export interface TaskDto {
   id: string;
   title: string;

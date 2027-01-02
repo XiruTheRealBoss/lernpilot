@@ -24,7 +24,7 @@ function setup(...results: (PortalPreview | null)[]) {
   const confirm = vi.spyOn(portalClient, 'confirm').mockResolvedValue({ created: 2, updated: 0 });
   vi.spyOn(portalClient, 'connection').mockResolvedValue({ state: 'unavailable' });
   const onError = vi.fn();
-  render(<PortalImportPage user={user} onError={onError} onLogout={vi.fn()} />);
+  render(<PortalImportPage user={user} onError={onError} />);
   return { load, confirm, onError };
 }
 
@@ -36,7 +36,7 @@ it('erklärt ohne Lieferung, wann Noten erscheinen, und zeigt ohne Verbindung ke
 
 it('speichert erst nach der Bestätigung, mit vorgeschlagener Zuordnung', async () => {
   const { confirm } = setup(preview(), preview({ revision: 3, grades: [grade(1, { status: 'unchanged' })] }));
-  const save = await screen.findByRole('button', { name: 'Salvar 2 nota(s)' });
+  const save = await screen.findByRole('button', { name: 'Salvar 2 notas' });
   expect(screen.getByLabelText('Matemática (portal)')).toHaveValue(uuid(2));
   expect(screen.queryByRole('option', { name: /Antiga/ })).not.toBeInTheDocument();
   expect(screen.queryByLabelText('1º Semestre (portal)')).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ it('speichert erst nach der Bestätigung, mit vorgeschlagener Zuordnung', async 
 
 it('nennt nur erfundene Lesungen fiktiv', async () => {
   setup(preview({ fictional: false }));
-  expect(await screen.findByRole('button', { name: 'Salvar 2 nota(s)' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Salvar 2 notas' })).toBeInTheDocument();
   expect(screen.queryByText(/fictícios/)).not.toBeInTheDocument();
 });
 
@@ -59,10 +59,10 @@ it('lässt ein Fach aus und verhindert doppelte Zuordnungen', async () => {
   const portuguese = await screen.findByLabelText('Português (portal)');
   fireEvent.change(portuguese, { target: { value: uuid(2) } });
   expect(screen.getByRole('alert')).toHaveTextContent('só pode receber uma entrada');
-  expect(screen.getByRole('button', { name: 'Salvar 2 nota(s)' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Salvar 2 notas' })).toBeDisabled();
   fireEvent.change(portuguese, { target: { value: 'skip' } });
   expect(screen.getByText('1 nota(s) deixada(s) de fora por sua escolha.')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar 1 nota(s)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar 1 nota' }));
   await waitFor(() => expect(confirm).toHaveBeenCalledWith(user.id, expect.objectContaining({ subjects: [{ externalId: 'MAT', id: uuid(2) }] })));
 });
 
@@ -76,13 +76,13 @@ it('zeigt Konflikt, Sperrgrund, Hinweise und fehlende Einträge', async () => {
   expect(within(screen.getByRole('region', { name: 'Não podem ser importadas' })).getByText('O portal não informou a escala desta nota.')).toBeInTheDocument();
   expect(screen.getByText(/Português: Leitura/)).toBeInTheDocument();
   expect(screen.getByText(/2 nota\(s\) salva\(s\) antes não vieram/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Salvar 1 nota(s)' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Salvar 1 nota' })).toBeInTheDocument();
 });
 
 it('lädt bei einer veralteten Vorschau neu und meldet, dass nichts gespeichert wurde', async () => {
   const { confirm, load, onError } = setup(preview(), preview({ revision: 4 }));
   confirm.mockRejectedValue(new ApiError(409, 'PORTAL_CHANGED', 'x'));
-  fireEvent.click(await screen.findByRole('button', { name: 'Salvar 2 nota(s)' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Salvar 2 notas' }));
   expect(await screen.findByText(/Nada foi salvo/)).toBeInTheDocument();
   await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   expect(onError).toHaveBeenCalled();
@@ -90,9 +90,26 @@ it('lädt bei einer veralteten Vorschau neu und meldet, dass nichts gespeichert 
 
 it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
   const load = vi.spyOn(portalClient, 'preview').mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(null);
-  render(<PortalImportPage user={user} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<PortalImportPage user={user} onError={vi.fn()} />);
   expect(await screen.findByText('Não foi possível carregar a prévia.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Atualizar prévia' }));
   expect(await screen.findByText('Não há notas do portal para conferir.')).toBeInTheDocument();
   expect(load).toHaveBeenCalledTimes(2);
+});
+
+it('verwirft eine nie gespeicherte Lesung, bietet das bei übernommenen aber nicht an', async () => {
+  const fresh = preview({ periods: [{ ...preview().periods[0], linkedId: null }] });
+  const { load } = setup(fresh, null);
+  const disconnect = vi.spyOn(portalClient, 'disconnect').mockResolvedValue({ state: 'idle' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Descartar esta leitura' }));
+  expect(await screen.findByText(/A leitura foi descartada/)).toBeInTheDocument();
+  expect(await screen.findByText('Não há notas do portal para conferir.')).toBeInTheDocument();
+  expect(disconnect).toHaveBeenCalledExactlyOnceWith(user.id);
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+it('hat keinen Knopf zum Verwerfen, wenn schon etwas übernommen wurde', async () => {
+  setup(preview());
+  expect(await screen.findByRole('button', { name: /Salvar/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Descartar/ })).not.toBeInTheDocument();
 });

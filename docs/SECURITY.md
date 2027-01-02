@@ -31,6 +31,7 @@ Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verwe
 - `/forgot-password` antwortet für jede gültige Adresse gleich und verrät nicht, ob ein Konto existiert. Ausnahmen: Ein Ausfall des Mailversands wird gemeldet, und Antwortzeiten sind nicht angeglichen.
 - Supabase Auth erzeugt den Link. Er gilt eine Stunde und einmal. Das Token steht hinter `#`, erreicht also keinen Webserver und kein Log; die Seite entfernt es sofort aus der Adresszeile. Erst das Absenden des neuen Passworts verbraucht den Link, nicht das Öffnen durch einen Mail-Scanner.
 - Das Zurücksetzen meldet niemanden an und beendet alle Sitzungen des Kontos. Bestätigt Supabase das Ende nicht, meldet die API 503 RESET_REVOCATION_UNCONFIRMED; das Passwort ist dann trotzdem geändert.
+- Für das neue Passwort gelten die Regeln der Registrierung, geprüft vor dem Verbrauch des Links. Ausnahme: Ob es die eigene E-Mail-Adresse enthält, prüft die API nicht, denn das Konto steht erst nach dem Einlösen fest.
 - CSRF- und Origin-Prüfung gelten wie bei der Anmeldung, ebenso das gemeinsame Limit von zehn Versuchen pro Minute.
 - E-Mails landen ausschließlich im lokalen Mailpit. Für echten Versand fehlen SMTP-Anbieter, Absenderdomain und Produktionsfreigabe. Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist für diese Funktion noch nicht ausgeführt.
 
@@ -48,7 +49,7 @@ Server und UI entfernen lokale geschützte Sitzung/Daten vor dem Upstream-Widerr
 
 ## Vor Produktion und echten Daten offen
 
-Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, dauerhafter/mehrinstanzfähiger Sessionstore, verteilte Limits, Backup/Restore und Vorfallprozess separat entwerfen und prüfen. Entwicklungs-CSP erlaubt noch Inline-Skripte/-Styles für Vite/Motion. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
+Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, dauerhafter/mehrinstanzfähiger Sessionstore, verteilte Limits, Backup/Restore und Vorfallprozess separat entwerfen und prüfen. Die veröffentlichte Seite erlaubt keine Inline-Skripte und kein Einbetten in andere Seiten (`index.html`, `vercel.json`); nur der Entwicklungsserver lockert das (`vite.config.ts`). Inline-Styles bleiben für Motion erlaubt. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
 
 Vor echten Schülerdaten: Verantwortliche/Kontakt, Zwecke/Datenflüsse, Anbieter/Regionen, Rechte, Aufbewahrung/Löschung einschließlich Backups und Betroffenenrechte festlegen und testen. LGPD-/Minderjährigenschutz mit geeigneten Erwachsenen und Datenschutzfachleuten klären. ANPD betont das im Einzelfall vorrangige Kindeswohl; keine pauschale Rechtskonformität. [ANPD](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
 

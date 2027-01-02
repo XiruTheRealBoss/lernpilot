@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ACCOUNT_TERMS } from '../src/shared/contracts/core.ts';
 import { databaseClient, fixtureAdmin, localDatabaseConfig } from '../tests/database/local-fixtures.ts';
 
 // Explicit local-only fixture gate is shared with the real database suite.
@@ -13,7 +14,8 @@ const createdIds: string[] = [];
 try {
   for (const label of ['a', 'b']) {
     const email = `lernpilot-local-${label}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true,
+      user_metadata: { allowed_by: 'adult', terms_version: ACCOUNT_TERMS } });
     if (created.error || !created.data.user) {
       throw new Error('Seed account could not be created; existing accounts are never overwritten.');
     }

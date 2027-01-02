@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { createTaskSchema, credentialsSchema, forgotPasswordSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, createTaskSchema, credentialsSchema, forgotPasswordSchema, registerSchema, resetPasswordSchema, strongPassword, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -25,6 +25,7 @@ const gradingPath = '/api/v1/grades';
 const examsPath = '/api/v1/exams';
 const portalPath = '/api/v1/portal-import';
 const connectionPath = `${portalPath}/connection`;
+const accountPath = '/api/v1/account';
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
@@ -77,6 +78,11 @@ function send(res: ServerResponse, status: number, data: unknown): void {
   res.end(JSON.stringify(data));
 }
 
+/** Only for a new password: who already has an account must still get in. */
+function requireStrong(password: string, email: string): void {
+  if (!strongPassword(password, email)) throw new ApiError(400, 'PASSWORD_REFUSED', 'Escolha outra senha. Esta é fraca ou igual à atual.');
+}
+
 function routePattern(path: string): string {
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
@@ -84,8 +90,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password', '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -93,6 +98,17 @@ export function createApiServer(options: ApiOptions) {
   const now = options.now ?? Date.now;
   const store = new SessionStore(now);
   const limiter = new RateLimiter(now);
+  // Apart, because its counters live for an hour: full of invented addresses, it stops sign-ins only.
+  const hourly = new RateLimiter(now);
+  // Known only to this process, so that the counters never hold an address.
+  const secret = randomBytes(32);
+  // Guesses for one address: few from one place, more in total. A stranger's wrong guesses alone must not lock the owner out.
+  const limitSignIn = (email: string, remote: string) => {
+    const account = createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex');
+    limiter.take(`account:${account}:${remote}`, 5);
+    hourly.take(`${account}:${remote}`, 20, 3_600_000);
+    limiter.take(`account:${account}`, 30);
+  };
 
   // Only real activity extends the 30-minute idle window. Passive session checks (GET /api/v1/auth/me),
   // including any token refresh they trigger, must not keep an unattended session alive.
@@ -102,10 +118,16 @@ export function createApiServer(options: ApiOptions) {
       const previous = session.provider;
       if (!previous) throw unauthenticated();
       try {
-        const provider = previous.expiresAt - now() < 60_000
-          ? await options.gateway.refresh(previous.refreshToken) : previous;
+        let provider = previous;
+        if (previous.expiresAt - now() < 60_000) {
+          provider = await options.gateway.refresh(previous.refreshToken);
+          if (provider.user.id !== previous.user.id) throw unauthenticated();
+          // The old token is spent. Kept before the check below, which may get no answer.
+          session.provider = provider;
+        }
         const user = await options.gateway.verify(provider.accessToken);
-        if (user.id !== previous.user.id || provider.user.id !== previous.user.id) throw unauthenticated();
+        // The account may have been deleted, or its password changed, while the provider was answering.
+        if (user.id !== previous.user.id || !store.isActive(session)) throw unauthenticated();
         session.provider = { ...provider, user };
         if (activity) store.touch(session);
         return session.provider;
@@ -151,7 +173,8 @@ export function createApiServer(options: ApiOptions) {
         throw new ApiError(403, 'ORIGIN_DENIED', 'Falta a origem do pedido.');
       }
       const remote = req.socket.remoteAddress ?? 'unknown';
-      limiter.take(`${remote}:all`, 300);
+      // Leaving must always work, also after too many requests.
+      if (path !== '/api/v1/auth/logout') limiter.take(`${remote}:all`, 300);
       if (path === '/api/login' || path === '/api/boletim') {
         send(res, 410, { error: { code: 'INTEGRATION_DISABLED', message: 'As conexões com a escola estão desativadas.', requestId } });
         return;
@@ -166,7 +189,8 @@ export function createApiServer(options: ApiOptions) {
       const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
       const portalRequest = path === portalPath || path === connectionPath;
-      if (analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
+      const accountRequest = [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
+      if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
           let occurrences = 0;
@@ -196,7 +220,7 @@ export function createApiServer(options: ApiOptions) {
         return;
       }
       if (writes.has(method)) {
-        limiter.take(`${remote}:write`, 120);
+        if (path !== '/api/v1/auth/logout') limiter.take(`${remote}:write`, 120);
         if (!session || !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
           throw new ApiError(403, 'CSRF_DENIED', 'Sua sessão expirou. Recarregue a página.');
         }
@@ -217,9 +241,13 @@ export function createApiServer(options: ApiOptions) {
       if (path === '/api/v1/auth/reset-password' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        const input = resetPasswordSchema.parse(await readJson(req));
+        // Before the link is used. Whose link it is shows only afterwards, so the rule about the own e-mail is not checked here.
+        requireStrong(input.password, '');
         // Never signs anyone in: the person enters the new password on the sign-in page.
-        const { userId, sessionsEnded } = await options.gateway.resetPassword(resetPasswordSchema.parse(await readJson(req)));
-        store.removeUser(userId);
+        const { userId, sessionsEnded } = await options.gateway.resetPassword(input);
+        store.removeAccount(userId);
+        options.lyceum?.prune();
         if (!sessionsEnded) {
           throw new ApiError(503, 'RESET_REVOCATION_UNCONFIRMED', 'A senha foi trocada, mas o servidor ainda não confirmou o fim das outras sessões.');
         }
@@ -229,12 +257,16 @@ export function createApiServer(options: ApiOptions) {
       if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
-        const credentials = credentialsSchema.parse(await readJson(req));
+        const registering = path.endsWith('/register');
+        const { consent, ...credentials } = registering ? registerSchema.parse(await readJson(req))
+          : { ...credentialsSchema.parse(await readJson(req)), consent: undefined };
+        limitSignIn(credentials.email, remote);
+        if (registering) requireStrong(credentials.password, credentials.email);
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
-          const provider = path.endsWith('/register')
-            ? await options.gateway.register(credentials) : await options.gateway.login(credentials);
+          const provider = consent
+            ? await options.gateway.register(credentials, consent) : await options.gateway.login(credentials);
           if (!provider) {
             send(res, 202, { data: { user: null, requiresConfirmation: true } });
             return;
@@ -245,8 +277,13 @@ export function createApiServer(options: ApiOptions) {
           store.remove(previous);
           const created = store.create();
           created.session.provider = { ...provider, user };
+          for (const old of store.dropOldest(user.id)) {
+            // Its last request may still be renewing the token.
+            void old.pending.then(() => options.gateway.logout(old.provider!)).catch(() => undefined);
+          }
+          options.lyceum?.prune();
           res.setHeader('Set-Cookie', sessionCookie(created.cookieValue));
-          send(res, path.endsWith('/register') ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
+          send(res, registering ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
         });
         return;
       }
@@ -260,8 +297,7 @@ export function createApiServer(options: ApiOptions) {
             assertExpectedUser(previous.provider);
           }
           store.remove(previous);
-          if (previous.provider) options.lyceum?.cancel(previous.provider.user.id);
-          res.setHeader('Set-Cookie', sessionCookie('', true));
+          options.lyceum?.prune();
           if (previous.provider) await options.gateway.logout(previous.provider);
           send(res, 200, { data: { loggedOut: true } });
         });
@@ -270,6 +306,66 @@ export function createApiServer(options: ApiOptions) {
       const passiveCheck = (path === '/api/v1/auth/me' || path === connectionPath) && method === 'GET';
       const provider = await requireProvider(session, !passiveCheck);
       assertExpectedUser(provider);
+      if (path === `${accountPath}/terms` && method === 'POST' && !url.search) {
+        await options.gateway.acceptTerms(provider, accountConsent.parse(await readJson(req)));
+        const { user } = await requireProvider(session, true);
+        send(res, 200, { data: { user, csrfToken: session!.csrfToken } });
+        return;
+      }
+      // Until then the student can only see who is signed in, take the data away, or throw it away.
+      if (provider.user.mustAccept && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
+        throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+      }
+      const removal = path === accountPath && method === 'DELETE';
+      const change = path === `${accountPath}/password` && method === 'POST';
+      const forget = path === portalPath && method === 'DELETE' && !!options.portal;
+      if (!url.search && (removal || change || forget || (path === `${accountPath}/export` && method === 'POST'))) {
+        const body = await readJson(req);
+        const { password } = (removal || forget ? accountDeleteSchema : change ? accountPasswordSchema : accountExportSchema).parse(body);
+        const next = change ? accountPasswordSchema.parse(body).newPassword : '';
+        if (change) requireStrong(next, provider.user.email);
+        // Counted apart from the sign-in: only who already holds a session gets here.
+        // Few for each session, more in total: one left open elsewhere must not keep the owner from changing the password.
+        limiter.take(`password:${provider.user.id}:${session!.key}`, 5);
+        limiter.take(`password:${provider.user.id}`, 30);
+        // An open session on a shared computer is not enough: the password is asked again.
+        const fresh = await options.gateway.login({ email: provider.user.email, password }).catch((error: unknown) => {
+          throw error instanceof ApiError && error.status === 401 ? new ApiError(403, 'PASSWORD_WRONG', 'A senha não está certa.') : error;
+        });
+        const sameAccount = () => { if (fresh.user.id !== provider.user.id || !store.isActive(session!)) throw unauthenticated(); };
+        // Every session of the account ends on this computer, with its portal connection, before the provider is asked for the same.
+        const endAccount = () => { store.removeAccount(provider.user.id); options.lyceum?.prune(); };
+        let open = true;
+        try {
+          sameAccount();
+          if (removal) {
+            await options.gateway.deleteAccount(fresh);
+            open = false;
+            endAccount();
+            send(res, 200, { data: { deleted: true } });
+          } else if (forget) {
+            const owner = provider.user.id;
+            options.lyceum?.cancel(owner);
+            await store.inOrder(owner, () => store.exclusive(session!, async () => {
+              options.lyceum?.cancel(owner);
+              await options.portal!.erase(provider);
+            }));
+            send(res, 200, { data: { deleted: true } });
+          } else if (change) {
+            await options.gateway.changePassword(fresh, next);
+            endAccount();
+            await options.gateway.logout(fresh, 'global');
+            open = false;
+            send(res, 200, { data: { changed: true } });
+          } else {
+            const data = await options.gateway.exportAccount(fresh);
+            // Signed out meanwhile: the answer would reach whoever sits there now.
+            sameAccount();
+            send(res, 200, { data: { export: { account: { email: provider.user.email }, ...data } } });
+          }
+        } finally { if (open) await options.gateway.logout(fresh).catch(() => undefined); }
+        return;
+      }
       if (gradingRequest && options.grading) {
         const grading = options.grading;
         if (!url.search && path === `${gradingPath}/catalog` && method === 'GET') {
@@ -363,19 +459,33 @@ export function createApiServer(options: ApiOptions) {
           send(res, 200, { data: options.lyceum?.status(owner) ?? { state: 'unavailable' } });
           return;
         }
-        if (method === 'POST' && options.lyceum) {
+        const { lyceum, portal } = options;
+        if (method === 'POST' && lyceum && portal) {
           const input = startPortalConnection.parse(await readJson(req));
           // The portal session ends with this LernPilot session, however that ends.
           const own = session!;
-          send(res, 202, { data: 'dates' in input ? options.lyceum.refresh(owner, input.dates)
-            : options.lyceum.signIn(owner, input, () => store.isActive(own)) });
+          // The account may have left while the request was still arriving.
+          if (!store.isActive(own)) throw unauthenticated();
+          if ('dates' in input) { send(res, 202, { data: lyceum.refresh(owner, input.dates) }); return; }
+          const { username, password, consent } = input;
+          // One after the other: a "disconnect" still under way must not end the reading that starts now.
+          const data = await store.inOrder(owner, () => store.exclusive(own, () => lyceum.signIn(owner, { username, password }, () => store.isActive(own), () => portal.begin(provider, consent))));
+          send(res, 202, { data });
           return;
         }
-        if (method === 'DELETE' && options.lyceum) {
-          send(res, 200, { data: options.lyceum.cancel(owner) });
+        if (method === 'DELETE' && portal) {
+          // The program stops at once; the number it delivers with ends in the database, so nothing arrives late.
+          lyceum?.cancel(owner);
+          // In line with the other devices of the account: what was asked first ends first, and a later sign-in stays.
+          const data = await store.inOrder(owner, () => store.exclusive(session!, async () => {
+            const state = lyceum?.cancel(owner) ?? { state: 'unavailable' };
+            await portal.discard(provider);
+            return state;
+          }));
+          send(res, 200, { data });
           return;
         }
-        throw new ApiError(404, 'NOT_FOUND', 'Nicht gefunden.');
+        throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       }
       if (path === portalPath && options.portal && !url.search) {
         if (method === 'GET') {
@@ -445,7 +555,7 @@ export function createApiServer(options: ApiOptions) {
     })().catch((error: unknown) => {
       const safe = error instanceof ApiError ? error : error instanceof ZodError
         ? new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.') : unavailable();
-      if (safe.status === 429) res.setHeader('Retry-After', '60');
+      if (safe.status === 429) res.setHeader('Retry-After', String((error as ApiError).retryAfter));
       if (!req.complete) res.setHeader('Connection', 'close');
       if (!res.headersSent) send(res, safe.status, { error: { code: safe.code, message: safe.message, requestId } });
       else res.end();

@@ -4,6 +4,7 @@ import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './Acco
 import { AccountData } from './AccountData';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { AccountSessions } from './AccountSessions';
+import { Feedback } from './Feedback';
 import { OfflineCard } from '../offline/OfflineCard';
 import { ReminderCard } from '../offline/ReminderCard';
 import { remindOnly, stopReminders } from '../offline/reminders';
@@ -491,14 +492,16 @@ export default function LocalAccountApp({
     </div></DesignShell>
   );
   const signOutButton = <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')} onClick={() => logout()}>{t('Sair')}</button>;
+  // Its own messages stand in the dialog. Only the end of the session concerns the page.
+  const help = user && <Feedback key={user.id} owner={user.id} page={page} onError={(failure) => { if (sessionInvalid(failure)) pageError(failure); }} />;
   if (user && !loading) {
     if (page === 'notas') return (
-      <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <GradeCenter key={user.id} user={user} onError={pageError} place={places.current.grades} />
       </DesignShell>
     );
     if (page === 'account') return (
-      <DesignShell active="account" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="account" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <div className="space-y-4">
           <DesignPageHead title={t('Minha conta')}><span className="break-all">{user.email}</span></DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -511,24 +514,24 @@ export default function LocalAccountApp({
       </DesignShell>
     );
     if (page === 'provas') return (
-      <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams}
           onGrade={(place) => { Object.assign(places.current.grades, place, { profile: undefined, show: true }); }} />
       </DesignShell>
     );
     if (page === 'importar') return (
-      <DesignShell active="importar" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="importar" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <PortalImportPage key={user.id} user={user} onError={pageError} place={places.current.portal} />
       </DesignShell>
     );
     if (page === 'progresso') return (
-      <DesignShell active="progresso" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="progresso" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} />
           : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
       </DesignShell>
     );
     return (
-      <DesignShell active="tasks" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
+      <DesignShell active="tasks" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <section aria-label={t('Área protegida')} className="lp-protected-account space-y-4">
           <DesignPageHead title={t('Lições')}>
             <span className="break-all">{tx('Conta de teste: {email}', { email: <strong>{user.email}</strong> })}</span>{' '}{t('Somente dados fictícios.')}

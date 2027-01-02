@@ -10,6 +10,7 @@ import { packPlan, studyPlan, type PlannedSession } from '../../shared/contracts
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
 import { reminderKey } from '../../shared/contracts/reminders';
 import { t } from '../../i18n';
+import { feedbackReceived, type FeedbackInput } from '../../shared/contracts/feedback';
 import { guardianLink, guardianView, ownGuardian } from '../../shared/contracts/guardian';
 
 const session = sessionResponseSchema.shape.data;
@@ -49,6 +50,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
           code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :
           code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
           code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
+          code.success && code.data.error.code === 'FEEDBACK_FULL' ? t('A caixa de mensagens está cheia. Tente outro dia.') :
           code.success && code.data.error.code === 'GUARDIAN_REFUSED' ? t('O seu responsável não autoriza esta conta. Recarregue a página.') :
           code.success && code.data.error.code === 'GUARDIAN_REQUIRED' ? t('Falta a confirmação do seu responsável. Crie o link em “Minha conta”.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
@@ -105,6 +107,7 @@ export const accountClient = {
   async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
   /** Signs out one other device, or all of them. */
   endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },
+  async feedback(input: FeedbackInput, expectedUserId: string) { await request('/feedback', feedbackReceived, 'POST', input, expectedUserId); },
   /** null where the server cannot remind anybody. */
   async reminderKey(expectedUserId: string) { return (await request('/account/reminders', reminderKey, 'GET', undefined, expectedUserId)).publicKey; },
   async saveReminder(endpoint: string, timezone: string, expectedUserId: string) { await request('/account/reminders', z.object({ saved: z.literal(true) }), 'POST', { endpoint, timezone }, expectedUserId); },

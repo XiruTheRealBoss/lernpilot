@@ -33,6 +33,8 @@ interface DesignShellProps {
   /** Way out of the app area (top bar icon). The demo already offers it in its banner. */
   exit?: { label: string; href: string };
   controls?: ReactNode;
+  /** Sits in the footer, e.g. the way to the team. */
+  help?: ReactNode;
 }
 
 const CALENDAR = 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M3 9h18 M8 2v3 M16 2v3 M9 15l2 2 4-4';
@@ -72,7 +74,7 @@ function NavEntry({ item, current, className, label, children }: {
 }
 
 /** Presentation only. Callers remain responsible for destinations and account state. */
-export function DesignShell({ active, sections, children, mode, wide = false, account, exit, controls }: DesignShellProps) {
+export function DesignShell({ active, sections, children, mode, wide = false, account, exit, controls, help }: DesignShellProps) {
   const contentId = useId();
   const current = sections.find((section) => section.pages.some((page) => page.id === active));
   const menu = useFit(current?.id);
@@ -147,6 +149,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
             : <><BrandMark />{' '}{t('Aplicação local de testes.')}</>}
           <span className="lp-design-legal"><TermsLink /><PrivacyLink /></span>
           {demo && account && <NavEntry item={account} current={false} className="min-h-11 content-center underline underline-offset-4">{t('Privacidade')}</NavEntry>}
+          {help}
           <LanguageSelect className={`lp-design-language ${demo ? 'sm:ml-auto' : 'ml-auto'}`} />
         </footer>
       </div>

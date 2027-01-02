@@ -1,3 +1,4 @@
+import { createFeedbackStore, feedbackFolder } from './feedback-store.ts';
 import { createApiServer } from './app.ts';
 import { loadServerConfig } from './config.ts';
 import { createErrorLog, describeFault, errorLogFile } from './error-log.ts';
@@ -7,6 +8,7 @@ import { sessionFile } from './session-file.ts';
 import { SupabaseGateway } from './supabase-gateway.ts';
 
 const config = loadServerConfig();
+const feedback = createFeedbackStore(feedbackFolder(config.port)).add;
 const gateway = new SupabaseGateway(config);
 // Off by default. The portal password is used once and never stored; see docs/grades/LYCEUM_IMPORT.md.
 const lyceum = process.env.LERNPILOT_LYCEUM === '1' ? createLyceumConnection() : undefined;
@@ -14,7 +16,7 @@ const lyceum = process.env.LERNPILOT_LYCEUM === '1' ? createLyceumConnection() :
 const pushKey = process.env.LERNPILOT_PUSH_KEY ? readPushKey(process.env.LERNPILOT_PUSH_KEY) : undefined;
 const errorLog = createErrorLog(errorLogFile(config.port));
 const server = createApiServer({
-  gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, guardian: gateway.guardian, reminders: pushKey && { gateway: gateway.reminders, key: pushKey }, lyceum, frontendOrigin: config.frontendOrigin, port: config.port,
+  gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, guardian: gateway.guardian, reminders: pushKey && { gateway: gateway.reminders, key: pushKey }, lyceum, feedback, frontendOrigin: config.frontendOrigin, port: config.port,
   sessions: sessionFile(config.sessionFile, text => process.stderr.write(`${text}\n`)),
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
   onFault: errorLog.add,

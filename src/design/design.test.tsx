@@ -14,7 +14,7 @@ describe('ported design', () => {
     const accountLinks = screen.getAllByRole('link', { name: 'Entrar na conta de teste' });
     expect(accountLinks).toHaveLength(2);
     for (const link of accountLinks) expect(link).toHaveAttribute('href', '/account');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.filter(([address]) => !String(address).startsWith('/design-models/'))).toEqual([]);
   });
 
   it('shows the sections as a tab bar, the section pages as tabs and lets the caller choose a page', () => {

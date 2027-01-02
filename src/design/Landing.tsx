@@ -4,6 +4,7 @@ import { Brand, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
+import { lightweight } from './scenes';
 import './landing.css';
 import { language, t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
@@ -49,7 +50,8 @@ function FloatingBooks() {
   const [failed, setFailed] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const onError = useCallback(() => setFailed(true), []);
-  const enabled = !still && !failed;
+  const [light] = useState(lightweight);
+  const enabled = !still && !failed && !light;
 
   return (
     <div className="lp-original-planet" data-lp-scene="planet" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'} aria-hidden="true">
@@ -103,7 +105,8 @@ function DevicePreview() {
     };
   }, [still]);
 
-  const enabled = !still && near && !failed;
+  const [light] = useState(lightweight);
+  const enabled = !still && near && !failed && !light;
   return (
     <section id="tela" aria-label={t('O Lernpilot aberto no computador')}>
       <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import * as THREE from 'three'
-import { disposeObjects, loadLocalModel } from './modelLifecycle'
+import { loadPlane } from '../scenes'
+import { disposeObjects, readModel } from './modelLifecycle'
 
 type Stage = 'load' | 'fly' | 'name' | 'out'
 const NAME = 'lernpilot'
@@ -23,7 +24,7 @@ const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
  * heading rise). A click or any key skips to that.
  */
 /** light: the page underneath is the light app (demo), so the sheet dissolves straight into it, without the night sky (design-site #10). */
-export default function OriginalIntro({ onDone, onError, onLeave, light = false }: { onDone: () => void; onError: () => void; onLeave?: () => void; light?: boolean }) {
+export default function OriginalIntro({ onReady, onDone, onError, onLeave, light = false }: { onReady: () => void; onDone: () => void; onError: () => void; onLeave?: () => void; light?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const spot = useRef<HTMLDivElement>(null) // where the plane sits in the logo row
   const outAt = useRef(0)
@@ -33,10 +34,8 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
   useEffect(() => {
     let raf = 0
     let alive = true
-    const controller = new AbortController()
     const dispose: (() => void)[] = []
     const fail = () => { if (alive) onError() }
-    const timeout = window.setTimeout(fail, 6500)
     void (async () => {
       // Let a development Strict Mode remount release this effect first.
       await Promise.resolve()
@@ -92,9 +91,9 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
         s.needsUpdate = true
       }
 
-      const plane = await loadLocalModel('/design-models/airplane.glb', controller.signal)
-      scene.add(plane)
+      const plane = await readModel(await loadPlane())
       if (!alive) { disposeObjects(plane); return }
+      scene.add(plane)
       const prop = plane.getObjectByName('helice')
       plane.rotation.order = 'YXZ' // yaw, then pitch, then bank about the nose: the face-the-camera angles below are then exact
 
@@ -179,7 +178,7 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
       }
       stars(0, 0)
       renderer.compile(scene, camera) // build the shaders before the clock starts, so the flight does not stutter
-      window.clearTimeout(timeout)
+      onReady()
 
       setStage((s) => (s === 'load' ? 'fly' : s))
       const start = performance.now()
@@ -227,12 +226,10 @@ export default function OriginalIntro({ onDone, onError, onLeave, light = false 
     })().catch(fail)
     return () => {
       alive = false
-      controller.abort()
-      window.clearTimeout(timeout)
       cancelAnimationFrame(raf)
       dispose.reverse().forEach((release) => release())
     }
-  }, [mark, onError])
+  }, [mark, onReady, onError])
 
   // the stages are timed from the moment the plane starts flying
   useEffect(() => {

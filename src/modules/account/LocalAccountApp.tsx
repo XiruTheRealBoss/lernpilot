@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './AccountAuthView';
 import { AccountData } from './AccountData';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { AccountSessions } from './AccountSessions';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
+import { lightweight } from '../../design/scenes';
 import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
-import { GradeCenter, type GradePlace } from '../grades/GradeCenter';
-import { ProgressPage } from '../analytics/ProgressPage';
-import { ExamsPage, type ExamPlace } from '../exams/ExamsPage';
+import type { GradePlace } from '../grades/GradeCenter';
+import type { ExamPlace } from '../exams/ExamsPage';
 import { localToday, shortDate } from '../exams/examDates';
-import { PortalImportPage, type ImportPlace } from '../grades/PortalImportPage';
+import type { ImportPlace } from '../grades/PortalImportPage';
 import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
 import { t, tx } from '../../i18n';
 import { openSessionSignal, type SessionSignal, type SessionSignalKind } from './sessionSignal';
+
+/** Loaded when opened, or quietly once the first page stands: the sign-in form needs none of them. */
+const load = {
+  grades: () => import('../grades/GradeCenter'), progress: () => import('../analytics/ProgressPage'),
+  exams: () => import('../exams/ExamsPage'), portal: () => import('../grades/PortalImportPage'),
+};
+const GradeCenter = lazy(() => load.grades().then((module) => ({ default: module.GradeCenter })));
+const ProgressPage = lazy(() => load.progress().then((module) => ({ default: module.ProgressPage })));
+const ExamsPage = lazy(() => load.exams().then((module) => ({ default: module.ExamsPage })));
+const PortalImportPage = lazy(() => load.portal().then((module) => ({ default: module.PortalImportPage })));
+const waiting = <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>;
 
 const accountNavigation: readonly DesignSection[] = [
   { id: 'tasks', label: t('Lições'), pages: [{ id: 'tasks', label: t('Lições'), href: '/account' }] },
@@ -163,6 +174,12 @@ export default function LocalAccountApp({
   // A page that is gone may still get an answer: it says nothing about who is here now.
   const pageError = useCallback((failure: unknown) => { if (identity.current === user) handleError(failure); }, [user, handleError]);
   useEffect(() => { if (user) { confirmedAt.current = Date.now(); markOpen(true); } }, [user]);
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn || lightweight()) return;
+    const timer = window.setTimeout(() => Object.values(load).forEach((page) => { page().catch(() => undefined); }), 1500);
+    return () => window.clearTimeout(timer);
+  }, [signedIn]);
   const receiveSignal = useCallback((kind: SessionSignalKind) => {
     const previous = identity.current ?? signalPrevious.current;
     clearAccount();
@@ -410,7 +427,7 @@ export default function LocalAccountApp({
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <GradeCenter key={user.id} user={user} onError={pageError} place={places.current.grades} />
+        <Suspense fallback={waiting}><GradeCenter key={user.id} user={user} onError={pageError} place={places.current.grades} /></Suspense>
       </DesignShell>
     );
     if (page === 'account') return (
@@ -425,19 +442,19 @@ export default function LocalAccountApp({
     );
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams}
-          onGrade={(place) => { Object.assign(places.current.grades, place, { profile: undefined, show: true }); }} />
+        <Suspense fallback={waiting}><ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams}
+          onGrade={(place) => { Object.assign(places.current.grades, place, { profile: undefined, show: true }); }} /></Suspense>
       </DesignShell>
     );
     if (page === 'importar') return (
       <DesignShell active="importar" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        <PortalImportPage key={user.id} user={user} onError={pageError} place={places.current.portal} />
+        <Suspense fallback={waiting}><PortalImportPage key={user.id} user={user} onError={pageError} place={places.current.portal} /></Suspense>
       </DesignShell>
     );
     if (page === 'progresso') return (
       <DesignShell active="progresso" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton}>
-        {tasks ? <ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} />
-          : error ? <p role="alert" className="lp-account-error">{error}</p> : <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
+        {tasks ? <Suspense fallback={waiting}><ProgressPage key={user.id} user={user} tasks={tasks} onError={pageError} /></Suspense>
+          : error ? <p role="alert" className="lp-account-error">{error}</p> : waiting}
       </DesignShell>
     );
     return (
@@ -455,7 +472,7 @@ export default function LocalAccountApp({
                 <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
               </div>
             </form>
-            {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
+            {!tasks && !error && waiting}
             {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
               {[...tasks ?? []].sort(byDue).map((task) => editing === task.id ? <li key={task.id} className="rounded-xl border border-borda p-3">

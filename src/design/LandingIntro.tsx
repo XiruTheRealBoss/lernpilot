@@ -2,20 +2,20 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { SceneBoundary } from './SceneBoundary';
 import { LogoMark } from './Brand';
+import { INTRO_SEEN, lightweight, loadIntro, useIntroDeadline } from './scenes';
 import { t } from '../i18n';
 
-const OriginalIntro = lazy(() => import('./three/OriginalIntro'));
+const OriginalIntro = lazy(loadIntro);
 
 type Stage = 'fly' | 'name' | 'out';
-export const SESSION_KEY = 'lernpilot:landing-intro';
 const FLIGHT_MS = 3200;
 const NAME_MS = 1695;
 const EXIT_MS = 1000;
 
 function introEnabled() {
-  if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash) return false;
+  if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash || lightweight()) return false;
   try {
-    return !sessionStorage.getItem(SESSION_KEY);
+    return !sessionStorage.getItem(INTRO_SEEN);
   } catch {
     return false;
   }
@@ -27,11 +27,12 @@ export function LandingIntro() {
   const [failed, setFailed] = useState(false);
   const finish = useCallback(() => setVisible(false), []);
   const fallback = useCallback(() => setFailed(true), []);
+  const onReady = useIntroDeadline(visible && !failed && !still, finish);
 
   useEffect(() => {
     if (!visible) return;
     try {
-      sessionStorage.setItem(SESSION_KEY, '1');
+      sessionStorage.setItem(INTRO_SEEN, '1');
     } catch {
       // The animation can still finish if storage is disabled.
     }
@@ -46,7 +47,7 @@ export function LandingIntro() {
           <button type="button" className="lp-landing-intro-skip" onClick={finish}>{t('Pular introdução')}</button>
         </div>
       }>
-        <OriginalIntro onDone={finish} onError={fallback} />
+        <OriginalIntro onReady={onReady} onDone={finish} onError={fallback} />
       </Suspense>
     </SceneBoundary>
   );

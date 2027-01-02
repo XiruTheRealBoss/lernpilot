@@ -880,5 +880,20 @@
   "Os outros aparelhos foram desconectados.": "Los demás dispositivos fueron desconectados.",
   "Para sair deste aparelho, use “Sair”.": "Para salir de este dispositivo, usa “Salir”.",
   "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "¿Usaste una computadora de la escuela y olvidaste salir? Desconéctala aquí. Si no reconoces un dispositivo, cambia también la contraseña.",
-  "{device}, com {browser}": "{device}, con {browser}"
+  "{device}, com {browser}": "{device}, con {browser}",
+  "Ano letivo {year}": "Año escolar {year}",
+  "Quais matérias você tem?": "¿Qué materias tienes?",
+  "Qual é a sua próxima prova?": "¿Cuál es tu próximo examen?",
+  "Que média você quer alcançar?": "¿Qué promedio quieres alcanzar?",
+  "Pronto, é só isso!": "¡Listo, eso es todo!",
+  "Pular este passo": "Saltar este paso",
+  "Pular tudo": "Saltar todo",
+  "Primeiros passos: {n} de {total}": "Primeros pasos: {n} de {total}",
+  "Outras, separadas por vírgula": "Otras, separadas por comas",
+  "Escolha": "Elige",
+  "Meta de 0 a 10": "Meta de 0 a 10",
+  "Vale para todas as suas matérias neste ano. Você pode mudar cada uma no Boletim, a partir da primeira nota.": "Vale para todas tus materias este año. Puedes cambiar cada una en el boletín, a partir de la primera nota.",
+  "Concluir": "Terminar",
+  "Agora anote sua primeira lição aqui embaixo. Provas e notas ficam no menu.": "Ahora anota tu primera tarea aquí abajo. Los exámenes y las notas están en el menú.",
+  "Fechar": "Cerrar"
 }

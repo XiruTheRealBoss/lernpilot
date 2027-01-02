@@ -880,5 +880,20 @@
   "Os outros aparelhos foram desconectados.": "The other devices were signed out.",
   "Para sair deste aparelho, use “Sair”.": "To leave this device, use “Leave”.",
   "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "Used a school computer and forgot to sign out? Sign it out here. If you do not recognise a device, change your password too.",
-  "{device}, com {browser}": "{device}, with {browser}"
+  "{device}, com {browser}": "{device}, with {browser}",
+  "Ano letivo {year}": "School year {year}",
+  "Quais matérias você tem?": "Which subjects do you have?",
+  "Qual é a sua próxima prova?": "What is your next test?",
+  "Que média você quer alcançar?": "What average do you want to reach?",
+  "Pronto, é só isso!": "Done, that is all!",
+  "Pular este passo": "Skip this step",
+  "Pular tudo": "Skip all",
+  "Primeiros passos: {n} de {total}": "First steps: {n} of {total}",
+  "Outras, separadas por vírgula": "Others, separated by commas",
+  "Escolha": "Choose",
+  "Meta de 0 a 10": "Goal from 0 to 10",
+  "Vale para todas as suas matérias neste ano. Você pode mudar cada uma no Boletim, a partir da primeira nota.": "It counts for all your subjects this year. You can change each one in the report card, from the first grade on.",
+  "Concluir": "Finish",
+  "Agora anote sua primeira lição aqui embaixo. Provas e notas ficam no menu.": "Now write down your first homework below. Tests and grades are in the menu.",
+  "Fechar": "Close"
 }

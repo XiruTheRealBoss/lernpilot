@@ -78,3 +78,7 @@ Auf einem anderen Computer sind Installationen und .env.local nicht automatisch 
 ## Erster Start auf einem anderen Rechner
 
 Pakete und `.env.local` sind auf jedem Rechner einzeln einzurichten: siehe [Ersteinrichtung und Modulabstimmung](TEAM_DEVELOPMENT.md). Keine vorhandene .env.local überschreiben oder zwischen Rechnern teilen.
+
+## Ohne Internet ausprobieren
+
+Der Service Worker gehört nur zum gebauten Stand, nicht zu `npm run dev`. Zum Ausprobieren `npm run build` und danach `npm run preview` starten, die angezeigte Adresse mit `/demo` öffnen, den Server mit Strg+C beenden und die Seite neu laden. Für ein Konto zusätzlich `LERNPILOT_LOCAL_API=1` setzen und unter „Minha conta“ die Kopie einschalten.

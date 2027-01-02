@@ -54,6 +54,14 @@ Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verwe
 - CSRF- und Origin-Prüfung gelten wie bei der Anmeldung, ebenso das gemeinsame Limit von zehn Versuchen pro Minute.
 - E-Mails landen ausschließlich im lokalen Mailpit. Für echten Versand fehlen SMTP-Anbieter, Absenderdomain und Produktionsfreigabe. Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist für diese Funktion noch nicht ausgeführt.
 
+## Ohne Internet
+
+- Ein Service Worker (`/sw.js`, nur im gebauten Stand) hält das Programm selbst auf dem Gerät. Antworten der API speichert er nie. Deshalb steht in der CSP jetzt `worker-src 'self'`.
+- Lições und Provas liegen nur dann auf dem Gerät, wenn die Person das unter „Minha conta“ für diesen Browser einschaltet. Gespeichert werden Titel, Datum, erledigt oder nicht und der Fachname, in `localStorage` unter `lernpilot:sem-internet`. Nie Noten, Beschreibungen, E-Mail oder Tokens.
+- Die Kopie ist nicht verschlüsselt. Wer den Browser ohne Internet öffnet, kann sie lesen; das steht am Schalter.
+- „Sair“ löscht die Kopie sofort, auch ohne Verbindung. Ebenso das Löschen des Kontos, die Anmeldung eines anderen Kontos und 14 Tage ohne Server. Endet die Sitzung, ist sofort nichts mehr lesbar; nur noch nicht gesendete Änderungen warten auf dasselbe Konto.
+- Ein aus der Ferne abgemeldetes Gerät behält die Kopie, bis es den Server wieder erreicht, höchstens 14 Tage.
+
 ## RLS, Constraints und Ablaufzeit
 
 Migration angewendet; acht Tabellen mit RLS und Eigentümerpaar-FKs. UPDATE mit USING/WITH CHECK. Keine Autorisierung aus veränderbaren user_metadata. Privater Session-Lookup prüft eigene Auth-Sitzung, exp und not_after. SECURITY DEFINER nur für diesen Lookup und Profiltrigger, fixer leerer search_path und eingeschränkte Grants.

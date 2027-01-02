@@ -12,12 +12,14 @@ const path = window.location.pathname.replace(/\/$/, '') || '/';
 const accountMode = path === '/account' || path === '/account/grades' || path === '/account/progress' || path === '/account/exams' || path === '/account/import' || path === '/account/data' || path === '/login' || path === '/register';
 const recoveryMode = path === '/forgot-password' || path === '/reset-password';
 const confirmationMode = path === '/confirm-email';
+const guardianMode = path === '/guardian';
 const demoMode = path === '/demo' || Object.values(demoPaths).includes(path)
   || new URLSearchParams(window.location.search).has('demo');
 const Entry = accountMode
   ? lazy(() => import('./modules/account/LocalAccountApp'))
   : recoveryMode ? lazy(() => import('./modules/account/PasswordRecoveryApp'))
   : confirmationMode ? lazy(() => import('./modules/account/EmailConfirmationApp'))
+  : guardianMode ? lazy(() => import('./modules/account/GuardianApp'))
   : demoMode ? lazy(() => import('./App'))
     : lazy(() => import('./design/Landing').then(({ Landing }) => ({ default: Landing })));
 removeLegacyCredentials();

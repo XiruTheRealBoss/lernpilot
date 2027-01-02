@@ -25,6 +25,12 @@ it('brings a sign-in back with its cookie, CSRF code, device and tokens', () => 
   expect(back).toMatchObject({ id: session.id, csrfToken: session.csrfToken, device: session.device, createdAt: session.createdAt, provider: session.provider });
 });
 
+it('brings back an account that waits for its guardian or for the new text', () => {
+  const waiting = { ...ana, mustAccept: true as const, paused: true as const };
+  const { cookie } = open(start(), waiting);
+  expect(start().read(cookie)?.provider?.user).toEqual(waiting);
+});
+
 it('keeps nothing readable in the file, and only for this user of the computer', () => {
   const { cookieValue, session } = open(start());
   const text = readFileSync(path, 'utf8');

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accountClient, ApiError, examClient, gradingClient, type AccountExam, type AccountTask } from '../account/client';
+import { accountClient, ApiError, examClient, gradingClient, MAX_TASKS, type AccountExam, type AccountTask } from '../account/client';
 import LocalAccountApp from '../account/LocalAccountApp';
 import { addChange, closeCopy, keepsCopy, keepTasks, KEPT_DAYS, readCopy, refreshCopy, sendChanges, startCopy } from './offlineCopy';
 
@@ -40,9 +40,9 @@ describe('copy on the device', () => {
   it('survives one lesson more than the list holds, with what was not sent yet', () => {
     startCopy(a.id);
     addChange(a.id, { kind: 'lesson', title: 'Ainda não enviada', dueAt: null });
-    keepTasks(a.id, Array.from({ length: 101 }, () => task));
+    keepTasks(a.id, Array.from({ length: MAX_TASKS + 1 }, () => task));
     expect(readCopy()?.changes).toMatchObject([{ title: 'Ainda não enviada' }]);
-    expect(readCopy()?.tasks).toHaveLength(100);
+    expect(readCopy()?.tasks).toHaveLength(MAX_TASKS);
   });
 
   it('never gives a copy to another account', async () => {

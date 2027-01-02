@@ -137,7 +137,7 @@ export function ProgressPage({ user, tasks, onError, now = () => new Date() }: {
           {catalog.periods.map(row => <option key={row.id} value={row.id}>{row.archived ? t('{name} (arquivado)', { name: row.name }) : row.name}</option>)}
         </select>
       </label>
-      {loaded ? <div className="lp-appear space-y-6"><Content loaded={loaded} work={work} dated={tasks.some(task => task.dueAt !== null)} taskCount={tasks.length} exams={exams} today={today} /></div>
+      {loaded ? <div className="lp-appear space-y-6"><Content loaded={loaded} work={work} dated={tasks.some(task => task.dueAt !== null)} exams={exams} today={today} /></div>
         : failedPeriod === periodId ? <div className="space-y-3">
           <p role="alert">{t('Não foi possível carregar o progresso de {period}.', { period: period?.name ?? '' })}</p>
           <button type="button" className={secondary} onClick={() => setAttempt(value => value + 1)}>{t('Tentar novamente')}</button>
@@ -162,8 +162,8 @@ function ExamWeeks({ exams, today }: { exams: ExamState; today: string }) {
   );
 }
 
-function Content({ loaded, work, dated, taskCount, exams, today }: {
-  loaded: Loaded; work: ReturnType<typeof taskProgress>; /** Some lesson has a deadline; without one "0 late" says nothing. */ dated: boolean; taskCount: number; exams: ExamState; today: string;
+function Content({ loaded, work, dated, exams, today }: {
+  loaded: Loaded; work: ReturnType<typeof taskProgress>; /** Some lesson has a deadline; without one "0 late" says nothing. */ dated: boolean; exams: ExamState; today: string;
 }) {
   const { subjects, results } = loaded;
   const overall = overallAverage(subjects);
@@ -215,7 +215,7 @@ function Content({ loaded, work, dated, taskCount, exams, today }: {
             : <p className="lp-stat-muted text-sm">{tx('Nenhuma meta definida. Defina metas no {link}.', { link: <a href="/account/grades">{t('Boletim')}</a> })}</p>}
         </ChartCard>
 
-        <ChartCard title={t('Situação das lições')} note={taskCount >= 100 ? t('Considera no máximo 100 lições') : t('Lições desta conta')}
+        <ChartCard title={t('Situação das lições')} note={t('Lições desta conta')}
           table={{ head: [t('Situação'), t('Quantidade')], rows: [[t('Concluídas'), work.done], [t('Pendentes'), work.open], [t('Atrasadas'), work.overdue]] }}>
           {work.total
             ? <SegmentedBar parts={[{ label: t('Concluídas'), value: work.done, color: C.good }, { label: t('Pendentes'), value: work.open, color: C.series }, { label: t('Atrasadas'), value: work.overdue, color: C.bad }]} />

@@ -21,6 +21,17 @@ describe('account requests remain bound to their expected identity', () => {
     expect(fetch.mock.calls[1][1]?.headers).toMatchObject({ 'X-Lernpilot-User-Id': a.id, 'X-CSRF-Token': 'a'.repeat(43) });
   });
 
+  it('reads every page of the lessons, so that none disappears after the first hundred', async () => {
+    const lessons = Array.from({ length: 250 }, (_, index) => ({ ...task, id: `33333333-3333-4333-8333-${String(index).padStart(12, '0')}` }));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+      const after = new URL(String(input), 'http://127.0.0.1').searchParams.get('after');
+      return response({ tasks: lessons.filter(({ id }) => !after || id > after).slice(0, 100) });
+    });
+    vi.stubGlobal('fetch', fetch);
+    expect((await accountClient.tasks(a.id)).map(({ id }) => id)).toEqual(lessons.map(({ id }) => id));
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
   it('keeps A as the expected owner even when a parallel session poll returns B', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(response({ user: a, csrfToken: 'a'.repeat(43) }))

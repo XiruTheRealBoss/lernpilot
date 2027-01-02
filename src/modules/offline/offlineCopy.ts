@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { accountClient, ApiError, examClient, gradingClient, type AccountExam, type AccountTask } from '../account/client';
+import { accountClient, ApiError, examClient, gradingClient, MAX_TASKS, type AccountExam, type AccountTask } from '../account/client';
 
 /**
  * What a student may read on this device without internet. It exists only after they turned it on for this browser, belongs to
@@ -19,8 +19,6 @@ const change = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('lesson'), id: z.string().uuid(), at: instant, title: text, dueAt: instant.nullable(), tried: z.literal(true).optional() }),
   z.object({ kind: z.literal('exam'), id: z.string().uuid(), at: instant, title: text, scheduledOn: z.iso.date(), tried: z.literal(true).optional() }),
 ]);
-/** The server gives no more lessons than this. One just created would be one too many, and the whole copy unreadable. */
-const MAX_TASKS = 100;
 const copySchema = z.object({
   owner: z.string().uuid(), confirmedAt: instant,
   tasks: z.array(lesson).max(MAX_TASKS).nullable(), exams: z.array(examDay).max(500).nullable(), changes: z.array(change).max(200),

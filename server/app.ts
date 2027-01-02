@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { ZodError } from 'zod';
 import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accountConsent, confirmEmailSchema, createTaskSchema, credentialsSchema, forgotPasswordSchema, registerSchema, resetPasswordSchema, strongPassword, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
+import { describeFault, type Fault } from './error-log.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { deviceOf } from './device.ts';
@@ -17,8 +18,10 @@ import type { ExamsGateway } from './exams/gateway.ts';
 import type { PortalGateway } from './grading/portal-gateway.ts';
 import type { LyceumConnection } from './grading/lyceum-connection.ts';
 import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
+import { crashReport } from '../src/shared/contracts/crash.ts';
 import { createExamSchema, examListQuerySchema, updateExamSchema } from '../src/shared/contracts/exams.ts';
 
+const crashesPath = '/api/v1/crashes';
 const MAX_BODY = 20 * 1024;
 const writes = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
 const evidencePath = '/api/v1/analytics/evidence';
@@ -41,6 +44,8 @@ export interface ApiOptions {
   port?: number;
   now?: () => number;
   logger?: (entry: { requestId: string; route: string; status: number; durationMs: number }) => void;
+  /** Faults that somebody has to look at. They hold no data of a person. */
+  onFault?: (fault: Fault) => void;
 }
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -93,7 +98,7 @@ function routePattern(path: string): string {
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   if (path.startsWith(`${sessionsPath}/`)) return `${sessionsPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password', '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, sessionsPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password', '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, sessionsPath, crashesPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -185,6 +190,13 @@ export function createApiServer(options: ApiOptions) {
       if (!path.startsWith('/api/v1/')) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
       if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method)) {
         throw new ApiError(405, 'METHOD_NOT_ALLOWED', 'Este método não é permitido.');
+      }
+      // Without a session or CSRF code, which a broken page may not have. All it can do is add a line to the fault log.
+      if (path === crashesPath && method === 'POST' && !url.search) {
+        limiter.take(`${remote}:crash`, 10);
+        options.onFault?.(crashReport.parse(await readJson(req)));
+        send(res, 202, { data: { received: true } });
+        return;
       }
       let session = store.read(req.headers.cookie);
       let expectedUserId: string | undefined;
@@ -576,6 +588,7 @@ export function createApiServer(options: ApiOptions) {
     })().catch((error: unknown) => {
       const safe = error instanceof ApiError ? error : error instanceof ZodError
         ? new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.') : unavailable();
+      if (safe.status >= 500) options.onFault?.(describeFault('request', routePattern(path), error));
       if (safe.status === 429) res.setHeader('Retry-After', String((error as ApiError).retryAfter));
       if (!req.complete) res.setHeader('Connection', 'close');
       if (!res.headersSent) send(res, safe.status, { error: { code: safe.code, message: safe.message, requestId } });

@@ -120,6 +120,8 @@ test('home preserves status, calendar, task notes and profile isolation', async 
 
 test('week selection, completion and exam shortcut keep working', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A Friday: the test of the demo is always on the next one, and only on its own day does Início say "Ver prova" without a plan.
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 10));
   await page.goto('/tarefas?demo&profile=demo-a');
   const days = page.getByRole('navigation', { name: 'Dias de estudo' }).getByRole('button');
   await days.nth(1).click();
@@ -131,7 +133,7 @@ test('week selection, completion and exam shortcut keep working', async ({ page 
   await checkbox.click();
   await page.getByRole('button', { name: /^Feitas / }).click();
   await expect(checkbox).toBeChecked();
-  await checkbox.click();
+  await checkbox.press('Space'); // a second click this soon would be dropped as a double tap
   await expect(checkbox).not.toBeChecked();
   await page.screenshot({ path: `artifacts/home-focus-${testInfo.project.name}.png`, fullPage: true });
   await selectSection(page, 'Início');

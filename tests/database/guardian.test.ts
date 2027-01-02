@@ -102,6 +102,16 @@ test('a new text needs a new answer for real data', () => {
   assert.match(connect(), uuid);
 });
 
+test('a new text closes the account until the student agrees again', () => {
+  const tasks = () => db.as(ana, 'select count(*) from public.tasks');
+  assert.equal(tasks(), '1');
+  db.sql(`update public.account_consents set terms_version = '2027-01-02' where owner_id = '${ana}';`);
+  assert.equal(tasks(), '0');
+  assert.match(db.as(ana, "select public.accept_account_terms('guardian', '2027-01-02')"), /^ERROR/); // the old text no longer counts
+  db.as(ana, `select public.accept_account_terms('guardian', '${ACCOUNT_TERMS}')`);
+  assert.equal(tasks(), '1');
+});
+
 test('the same answer twice is stored once, and a refusal is possible after any number of answers', () => {
   link('token-of-ana'); answer('token-of-ana', true); answer('token-of-ana', true);
   assert.equal(db.sql('select count(*) from public.guardian_answers;'), '1');

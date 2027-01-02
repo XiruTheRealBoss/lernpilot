@@ -64,7 +64,7 @@ export async function createTestAccount(config: LocalDatabaseConfig, label: stri
   const email = `lernpilot-${label}-${randomUUID()}@example.test`;
   const password = randomBytes(32).toString('base64url');
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true,
-    user_metadata: { allowed_by: 'adult', terms_version: '2027-01-02' } });
+    user_metadata: { allowed_by: 'adult', terms_version: '2027-01-03' } });
   if (created.error || !created.data.user) throw new Error('Local Auth fixture setup failed.');
   const id = created.data.user.id;
   try {

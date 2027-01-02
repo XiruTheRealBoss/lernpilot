@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { removeLegacyCredentials } from './infrastructure/profileStorage';
 import { demoPaths } from './design/demoRoutes';
+import { PRIVACY_PATH, TERMS_PATH } from './design/LegalLinks';
 import { unfoldOnTap } from './design/motion';
 import { SceneBoundary } from './design/SceneBoundary';
 import { loadLanguage, t } from './i18n';
@@ -13,6 +14,7 @@ const accountMode = path === '/account' || path === '/account/grades' || path ==
 const recoveryMode = path === '/forgot-password' || path === '/reset-password';
 const confirmationMode = path === '/confirm-email';
 const guardianMode = path === '/guardian';
+const legalPage = path === TERMS_PATH ? 'terms' : path === PRIVACY_PATH ? 'privacy' : undefined;
 const demoMode = path === '/demo' || Object.values(demoPaths).includes(path)
   || new URLSearchParams(window.location.search).has('demo');
 const Entry = accountMode
@@ -20,6 +22,7 @@ const Entry = accountMode
   : recoveryMode ? lazy(() => import('./modules/account/PasswordRecoveryApp'))
   : confirmationMode ? lazy(() => import('./modules/account/EmailConfirmationApp'))
   : guardianMode ? lazy(() => import('./modules/account/GuardianApp'))
+  : legalPage ? lazy(() => import('./design/Legal').then(({ Legal }) => ({ default: () => <Legal kind={legalPage} /> })))
   : demoMode ? lazy(() => import('./App'))
     : lazy(() => import('./design/Landing').then(({ Landing }) => ({ default: Landing })));
 removeLegacyCredentials();

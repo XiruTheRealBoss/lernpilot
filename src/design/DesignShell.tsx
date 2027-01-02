@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Brand, BrandMark } from './Brand';
 import { t, tx } from '../i18n';
+import { PrivacyLink, TermsLink } from './LegalLinks';
 import { LanguageSelect } from '../i18n/LanguageSelect';
 import { useUnsaved } from '../infrastructure/profileStorage';
 import { useFit } from './useFit';
@@ -144,6 +145,7 @@ export function DesignShell({ active, sections, children, mode, wide = false, ac
         <footer className="lp-design-footer">
           {demo ? <span className="inline-flex items-center gap-2">{tx('{brand} Não é um app oficial da escola. © {year}', { brand: <BrandMark />, year: new Date().getFullYear() })}</span>
             : <><BrandMark />{' '}{t('Aplicação local de testes.')}</>}
+          <span className="lp-design-legal"><TermsLink /><PrivacyLink /></span>
           {demo && account && <NavEntry item={account} current={false} className="min-h-11 content-center underline underline-offset-4">{t('Privacidade')}</NavEntry>}
           <LanguageSelect className={`lp-design-language ${demo ? 'sm:ml-auto' : 'ml-auto'}`} />
         </footer>

@@ -3,7 +3,7 @@ import { ACCOUNT_TERMS } from '../../shared/contracts/core';
 import type { GuardianView } from '../../shared/contracts/guardian';
 import { t, tx } from '../../i18n';
 import { answerTime, deletionDay } from './answerTime';
-import { TermsText } from './AccountAuthView';
+import { LegalNote, TermsText } from './AccountAuthView';
 import { AccountFrame, FormError } from './AccountFrame';
 import { accountClient, ApiError, failureText } from './client';
 import { useLinkToken } from './linkToken';
@@ -39,9 +39,10 @@ export default function GuardianApp() {
   }
   const allow = (label: string) => <form onSubmit={event => { event.preventDefault(); void answer(true); }}>
     <TermsText open />
+    <LegalNote />
     <fieldset className="lp-account-consent" disabled={busy}>
       <legend className="sr-only">{t('Confirmação')}</legend>
-      <label><input type="checkbox" required /><span>{t('Sou mãe, pai ou responsável legal por este aluno e li o texto acima.')}</span></label>
+      <label><input type="checkbox" required /><span>{t('Sou mãe, pai ou responsável legal por este aluno e li os textos acima.')}</span></label>
     </fieldset>
     <button type="submit" disabled={busy} className="lp-account-cta">{busy ? t('Aguarde…') : label}</button>
   </form>;

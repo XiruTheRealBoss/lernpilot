@@ -6,6 +6,7 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
 import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
+import { packPlan, studyPlan, type PlannedSession } from '../../shared/contracts/study-plan';
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
 import { reminderKey } from '../../shared/contracts/reminders';
 import { t } from '../../i18n';
@@ -157,5 +158,8 @@ export const examClient = {
   },
   create: async (owner: string, input: CreateExamInput) => (await request('/exams', z.object({ exam }), 'POST', input, owner)).exam,
   update: async (owner: string, id: string, input: UpdateExamInput) => (await request(`/exams/${id}`, z.object({ exam }), 'PATCH', input, owner)).exam,
+  plan: async (owner: string, exam: string) => (await request(`/exams/${exam}/plan`, studyPlan, 'GET', undefined, owner)).sessions,
+  savePlan: async (owner: string, exam: string, sessions: PlannedSession[]) => (await request(`/exams/${exam}/plan`, studyPlan, 'POST', packPlan(sessions), owner)).sessions,
+  tick: async (owner: string, exam: string, id: string, done: boolean) => { await request(`/exams/${exam}/plan/${id}`, z.object({ saved: z.literal(true) }), 'PATCH', { done }, owner); },
   remove: async (owner: string, id: string) => { await request(`/exams/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, owner); },
 };

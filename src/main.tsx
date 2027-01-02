@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { removeLegacyCredentials } from './infrastructure/profileStorage';
 import { demoPaths } from './design/demoRoutes';
+import { PRIVACY_PATH, TERMS_PATH } from './design/LegalLinks';
 import { unfoldOnTap } from './design/motion';
 import { SceneBoundary } from './design/SceneBoundary';
 import { loadLanguage, t } from './i18n';
@@ -12,12 +13,19 @@ const path = window.location.pathname.replace(/\/$/, '') || '/';
 const accountMode = path === '/account' || path === '/account/grades' || path === '/account/progress' || path === '/account/exams' || path === '/account/import' || path === '/account/data' || path === '/login' || path === '/register';
 const recoveryMode = path === '/forgot-password' || path === '/reset-password';
 const confirmationMode = path === '/confirm-email';
+const guardianMode = path === '/guardian';
+const legalPage = path === TERMS_PATH ? 'terms' : path === PRIVACY_PATH ? 'privacy' : undefined;
 const demoMode = path === '/demo' || Object.values(demoPaths).includes(path)
   || new URLSearchParams(window.location.search).has('demo');
+// The demo reports nothing: it makes no requests at all.
+const crashes = accountMode || recoveryMode || confirmationMode
+  ? import('./infrastructure/crashReport').then(reports => { reports.watchCrashes(); return reports; }, () => undefined) : undefined;
 const Entry = accountMode
   ? lazy(() => import('./modules/account/LocalAccountApp'))
   : recoveryMode ? lazy(() => import('./modules/account/PasswordRecoveryApp'))
   : confirmationMode ? lazy(() => import('./modules/account/EmailConfirmationApp'))
+  : guardianMode ? lazy(() => import('./modules/account/GuardianApp'))
+  : legalPage ? lazy(() => import('./design/Legal').then(({ Legal }) => ({ default: () => <Legal kind={legalPage} /> })))
   : demoMode ? lazy(() => import('./App'))
     : lazy(() => import('./design/Landing').then(({ Landing }) => ({ default: Landing })));
 removeLegacyCredentials();
@@ -37,5 +45,9 @@ const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 
   </div>
 </main>;
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><SceneBoundary fallback={broken}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
+  <StrictMode><SceneBoundary fallback={broken} onError={error => void crashes?.then(reports => reports?.reportCrash('render', error))}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
 );
+// Opens the account and the demo without internet. Not on the start page: nobody should load all of it just for looking.
+if (import.meta.env.PROD && (accountMode || demoMode) && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined); // then it works with internet only
+}

@@ -1,0 +1,14 @@
+.lp-legal { min-height: 100svh; color: var(--lp-navy); background: var(--lp-paper); font-family: var(--lp-font-text); line-height: 1.6; }
+.dark .lp-legal { color-scheme: dark; --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
+.lp-legal > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem min(1.5rem, 5vw); color: white; background: #04102b; }
+.lp-legal > header select { color: #04102b; background: white; }
+.lp-legal main { width: min(100% - 2.5rem, 42rem); margin-inline: auto; padding-block: 2.5rem 4rem; display: grid; gap: 1.75rem; }
+.lp-legal h1 { font-family: var(--lp-font-display); font-size: clamp(1.875rem, 6vw, 2.5rem); font-weight: 700; line-height: 1.15; }
+.lp-legal h2 { font-family: var(--lp-font-display); font-size: 1.25rem; font-weight: 650; margin-bottom: .375rem; }
+.lp-legal p + p { margin-top: .5rem; }
+.lp-legal ul { display: grid; gap: .375rem; padding-left: 1.25rem; list-style: disc; }
+.lp-legal .lp-legal-version { margin-top: -1.25rem; color: var(--lp-mute); }
+.lp-legal-summary { padding: 1.25rem; border: 1px solid var(--lp-line); border-radius: var(--lp-radius-card); }
+.lp-legal-draft { padding-top: 1.25rem; border-top: 1px solid var(--lp-line); color: var(--lp-mute); font-size: .9375rem; }
+.lp-legal nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.lp-legal nav a { min-height: 2.75rem; align-content: center; text-decoration: underline; text-underline-offset: .25em; }

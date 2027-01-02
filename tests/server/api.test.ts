@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
+import type { SavedSession } from '../../server/session-file.ts';
 import { invalidLink, unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { RateLimiter } from '../../server/rate-limit.ts';
@@ -807,11 +808,59 @@ describe('local configuration boundary', () => {
   it('rejects cloud origins, production, privileged keys and invalid ports', () => {
     const env = { SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_local_test_only' };
     expect(loadServerConfig(env).port).toBe(8787);
+    expect(loadServerConfig(env).sessionFile).toMatch(/[\\/]\.lernpilot[\\/]sessions-8787\.json$/);
+    expect(() => loadServerConfig({ ...env, LERNPILOT_SESSION_FILE: 'sessions.json' })).toThrow();
     for (const extra of [
       { SUPABASE_URL: 'https://cloud.supabase.co' }, { LERNPILOT_FRONTEND_ORIGIN: 'http://evil.invalid' },
       { NODE_ENV: 'production' }, { SUPABASE_PUBLISHABLE_KEY: 'sb_secret_forbidden' }, { LERNPILOT_API_PORT: '0' },
     ]) expect(() => loadServerConfig({ ...env, ...extra })).toThrow();
     const elevatedJwt = `e30.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.signature`;
     expect(() => loadServerConfig({ SUPABASE_PUBLISHABLE_KEY: elevatedJwt })).toThrow();
+  });
+});
+
+describe('restart of the server', () => {
+  let saved: SavedSession[] = [];
+  const restart = async () => {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    server = createApiServer({ gateway, frontendOrigin: origin, now: () => gateway.time, logger: entry => logs.push(entry),
+      sessions: { load: () => structuredClone(saved), save: next => { saved = structuredClone(next); } } });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  };
+  beforeEach(async () => { saved = []; await restart(); });
+
+  it('signs nobody out: reads and writes go on with the same cookie and CSRF code', async () => {
+    const current = await login();
+    await restart();
+    expect(await (await request('/api/v1/auth/me', 'GET', current)).json()).toMatchObject({ data: { user: { email: 'learner@example.test' } } });
+    expect((await request('/api/v1/tasks', 'POST', current, { title: 'Estudar' })).status).toBe(201);
+  });
+
+  it('goes on with the renewed token, not with the spent one', async () => {
+    const current = await login();
+    gateway.time += 20 * 60_000;
+    expect((await request('/api/v1/tasks', 'GET', current)).status).toBe(200);
+    gateway.time += 20 * 60_000;
+    expect((await request('/api/v1/tasks', 'GET', current)).status).toBe(200);
+    gateway.time += 20 * 60_000; // one hour: this request renews it
+    expect((await request('/api/v1/tasks', 'GET', current)).status).toBe(200);
+    expect(gateway.refreshCount).toBe(1);
+    await restart();
+    expect((await request('/api/v1/tasks', 'GET', current)).status).toBe(200);
+    expect(gateway.refreshCount).toBe(1);
+  });
+
+  it('keeps a sign-out, and ends a device that did not come back since', async () => {
+    const [here, there, left] = [await login(), await login(), await login()];
+    expect((await request('/api/v1/auth/logout', 'POST', left)).status).toBe(200);
+    await restart();
+    const list = await (await request('/api/v1/account/sessions', 'GET', here)).json();
+    expect(list.data.sessions).toHaveLength(2);
+    expect(await (await request('/api/v1/account/sessions', 'DELETE', here)).json()).toEqual({ data: { ended: 1, confirmed: true } });
+    await restart();
+    for (const gone of [there, left]) expect((await request('/api/v1/auth/me', 'GET', gone)).status).toBe(401);
+    expect((await request('/api/v1/auth/me', 'GET', here)).status).toBe(200);
   });
 });

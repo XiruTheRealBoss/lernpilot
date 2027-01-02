@@ -6,6 +6,7 @@ import { invalidLink, unavailable, unauthenticated } from '../../server/errors.t
 import { loadServerConfig } from '../../server/config.ts';
 import { RateLimiter } from '../../server/rate-limit.ts';
 import { csrfMatches, SessionStore } from '../../server/sessions.ts';
+import { accountSessionList, type AccountSession } from '../../src/shared/contracts/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
 import { ACCOUNT_TERMS, strongPassword, type AccountConsent, type CreateTaskInput, type Credentials, type ResetPasswordInput, type TaskDto, type UpdateTaskInput } from '../../src/shared/contracts/core.ts';
 
@@ -445,6 +446,60 @@ describe('local HTTP authentication and task contract', () => {
     gateway.verify = verify;
     expect((await request('/api/v1/tasks', 'GET', session)).status).toBe(200);
     expect(gateway.refreshCount).toBe(1);
+  });
+
+  describe('where the account is open', () => {
+    const list = async (session: BrowserSession) => (await (await request('/api/v1/account/sessions', 'GET', session)).json()).data.sessions as AccountSession[];
+    const status = (session: BrowserSession) => request('/api/v1/auth/me', 'GET', session).then(response => response.status);
+    const loginWith = async (userAgent: string, email = 'learner@example.test') => {
+      const before = await preSession();
+      const response = await request('/api/v1/auth/login', 'POST', before, { email, password: gateway.password }, { 'User-Agent': userAgent });
+      const body = await response.json();
+      return { cookie: response.headers.get('set-cookie')!.split(';')[0], csrf: body.data.csrfToken as string, user: body.data.user };
+    };
+    const chromebook = 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const phone = 'Mozilla/5.0 (Linux; Android 14; PRIVATE-MODEL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    beforeEach(() => { gateway.password = 'Synthetic-test-password-12'; });
+
+    it('shows only the own devices, with time and without anything that identifies more', async () => {
+      const school = await loginWith(chromebook);
+      gateway.time += 60_000;
+      const own = await loginWith(phone);
+      const other = await loginWith(phone, 'other@example.test');
+      const response = await request('/api/v1/account/sessions', 'GET', own);
+      const text = await response.clone().text();
+      const { sessions } = (await response.json()).data;
+      expect(accountSessionList.parse({ sessions }).sessions.map(item => [item.browser, item.system, item.current])).toEqual([['chrome', 'android', true], ['chrome', 'chromeos', false]]);
+      expect(Date.parse(sessions[0].signedInAt) - Date.parse(sessions[1].signedInAt)).toBe(60_000);
+      for (const secret of [school.cookie.split('=')[1], school.csrf, 'PRIVATE-MODEL', 'Mozilla', '127.0.0.1', 'access-', 'refresh-']) expect(text).not.toContain(secret);
+      expect(await list(other)).toHaveLength(1);
+      expect((await request('/api/v1/account/sessions', 'GET', await preSession())).status).toBe(401);
+    });
+
+    it('signs out one device and leaves the others alone', async () => {
+      const [school, home, own] = [await loginWith(chromebook), await loginWith(phone), await loginWith(phone)];
+      const other = await loginWith(phone, 'other@example.test');
+      const target = (await list(own)).find(item => item.system === 'chromeos')!;
+      expect((await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', { ...own, csrf: 'x'.repeat(43) })).status).toBe(403);
+      expect(await (await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', other)).json()).toEqual({ data: { ended: 0, confirmed: true } });
+      expect(await status(school)).toBe(200);
+      expect(await (await request(`/api/v1/account/sessions/${target.id}`, 'DELETE', own)).json()).toEqual({ data: { ended: 1, confirmed: true } });
+      expect(await Promise.all([school, home, own, other].map(status))).toEqual([401, 200, 200, 200]);
+      expect(gateway.users.size).toBe(3); // ended at the provider too
+      const here = (await list(own)).find(item => item.current)!;
+      expect((await request(`/api/v1/account/sessions/${here.id}`, 'DELETE', own)).status).toBe(409);
+      expect((await request('/api/v1/account/sessions/not-an-id', 'DELETE', own)).status).toBe(400);
+      expect(JSON.stringify(logs)).not.toContain(target.id);
+    });
+
+    it('signs out all other devices, also when the provider does not confirm', async () => {
+      const [school, home, own] = [await loginWith(chromebook), await loginWith(phone), await loginWith(phone)];
+      const other = await loginWith(phone, 'other@example.test');
+      gateway.logout = async () => { throw unavailable(); };
+      expect(await (await request('/api/v1/account/sessions', 'DELETE', own)).json()).toEqual({ data: { ended: 2, confirmed: false } });
+      expect(await Promise.all([school, home, own, other].map(status))).toEqual([401, 401, 200, 200]);
+      expect(await list(own)).toHaveLength(1);
+    });
   });
 
   it('keeps the five newest sign-ins of an account and ends the older ones at the provider', async () => {

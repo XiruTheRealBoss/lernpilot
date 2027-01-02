@@ -6,6 +6,7 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
 import type { AccountConsent } from '../../shared/contracts/core';
+import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
 import { t } from '../../i18n';
 
 const session = sessionResponseSchema.shape.data;
@@ -91,6 +92,9 @@ export const accountClient = {
     }
     return true;
   },
+  async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
+  /** Signs out one other device, or all of them. */
+  endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
   async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
   async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },

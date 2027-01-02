@@ -19,6 +19,7 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 - Supabase übernimmt Passwortprüfung, keine eigene Passwortkryptografie. Account-Oberfläche erlaubt nur fiktive .test-Adressen.
 - Tokens bleiben im begrenzten Server-Arbeitsspeicher. Browser erhält eine undurchsichtige HttpOnly-/SameSiteStrict-Kennung, keine JWTs im Browserstorage.
 - Rotation bei Login, maximal acht Stunden, 30 Minuten Inaktivität, serialisierter Refresh. Serverneustart beendet lokale Sitzungen.
+- „Minha conta“ zeigt, wo das Konto offen ist, und meldet andere Geräte einzeln oder alle ab. Gespeichert werden nur Browserart, System und Zeiten, und nur solange die Sitzung lebt: keine vollständige Browserkennung, keine IP, kein Ort. Die Kennung in der Liste ist nicht das Cookie. Ohne erneute Passwortabfrage, weil Abmelden das Konto schützt.
 - Origin/Host/CSRF und erwartete Nutzer-ID binden Aktionen an geprüfte Identität. Ein Nutzer-ID-Header allein gewährt keine Rechte.
 - Normale DB-Zugriffe verwenden öffentlichen Schlüssel und geprüften Nutzer-JWT. Kein Service-Schlüssel im Server-Referenzablauf oder Frontend.
 - Strikte Zod-Eingaben, Owner vom Server, Bodylimit 20 KiB, maximal 100 Aufgaben je Liste, Feld-/Zeitlimits und lokaler Rate-Limiter.

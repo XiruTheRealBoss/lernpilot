@@ -12,7 +12,7 @@ React 18, Vite, TypeScript, Tailwind, Motion und Zustand bleiben. Neu: kleiner n
 
 ## Getrennte Einstiege und Datenfluss
 
-`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
+`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. `/forgot-password` und `/reset-password` laden die getrennte Passwort-Wiederherstellung, `/confirm-email` die E-Mail-Bestätigung, beide ohne Kontodaten. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
 
 - /?demo → App → Home/Kalender/Prüfungen/Lehrkräfte/Notendemo → isolierter lokaler Speicher demo-a oder demo-b.
 - /account → separat geladenes Account-Frontend → same-origin /api/v1 → Node-Server → Supabase Auth/Data API mit Nutzer-JWT → PostgreSQL/RLS.
@@ -41,7 +41,7 @@ Alte Dashboard-Komponenten bleiben für bestehende Regressionen erhalten. Haupta
 
 ## Datenmodell
 
-Dreizehn private Tabellen. Kern: profiles, subjects, school_periods, grade_entries, tasks, calendar_events, exams, user_settings. Learning Analytics: learning_topics, topic_dependencies, learning_evidence. Notenverwaltung: grading_profiles, assessment_items. Migrationen in `supabase/migrations/`. Keine Schul-/Mandantenverwaltung ohne aktuellen Bedarf. Eigentümerpaar-Fremdschlüssel verhindern Verweise auf fremde Fächer/Zeiträume. Profile benötigen keine Klasse oder Schuladresse.
+Vierzehn private Tabellen. Kern: profiles, subjects, school_periods, grade_entries, tasks, calendar_events, exams, user_settings. Learning Analytics: learning_topics, topic_dependencies, learning_evidence. Notenverwaltung: grading_profiles, grade_targets, assessment_items. Migrationen in `supabase/migrations/`. Keine Schul-/Mandantenverwaltung ohne aktuellen Bedarf. Eigentümerpaar-Fremdschlüssel verhindern Verweise auf fremde Fächer/Zeiträume. Profile benötigen keine Klasse oder Schuladresse.
 
 Reine Schul-/Noten-/Prüfungstage verwenden date, Aufgabenfristen/Kalenderzeitpunkte timestamptz, Zeitzonen sind explizit. Notenherkunft unterscheidet manuell/importiert/berechnet/simuliert. Das Schema bestätigt keine Schulformel. [Details](DATABASE_SCHEMA.md).
 

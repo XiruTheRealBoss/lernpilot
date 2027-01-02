@@ -11,7 +11,7 @@ import { generateStudioReflection, loadStudioReflection } from './chromebookStud
  * The section stays pinned while the page scrolls: the closed Chromebook is seen from above, its lid opens
  * on the hinge, the view comes round to the front, the heading makes way and the Chromebook grows to fill
  * the screen, which turns on showing `src`. Once open it leans a few degrees towards the mouse.
- * The only change to the model is the screen picture: the login page replaces the wallpaper.
+ * The only change to the model is the screen picture: Início replaces the wallpaper.
  */
 
 const MODEL = '/design-models/chromebook.glb'
@@ -148,7 +148,7 @@ function mountChromebook(canvas: HTMLCanvasElement, p: MotionValue<number> | nul
     })
     const screen = panel?.material as MeshPhysicalMaterial | undefined
     if (!hinge || !panel || !screen) throw new Error('Chromebook hinge or display is missing')
-    // the login page goes on the panel: glTF textures are not flipped; the panel is 16:9, the picture 16:10, so keep its top
+    // Início goes on the panel: glTF textures are not flipped; the panel is 16:9, the picture 16:10, so keep its top
     shot.flipY = false
     shot.colorSpace = THREE.SRGBColorSpace
     shot.anisotropy = aniso
@@ -448,7 +448,7 @@ export default function OriginalChromebook({ progress, heading, onReady, onError
   useEffect(() => {
     if (!canvas.current) return
     const bottom = () => heading.current ? heading.current.offsetTop + heading.current.offsetHeight + 8 : 0
-    return mountChromebook(canvas.current, progress, '/design-models/login-preview.svg', bottom, onReady, onError)
+    return mountChromebook(canvas.current, progress, '/design-models/tela-inicio.webp', bottom, onReady, onError)
   }, [progress, heading, onReady, onError])
   return <canvas ref={canvas} className="lp-original-chromebook" aria-hidden="true" />
 }

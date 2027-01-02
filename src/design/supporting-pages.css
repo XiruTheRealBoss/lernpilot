@@ -26,27 +26,17 @@
   min-height: 44px;
   border: 1px solid transparent;
   border-radius: .75rem;
-  padding: .5rem 1rem;
-  background: #071a44;
-  color: white;
+  padding: .5rem 1.125rem;
+  background: #f26b1d;
+  color: #04102b;
   font-size: .84375rem;
   font-weight: 600;
 }
 
-.lp-supporting-button:hover { background: #0b2a63; }
+.lp-supporting-button:hover { background: #ff8a3d; }
 .lp-supporting-danger { border-color: #f0b5b6; background: transparent; color: #9f252b; }
 .lp-supporting-danger:hover { background: #fff1f1; }
 .lp-supporting-muted { color: var(--lp-mute); }
-.lp-supporting-subhead { font-family: var(--lp-font-display); font-size: 1.25rem; font-weight: 600; }
-.lp-supporting-notice-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .375rem .75rem;
-  margin-bottom: .5rem;
-}
-.lp-supporting-notice-meta h3 { font-family: var(--lp-font-display); font-weight: 600; }
 .lp-supporting-notice-label {
   display: inline-block;
   margin-top: .75rem;

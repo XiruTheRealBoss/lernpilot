@@ -1,29 +1,28 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { calculateGrading, type GradingInput } from '../../src/modules/grades/engine.ts';
-import { gradeCatalog, gradeRecord, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
+import { calculateGrading, personalInput, type GradingInput } from '../../src/modules/grades/engine.ts';
+import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingSnapshot, periodRecord, subjectRecord,
   type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput,
-  type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
+  type SaveGradeTarget, type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
 import type { ProviderSession } from '../types.ts';
-import { ApiError, unavailable } from '../errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unavailable } from '../errors.ts';
 
 const profileColumns = 'id,subject_id,period_id,based_on,origin,external_version,rules,created_at';
-const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_basis_version';
+const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_category_id,personal_basis_version';
 const subjectColumns = 'id,name,archived';
 const periodColumns = 'id,name,archived,starts_on,ends_on';
 
 function dbError(error: { code?: string }): never {
-  if (error.code === '23505') throw new ApiError(409, 'GRADE_CONFLICT', 'Das Bewertungsprofil wurde bereits geändert.');
+  if (error.code === '23505') throw new ApiError(409, 'GRADE_CONFLICT', 'O perfil de notas já foi alterado. Recarregue a página.');
   if (['23503', '23514', '22007', '22008', '22P02', '22003'].includes(error.code ?? '')) {
-    throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Notenwerte oder Zuordnungen sind ungültig.');
+    throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'As notas ou os vínculos delas não são válidos.');
   }
-  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Dieser Zugriff ist nicht erlaubt.');
+  if (error.code === LIMIT_CODE) throw limitReached();
+  if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   throw unavailable();
 }
 
-function assessment(row: GradeRecord, personal: boolean): GradingInput {
-  return { id: row.id, categoryId: row.category_id, scale: { min: row.scale_min, max: row.scale_max },
-    value: personal ? row.personal_value ?? row.value : row.value,
-    weight: personal ? row.personal_weight ?? row.weight : row.weight };
+function originalInput(row: GradeRecord): GradingInput {
+  return { id: row.id, categoryId: row.category_id, scale: { min: row.scale_min, max: row.scale_max }, value: row.value, weight: row.weight };
 }
 
 async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_periods', owner: string, columns: string) {
@@ -34,12 +33,19 @@ async function catalogRows(db: SupabaseClient, table: 'subjects' | 'school_perio
     query.order(table === 'subjects' ? 'name' : 'starts_on', { ascending: table === 'subjects' }).order('id');
     const { data, error, count } = await query.range(rows.length, rows.length + size - 1);
     if (error) dbError(error);
-    if (count === null || count > 1000) throw new ApiError(422, 'GRADE_CATALOG_LIMIT', 'Zu viele Fächer oder Schulperioden für die Liste.');
+    if (count === null || count > 1000) throw new ApiError(422, 'GRADE_CATALOG_LIMIT', 'Há matérias ou períodos demais para a lista.');
     rows.push(...data);
     if (rows.length >= count) return rows;
     if (!data.length) break;
   }
   throw unavailable();
+}
+
+async function readTarget(db: SupabaseClient, owner: string, scope: GradeScope) {
+  const { data, error } = await db.from('grade_targets').select('target')
+    .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId).maybeSingle();
+  if (error) dbError(error);
+  return gradeTarget.parse(data ?? { target: null });
 }
 
 export function createGradingGateway(client: (session: ProviderSession) => SupabaseClient) {
@@ -78,7 +84,7 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       if (response.data === null) return null;
       const data = gradingSnapshot.parse(response.data);
       if (scope.profileId && !data.profiles.length) return null;
-      if (data.entries.length > 1000) throw new ApiError(422, 'GRADING_SCOPE_TOO_LARGE', 'Dieser Zeitraum enthält zu viele Noten für eine vollständige Berechnung.');
+      if (data.entries.length > 1000) throw new ApiError(422, 'GRADING_SCOPE_TOO_LARGE', 'Este período tem notas demais para o cálculo completo.');
       const importedProfile = data.profiles.find(profile => profile.origin === 'portal_fixture');
       const manualProfile = data.profiles.find(profile => profile.origin === 'manual' && profile.rules !== null);
       const profile = manualProfile ?? importedProfile;
@@ -89,13 +95,13 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       calculation: profile?.rules ? {
         profileId: profile.id,
         origin: manualProfile || assessments.some(row => row.fixture_external_id === null ||
-          row.personal_value !== null || row.personal_weight !== null) ? 'personal' as const : 'calculated' as const,
-        ...calculateGrading(profile.rules, assessments.map(row => assessment(row, true))),
+          row.personal_value !== null || row.personal_weight !== null || row.personal_category_id !== null) ? 'personal' as const : 'calculated' as const,
+        ...calculateGrading(profile.rules, assessments.map(row => personalInput(row, profile.rules!.mode))),
       } : null, portalOriginalCalculation: importedProfile?.rules ? {
         profileId: importedProfile.id,
         origin: 'calculated' as const,
         ...calculateGrading(importedProfile.rules,
-          assessments.filter(row => row.fixture_external_id !== null).map(row => assessment(row, false))),
+          assessments.filter(row => row.fixture_external_id !== null).map(originalInput)),
       } : null };
     },
     async saveProfile(session: ProviderSession, input: SaveGradingProfile) {
@@ -104,6 +110,34 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
       }).select(profileColumns).single();
       if (error) dbError(error);
       return gradingProfileRecord.parse(data);
+    },
+    async target(session: ProviderSession, scope: GradeScope) {
+      return readTarget(client(session), session.user.id, scope);
+    },
+    async saveTarget(session: ProviderSession, { target, ...scope }: SaveGradeTarget) {
+      const db = client(session);
+      const owner = session.user.id;
+      if (target === null) {
+        const { error } = await db.from('grade_targets').delete()
+          .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId);
+        if (error) dbError(error);
+        const remaining = await readTarget(db, owner, scope);
+        // RLS silently keeps the target of an archived scope.
+        if (remaining.target !== null) throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'Metas arquivadas são só para leitura.');
+        return remaining;
+      }
+      // Scope columns are not updatable, so this is an update followed by an insert instead of an upsert.
+      const update = () => db.from('grade_targets').update({ target })
+        .eq('owner_id', owner).eq('subject_id', scope.subjectId).eq('period_id', scope.periodId)
+        .select('target').maybeSingle();
+      let saved = await update();
+      if (!saved.error && !saved.data) {
+        saved = await db.from('grade_targets').insert({ owner_id: owner, subject_id: scope.subjectId, period_id: scope.periodId, target })
+          .select('target').maybeSingle();
+        if (saved.error?.code === '23505') saved = await update(); // Another tab created it in between.
+      }
+      if (saved.error) dbError(saved.error);
+      return gradeTarget.parse(saved.data);
     },
     async saveGrade(session: ProviderSession, input: NewGrade) {
       const { data, error } = await client(session).from('grade_entries').insert({
@@ -124,7 +158,9 @@ export function createGradingGateway(client: (session: ProviderSession) => Supab
         ...(input.scale === undefined ? {} : { scale_min: input.scale.min, scale_max: input.scale.max }),
       } : {};
       let query = client(session).from('grade_entries')
-        .update(override ? { personal_value: input.value, personal_weight: input.weight } : { value: input.value, weight: input.weight, ...placement, ...details })
+        .update(input.kind === 'override' ? { personal_value: input.value, personal_weight: input.weight,
+          ...(input.categoryId === undefined ? {} : { personal_category_id: input.categoryId }) }
+          : { value: input.value, weight: input.weight, ...placement, ...details })
         .eq('id', id).eq('owner_id', session.user.id);
       query = override ? query.not('fixture_external_id', 'is', null) : query.is('fixture_external_id', null).eq('source', 'manual');
       const { data, error } = await query.select(gradeColumns).maybeSingle();

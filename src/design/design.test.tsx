@@ -8,8 +8,10 @@ describe('ported design', () => {
     render(<Landing />);
 
     expect(screen.getByRole('heading', { name: /Toda a sua escola/ })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Abrir demonstração' })).toHaveAttribute('href', '/demo');
-    const accountLinks = screen.getAllByRole('link', { name: 'Entrar com minha conta' });
+    const demoLinks = screen.getAllByRole('link', { name: 'Abrir demonstração' });
+    expect(demoLinks).toHaveLength(2);
+    for (const link of demoLinks) expect(link).toHaveAttribute('href', '/demo');
+    const accountLinks = screen.getAllByRole('link', { name: 'Entrar na conta de teste' });
     expect(accountLinks).toHaveLength(2);
     for (const link of accountLinks) expect(link).toHaveAttribute('href', '/account');
     expect(fetch).not.toHaveBeenCalled();

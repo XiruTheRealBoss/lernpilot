@@ -15,11 +15,11 @@ test('unconfigured local account stays closed and returns to the isolated demo',
   expect((await blocked).status()).toBe(503);
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Área protegida' })).toHaveCount(0);
-  await expect(page.getByLabel('E-mail fictício terminado em .test')).toBeVisible();
+  await expect(page.getByLabel('E-mail de teste')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `artifacts/account-unconfigured-${testInfo.project.name}.png`, fullPage: true });
-  await page.getByRole('link', { name: 'Abrir demonstração offline separada' }).click();
-  await expect(page.getByText('Demonstração isolada — somente dados fictícios')).toBeVisible();
+  await page.getByRole('link', { name: 'Ver a demonstração, sem conta' }).click();
+  await expect(page.getByText('Dados inventados: não digite nada real.')).toBeVisible();
   await expect(page.locator('input[type=password]')).toHaveCount(0);
   expect(external).toEqual([]);
   expect(errors).toEqual([]);

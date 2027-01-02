@@ -23,6 +23,9 @@ export const decimal = z.number().min(-1_000_000).max(1_000_000)
 export const gradeWeight = decimal.gt(0);
 export const gradeScale = z.strictObject({ min: decimal, max: decimal }).refine(s => s.min < s.max);
 export const gradeScope = z.strictObject({ subjectId: id, periodId: id });
+/** The student's own target average for one subject and period; null removes it. */
+export const gradeTarget = z.strictObject({ target: decimal.nullable() });
+export const saveGradeTarget = gradeScope.extend({ target: decimal.nullable() });
 export const gradingRead = gradeScope.extend({ profileId: id.optional() });
 const category = z.strictObject({
   id: storedId, name: label, percent: z.number().min(0).max(100).nullable(),
@@ -54,7 +57,8 @@ export const newGrade = gradeScope.extend({
   .refine(g => g.value === null || (g.value >= g.scale.min && g.value <= g.scale.max));
 export const gradeOverride = z.strictObject({ value: decimal.nullable(), weight: gradeWeight.nullable() });
 export const editGrade = z.discriminatedUnion('kind', [
-  gradeOverride.extend({ kind: z.literal('override') }),
+  /** Leaving out categoryId keeps the student's current category. */
+  gradeOverride.extend({ kind: z.literal('override'), categoryId: storedId.nullable().optional() }),
   gradeOverride.extend({ kind: z.literal('manual'), label: z.string().trim().max(200).optional(),
     recordedOn: calendarDate.optional(), scale: gradeScale.optional(), placement: z.strictObject({
     profileId: storedId.nullable(), categoryId: storedId.nullable(),
@@ -70,7 +74,8 @@ export const gradeRecord = z.strictObject({
   source: z.enum(['manual', 'imported', 'calculated', 'simulated']), grading_profile_id: storedId.nullable(),
   category_id: storedId.nullable(), grade_kind: z.enum(['assessment', 'official_total']),
   fixture_external_id: z.string().nullable(), fixture_version: z.number().int().nullable(),
-  personal_value: z.number().nullable(), personal_weight: z.number().nullable(), personal_basis_version: z.number().int().nullable(),
+  personal_value: z.number().nullable(), personal_weight: z.number().nullable(),
+  personal_category_id: storedId.nullable(), personal_basis_version: z.number().int().nullable(),
 });
 export const gradingSnapshot = z.strictObject({
   profiles: z.array(gradingProfileRecord), entries: z.array(gradeRecord),
@@ -93,6 +98,7 @@ export type GradingResult = z.infer<typeof gradingResult>;
 export type GradeRecord = z.infer<typeof gradeRecord>;
 export type GradeScope = z.infer<typeof gradeScope>;
 export type SaveGradingProfile = z.infer<typeof saveGradingProfile>;
+export type SaveGradeTarget = z.infer<typeof saveGradeTarget>;
 export type NewGrade = z.infer<typeof newGrade>;
 export type GradeOverride = z.infer<typeof gradeOverride>;
 export type EditGrade = z.infer<typeof editGrade>;

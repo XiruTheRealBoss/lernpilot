@@ -37,7 +37,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       };
       const logout = async () => {
         const done = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/logout');
-        await button('Sair').click();
+        await button('Sair da conta').click();
         assert.equal((await done).status(), 200);
         await expect(page.getByRole('region', { name: 'Autenticação de teste' })).toBeVisible();
       };
@@ -47,12 +47,12 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       step = 'login';
       await page.goto(frontend + '/account/grades');
       await login(a);
-      await expect(page.getByText('Crie ou selecione uma disciplina e um período para começar.')).toBeVisible();
+      await expect(page.getByText('Crie ou selecione uma matéria e um período para começar.')).toBeVisible();
 
       step = 'catalog subject input';
-      await page.getByRole('textbox', { name: 'Nova disciplina', exact: true }).fill(subject);
+      await page.getByRole('textbox', { name: 'Nova matéria', exact: true }).fill(subject);
       step = 'catalog subject submit';
-      await button('Criar disciplina').click();
+      await button('Criar matéria').click();
       await expect(page.getByRole('option', { name: subject, exact: true })).toHaveCount(1);
       step = 'catalog period';
       await page.getByRole('textbox', { name: 'Novo período', exact: true }).fill('Período de teste');
@@ -106,6 +106,20 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       await add('Prova ponderada fictícia', 'Provas', '8', '3');
       await add('Teste fictício', 'Testes', '10');
       await expect(result.getByText('Média indisponível')).toBeVisible();
+      step = 'target saved in the account';
+      const target = result.getByRole('textbox', { name: 'Meta' });
+      await target.fill('7');
+      // 0,6·(24 + x)/4 + 4 = 7 is already reached with zero; 0,6·(24 + x)/4 + 4 = 8 needs 2,7.
+      await expect(result.getByText('Meta já garantida')).toBeVisible();
+      await target.fill('8');
+      await expect(result.getByText('Precisa de 2,7')).toBeVisible();
+      const targetSaved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/grades/target' && response.request().method() === 'POST');
+      await target.press('Enter');
+      assert.equal((await targetSaved).status(), 200);
+      await page.reload();
+      await expect(result.getByRole('textbox', { name: 'Meta' })).toHaveValue('8');
+      await expect(result.getByText('Precisa de 2,7')).toBeVisible();
+      step = 'grade correction';
       await button('Editar ' + gradeTitle).click();
       const form = page.getByRole('form', { name: 'Editar avaliação' });
       await form.getByLabel('Nome da avaliação (opcional)').fill(changedTitle);
@@ -119,7 +133,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       step = 'session logout A'; await logout();
       step = 'session login B'; await login(b);
       step = 'catalog account isolation';
-      await expect(page.getByText('Crie ou selecione uma disciplina e um período para começar.')).toBeVisible();
+      await expect(page.getByText('Crie ou selecione uma matéria e um período para começar.')).toBeVisible();
       await expect(page.getByRole('option', { name: subject, exact: true })).toHaveCount(0);
       step = 'session logout B'; await logout();
       step = 'session login A again'; await login(a);
@@ -127,11 +141,11 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       await expect(result.getByText('Média calculada: 7,6')).toBeVisible();
       step = 'archive, restore and delete';
       await page.getByText('Editar ou arquivar seleção', { exact: true }).click();
-      await button('Arquivar disciplina').click();
-      await expect(page.getByText('Seleção arquivada. Restaure a disciplina ou o período para editar.')).toBeVisible();
+      await button('Arquivar matéria').click();
+      await expect(page.getByText('Seleção arquivada. Restaure a matéria ou o período para editar.')).toBeVisible();
       await expect(page.getByText(changedTitle, { exact: true })).toBeVisible();
       await page.getByText('Editar ou arquivar seleção', { exact: true }).click();
-      await button('Restaurar disciplina').click();
+      await button('Restaurar matéria').click();
       await button('Excluir ' + changedTitle).click();
       await button('Confirmar exclusão').click();
       await expect(result.getByText('Média calculada: 8,8')).toBeVisible();
@@ -144,7 +158,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
         if (url.pathname.startsWith('/api/')) apiCalls.push(url.pathname);
       });
       await page.goto(frontend + '/notas');
-      await expect(page.getByRole('heading', { name: 'Notas · demonstração isolada' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Notas', exact: true })).toBeVisible();
       await expect(page.getByText(subject, { exact: true })).toHaveCount(0);
       await page.goto(frontend + '/notas.html');
       await expect(page.getByRole('heading', { name: 'Login do Lyceum desativado' })).toBeVisible();

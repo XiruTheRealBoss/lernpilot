@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ACCOUNT_TERMS } from '../../src/shared/contracts/core.ts';
+import { PORTAL_TERMS } from '../../src/shared/contracts/portal-import.ts';
 import { publicLocalEnvironment } from '../../scripts/configure-local-api.ts';
 
 const url = 'http://127.0.0.1:54321';
 const anon = `synthetic.${Buffer.from(JSON.stringify({ role: 'anon' })).toString('base64url')}.synthetic`;
+
+test('the database asks for the same terms as the app', () => {
+  const folder = new URL('../../supabase/migrations/', import.meta.url);
+  const sql = readdirSync(folder).sort().map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n');
+  for (const [name, date] of [['account_terms', ACCOUNT_TERMS], ['portal_terms', PORTAL_TERMS]]) {
+    const dates = [...sql.matchAll(new RegExp(`function private\\.${name}\\(\\)[^']*'' as \\$\\$ select '([^']+)'`, 'g'))].map((match) => match[1]);
+    assert.equal(dates.at(-1), date, name);
+  }
+});
 
 test('local setup serializes only the public configuration and discards privileged fields', () => {
   const text = publicLocalEnvironment({ API_URL: url, ANON_KEY: anon, SERVICE_ROLE_KEY: 'private-fixture', JWT_SECRET: 'private-fixture' });

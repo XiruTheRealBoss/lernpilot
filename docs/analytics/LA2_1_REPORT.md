@@ -31,7 +31,7 @@ Für LA2.2 stehen das menschliche Review der gemeinsamen Verträge durch Projekt
 
 ## Lokal öffnen
 
-1. PowerShell öffnen und in den Ordner `C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration` wechseln.
+1. PowerShell öffnen und in den Ordner `C:\Pfad\zu\lernpilot-integration` wechseln.
 2. `npm run dev` ausführen und die [Noten-Demo](http://127.0.0.1:5174/notas) öffnen. Im Terminal beendet Strg+C die Demo.
 3. Für die neue API den Konto-Start mit vorhandenen lokalen Diensten verwenden. Die [Core-Startanleitung](../START_HERE.md#lokale-anwendung-mit-benutzerkonten) erläutert Datenbank, API und Webserver. Die neue Engine ist über den geschützten Noten-Endpunkt und die Tests prüfbar. Die sichtbare Noten-Demo zeigt weiterhin das fiktive Legacy-Beispiel.
 

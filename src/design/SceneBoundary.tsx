@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 
-export class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+/** Shows `fallback`, or nothing, in place of a part that broke. */
+export class SceneBoundary extends Component<{ children: ReactNode; onError?: () => void; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -8,10 +9,10 @@ export class SceneBoundary extends Component<{ children: ReactNode; onError: () 
   }
 
   componentDidCatch() {
-    this.props.onError();
+    this.props.onError?.();
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.fallback ?? null : this.props.children;
   }
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { chromium } from '@playwright/test';
 import { createTestAccount, deleteTestAccount, fixtureAdmin, localDatabaseConfig, verifyFixtureRemoval, type TestAccount } from '../database/local-fixtures.ts';
@@ -73,7 +73,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       assert.deepEqual((await a.client.from('tasks').select('id').eq('id', owned.data![0].id)).data, []);
       step = 'logout A';
       const loggedOut = pageA.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/logout');
-      await pageA.getByRole('button', { name: 'Sair', exact: true }).click();
+      await pageA.getByRole('button', { name: 'Sair da conta', exact: true }).click();
       assert.equal((await loggedOut).status(), 200);
       await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
       await pageA.reload(); await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
@@ -100,27 +100,26 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
   const config = localDatabaseConfig();
   const email = `lernpilot-browser-registration-${randomUUID()}@example.test`;
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
-  let ownerId: string | undefined;
   let step = 'open';
   try {
     const page = await browser.newPage();
     await page.goto(`${frontend}/register`);
     step = 'submit';
     await page.locator('#account-email').fill(email);
-    await page.locator('#account-password').fill(randomBytes(32).toString('base64url'));
+    await page.getByLabel('Eu mesmo. Tenho 18 anos ou mais.').check();
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
-    await page.getByRole('button', { name: 'Registrar conta fictícia', exact: true }).click();
+    await page.getByRole('button', { name: 'Criar conta de teste', exact: true }).click();
     const registered = await response;
-    assert.equal(registered.status(), 201);
-    const result = await registered.json() as { data: { user: { id: string; email: string } } };
-    ownerId = result.data.user.id;
-    assert.equal(result.data.user.email, email);
-    step = 'verify protected entry';
-    await page.getByRole('region', { name: 'Área protegida' }).waitFor();
+    assert.equal(registered.status(), 202);
+    step = 'ask for the confirmation';
+    await page.getByRole('heading', { name: 'Confirme seu e-mail' }).waitFor();
+    assert.equal(await page.getByRole('region', { name: 'Área protegida' }).count(), 0);
   } catch {
     throw new Error(`Local browser registration verification failed during ${step}.`);
   } finally {
     await browser.close();
+    const users = await fixtureAdmin(config).auth.admin.listUsers({ perPage: 1000 });
+    const ownerId = users.data.users.find(user => user.email === email)?.id;
     if (ownerId) {
       const removal = await fixtureAdmin(config).auth.admin.deleteUser(ownerId);
       assert.equal(removal.error, null, 'Synthetic registration cleanup failed.');

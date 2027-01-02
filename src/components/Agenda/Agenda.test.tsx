@@ -60,7 +60,7 @@ describe('integrated editorial agenda', () => {
     act(() => { vi.advanceTimersByTime(60_000); });
     act(() => { vi.advanceTimersByTime(1); });
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.getByText('Atrasada')).toBeVisible();
+    expect(screen.getByText('27/11, 23h59')).toBeVisible();
     const calendar = screen.getByRole('region', { name: 'Calendário semanal' });
     expect(within(calendar).queryByText('27/11')).not.toBeInTheDocument();
     expect(within(calendar).getByText('28/11')).toBeVisible();
@@ -89,11 +89,11 @@ describe('integrated editorial agenda', () => {
     render(<><FilterBar courses={[{ id: 'demo', name: 'Demo' }, { id: 'other', name: 'Other course' }]} />
       <Agenda loading={false} tasks={[task('Visible overdue', new Date(2026, 10, 26)),
         task('Other overdue', new Date(2026, 10, 26), { courseId: 'other' }), task('Pending', new Date(2026, 10, 28))]} /></>);
-    fireEvent.change(screen.getByLabelText('Status da tarefa'), { target: { value: 'atrasado' } });
+    fireEvent.change(screen.getByLabelText('Situação das lições'), { target: { value: 'atrasado' } });
     expect(screen.queryByRole('button', { name: 'Detalhes de "Pending"' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Demo$/ }));
     expect(screen.queryByRole('button', { name: 'Detalhes de "Other overdue"' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Buscar tarefa'), { target: { value: 'Visible' } });
+    fireEvent.change(screen.getByLabelText('Buscar lição'), { target: { value: 'Visible' } });
     expect(details('Visible overdue')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /^Calendário$/ }));
     expect(screen.getByRole('region', { name: 'Calendário semanal' })).toBeVisible();
@@ -129,6 +129,6 @@ describe('integrated editorial agenda', () => {
     const { rerender } = render(<Agenda tasks={[]} loading />);
     expect(screen.getByRole('status')).toHaveTextContent('Carregando a agenda');
     rerender(<Agenda tasks={[]} loading={false} />);
-    expect(screen.getByText('Nenhuma tarefa encontrada.')).toBeVisible();
+    expect(screen.getByText('Nenhuma lição encontrada.')).toBeVisible();
   });
 });

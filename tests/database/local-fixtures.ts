@@ -63,7 +63,8 @@ export async function createTestAccount(config: LocalDatabaseConfig, label: stri
   const admin = fixtureAdmin(config);
   const email = `lernpilot-${label}-${randomUUID()}@example.test`;
   const password = randomBytes(32).toString('base64url');
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true,
+    user_metadata: { allowed_by: 'adult', terms_version: '2027-01-01' } });
   if (created.error || !created.data.user) throw new Error('Local Auth fixture setup failed.');
   const id = created.data.user.id;
   try {
@@ -85,18 +86,14 @@ export async function deleteTestAccount(config: LocalDatabaseConfig, account: Te
   if (result.error) throw new Error('Local fixture cleanup failed; remove the synthetic fixture account locally.');
 }
 
-// Privileged *cleanup verification*, deliberately separated from authorization
-// tests. Empty user-visible results would not prove physical row deletion.
+// Every row hangs on the account with "on delete cascade", so a deleted account leaves none behind.
+// The service key itself must not be able to read any student's rows.
 export async function verifyFixtureRemoval(config: LocalDatabaseConfig, ownerId: string): Promise<void> {
   const admin = fixtureAdmin(config);
-  for (const table of ['profiles', 'subjects', 'school_periods', 'grade_entries', 'tasks', 'calendar_events', 'exams', 'user_settings']) {
-    const key = table === 'profiles' ? 'id' : 'owner_id';
-    const result = await admin.from(table).select(key, { count: 'exact', head: true }).eq(key, ownerId);
-    if (result.error || result.count !== 0) throw new Error(`Fixture cleanup verification failed for ${table}.`);
+  const found = await admin.auth.admin.getUserById(ownerId);
+  if (found.data.user || found.error?.status !== 404) throw new Error('Fixture cleanup verification failed for the account.');
+  for (const table of ['profiles', 'subjects', 'school_periods', 'grade_entries', 'tasks', 'calendar_events', 'exams', 'user_settings', 'learning_evidence']) {
+    const result = await admin.from(table).select(table === 'profiles' ? 'id' : 'owner_id').limit(1);
+    if (result.error?.code !== '42501') throw new Error(`The service key can read ${table}.`);
   }
-}
-
-export async function verifyAnalyticsFixtureRemoval(config: LocalDatabaseConfig, ownerId: string): Promise<void> {
-  const result = await fixtureAdmin(config).from('learning_evidence').select('owner_id', { count: 'exact', head: true }).eq('owner_id', ownerId);
-  if (result.error || result.count !== 0) throw new Error('Analytics fixture cleanup verification failed.');
 }

@@ -17,6 +17,10 @@ Die Migration wurde mit CLI 3.4.0 versioniert erzeugt. Kein Cloudprojekt, keine 
 | exams | UUID, Owner/optionales Fach/optionaler Zeitraum, Titel, reines Prüfungsdatum |
 | user_settings | owner_id als Primärschlüssel, Sprache und IANA-Zeitzone |
 
+Später ergänzt (Migration 20261212150000): `grade_targets` mit Eigentümer, Fach und Zeitraum als Schlüssel und dem selbst gewählten Notenziel. RLS wie bei den Noten, bei archiviertem Fach oder Zeitraum nur lesbar. Die Zahlen und Nachweise in diesem Dokument beziehen sich auf die acht Kerntabellen.
+
+API für `exams` (Learning Analytics Schritt B1, ohne Migration): `GET/POST /api/v1/exams` und `PATCH/DELETE /api/v1/exams/:id`, aufgebaut wie `/api/v1/tasks`. Felder `title` (1–200 Zeichen), `scheduledOn` (reines Datum 2000-01-01 bis 2100-12-31), optional `subjectId` und `periodId`. Die Liste blättert stabil nach ID (`limit` 1–100, `after`); nach Datum sortiert die Oberfläche. Eigentümer setzt der Server, fremde Fächer oder Zeiträume ergeben 400, fremde Prüfungen 404. Vertrag: `src/shared/contracts/exams.ts`, Tests: `tests/server/exams.test.ts` und `tests/database/api-flow.test.ts`.
+
 Fachtabellen referenzieren profiles mit ON DELETE CASCADE. Owner-Paar-FKs verhindern fremde Fach-/Zeitraumverweise auch mit eigener Owner-ID. Referenzierte Fächer/Zeiträume sind nicht still löschbar (aufschiebbares NO ACTION). Kontoentfernung löscht eigene Daten; andere Konten bleiben erhalten.
 
 Begrenzte Texte, NOT NULL, gültige Zeiträume und endliche Audit-/Fachzeitpunkte. PostgreSQL-NaN und infinity/-infinity ausdrücklich berücksichtigt. Noten verwenden exakte Dezimalzahlen innerhalb expliziter Skala und optional positive Gewichte. Keine erfundene Schulskala, Semesteranzahl oder Rundung. Herkunft manual/imported/calculated/simulated ist keine amtliche Bestätigung oder tatsächliche Providerintegration.
@@ -41,8 +45,10 @@ Der erste Ablaufzeit-Test verlangte bei exp + 2 Sekunden zu früh einen HTTP-JWT
 
 ## Betrieb
 
-Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung und lokale Bestätigungsmails aus. Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
+Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung aus, Bestätigungsmails an (nur lokales Mailpit). Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
 
 npm run test:database startet echte API-/RLS-Tests, npm run test:browser:local reale Browserfälle. Launcher übernehmen Schlüssel ausschließlich im Arbeitsspeicher. Kein manueller privilegierter Schlüsselimport nötig. Seeds getrennt, nicht automatisch.
 
 Abschließende Datenbankkontrolle: Migration 20261127125248 angewendet, alle acht Tabellen mit RLS und auth.users = 0 nach der Testbereinigung. Keine DB-Backup-/Restore-, Last-/Mehrinstanz- oder Produktionsfreigabe. [Testanleitung](../tests/database/README.md), [Prüfstatus](VALIDATION.md), [Start](START_HERE.md).
+
+Portalimport (Migration 20261224100000): `portal_deliveries` enthält je Konto die letzte gelieferte Lesung, `portal_links` die Zuordnung von Portalfächern und Portalzeiträumen zu eigenen Einträgen. Beide Tabellen sind für das eigene Konto nur lesbar. Seit Migration 20261231200000 hält `portal_consents` jede Erlaubnis fest und `portal_access` die eine laufende Lesung. Ablauf und Grenzen: `docs/grades/LYCEUM_IMPORT.md`.

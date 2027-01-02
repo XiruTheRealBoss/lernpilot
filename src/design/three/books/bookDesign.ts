@@ -1,3 +1,5 @@
+import { t } from '../../../i18n';
+
 export interface BookDesign {
   title: string;
   color: string;
@@ -73,7 +75,7 @@ export function drawCover(book: BookDesign, index: number) {
   context.font = '700 48px system-ui, sans-serif';
   context.fillText(book.title, 42, 594, 428);
   context.font = '600 20px system-ui, sans-serif';
-  context.fillText('CADERNO DE ESTUDO', 44, 641);
+  context.fillText(t('CADERNO DE ESTUDO'), 44, 641);
   return canvas;
 }
 

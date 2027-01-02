@@ -30,10 +30,13 @@ Verschachtelung erzeugen einen Fehler statt eines scheinbar gültigen Werts.
 Ein fehlender bekannter Bewertungswert bleibt für `ISNULL` von null unterscheidbar;
 die bisherige Nullbehandlung in arithmetischen Ausdrücken bleibt erhalten.
 
-Importierte Werte, eigene Berechnungen und Simulationen sind getrennt markiert.
+Importierte Werte und eigene Berechnungen sind getrennt markiert. Die nötige Note
+steht neben dem Durchschnitt, siehe `docs/grades/GRADING_CALCULATIONS.md`.
 Ein selbst berechnetes Jahresmittel wird nicht mehr als offiziell/importiert
 bezeichnet. Die Demo zeigt nur synthetisch nachgebildete Importwerte.
 
 `GradeDemo.tsx` verwendet React-Textausgabe, keine HTML-Senken, keinen Netzwerkzugriff
 und keine Persistenz. Eingaben werden beim Remount/Neuladen verworfen. Das ist noch
-kein eigenständiges dauerhaftes Noten-Center und kein PDF-Export.
+kein eigenständiges dauerhaftes Noten-Center. Die druckbare Übersicht beschreibt `docs/grades/UNOFFICIAL_OVERVIEW.md`.
+
+`simulation.ts` ergänzt die konfigurierbare Engine um eine unverbindliche Simulation: Was-wäre-wenn und die nötige Note für eine gewählte Bewertung. Die Simulation rechnet nur im Speicher. Sie nutzt kein Netz, speichert nichts und ändert weder Engine noch API. Details stehen in `docs/grades/GRADING_CALCULATIONS.md`.

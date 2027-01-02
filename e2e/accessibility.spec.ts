@@ -22,8 +22,11 @@ const replies: Record<string, unknown> = {
   'portal-import': { preview: null },
   'portal-import/connection': { state: 'unavailable' },
   'account/sessions': { sessions: [] },
+  'account/guardian': { state: 'none', needed: true, answeredAt: null, linkUntil: null },
+  'account/reminders': { publicKey: null },
+  [`exams/${id(5)}/plan`]: { sessions: [] },
 };
-const open = ['/', '/login', '/register', '/forgot-password', '/demo', '/tarefas', '/provas', '/professores', '/notas', '/estatisticas', '/avisos', '/privacidade'];
+const open = ['/', '/login', '/register', '/forgot-password', '/demo', '/tarefas', '/provas', '/professores', '/notas', '/estatisticas', '/avisos', '/privacidade', '/termos', '/protecao-de-dados', '/guardian'];
 const signedIn = ['/account', '/account/exams', '/account/grades', '/account/progress', '/account/import', '/account/data'];
 
 async function visit(page: Page, path: string) {
@@ -111,7 +114,8 @@ async function keyboard(page: Page) {
   const total = await page.evaluate(() => {
     (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0);
     const groups = new Set<string>();
-    return [...document.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,summary,[tabindex]')].filter(item => {
+    const dialog = document.querySelector('dialog:modal'); // what lies behind it is out of reach on purpose
+    return [...(dialog ?? document).querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,summary,[tabindex]')].filter(item => {
       if (item.tabIndex < 0 || item.matches(':disabled') || !item.checkVisibility({ visibilityProperty: true }) || item.closest('[inert]')) return false;
       if (item instanceof HTMLInputElement && item.type === 'radio') { const group = `${item.form?.id}${item.name}`; if (groups.has(group)) return false; groups.add(group); }
       item.dataset.reach = ''; return true;
@@ -159,6 +163,21 @@ const states: [string, string, (page: Page) => Promise<unknown>][] = [
   ['a new exam', '/account/exams', page => page.getByRole('button', { name: 'Marcar prova' }).click()],
   ['a changed lesson', '/account', page => page.getByRole('button', { name: 'Editar Página 10' }).click()],
   ['the filter of the lessons', '/tarefas', page => page.getByRole('button', { name: 'Filtrar', exact: true }).click()],
+  ['the plan for an exam', '/account/exams', page => page.getByRole('button', { name: 'Plano de estudo de Prova de Matemática' }).click()],
+  ['a message to the team', '/account', page => page.getByRole('button', { name: 'Falar com a equipe' }).click()],
+  ['the first steps of a new account', '/account', async page => {
+    await page.route('**/api/v1/grades/catalog', route => route.fulfill({ json: { data: { subjects: [], periods: [] } } }));
+    await page.route('**/api/v1/exams', route => route.fulfill({ json: { data: { exams: [] } } }));
+    await page.addInitScript(owner => localStorage.setItem('lernpilot:primeiros-passos', `${owner} subjects`), user.id); await page.reload();
+    await page.getByRole('region', { name: 'Quais matérias você tem?' }).waitFor();
+  }],
+  ['the link of a guardian', '/guardian', async page => {
+    const view = { account: 'f•••@example.test', state: 'none', answeredAt: null };
+    await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { data: { csrfToken: 'x'.repeat(43) } } }));
+    await page.route('**/api/v1/guardian/view', route => route.fulfill({ json: { data: view } }));
+    await page.evaluate(token => { location.hash = `token=${token}`; }, 'g'.repeat(43));
+    await page.getByRole('button', { name: 'Autorizar', exact: true }).waitFor();
+  }],
   ['a new exam in the demo', '/provas', page => page.getByRole('button', { name: 'Marcar prova' }).click()],
   ['a ticked lesson', '/demo', page => page.getByRole('checkbox').first().click()],
   ['a table instead of a chart', '/estatisticas', page => page.locator('main button[aria-pressed=false]').evaluateAll(all => all.forEach(button => (button as HTMLElement).click()))],

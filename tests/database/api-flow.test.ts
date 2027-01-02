@@ -41,6 +41,23 @@ async function cleanupRegistration(config: LocalDatabaseConfig, email: string): 
 
 // No fake gateway or mock DB: real local HTTP -> SDK Auth -> PostgREST -> RLS.
 // Configuration is checked before starting even the HTTP server or creating users.
+/** The single-use token from the newest e-mail to this address in the local Mailpit. */
+async function mailedToken(email: string, page: 'confirm-email' | 'reset-password'): Promise<string> {
+  const mailpit = 'http://127.0.0.1:54324/api/v1';
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const search = await fetch(`${mailpit}/search?query=${encodeURIComponent(`to:"${email}"`)}`);
+    const found = await search.json() as { messages: { ID: string }[] };
+    if (found.messages.length) {
+      const { HTML } = await (await fetch(`${mailpit}/message/${found.messages[0].ID}`)).json() as { HTML: string };
+      const token = new RegExp(`href="http://127\\.0\\.0\\.1:5174/${page}#token=([A-Za-z0-9_-]+)"`).exec(HTML)?.[1];
+      assert.ok(token, 'The e-mail must link to its page with the single-use token.');
+      return token;
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error('No e-mail arrived in the local Mailpit.');
+}
+
 test('real local API -> Supabase -> database reference flow', { timeout: 180_000 }, async (t) => {
   const database = localDatabaseConfig();
   const gatewayConfig = loadServerConfig({
@@ -732,14 +749,25 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     await t.test('fictional registration through the real API creates a protected usable local account', async () => {
       const before = await preSession();
       registrationAttempted = true;
-      const response = await request('/api/v1/auth/register', 'POST', before,
-        { email: registrationEmail, password: randomBytes(32).toString('base64url') });
-      assert.equal(response.status, 201, 'The local synthetic configuration must disable email confirmations.');
-      const result = await response.json() as { data: { user: AuthUser; csrfToken: string } };
+      const credentials = { email: registrationEmail, password: randomBytes(32).toString('base64url') };
+      const response = await request('/api/v1/auth/register', 'POST', before, credentials);
+      assert.equal(response.status, 202, 'The local configuration must require the e-mail confirmation.');
+      assert.deepEqual(await response.json(), { data: { user: null, requiresConfirmation: true } });
+      const signIn = async () => request('/api/v1/auth/login', 'POST', await preSession(), credentials);
+      const early = await signIn();
+      assert.equal(early.status, 403);
+      assert.equal((await early.json() as { error: { code: string } }).error.code, 'EMAIL_NOT_CONFIRMED');
+      // Real mail: Auth renders supabase/templates/confirmation.html and the local Mailpit catches it.
+      const token = await mailedToken(registrationEmail, 'confirm-email');
+      const confirm = async () => request('/api/v1/auth/confirm-email', 'POST', await preSession(), { token });
+      assert.equal((await confirm()).status, 200);
+      assert.equal((await confirm()).status, 400, 'A link must work only once.');
+      const signedIn = await signIn();
+      assert.equal(signedIn.status, 200);
+      const result = await signedIn.json() as { data: { user: AuthUser; csrfToken: string } };
       assert.equal(result.data.user.email, registrationEmail);
-      const cookie = response.headers.get('set-cookie'); assert.ok(cookie);
+      const cookie = signedIn.headers.get('set-cookie'); assert.ok(cookie);
       const registered = { user: result.data.user, csrf: result.data.csrfToken, cookie: cookie.split(';')[0] };
-      assert.equal((await request('/api/v1/auth/me', 'GET', registered)).status, 200);
       assert.deepEqual(await tasks(registered), []);
       assert.equal((await request('/api/v1/auth/logout', 'POST', registered)).status, 200);
     });
@@ -748,16 +776,7 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     await t.test('a recovery e-mail from the local stack changes the password once and ends the open session', async () => {
       const forgot = await request('/api/v1/auth/forgot-password', 'POST', await preSession(), { email: b.email });
       assert.equal(forgot.status, 202);
-      const mailpit = 'http://127.0.0.1:54324/api/v1';
-      let html = '';
-      for (let attempt = 0; attempt < 20 && !html; attempt++) {
-        const search = await fetch(`${mailpit}/search?query=${encodeURIComponent(`to:"${b.email}"`)}`);
-        const found = await search.json() as { messages: { ID: string }[] };
-        if (found.messages.length) html = (await (await fetch(`${mailpit}/message/${found.messages[0].ID}`)).json() as { HTML: string }).HTML;
-        else await new Promise(resolve => setTimeout(resolve, 250));
-      }
-      const token = /href="http:\/\/127\.0\.0\.1:5174\/reset-password#token=([A-Za-z0-9_-]+)"/.exec(html)?.[1];
-      assert.ok(token, 'The e-mail must link to the reset page with its single-use token.');
+      const token = await mailedToken(b.email, 'reset-password');
       const password = randomBytes(32).toString('base64url');
       const reset = async () => request('/api/v1/auth/reset-password', 'POST', await preSession(), { token, password });
       assert.equal((await reset()).status, 200);

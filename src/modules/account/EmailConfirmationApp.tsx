@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AccountFrame, EmailField, FormError } from './AccountFrame';
+import { accountClient, ApiError, failureText } from './client';
+import { useLinkToken } from './linkToken';
+
+/** Asks for a new link. Worded the same for every address, so it does not reveal who has an account. */
+function ResendConfirmation({ email: known }: { email?: string }) {
+  const [email, setEmail] = useState(known ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (sent) note.current?.focus(); }, [sent]);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(''); setSent(false);
+    try { await accountClient.resendConfirmation(email); setSent(true); }
+    catch (failure) { setError(failureText(failure)); }
+    finally { setBusy(false); }
+  }
+  return <>
+    {error && <FormError key={error}>{error}</FormError>}
+    {sent && <p ref={note} role="status" tabIndex={-1}>Se este e-mail ainda espera a confirmação, enviamos um novo link. Use sempre o mais recente.</p>}
+    <form onSubmit={(event) => void submit(event)}>
+      {known === undefined && <EmailField value={email} onChange={setEmail} disabled={busy} />}
+      <button type="submit" disabled={busy} className={known === undefined ? 'lp-account-cta' : 'lp-account-link'}>{busy ? 'Aguarde…' : 'Enviar novo link'}</button>
+    </form>
+  </>;
+}
+
+/** Shown after a registration, and after a sign-in with an address that is not confirmed yet. */
+export function ConfirmationPending({ email, registered, onSignIn }: { email: string; registered: boolean; onSignIn: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
+  return (
+    <AccountFrame>
+      <section className="lp-account-login" aria-label="Confirmação de e-mail">
+        <h2 ref={heading} tabIndex={-1}>Confirme seu e-mail</h2>
+        <p>{registered ? 'Falta um passo: abra o link que enviamos para' : 'Antes de entrar, abra o link que enviamos para'} <strong className="lp-account-address">{email}</strong>. Ele vale por 1 hora e só funciona uma vez.</p>
+        {/* Auth sends nothing to an address that already has an account, and the page must not say which case it is. */}
+        <p>Não chegou? Confira a pasta de spam.{registered && <> Se este e-mail já tem uma conta, não enviamos outro link: entre ou <a href="/forgot-password">crie uma nova senha</a>.</>}</p>
+        <ResendConfirmation email={email} />
+        <button type="button" className="lp-account-link" onClick={onSignIn}>Voltar para entrar</button>
+      </section>
+    </AccountFrame>
+  );
+}
+
+/** /confirm-email, where the link of the registration e-mail leads. Shows no account data and signs nobody in. */
+export default function EmailConfirmationApp() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [token, setToken] = useLinkToken(() => { setError(''); setDone(false); });
+  useEffect(() => { if (done) heading.current?.focus(); }, [done]);
+  async function confirm() {
+    setBusy(true); setError('');
+    try { await accountClient.confirmEmail(token); setDone(true); }
+    catch (failure) {
+      if (failure instanceof ApiError && failure.code === 'CONFIRMATION_LINK_INVALID') {
+        setToken('');
+        setError('O link não é válido, já foi usado ou venceu.');
+      } else setError(failureText(failure));
+    } finally { setBusy(false); }
+  }
+  return (
+    <AccountFrame>
+      <section className="lp-account-login" aria-label="Confirmação de e-mail">
+        <h2 ref={heading} tabIndex={-1}>{done ? 'E-mail confirmado' : 'Confirme seu e-mail'}</h2>
+        {error && <FormError key={error}>{error}</FormError>}
+        {done ? <>
+          <p role="status">Sua conta está ativa. Entre com seu e-mail e sua senha.</p>
+          <p><a href="/login">Entrar</a></p>
+        </> : token ? <>
+          {/* A click, not the page load, uses up the link: mail scanners also open pages. */}
+          <p>Confirme para ativar sua conta de teste.</p>
+          <button type="button" disabled={busy} className="lp-account-cta" onClick={() => void confirm()}>{busy ? 'Aguarde…' : 'Confirmar e-mail'}</button>
+        </> : <>
+          <p>Já confirmou antes? Então é só <a href="/login">entrar</a>. Se não, peça um novo link.</p>
+          <ResendConfirmation />
+        </>}
+      </section>
+    </AccountFrame>
+  );
+}

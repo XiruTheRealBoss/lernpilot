@@ -15,3 +15,5 @@ export const unavailable = () => new ApiError(503, 'INFRASTRUCTURE_UNAVAILABLE',
 export const invalidResetLink = () => new ApiError(400, 'RESET_LINK_INVALID', 'O link não é válido, já foi usado ou venceu. Peça um novo.');
 export const resetNotSaved = () => new ApiError(503, 'RESET_NOT_SAVED', 'O servidor não confirmou a nova senha, e este link não vale mais. Peça um novo.');
 export const rateLimited = () => new ApiError(429, 'RATE_LIMITED', 'Pedidos demais. Espere alguns minutos.');
+export const invalidConfirmationLink = () => new ApiError(400, 'CONFIRMATION_LINK_INVALID', 'O link não é válido, já foi usado ou venceu. Peça um novo.');
+export const emailNotConfirmed = () => new ApiError(403, 'EMAIL_NOT_CONFIRMED', 'Confirme seu e-mail antes de entrar.');

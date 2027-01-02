@@ -26,6 +26,14 @@ Studio, Storage, Realtime, Edge Runtime und Analytics sind aus. 353,68 MiB Conta
 
 Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verweigerung und Logout wurden im ersten API-Lauf mit acht Untertests geprüft. Der vollständige reale Lauf mit 26 gezählten Tests ist erfolgreich beendet.
 
+## E-Mail-Bestätigung bei der Registrierung
+
+- Ein neues Konto ist erst nach dem Klick auf den Link aus der E-Mail nutzbar. Vorher antwortet die Anmeldung mit 403 EMAIL_NOT_CONFIRMED, und zwar nur bei richtigem Passwort.
+- Link und Token folgen denselben Regeln wie bei der Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`. Nicht das Öffnen der Seite, sondern erst der Button bestätigt. Die Bestätigung meldet niemanden an.
+- Registrierung und erneutes Senden verraten nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Registriert jemand eine noch unbestätigte Adresse sofort noch einmal, kann Supabase Auth mit einem Limit (429) antworten.
+- Bekannte Grenze: Registriert jemand eine fremde Adresse zuerst, gilt nach der Bestätigung dessen Passwort. Wer so eine unerwartete E-Mail bekommt, soll sie ignorieren. „Esqueci minha senha“ setzt ein eigenes Passwort und beendet alle Sitzungen. Vor echten Konten neu bewerten.
+- Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist auch hierfür noch nicht ausgeführt.
+
 ## Passwort-Wiederherstellung
 
 - `/forgot-password` antwortet für jede gültige Adresse gleich und verrät nicht, ob ein Konto existiert. Ausnahmen: Ein Ausfall des Mailversands wird gemeldet, und Antwortzeiten sind nicht angeglichen.

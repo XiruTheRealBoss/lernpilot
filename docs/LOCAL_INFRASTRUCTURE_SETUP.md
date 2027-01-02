@@ -21,7 +21,7 @@ Gemessene Container-RAM-Werte bei Wiederaufnahme: REST 45,44 MiB, Mailpit 25,12 
 
 ## Ressourcenschonende Konfiguration
 
-supabase/config.jsonc startet nur PostgreSQL, Auth, REST, Kong und Mailpit. Studio, Storage, Realtime, Edge Functions, Analytics und Pooler sind deaktiviert. Automatisches Seed ist aus. JWT-Laufzeit beträgt 300 Sekunden für echte Ablaufprüfungen; E-Mail-Bestätigung ist ausschließlich für lokale fiktive Konten aus. Keine Produktionskonfiguration.
+supabase/config.jsonc startet nur PostgreSQL, Auth, REST, Kong und Mailpit. Studio, Storage, Realtime, Edge Functions, Analytics und Pooler sind deaktiviert. Automatisches Seed ist aus. JWT-Laufzeit beträgt 300 Sekunden für echte Ablaufprüfungen; die E-Mail-Bestätigung ist an, die E-Mails landen im lokalen Mailpit. Keine Produktionskonfiguration.
 
 ## Windows-Portproblem und Projektlösung
 

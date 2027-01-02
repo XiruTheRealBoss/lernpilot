@@ -250,6 +250,10 @@
   font-size: .875rem;
 }
 
+.lp-account-address {
+  overflow-wrap: anywhere;
+}
+
 .lp-account-login p > a {
   display: inline-block;
   padding-block: .375rem;

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
+import { ConfirmationPending } from './EmailConfirmationApp';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
-import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
+import { accountClient, ApiError, passwordTooLong, passwordTooLongText, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
 import { ExamsPage } from '../exams/ExamsPage';
@@ -45,6 +46,7 @@ export default function LocalAccountApp({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [unconfirmed, setUnconfirmed] = useState<{ email: string; registered: boolean } | null>(null);
   const [mode, setMode] = useState<'login' | 'register'>(() => window.location.pathname.replace(/\/$/, '') === '/register' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -211,8 +213,16 @@ export default function LocalAccountApp({
   }
   function authenticate(event: FormEvent) {
     event.preventDefault();
+    if (mode === 'register' && passwordTooLong(password)) { setError(passwordTooLongText); return; }
     void action(async (active) => {
-      const current = await accountClient.authenticate(mode, email, password);
+      let current: AccountUser;
+      try { current = await accountClient.authenticate(mode, email, password); }
+      catch (failure) {
+        const code = failure instanceof ApiError ? failure.code : '';
+        if (code !== 'CONFIRMATION_REQUIRED' && code !== 'EMAIL_NOT_CONFIRMED') throw failure;
+        if (active()) { setPassword(''); setUnconfirmed({ email: email.trim(), registered: code === 'CONFIRMATION_REQUIRED' }); }
+        return;
+      }
       signal.current?.publish('changed');
       if (!active()) return;
       signalPrevious.current = null;
@@ -311,6 +321,7 @@ export default function LocalAccountApp({
   }
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
+  if (unconfirmed) return <ConfirmationPending {...unconfirmed} onSignIn={() => { setUnconfirmed(null); setMode('login'); }} />;
   return (
     <AuthView
       mode={mode} email={email} password={password} loading={loading} busy={busy} error={error}

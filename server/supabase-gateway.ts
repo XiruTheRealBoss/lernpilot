@@ -1,7 +1,7 @@
 import { createClient, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, invalidResetLink, rateLimited, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, emailNotConfirmed, invalidConfirmationLink, invalidResetLink, rateLimited, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -76,9 +76,11 @@ export class SupabaseGateway implements InfrastructureGateway {
   }
 
   async register(credentials: Credentials): Promise<ProviderSession | null> {
-    const { data, error } = await this.client().auth.signUp(credentials);
+    const { data, error } = await this.client().auth.signUp({ ...credentials,
+      options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email` } });
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
+      if (error.status === 429) throw rateLimited(); // No account and no e-mail: saying "check your inbox" would be wrong.
       throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');
     }
     return data.session ? providerDto(data.session) : null;
@@ -88,6 +90,8 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { data, error } = await this.client().auth.signInWithPassword(credentials);
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
+      // Auth checks the password first, so this answer reveals nothing to strangers.
+      if (error.code === 'email_not_confirmed') throw emailNotConfirmed();
       throw new ApiError(401, 'LOGIN_FAILED', 'Não foi possível entrar. Confira o e-mail e a senha de teste.');
     }
     return providerDto(data.session);
@@ -126,6 +130,26 @@ export class SupabaseGateway implements InfrastructureGateway {
     }
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
+  }
+
+  async resendConfirmation(email: string): Promise<void> {
+    const { error } = await this.client().auth.resend({ type: 'signup', email,
+      options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email` } });
+    // As with the password reset, other refusals would reveal which addresses are registered.
+    if (error && (!error.status || error.status >= 500)) throw unavailable();
+  }
+
+  async confirmEmail(token: string): Promise<void> {
+    const auth = this.client().auth;
+    // 'signup' accepts confirmation links only; 'email' would also take a password link.
+    const { error } = await auth.verifyOtp({ token_hash: token, type: 'signup' });
+    if (error) {
+      if (!error.status || error.status >= 500) throw unavailable();
+      if (error.status === 429) throw rateLimited(); // The link was not looked at and stays valid.
+      throw invalidConfirmationLink();
+    }
+    // Auth opens a session with the link. Nobody is signed in by a link here, so it ends at once.
+    await auth.signOut({ scope: 'local' });
   }
 
   async requestPasswordReset(email: string): Promise<void> {

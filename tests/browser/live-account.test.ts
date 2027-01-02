@@ -100,7 +100,6 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
   const config = localDatabaseConfig();
   const email = `lernpilot-browser-registration-${randomUUID()}@example.test`;
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
-  let ownerId: string | undefined;
   let step = 'open';
   try {
     const page = await browser.newPage();
@@ -111,16 +110,16 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
     await page.getByRole('button', { name: 'Criar conta de teste', exact: true }).click();
     const registered = await response;
-    assert.equal(registered.status(), 201);
-    const result = await registered.json() as { data: { user: { id: string; email: string } } };
-    ownerId = result.data.user.id;
-    assert.equal(result.data.user.email, email);
-    step = 'verify protected entry';
-    await page.getByRole('region', { name: 'Área protegida' }).waitFor();
+    assert.equal(registered.status(), 202);
+    step = 'ask for the confirmation';
+    await page.getByRole('heading', { name: 'Confirme seu e-mail' }).waitFor();
+    assert.equal(await page.getByRole('region', { name: 'Área protegida' }).count(), 0);
   } catch {
     throw new Error(`Local browser registration verification failed during ${step}.`);
   } finally {
     await browser.close();
+    const users = await fixtureAdmin(config).auth.admin.listUsers({ perPage: 1000 });
+    const ownerId = users.data.users.find(user => user.email === email)?.id;
     if (ownerId) {
       const removal = await fixtureAdmin(config).auth.admin.deleteUser(ownerId);
       assert.equal(removal.error, null, 'Synthetic registration cleanup failed.');

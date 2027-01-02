@@ -6,9 +6,12 @@ const emailSchema = z.string().trim().toLowerCase().email().max(254)
 const passwordSchema = z.string().min(12).max(128);
 export const credentialsSchema = z.object({ email: emailSchema, password: passwordSchema }).strict();
 export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
-/** `token` is the single-use value from the recovery e-mail, never an access token. */
+export const resendConfirmationSchema = forgotPasswordSchema;
+/** The single-use value from an e-mail link, never an access token. */
+const linkTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{20,256}$/);
+export const confirmEmailSchema = z.object({ token: linkTokenSchema }).strict();
 export const resetPasswordSchema = z.object({
-  token: z.string().regex(/^[A-Za-z0-9_-]{20,256}$/),
+  token: linkTokenSchema,
   // Supabase Auth refuses more than 72 bytes, but only after the link has been used up.
   password: passwordSchema.refine(value => new TextEncoder().encode(value).length <= 72, 'Use at most 72 bytes.'),
 }).strict();

@@ -12,7 +12,7 @@ React 18, Vite, TypeScript, Tailwind, Motion und Zustand bleiben. Neu: kleiner n
 
 ## Getrennte Einstiege und Datenfluss
 
-`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. `/forgot-password` und `/reset-password` laden die getrennte Passwort-Wiederherstellung ohne Kontodaten. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
+`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. `/forgot-password` und `/reset-password` laden die getrennte Passwort-Wiederherstellung, `/confirm-email` die E-Mail-Bestätigung, beide ohne Kontodaten. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
 
 - /?demo → App → Home/Kalender/Prüfungen/Lehrkräfte/Notendemo → isolierter lokaler Speicher demo-a oder demo-b.
 - /account → separat geladenes Account-Frontend → same-origin /api/v1 → Node-Server → Supabase Auth/Data API mit Nutzer-JWT → PostgreSQL/RLS.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
-import { invalidResetLink, unavailable, unauthenticated } from '../../server/errors.ts';
+import { invalidResetLink, unavailable, unauthenticated, invalidConfirmationLink } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { csrfMatches } from '../../server/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
@@ -43,6 +43,10 @@ class FakeGateway implements InfrastructureGateway {
     return session.user;
   }
   async logout(session: ProviderSession) { this.users.delete(session.accessToken); }
+  readonly confirmationRequests: string[] = [];
+  readonly confirmationLinks = new Set<string>();
+  async resendConfirmation(email: string) { if (this.offline) throw unavailable(); this.confirmationRequests.push(email); }
+  async confirmEmail(token: string) { if (!this.confirmationLinks.delete(token)) throw invalidConfirmationLink(); }
   readonly resetRequests: string[] = [];
   readonly resetLinks = new Map<string, string>();
   sessionsEnded = true;
@@ -394,6 +398,50 @@ describe('local HTTP authentication and task contract', () => {
     const limited = await request('/api/v1/auth/login', 'POST', session, { email: 'bad', password: 'short' });
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBe('60');
+  });
+
+  describe('e-mail confirmation', () => {
+    const link = 'b2'.repeat(28);
+    const resend = '/api/v1/auth/resend-confirmation';
+    const confirm = '/api/v1/auth/confirm-email';
+
+    it('accepts a new request without saying whether the address is registered', async () => {
+      const response = await request(resend, 'POST', await preSession(), { email: ' Learner@Example.test ' });
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ data: { accepted: true } });
+      expect(gateway.confirmationRequests).toEqual(['learner@example.test']);
+    });
+
+    it('confirms with a link once and signs nobody in', async () => {
+      gateway.confirmationLinks.add(link);
+      const response = await request(confirm, 'POST', await preSession(), { token: link });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ data: { emailConfirmed: true } });
+      expect(response.headers.get('set-cookie')).toBeNull();
+      const again = await request(confirm, 'POST', await preSession(), { token: link });
+      expect(again.status).toBe(400);
+      expect((await again.json()).error.code).toBe('CONFIRMATION_LINK_INVALID');
+    });
+
+    it('requires the CSRF token, the own origin and a valid body before using a link', async () => {
+      const session = await preSession();
+      gateway.confirmationLinks.add(link);
+      for (const [path, body] of [[resend, { email: 'a@example.test' }], [confirm, { token: link }]] as const) {
+        expect((await request(path, 'POST', session, body, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
+        expect((await request(path, 'POST', session, body, { Origin: 'https://evil.invalid' })).status).toBe(403);
+        expect((await request(`${path}?x=1`, 'POST', session, body)).status).toBe(400);
+        expect((await request(path, 'POST', session, { ...body, extra: 1 })).status).toBe(400);
+      }
+      expect((await request(confirm, 'POST', session, { token: 'short' })).status).toBe(400);
+      expect(gateway.confirmationRequests).toEqual([]);
+      expect(gateway.confirmationLinks.has(link)).toBe(true);
+    });
+
+    it('shares the limit of the other sign-in requests', async () => {
+      const session = await preSession();
+      for (let attempt = 0; attempt < 10; attempt++) expect((await request(resend, 'POST', session, { email: 'a@example.test' })).status).toBe(202);
+      expect((await request(confirm, 'POST', session, { token: link })).status).toBe(429);
+    });
   });
 
   describe('password recovery', () => {

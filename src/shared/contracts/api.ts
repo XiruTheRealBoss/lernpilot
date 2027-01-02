@@ -16,6 +16,8 @@ export const registrationResponseSchema = z.union([
   z.object({ data: z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict() }).strict(),
 ]);
 export const forgotPasswordResponseSchema = z.object({ data: z.object({ accepted: z.literal(true) }).strict() }).strict();
+export const resendConfirmationResponseSchema = forgotPasswordResponseSchema;
+export const confirmEmailResponseSchema = z.object({ data: z.object({ emailConfirmed: z.literal(true) }).strict() }).strict();
 export const resetPasswordResponseSchema = z.object({ data: z.object({ passwordChanged: z.literal(true) }).strict() }).strict();
 export const taskListResponseSchema = z.object({ data: z.object({ tasks: z.array(taskSchema).max(100) }).strict() }).strict();
 export const taskResponseSchema = z.object({ data: z.object({ task: taskSchema }).strict() }).strict();

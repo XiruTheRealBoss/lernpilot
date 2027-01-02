@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccountFrame, EmailField, FormError, PasswordField } from './AccountFrame';
-import { accountClient, ApiError } from './client';
+import { accountClient, ApiError, failureText, passwordTooLong, passwordTooLongText } from './client';
 import { useLinkToken } from './linkToken';
 import { openSessionSignal } from './sessionSignal';
-
-const failureText = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
 
 function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -56,8 +54,7 @@ function ResetPassword() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (password !== repeated) { setError('As duas senhas não são iguais.'); return; }
-    // Supabase Auth counts bytes, so accented letters count twice.
-    if (new TextEncoder().encode(password).length > 72) { setError('A senha é longa demais. Letras com acento contam em dobro.'); return; }
+    if (passwordTooLong(password)) { setError(passwordTooLongText); return; }
     setBusy(true); setError('');
     const finish = () => {
       setPassword(''); setRepeated(''); setDone(true);

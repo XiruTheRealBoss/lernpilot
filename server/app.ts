@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { createTaskSchema, credentialsSchema, forgotPasswordSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { confirmEmailSchema, createTaskSchema, credentialsSchema, forgotPasswordSchema, resendConfirmationSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -84,7 +84,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
+    '/api/v1/auth/resend-confirmation', '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
     '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
@@ -206,6 +206,21 @@ export function createApiServer(options: ApiOptions) {
       if ((analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
+      }
+      if (path === '/api/v1/auth/resend-confirmation' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        await options.gateway.resendConfirmation(resendConfirmationSchema.parse(await readJson(req)).email);
+        send(res, 202, { data: { accepted: true } });
+        return;
+      }
+      if (path === '/api/v1/auth/confirm-email' && method === 'POST') {
+        limiter.take(`${remote}:auth`, 10);
+        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
+        // Never signs anyone in: a link sent by somebody else must not open their account here.
+        await options.gateway.confirmEmail(confirmEmailSchema.parse(await readJson(req)).token);
+        send(res, 200, { data: { emailConfirmed: true } });
+        return;
       }
       if (path === '/api/v1/auth/forgot-password' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);

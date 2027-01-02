@@ -89,3 +89,52 @@ describe('password recovery through the Supabase SDK', () => {
     expect(calls[calls.length - 1]).toMatchObject({ route: 'POST /logout', query: '?scope=local' });
   });
 });
+
+describe('e-mail confirmation through the Supabase SDK', () => {
+  const credentials = { email: user.email, password: 'Synthetic-test-password-12' };
+  const page = 'http://127.0.0.1:5174/confirm-email';
+
+  it('registers with a link to the confirmation page and opens no session', async () => {
+    replies['POST /signup'] = { status: 200, body: { ...user, confirmation_sent_at: '2027-01-02T12:00:00Z' } };
+    await expect(gateway.register(credentials)).resolves.toBeNull();
+    expect(calls[0]).toMatchObject({ route: 'POST /signup', body: credentials });
+    expect(new URLSearchParams(calls[0].query).get('redirect_to')).toBe(page);
+  });
+
+  it('does not claim that an e-mail was sent if Auth refused the registration for now', async () => {
+    replies['POST /signup'] = { status: 429, body: { code: 'over_email_send_rate_limit', msg: 'wait' } };
+    await expect(gateway.register(credentials)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+  });
+
+  it('tells an unconfirmed address apart from a wrong password', async () => {
+    replies['POST /token'] = { status: 400, body: { code: 'email_not_confirmed', msg: 'Email not confirmed' } };
+    await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 403, code: 'EMAIL_NOT_CONFIRMED' });
+    replies['POST /token'] = { status: 400, body: { code: 'invalid_credentials', msg: 'Invalid login credentials' } };
+    await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 401, code: 'LOGIN_FAILED' });
+  });
+
+  it('sends a new link, hides refusals and reports an outage', async () => {
+    replies['POST /resend'] = { status: 200, body: {} };
+    await gateway.resendConfirmation(user.email);
+    expect(calls[0]).toMatchObject({ route: 'POST /resend', body: { type: 'signup', email: user.email } });
+    expect(new URLSearchParams(calls[0].query).get('redirect_to')).toBe(page);
+    replies['POST /resend'] = { status: 429, body: { code: 'over_email_send_rate_limit', msg: 'wait' } };
+    await expect(gateway.resendConfirmation(user.email)).resolves.toBeUndefined();
+    replies['POST /resend'] = { status: 500, body: {} };
+    await expect(gateway.resendConfirmation(user.email)).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('confirms with a registration link only and ends the session that Auth opens', async () => {
+    await gateway.confirmEmail(input.token);
+    expect(calls.map(call => call.route)).toEqual(['POST /verify', 'POST /logout']);
+    expect(calls[0].body).toMatchObject({ token_hash: input.token, type: 'signup' });
+    expect(calls[1]).toMatchObject({ query: '?scope=local', authorization: `Bearer ${jwt}` });
+  });
+
+  it('tells a used link, a temporary limit and an outage apart', async () => {
+    for (const [status, code] of [[403, 'CONFIRMATION_LINK_INVALID'], [429, 'RATE_LIMITED'], [500, 'INFRASTRUCTURE_UNAVAILABLE']] as const) {
+      replies['POST /verify'] = { status, body: { code: status === 403 ? 'otp_expired' : 'x', msg: 'x' } };
+      await expect(gateway.confirmEmail(input.token)).rejects.toMatchObject({ code });
+    }
+  });
+});

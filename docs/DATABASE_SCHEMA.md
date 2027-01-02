@@ -45,7 +45,7 @@ Der erste Ablaufzeit-Test verlangte bei exp + 2 Sekunden zu früh einen HTTP-JWT
 
 ## Betrieb
 
-Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung und lokale Bestätigungsmails aus. Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
+Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung aus, Bestätigungsmails an (nur lokales Mailpit). Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
 
 npm run test:database startet echte API-/RLS-Tests, npm run test:browser:local reale Browserfälle. Launcher übernehmen Schlüssel ausschließlich im Arbeitsspeicher. Kein manueller privilegierter Schlüsselimport nötig. Seeds getrennt, nicht automatisch.
 

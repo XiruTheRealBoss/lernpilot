@@ -36,7 +36,7 @@
 
 
 /* Shared styles for the approved design, scoped to Lernpilot surfaces. */
-.lp-design-landing, .lp-design-shell, .lp-account {
+.lp-design-landing, .lp-design-shell, .lp-account, .lp-legal {
   --lp-ink: #020a1c;
   --lp-navy: #04102b;
   --lp-paper: #f4f7fc;
@@ -65,7 +65,7 @@
 
 .lp-design-brand svg { flex: none; }
 .lp-design-landing :focus-visible, .lp-design-shell :focus-visible { outline-color: #b43f00; }
-.lp-design-landing :focus-visible, .lp-design-appbar :focus-visible { outline-color: #ffb27a; }
+.lp-design-landing :focus-visible, .lp-design-appbar :focus-visible, .lp-design-route :focus-visible, .lp-design-wide .lp-design-demo-banner :focus-visible, .dark .lp-design-shell :focus-visible { outline-color: #ffb27a; }
 
 .lp-design-skip:not(:focus) {
   position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
@@ -106,7 +106,7 @@
   align-content: center;
   justify-items: center;
   gap: 1.5rem;
-  padding: 3rem 1.5rem;
+  padding: 3rem min(1.5rem, 7.5vw);
   text-align: center;
   animation: lp-design-rise .7s cubic-bezier(.22,.7,.2,1) both;
 }
@@ -114,19 +114,20 @@
   font-family: var(--lp-font-display);
   font-weight: 700; line-height: 1.06; letter-spacing: -.03em;
 }
-.lp-design-hero h1 { max-width: 16ch; font-size: clamp(2.5rem, 6vw, 4.75rem); text-shadow: 0 2px 50px #020a1c; }
+.lp-design-hero h1 { max-width: 16ch; font-size: clamp(min(2.5rem, 17vw), 6vw, 4.75rem); text-shadow: 0 2px 50px #020a1c; }
 .lp-design-hero p { max-width: 36rem; font-size: clamp(1rem, 2vw, 1.1875rem); color: #dbe7ff; }
 .lp-design-landing em { color: #ffad78; font-style: normal; }
 .lp-design-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .875rem; margin-top: .75rem; }
 .lp-design-button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 48px; padding: .5rem 1.5rem; border: 1px solid #ffffff42; border-radius: 100vw;
+  min-height: 48px; padding: .5rem min(1.5rem, 7.5vw); border: 1px solid #ffffff42; border-radius: 100vw;
   color: #fff; background: #ffffff0e; backdrop-filter: blur(10px);
   font-weight: 650; transition: background .2s, translate .2s;
 }
 .lp-design-button:hover { background: #ffffff27; translate: 0 -2px; }
 .lp-design-primary { background: var(--lp-flame); color: #201106; border-color: var(--lp-flame); }
 .lp-design-primary:hover { background: #d9560f; }
+.lp-design-primary:disabled { background: #dfe6f1; color: #47597a; border-color: #dfe6f1; }
 .lp-design-orbits, .lp-design-books { position: absolute; pointer-events: none; z-index: -1; inset: 0; width: 100%; height: 100%; }
 .lp-design-orbits path { stroke-dasharray: 3200; stroke-dashoffset: 3200; animation: lp-design-draw 2.4s cubic-bezier(.65, 0, .35, 1) .2s forwards; }
 .lp-design-orbits path:nth-child(2) { animation-delay: .25s; }
@@ -167,13 +168,7 @@
   aspect-ratio: 1.6; padding: 5%; border: 1px solid #ffffff33; border-radius: 5% 5% 2% 2%;
   background: #101317; transform-origin: center bottom; box-shadow: 0 12px 42px #0008;
 }
-.lp-design-laptop-screen {
-  height: 100%; display: grid; justify-items: center; align-content: center; gap: .4rem;
-  border-radius: .35rem; background: radial-gradient(ellipse at top left, #163f86, #04102b 74%);
-  font-size: clamp(.625rem, 1.7vw, .9rem);
-}
-.lp-design-laptop-screen i { width: 48%; height: .45rem; border-radius: 1rem; background: #dbe7ff43; }
-.lp-design-laptop-screen i:last-child { width: 30%; background: #f28d51; }
+.lp-design-laptop-screen { display: block; width: 100%; height: 100%; border-radius: .35rem; object-fit: cover; object-position: top; }
 .lp-design-laptop-base { position: relative; width: 110%; margin-left: -5%; height: clamp(.55rem, 2vw, 1.15rem); border-radius: 0 0 1.25rem 1.25rem; background: linear-gradient(#474d57, #15171c); }
 .lp-design-laptop-base::after { content: ''; position: absolute; top: 0; left: 40%; width: 20%; height: 35%; border-radius: 0 0 .25rem .25rem; background: #12151a; }
 .lp-design-section-head { margin-bottom: 2rem; }
@@ -197,14 +192,15 @@
 .lp-design-how li::before { content: '✓'; color: #ffad78; margin-right: .65rem; }
 .lp-design-landing-footer { border-top: 1px solid #ffffff30; flex-wrap: wrap; }
 
+html:has(.lp-design-shell) { scroll-padding: 5rem 0 6rem; } /* what gets the focus must not end up under the two fixed bars */
 .lp-design-shell { min-height: 100svh; color: var(--lp-navy); background: var(--lp-paper); }
-.dark .lp-design-shell { --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
+.dark .lp-design-shell { color-scheme: dark; --lp-paper: #101e39; --lp-line: #35455d; --lp-mute: #b0c0dc; color: #f4f7fc; }
 /* Top bar: brand and account; the five sections live in the tab bar at the bottom on every screen size. */
 .lp-design-appbar {
   position: sticky; z-index: 31; top: 0; display: flex; align-items: center; justify-content: space-between;
-  height: 4rem; padding: 0 1rem; color: white; background: #04102b; border-bottom: 1px solid #ffffff1a;
+  height: 4rem; padding: 0 min(1rem, 5vw); color: white; background: #04102b; border-bottom: 1px solid #ffffff1a;
 }
-.lp-design-appbar-actions { display: flex; align-items: center; gap: .25rem; }
+.lp-design-appbar-actions { display: flex; align-items: center; gap: .25rem; margin-right: -12px; } /* the icon, not its tap area, ends at the content edge */
 .lp-design-icon-link { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .75rem; color: white; }
 .lp-design-icon-link:hover, .lp-design-icon-link[aria-current], .lp-design-icon-link[aria-pressed="true"] { background: #ffffff1f; }
 .lp-design-nav-icon { flex: none; }
@@ -215,39 +211,130 @@
 .lp-design-tabbar > div { display: grid; max-width: 48rem; margin-inline: auto; }
 .lp-design-tabbar :is(a, button) {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
-  min-width: 0; min-height: 4rem; padding-inline: .25rem; color: var(--lp-mute); font-size: .75rem; font-weight: 500;
+  min-width: 0; min-height: 4rem; padding-inline: 4px; color: var(--lp-mute); font-size: calc(.75rem * var(--fit, 1)); font-weight: 500;
 }
-.lp-design-tabbar :is(a, button):hover { color: var(--lp-navy); }
-.lp-design-tabbar [aria-current] { color: #1d4ed8; }
+@media (hover: hover) { .lp-design-tabbar :is(a, button):hover { color: var(--lp-navy); } }
+.lp-design-tabbar [aria-current] { color: #1d4ed8; box-shadow: inset 0 2px 0 var(--lp-flame); }
 .dark .lp-design-tabbar { background: #101e39; }
-.dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; }
-.dark .lp-design-tabbar [aria-current] { color: #a9c7ff; }
+.dark .lp-design-tabbar :is(a, button) { color: #8fa1c2; }
+@media (hover: hover) { .dark .lp-design-tabbar :is(a, button):hover { color: #f4f7fc; } }
+.dark .lp-design-tabbar [aria-current] { color: white; }
+/* On a phone the bar floats as a round piece of glass, as Apple asks of tab bars: the page shows through it. */
+/* A phone lying on its side is wide but low: it keeps the same bar. */
+@media (max-width: 639px), (max-height: 500px) {
+  .lp-design-tabbar { border: 0; background: none; pointer-events: none; padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+  .lp-design-tabbar > div {
+    --glass: #ffffffd1; --glass-solid: #fff; --glass-ink: #26334f; --glass-on: #1d4ed8; --glass-pill: #dbe7ffe6;
+    --glass-edge: 0 0 0 1px #04102b14, inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff99, 0 8px 24px -6px #04102b40;
+    position: relative; isolation: isolate; max-width: 30rem; pointer-events: auto; padding-inline: 4px; border-radius: 32px; outline: 1px solid transparent; /* the outline is what high contrast shows */
+    background: var(--glass-solid); box-shadow: var(--glass-edge);
+  }
+  .lp-design-tabbar :is(a, button) {
+    position: relative; min-height: 60px; gap: 4px; line-height: 1.3; color: var(--glass-ink); box-shadow: none;
+    -webkit-tap-highlight-color: transparent; transition: color .2s .08s; /* the colour arrives with the pill */
+  }
+  .lp-design-tabbar :is(a, button):focus-visible { border-radius: 32px; outline-offset: -3px; }
+  .lp-design-tabbar [aria-current] { color: var(--glass-on); box-shadow: none; }
+  .lp-design-tabbar [aria-current] svg { fill: currentColor; fill-opacity: .16; }
+  .lp-design-tabbar [aria-current]::before { content: none; }
+  /* One pill for the whole bar, moved by useFit: --on is the open section, --n how many there are. Tapped again on its way, it goes on from where it is.
+     The edge in front arrives first and the one behind catches up, like a gel. */
+  .lp-design-tabbar > [data-on]::before {
+    --step: calc((100% - 8px) / var(--n));
+    content: ''; position: absolute; z-index: -1; inset-block: 4px; left: calc(4px + var(--on) * var(--step)); right: calc(4px + (var(--n) - 1 - var(--on)) * var(--step));
+    border: 1px solid transparent; border-radius: 32px; background: var(--glass-pill);
+  }
+  .lp-design-tabbar > [data-tight]::before { border-radius: 18px; } /* long or enlarged names would stick out of a rounder one */
+  .dark .lp-design-tabbar { background: none; }
+  .dark .lp-design-tabbar > div {
+    --glass: #172b4be0; --glass-solid: #172b4b; --glass-ink: #c3d0e6; --glass-on: #fff; --glass-pill: #274a8fe6;
+    --glass-edge: 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff2e, 0 8px 24px -6px #000000a6;
+  }
+  .dark .lp-design-tabbar :is(a, button) { color: var(--glass-ink); }
+  .dark .lp-design-tabbar [aria-current] { color: var(--glass-on); }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .lp-design-tabbar > div { background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-design-tabbar > [data-on]::before { transition: left .24s cubic-bezier(.2, .8, .2, 1), right .32s cubic-bezier(.2, .8, .2, 1); }
+  .lp-design-tabbar > [data-on='next']::before { transition-duration: .32s, .24s; }
+  .lp-design-tabbar svg { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .lp-design-tabbar :is(a, button):active svg { transform: scale(.84); }
+}
+@media (max-width: 639px) {
+  /* the page goes out of focus around the bar, so no half letters show above and below it */
+  .lp-design-tabbar::before {
+    content: ''; position: absolute; z-index: -1; inset: -8px 0 0;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask: linear-gradient(transparent, #000 50%); mask: linear-gradient(transparent, #000 50%);
+  }
+}
+/* asked for one by one, as Safari does not know the first and would drop the glass with it */
+/* Sideways every line counts, and the page shows through more. */
+@media (max-height: 500px) {
+  .lp-design-tabbar > div { --glass: #fffffff2; }
+  .dark .lp-design-tabbar > div { --glass: #172b4bf2; }
+  .lp-design-tabbar :is(a, button) { min-height: 48px; gap: 1px; }
+}
+@media (max-width: 639px) and (prefers-reduced-transparency: reduce), (max-height: 500px) and (prefers-reduced-transparency: reduce) { .lp-design-tabbar > div { background: var(--glass-solid); } }
+@media (max-width: 639px) and (prefers-contrast: more), (max-height: 500px) and (prefers-contrast: more) {
+  .lp-design-tabbar > div { background: var(--glass-solid); }
+  .lp-design-tabbar [aria-current] { font-weight: 700; }
+  .lp-design-tabbar > [data-on]::before { border: 2px solid var(--glass-on); }
+}
+@media (max-width: 639px) and (forced-colors: active), (max-height: 500px) and (forced-colors: active) {
+  .lp-design-tabbar > div { background: Canvas; }
+  .lp-design-tabbar > div, .lp-design-tabbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lp-design-tabbar [aria-current], .dark .lp-design-tabbar [aria-current] { forced-color-adjust: none; color: HighlightText; }
+  .lp-design-tabbar > [data-on]::before { background: Highlight; }
+}
 .lp-design-subnav { display: flex; gap: .5rem; overflow-x: auto; margin: 0 -.25rem 1.5rem; padding: 0 .25rem .25rem; }
 .lp-design-subnav :is(a, button) {
   display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--lp-line);
   border-radius: 100vw; color: var(--lp-navy); background: white; font-size: .90625rem; font-weight: 500; transition: border-color .15s;
 }
 .lp-design-subnav :is(a, button):hover { border-color: #93b4f5; }
+@media (max-width: 359px) { .lp-design-subnav { gap: .375rem; } .lp-design-subnav :is(a, button) { padding-inline: .75rem; } }
 .lp-design-subnav [aria-current] { color: white; background: #071a44; border-color: #071a44; }
 .dark .lp-design-subnav :is(a, button) { color: #f4f7fc; background: #172b4b; }
 .dark .lp-design-subnav [aria-current] { color: #04102b; background: #f4f7fc; border-color: #f4f7fc; }
-.lp-design-workspace { min-width: 0; padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
-.lp-design-demo-banner { padding: .5rem 1rem; text-align: center; font-size: .85rem; background: #ffe6d5; color: #04102b; border-bottom: 1px solid #f26b1d66; }
-.lp-design-content, .lp-design-footer { width: min(100%, 1240px); margin-inline: auto; padding-inline: 1rem; }
+.lp-design-workspace { min-width: 0; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+.lp-design-demo-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: 0 1rem; font-size: .8125rem; background: #ffe6d5; color: #04102b; border-bottom: 1px solid #f26b1d66; }
+.lp-design-demo-banner a { display: inline-flex; min-height: 44px; align-items: center; color: #a8410e; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.dark .lp-design-demo-banner { background: #172b4b; color: #f4f7fc; border-color: #35455d; }
+.dark .lp-design-demo-banner a { color: #ffad78; }
+.lp-design-workspace { --lp-gutter: 1rem; }
+.lp-design-content, .lp-design-footer { width: min(100%, 1240px); margin-inline: auto; padding-inline: var(--lp-gutter); }
 .lp-design-content { padding-block: 1.5rem; }
+/* Names come from the school or the student: one without spaces must not widen the page. Tables scroll on their own. */
+.lp-design-account { overflow-wrap: anywhere; }
+.lp-design-account table { overflow-wrap: normal; }
+.lp-design-account fieldset { min-width: 0; }
 @media (min-width: 640px) {
-  .lp-design-content, .lp-design-footer { padding-inline: 1.5rem; }
+  .lp-design-workspace { --lp-gutter: 1.5rem; }
   .lp-design-appbar { padding-inline: 1.5rem; }
 }
 @media (min-width: 1024px) {
-  .lp-design-content, .lp-design-footer { padding-inline: 2.5rem; }
-  .lp-design-appbar { padding-inline: 2.5rem; }
+  .lp-design-workspace { --lp-gutter: 2.5rem; }
+  .lp-design-appbar { padding-inline: max(2.5rem, calc(50% - 36.25rem)); } /* same edges as the 1240px content */
   .lp-design-content { padding-block: 2.25rem; }
 }
-.lp-design-footer { display: flex; align-items: center; gap: .5rem; padding-bottom: 2rem; color: var(--lp-mute); font-size: .75rem; }
+/* The demo has one column, as wide as the tab bar: tabs, titles, content and footer share the same edges. */
+.lp-design-demo :is(.lp-design-content, .lp-design-footer) { max-width: calc(48rem + 2 * var(--lp-gutter)); }
+/* Start page: the navy of the top bar goes on through the demo notice into the week's route, up to both edges of the screen. */
+.lp-design-wide { overflow-x: clip; }
+.lp-design-wide .lp-design-demo-banner { color: #dbe7ff; background: #04102b; border-color: transparent; }
+.lp-design-wide .lp-design-demo-banner a { color: #ffad78; }
+.lp-design-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-bottom: 2rem; color: var(--lp-mute); font-size: .75rem; }
+.lp-design-language { min-height: 2.75rem; border: 1px solid currentColor; border-radius: .5rem; padding-inline: .5rem; background: transparent; color: inherit; font-size: .875rem; }
+.lp-design-language option { background: white; color: #0b1b33; }
+.lp-design-footer .lp-design-language { border-color: var(--lp-line); }
 .lp-design-footer svg { width: 1rem; height: 1rem; }
-.lp-design-page-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--lp-line); }
-.lp-design-page-head h1 { margin-top: .25rem; font-size: clamp(1.875rem, 4vw, 2.125rem); font-weight: 600; }
+.lp-design-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
+.lp-design-page-head h1 { font-size: 1.5rem; font-weight: 600; }
+/* Beside the action, so a long summary does not push the button to a second row. */
+@media (min-width: 640px) { .lp-design-page-head > div { flex: 1; } }
+@media (min-width: 1024px) { .lp-design-page-head h1 { font-size: 1.75rem; } }
 .lp-design-page-summary { max-width: 42rem; margin-top: .375rem; color: var(--lp-mute); font-size: .9375rem; }
 /* Cards: a white sheet with a hairline border; no soft shadow, no lift on hover. */
 .lp-design-card { min-width: 0; border: 1px solid var(--lp-line, #dfe6f2); border-radius: var(--lp-radius-card); padding: 1.25rem; background: white; }
@@ -270,8 +357,38 @@
   .lp-design-features, .lp-design-how, .lp-design-privacy { grid-template-columns: minmax(0, 1fr); }
   .lp-design-hero-copy { min-height: 27rem; }
 }
+/* Short waits stay quiet: a loading text shows only when the server takes longer, and what arrives fades in. */
+.lp-loading { animation: lp-appear .2s ease-out .5s both; }
+.lp-appear { animation: lp-appear .22s ease-out; }
+@keyframes lp-appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .lp-design-orbits path { stroke-dashoffset: 0; animation: none; }
   .lp-design-landing *, .lp-design-shell * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .lp-design-button:hover, .lp-design-features article:hover { translate: none; }
 }
+.lp-design-shell p, .lp-design-shell li { text-wrap: pretty; } /* no lone word or number on the last line */
+
+/* Motion answers what the student does, and only that: it never plays by itself. */
+@keyframes unfold { from { height: 0; opacity: 0; overflow: clip; } to { height: auto; overflow: clip; } }
+@keyframes unfold-fade { from { opacity: 0; } }
+@keyframes from-side { from { opacity: 0; translate: var(--from) 0; } }
+@keyframes tick { from { stroke-dashoffset: 24; } }
+@keyframes turn { from { opacity: 0; rotate: -90deg; scale: .5; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-design-shell main button { transition: scale .15s ease-out, color .15s, background-color .15s, border-color .15s, opacity .15s; }
+  .lp-design-shell main button:active:not(:disabled) { scale: .95; transition-duration: .06s; }
+  .lp-design-shell main button[aria-expanded]:active { scale: .985; }
+  [data-fold]:not([hidden], details), .unfold { animation: unfold-fade .2s ease-out; }
+  .from-side { animation: from-side .24s cubic-bezier(.2, .8, .2, 1); }
+  .turn { animation: turn .3s cubic-bezier(.2, .8, .2, 1); }
+  input:checked + .tick path { stroke-dasharray: 24; animation: tick .22s ease-out; }
+  @supports (interpolate-size: allow-keywords) {
+    [data-fold], .unfold { interpolate-size: allow-keywords; }
+    [data-fold]:not([hidden], details), .unfold, details[data-fold][open]::details-content { animation: unfold .26s cubic-bezier(.2, .8, .2, 1); }
+  }
+}
+
+/* What closes is gone at once, and its arrow with it. */
+main [aria-expanded='false'] svg { transition-duration: 0s; }
+.lp-design-legal { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.lp-design-legal a { min-height: 2.75rem; align-content: center; text-decoration: underline; text-underline-offset: .25em; }

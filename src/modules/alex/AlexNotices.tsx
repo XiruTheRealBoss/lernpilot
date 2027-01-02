@@ -5,6 +5,7 @@ import type { OrganizedNotice, OrganizedNotices } from './organize';
 import { useAlexStore } from './useAlex';
 import { AnnouncementsList, NoticeCard } from '../../components/Announcements/AnnouncementsList';
 import { alexText } from './alexText';
+import { t } from '../../i18n';
 
 const dayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
 
@@ -68,7 +69,8 @@ export function AlexNotices({ organized, all }: { organized: OrganizedNotices; a
         </section>}
         {(['past', 'promo'] as const).map((group) => organized[group].length > 0 && (
           <details key={group} className="space-y-3">
-            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{alexText.groups[group]} ({organized[group].length})</summary>
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{group === 'promo' ? t('Divulgação da escola ({n})', { n: organized[group].length }) : `${alexText.groups[group]} (${organized[group].length})`}</summary>
+            {group === 'promo' && <p className="lp-supporting-muted text-sm">{t('Estes ficam separados para não esconder os avisos que importam.')}</p>}
             <Items items={organized[group]} onMove={move} />
           </details>
         ))}

@@ -10,7 +10,7 @@ Keine echten Schülerdaten, produktiven Schulverbindungen, kostenpflichtigen Die
 
 ## Arbeitsstand, Integration und Sicherung
 
-Arbeitskopie: C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration. Branch: feat/integration-core-infrastructure. Originalcheckout lernpilot-app bleibt erhalten. Lokale Basis: 9fe50000bda4282a26adc0ce70580357930dbbb2; fachlich integrierte Agenda: 535b8ead0ff0f03e2a101ba699aaaaaac5ce7198. Die Eingangsprüfung fand keine neuen nächtlichen Commits gegenüber dem bekannten Agenda-Stand; keine dauerhafte Überwachung behauptet.
+Arbeitskopie: C:\Pfad\zu\lernpilot-integration. Branch: feat/integration-core-infrastructure. Originalcheckout lernpilot-app bleibt erhalten. Lokale Basis: 9fe50000bda4282a26adc0ce70580357930dbbb2; fachlich integrierte Agenda: 535b8ead0ff0f03e2a101ba699aaaaaac5ce7198. Die Eingangsprüfung fand keine neuen nächtlichen Commits gegenüber dem bekannten Agenda-Stand; keine dauerhafte Überwachung behauptet.
 
 Der erneut geprüfte neueste Stand von origin/main ist 39e690f50f56db00a263337f8904e93fdcdf1563, Commit „Home de estudo: dashboard editorial em vez de lista“. Keine weiteren Remote-Commits beim letzten Abgleich. Der neue Home-Umbau wurde jetzt fachlich in den bestehenden Arbeitsbaum integriert und gemeinsam mit dem erhaltenen Phase-2-Fundament geprüft. App verwendet Home; bestehende Agenda-Bausteine für Aufgabenzeilen, Uhr und Kalender bleiben erhalten. Kein Git-Merge-Commit und kein Push. [Remote-/Konfliktauflösung](PHASE2_REMOTE_REVIEW.md).
 

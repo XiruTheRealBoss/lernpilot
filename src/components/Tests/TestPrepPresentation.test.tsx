@@ -25,7 +25,7 @@ it('connects a different exam layout to the existing plan and save actions', () 
   expect(screen.getByRole('status')).toHaveTextContent('Matemática');
   const [saved] = useStudyStore.getState().tests;
   expect(saved).toMatchObject<Partial<TestEvent>>({
-    subject: 'Matemática', teacher: 'Professora Demo', date: '2026-12-18', topics: [],
+    subject: 'Matemática', teacher: '', date: '2026-12-18', topics: [], // no teacher is guessed for the student
   });
   expect(saved.id).toBeTruthy();
 });

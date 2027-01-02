@@ -1,33 +1,37 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Brand, BrandMark, OrangeLines } from './Brand';
+import { PrivacyLink, TermsLink } from './LegalLinks';
+import { Brand, OrangeLines } from './Brand';
 import { LandingIntro } from './LandingIntro';
 import { ScrollIn } from './ScrollIn';
 import { SceneBoundary } from './SceneBoundary';
+import { lightweight } from './scenes';
 import './landing.css';
+import { language, t, tx } from '../i18n';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 
 const OriginalChromebook = lazy(() => import('./three/OriginalChromebook'));
 const OriginalBooks = lazy(() => import('./three/books/OriginalBooks'));
 
 const FEATURES = [
-  { title: 'Boletim', text: 'Suas notas e médias.' },
-  { title: 'Provas', text: 'Datas e o que estudar.' },
-  { title: 'Lições', text: 'O que falta entregar.' },
-  { title: 'Estatísticas', text: 'Gráficos de exemplo.' },
-  { title: 'Avisos', text: 'Avisos de exemplo.' },
-  { title: 'Calendário', text: 'Prazos e provas da semana.' },
+  { title: t('Boletim'), text: t('Suas notas e médias.') },
+  { title: t('Provas'), text: t('Datas e o que estudar.') },
+  { title: t('Lições'), text: t('O que falta entregar.') },
+  { title: t('Estatísticas'), text: t('Gráficos de exemplo.') },
+  { title: t('Avisos'), text: t('Avisos de exemplo.') },
+  { title: t('Calendário'), text: t('Prazos e provas da semana.') },
 ];
 
 const STEPS = [
-  'Abra a demonstração sem cadastro e explore a central com dados fictícios.',
-  'Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.',
-  'Use os recursos disponíveis na central. As conexões com Google e Lyceum ficam desativadas nesta versão.',
+  t('Abra a demonstração sem cadastro e explore a central com dados fictícios.'),
+  t('Para salvar lições e notas de teste, crie uma conta local com um endereço terminado em .test.'),
+  t('Use os recursos disponíveis na central. A conexão com o Google fica desativada nesta versão.'),
 ];
 
 const PRIVACY = [
-  { symbol: 'lock', text: 'Use somente dados fictícios e um e-mail .test para experimentar a conta local.' },
-  { symbol: 'eye', text: 'Esta versão não consulta dados da escola nem se conecta ao Lyceum ou ao Google.' },
-  { symbol: 'laptop', text: 'Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.' },
+  { symbol: 'lock', text: t('Use somente dados fictícios e um endereço .test para experimentar a conta local.') },
+  { symbol: 'eye', text: t('A demonstração não consulta dados da escola nem se conecta ao Lyceum ou ao Google.') },
+  { symbol: 'laptop', text: t('Os dados da demonstração ficam neste navegador. Os dados da conta de teste são salvos no ambiente local da aplicação.') },
 ] as const;
 
 const BOOKS = ['Matemática', 'História', 'Geografia', 'Física', 'Português', 'Inglês', 'Ciências'];
@@ -47,7 +51,8 @@ function FloatingBooks() {
   const [failed, setFailed] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const onError = useCallback(() => setFailed(true), []);
-  const enabled = !still && !failed;
+  const [light] = useState(lightweight);
+  const enabled = !still && !failed && !light;
 
   return (
     <div className="lp-original-planet" data-lp-scene="planet" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'} aria-hidden="true">
@@ -101,13 +106,14 @@ function DevicePreview() {
     };
   }, [still]);
 
-  const enabled = !still && near && !failed;
+  const [light] = useState(lightweight);
+  const enabled = !still && near && !failed && !light;
   return (
-    <section id="tela" aria-label="O Lernpilot aberto no computador">
+    <section id="tela" aria-label={t('O Lernpilot aberto no computador')}>
       <div ref={track} className={still ? undefined : 'lp-landing-device-track'}>
         <div className="lp-landing-device" data-lp-scene="device" data-lp-renderer={enabled && ready ? 'webgl' : 'fallback'}>
           <motion.div ref={heading} className="lp-landing-device-title" style={still ? undefined : { opacity: fade, y: rise }}>
-            <h2>Abra o computador.<br /><span>A central já está na tela.</span></h2>
+            <h2>{tx('Abra o computador.{br}{screen}', { br: <br />, screen: <span>{t('A central já está na tela.')}</span> })}</h2>
           </motion.div>
           {enabled && (
             <SceneBoundary onError={onError}>
@@ -119,12 +125,7 @@ function DevicePreview() {
           {!(enabled && ready) && (
             <div className="lp-design-laptop" aria-hidden="true">
               <motion.div className="lp-design-laptop-lid" style={{ rotateX: still ? 0 : lid }}>
-                <div className="lp-design-laptop-screen">
-                  <BrandMark />
-                  <b>Lernpilot</b>
-                  <span>Entre na sua conta de teste</span>
-                  <i /><i /><i />
-                </div>
+                <img className="lp-design-laptop-screen" src="/design-models/tela-inicio.webp" alt="" width={1600} height={1000} loading="lazy" />
               </motion.div>
               <div className="lp-design-laptop-base" />
             </div>
@@ -137,7 +138,10 @@ function DevicePreview() {
 
 /** Hero and steps follow the scroll timing of the approved reference. */
 function HeroCopy({ children }: { children: ReactNode }) {
-  const still = useReducedMotion();
+  const copy = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false); // with large text the buttons are below the fold: they must not fade on the way to them
+  useEffect(() => setTall(copy.current!.offsetHeight > window.innerHeight * 0.8), []);
+  const still = useReducedMotion() || tall;
   const { scrollY } = useScroll();
   const opacity = useTransform(scrollY, [0, 420], [1, 0]);
   const y = useTransform(scrollY, [0, 420], [0, -110]);
@@ -145,7 +149,7 @@ function HeroCopy({ children }: { children: ReactNode }) {
 
   return (
     <div className="lp-design-hero-copy">
-      <motion.div className="lp-landing-hero-content" style={still ? undefined : { opacity, y, scale }}>
+      <motion.div ref={copy} className="lp-landing-hero-content" style={still ? undefined : { opacity, y, scale }}>
         {children}
       </motion.div>
     </div>
@@ -166,16 +170,14 @@ function Steps() {
 }
 
 function Step({ p, i, text, still }: { p: MotionValue<number>; i: number; text: string; still: boolean }) {
-  const t = 0.1 + i * 0.4;
-  const fill = useTransform(p, [t - 0.04, t], ['#04102b', '#ff8a3d']);
-  const ink = useTransform(p, [t - 0.04, t], ['#ff8a3d', '#04102b']);
-  const pop = useTransform(p, [t - 0.04, t, t + 0.08], [1, 1.18, 1]);
-  const opacity = useTransform(p, [t - 0.14, t], [0.2, 1]);
-  const y = useTransform(p, [t - 0.14, t], [28, 0]);
+  const at = 0.1 + i * 0.4;
+  const fill = useTransform(p, [at - 0.04, at], ['#04102b', '#ff8a3d']);
+  const ink = useTransform(p, [at - 0.04, at], ['#ff8a3d', '#04102b']);
+  const pop = useTransform(p, [at - 0.04, at, at + 0.08], [1, 1.18, 1]);
   return (
     <li>
       <motion.span className="lp-landing-step-number" style={still ? undefined : { backgroundColor: fill, color: ink, scale: pop }}>{i + 1}</motion.span>
-      <motion.p style={still ? undefined : { opacity, y }}>{text}</motion.p>
+      <p>{text}</p>
     </li>
   );
 }
@@ -185,70 +187,83 @@ export function Landing({ loginHref = '/account', demoHref = '/demo' }: { loginH
     <div className="lp-design-landing">
       <LandingIntro />
       <FloatingBooks />
-      <a className="lp-design-skip" href="#recursos">Pular para o conteúdo</a>
+      <a className="lp-design-skip" href="#recursos">{t('Pular para o conteúdo')}</a>
       <header className="lp-design-hero">
         <OrangeLines />
-        <nav className="lp-design-topbar" aria-label="Principal">
+        <nav className="lp-design-topbar" aria-label={t('Principal')}>
           <Brand />
           <div className="lp-design-top-links">
-            <a href="#recursos">Recursos</a><a href="#como">Como funciona</a><a href="#privacidade">Privacidade</a>
+            <a href="#recursos">{t('Recursos')}</a><a href="#como">{t('Como funciona')}</a><a href="#privacidade">{t('Privacidade')}</a>
           </div>
-          <a href={loginHref} className="lp-design-button">Entrar</a>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {/* On a phone only the code of the language shows ("PT"): its full name does not fit beside the brand. */}
+            <span className="lp-landing-language">
+              <LanguageSelect className="lp-design-language" />
+              <span aria-hidden="true">
+                {language().slice(0, 2).toUpperCase()}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+              </span>
+            </span>
+            <a href={loginHref} className="lp-design-button">{t('Entrar')}</a>
+          </div>
         </nav>
         <HeroCopy>
-          <h1>Toda a sua escola, num lugar <em>só</em>.</h1>
-          <p>Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.</p>
+          <h1>{tx('Toda a sua escola, num lugar {only}.', { only: <em>{t('só')}</em> })}</h1>
+          <p>{t('Notas, provas, lições e avisos organizados em uma central para experimentar com dados fictícios.')}</p>
           <div className="lp-design-actions">
-            <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
-            <a className="lp-design-button" href={demoHref}>Abrir demonstração</a>
+            <a className="lp-design-button lp-design-primary" href={demoHref}>{t('Abrir demonstração')}</a>
+            <a className="lp-design-button" href={loginHref}>{t('Entrar na conta de teste')}</a>
           </div>
+          <p className="!text-sm">{t('A demonstração abre sem cadastro.')}</p>
         </HeroCopy>
       </header>
       <main>
         <DevicePreview />
         <section className="lp-design-section" id="recursos">
-          <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>O que tem na central</h2>
+          <ScrollIn className="lp-landing-panel">
+            <h2>{t('O que tem na central')}</h2>
             <div className="lp-landing-resource-grid">
-              {FEATURES.map(({ title, text }, i) => (
-                <ScrollIn key={title} i={(i % 3) + 1} className="lp-landing-resource">
+              {FEATURES.map(({ title, text }) => (
+                <div key={title} className="lp-landing-resource">
                   <h3>{title}</h3>
                   <p>{text}</p>
-                </ScrollIn>
+                </div>
               ))}
             </div>
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight" id="como">
-          <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>Como funciona</h2>
+        <section className="lp-design-section" id="como">
+          <ScrollIn className="lp-landing-panel">
+            <h2>{t('Como funciona')}</h2>
             <Steps />
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight" id="privacidade">
-          <ScrollIn className="lp-landing-panel" rise={60}>
-            <h2>Seus dados</h2>
+        <section className="lp-design-section" id="privacidade">
+          <ScrollIn className="lp-landing-panel">
+            <h2>{t('Seus dados')}</h2>
             <div className="lp-landing-privacy-grid">
-              {PRIVACY.map(({ symbol, text }, i) => (
-                <ScrollIn key={symbol} i={i + 1}>
+              {PRIVACY.map(({ symbol, text }) => (
+                <div key={symbol}>
                   <PrivacyMark symbol={symbol} />
                   <p>{text}</p>
-                </ScrollIn>
+                </div>
               ))}
             </div>
           </ScrollIn>
         </section>
-        <section className="lp-design-section lp-landing-section-tight lp-landing-cta" id="cta">
-          <ScrollIn className="lp-landing-panel lp-landing-cta-panel" grow={0.85}>
-            <h2>Amanhã tem prova? Abra a central e confira.</h2>
-            <ScrollIn i={1} className="lp-design-actions">
-              <a className="lp-design-button lp-design-primary" href={loginHref}>Entrar na conta de teste</a>
-            </ScrollIn>
+        <section className="lp-design-section lp-landing-cta" id="cta">
+          <ScrollIn className="lp-landing-panel lp-landing-cta-panel">
+            <h2>{t('Amanhã tem prova? Abra a central e confira.')}</h2>
+            <div className="lp-design-actions">
+              <a className="lp-design-button lp-design-primary" href={demoHref}>{t('Abrir demonstração')}</a>
+              <a className="lp-design-button" href={loginHref}>{t('Entrar na conta de teste')}</a>
+            </div>
           </ScrollIn>
         </section>
       </main>
       <footer className="lp-design-landing-footer">
-        <p><Brand /> Não é um app oficial da escola. © {new Date().getFullYear()}</p>
+        <p>{tx('{brand} Não é um app oficial da escola. © {year}', { brand: <Brand />, year: new Date().getFullYear() })}</p>
+        <p className="flex flex-wrap gap-x-6 gap-y-2"><TermsLink /><PrivacyLink /></p>
       </footer>
     </div>
   );

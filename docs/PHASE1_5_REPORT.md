@@ -7,7 +7,7 @@ Stand: 26. November 2026 (America/Sao_Paulo).
 
 Die Sicherung wurde vor Erstellung der Phase-1.5-Dokumente im neuen Verzeichnis angelegt:
 
-`C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\backups\phase1-2026-11-26_192945`
+`C:\Pfad\zu\backups\phase1-2026-11-26_192945`
 
 | Nachweis | Tatsächliches Ergebnis |
 | --- | --- |
@@ -157,7 +157,7 @@ Nächster Schritt ist das tatsächliche Teamreview. Erst danach kann eine gesond
 3. Nacheinander eingeben:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-app"
+cd "C:\Pfad\zu\lernpilot-app"
 npm run dev
 ```
 

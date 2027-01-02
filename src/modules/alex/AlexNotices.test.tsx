@@ -1,11 +1,16 @@
-import { beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../../App';
 import { useStudyStore } from '../../hooks/useStudy';
 import { useAlexStore } from './useAlex';
 
+// Mock notices compute their publication dates when the module loads.
+vi.hoisted(() => vi.setSystemTime(new Date(2026, 11, 30, 12)));
+afterAll(() => vi.useRealTimers());
+
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   useAlexStore.setState({ enabled: true, corrections: {} });
   window.history.replaceState(null, '', '/avisos?demo');
   useStudyStore.setState({ tab: 'avisos', tests: [] });
@@ -30,7 +35,7 @@ it('lets the student move a notice, keeps the focus and remembers the choice', (
   expect(screen.getByText('Aviso movido para Para fazer.')).toHaveAttribute('role', 'status');
   expect(document.activeElement?.tagName).toBe('SUMMARY');
   expect(document.activeElement).toHaveTextContent('Reunião de pais');
-  expect(localStorage.getItem('lernpilot:demo:v1:demo-a:alex')).toContain('mock-classapp-1');
+  expect(JSON.parse(sessionStorage.getItem('lernpilot:demo:v1:demo-a:alex') ?? '{}').state?.corrections).toEqual({ 'mock-classapp-1': 'todo' });
 });
 
 it('never removes an exam from Provas or the lesson list when its notice moves', () => {
@@ -38,9 +43,9 @@ it('never removes an exam from Provas or the lesson list when its notice moves',
   fireEvent.change(group('Para fazer').getByLabelText('Grupo do aviso de Matemática, Profa. Ana Paula'), { target: { value: 'promo' } });
   expect(screen.getByText('Divulgação da escola (2)')).toBeVisible();
   act(() => useStudyStore.setState({ tab: 'provas' }));
-  expect(screen.getByText(/A prova de Matemática foi remarcada/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: /^Prova de Matemática$/ })).toBeVisible();
   act(() => useStudyStore.setState({ tab: 'central' }));
-  expect(screen.getAllByText(/A prova de Matemática foi remarcada/).length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: 'Planejar: Matemática' })).toBeVisible();
   expect(screen.getByRole('button', { name: /^5 avisos/ })).toBeVisible();
 });
 

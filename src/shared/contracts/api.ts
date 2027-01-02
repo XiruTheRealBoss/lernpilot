@@ -2,7 +2,7 @@ import { z } from 'zod';
 export * from './core.ts';
 export type { AuthUser as UserDto } from './core.ts';
 
-export const userSchema = z.object({ id: z.string().uuid(), email: z.string().email() }).strict();
+export const userSchema = z.object({ id: z.string().uuid(), email: z.string().email(), mustAccept: z.literal(true).optional(), paused: z.literal(true).optional() }).strict();
 export const taskSchema = z.object({
   id: z.string().uuid(), title: z.string().min(1).max(200), description: z.string().max(4000),
   dueAt: z.string().datetime({ offset: true }).nullable(), completedAt: z.string().datetime({ offset: true }).nullable(),
@@ -11,10 +11,10 @@ export const taskSchema = z.object({
 }).strict();
 export const csrfResponseSchema = z.object({ data: z.object({ csrfToken: z.string().length(43) }).strict() }).strict();
 export const sessionResponseSchema = z.object({ data: z.object({ user: userSchema, csrfToken: z.string().length(43) }).strict() }).strict();
-export const registrationResponseSchema = z.union([
-  sessionResponseSchema,
-  z.object({ data: z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict() }).strict(),
-]);
+export const forgotPasswordResponseSchema = z.object({ data: z.object({ accepted: z.literal(true) }).strict() }).strict();
+export const registrationResponseSchema = forgotPasswordResponseSchema;
+export const resetPasswordResponseSchema = z.object({ data: z.object({ passwordChanged: z.literal(true) }).strict() }).strict();
+export const confirmEmailResponseSchema = resetPasswordResponseSchema;
 export const taskListResponseSchema = z.object({ data: z.object({ tasks: z.array(taskSchema).max(100) }).strict() }).strict();
 export const taskResponseSchema = z.object({ data: z.object({ task: taskSchema }).strict() }).strict();
 export const logoutResponseSchema = z.object({ data: z.object({ loggedOut: z.literal(true) }).strict() }).strict();

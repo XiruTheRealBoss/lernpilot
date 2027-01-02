@@ -21,7 +21,7 @@ Gemessene Container-RAM-Werte bei Wiederaufnahme: REST 45,44 MiB, Mailpit 25,12 
 
 ## Ressourcenschonende Konfiguration
 
-supabase/config.jsonc startet nur PostgreSQL, Auth, REST, Kong und Mailpit. Studio, Storage, Realtime, Edge Functions, Analytics und Pooler sind deaktiviert. Automatisches Seed ist aus. JWT-Laufzeit beträgt 300 Sekunden für echte Ablaufprüfungen; E-Mail-Bestätigung ist ausschließlich für lokale fiktive Konten aus. Keine Produktionskonfiguration.
+supabase/config.jsonc startet nur PostgreSQL, Auth, REST, Kong und Mailpit. Studio, Storage, Realtime, Edge Functions, Analytics und Pooler sind deaktiviert. Automatisches Seed ist aus. JWT-Laufzeit beträgt 300 Sekunden für echte Ablaufprüfungen; die E-Mail-Bestätigung ist an, die E-Mails landen im lokalen Mailpit. Keine Produktionskonfiguration.
 
 ## Windows-Portproblem und Projektlösung
 
@@ -37,7 +37,7 @@ Dies ist ein eigener Windows-Workaround, keine offizielle Supabase-Option. Bei C
 2. Normale PowerShell öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "C:\Pfad\zu\lernpilot-integration"
 $env:LERNPILOT_DOCKER_EXECUTABLE = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 npm run supabase:start
 npm run supabase:status

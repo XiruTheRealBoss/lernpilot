@@ -8,6 +8,7 @@ import { LaterColumn } from './LaterColumn';
 import { formatShortDate, getWeekdayName } from '../../utils/dateUtils';
 import { applyFilters, useTasksStore } from '../../hooks/useTasks';
 import { refreshTaskTimes } from '../../modules/school-hub/tasks';
+import { t } from '../../i18n';
 
 interface DashboardProps {
   tasks: NormalizedTask[];
@@ -54,7 +55,7 @@ export function Dashboard({ tasks, loading }: DashboardProps) {
     return (
       <div className="space-y-6">
         <WeekCalendar tasks={sortedTasks} />
-        <p className="text-sm text-texto-suave">O calendário mostra sete dias. A lista completa abaixo inclui todas as tarefas.</p>
+        <p className="text-sm text-texto-suave">{t('O calendário mostra sete dias. A lista completa abaixo inclui todas as tarefas.')}</p>
         <TaskColumns tasks={sortedTasks} />
       </div>
     );
@@ -93,7 +94,7 @@ function WeekCalendar({ tasks }: { tasks: NormalizedTask[] }) {
             <p className="font-mono text-xs text-texto-suave mb-2">{formatShortDate(day)}</p>
             <div className="space-y-2">
               {dayTasks.length === 0 ? (
-                <p className="text-xs text-texto-suave">Sem tarefas</p>
+                <p className="text-xs text-texto-suave">{t('Sem tarefas')}</p>
               ) : (
                 dayTasks.map((task) => (
                   <div key={task.id} className="text-xs bg-fundo rounded-lg p-2">

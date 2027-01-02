@@ -1,18 +1,20 @@
 import { Material, Mesh, Object3D, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+export const readModel = async (bytes: ArrayBuffer, base = '') => (await new GLTFLoader().parseAsync(bytes, base)).scene;
+
 export async function loadLocalModel(path: string, signal: AbortSignal) {
   const response = await fetch(path, { signal });
   if (!response.ok) throw new Error('Could not load the local 3D model');
   const bytes = await response.arrayBuffer();
   signal.throwIfAborted();
   const base = path.slice(0, path.lastIndexOf('/') + 1);
-  const model = await new GLTFLoader().parseAsync(bytes, base);
+  const scene = await readModel(bytes, base);
   if (signal.aborted) {
-    disposeObjects(model.scene);
+    disposeObjects(scene);
     signal.throwIfAborted();
   }
-  return model.scene;
+  return scene;
 }
 
 export function disposeObjects(root: Object3D) {

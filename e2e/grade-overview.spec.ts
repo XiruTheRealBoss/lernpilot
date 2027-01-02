@@ -16,10 +16,10 @@ async function finishPrint(page: Page) {
 test('demo overview prints only the labelled fictional sheet', async ({ page }, testInfo) => {
   await stubPrint(page);
   await page.goto('/notas');
-  await expect(page.getByRole('button', { name: 'Salvar visão geral em PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Salvar .+ em PDF$/ })).toBeVisible();
   const requests: string[] = [];
   page.on('request', request => requests.push(request.url()));
-  await page.getByRole('button', { name: 'Salvar visão geral em PDF' }).click();
+  await page.getByRole('button', { name: /^Salvar .+ em PDF$/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes');
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('.lp-overview-print');
@@ -40,7 +40,7 @@ test('account overview spans pages, omits the e-mail and disappears when the ses
     id: uuid(100 + index), subject_id: uuid(2), period_id: uuid(3), label: `Avaliação ${index + 1}${index === 5 ? ' com um nome muito longo'.repeat(6) : ''}`,
     value: index === 3 ? null : 7.1234, scale_min: 0, scale_max: 10, weight: null, recorded_on: '2026-09-01', source: index === 69 ? 'simulated' : 'manual',
     grading_profile_id: uuid(4), category_id: uuid(5), grade_kind: 'assessment', fixture_external_id: null, fixture_version: null,
-    personal_value: null, personal_weight: null, personal_basis_version: null,
+    personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null,
   }));
   const replies: Record<string, unknown> = {
     '/api/v1/auth/me': { user: { id: uuid(1), email }, csrfToken: 'x'.repeat(43) },
@@ -60,7 +60,7 @@ test('account overview spans pages, omits the e-mail and disappears when the ses
     await route.fulfill(data ? { json: { data } } : { status: 404, json: { error: { code: 'NOT_FOUND', message: '' } } });
   });
   await page.goto('/account/grades');
-  await page.getByRole('button', { name: 'Salvar visão geral em PDF' }).click();
+  await page.getByRole('button', { name: /^Salvar .+ em PDF$/ }).click();
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
   const sheet = page.locator('.lp-overview-print');
   await expect(sheet.locator('> thead .lp-overview-notice')).toHaveText(notice);

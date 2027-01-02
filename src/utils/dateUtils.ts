@@ -1,4 +1,5 @@
 import type { RawDueDate, RawTimeOfDay, UrgencyLevel } from '../types';
+import { locale, t } from '../i18n';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -13,14 +14,14 @@ export function buildDueDate(dueDate?: RawDueDate, dueTime?: RawTimeOfDay): Date
   if (![year, month, day, hours, minutes].every(Number.isInteger)
     || year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31
     || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-    throw new RangeError('Data ou horário de entrega inválido.');
+    throw new RangeError(t('Data ou horário de entrega inválido.'));
   }
   // setUTCFullYear avoids Date.UTC's special interpretation of years 0..99.
   const result = new Date(0);
   result.setUTCFullYear(year, month - 1, day);
   result.setUTCHours(hours, minutes, 0, 0);
   if (result.getUTCFullYear() !== year || result.getUTCMonth() !== month - 1 || result.getUTCDate() !== day) {
-    throw new RangeError('Data de entrega inexistente no calendário.');
+    throw new RangeError(t('Data de entrega inexistente no calendário.'));
   }
   return result;
 }
@@ -72,36 +73,44 @@ export function getDaysRemaining(dueDate: Date | null, now = new Date()): number
 
 /** Formata o número de dias restantes em texto amigável (ex: "Hoje!", "3 dias", "Atrasado há 2 dias"). */
 export function formatDaysRemaining(daysRemaining: number | null): string {
-  if (daysRemaining === null) return 'Sem data';
+  if (daysRemaining === null) return t('Sem data');
   if (daysRemaining < 0) {
     const days = Math.abs(daysRemaining);
-    return `Atrasado há ${days} ${days === 1 ? 'dia' : 'dias'}`;
+    return days === 1 ? t('Atrasado há {days} dia', { days }) : t('Atrasado há {days} dias', { days });
   }
-  if (daysRemaining === 0) return 'Hoje!';
-  if (daysRemaining === 1) return 'Amanhã';
-  return `${daysRemaining} dias`;
+  if (daysRemaining === 0) return t('Hoje!');
+  if (daysRemaining === 1) return t('Amanhã');
+  return t('{n} dias', { n: daysRemaining });
+}
+
+/** "23h59" em português, "23:59" nos outros idiomas. */
+export function formatTime(date: Date): string {
+  return `${date.getHours()}${locale() === 'pt-BR' ? 'h' : ':'}${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
 /** Formata uma data no padrão "Quinta, 19 jun · 23h59" em pt-BR. */
 export function formatDueDate(date: Date | null): string {
-  if (!date) return 'Sem data de entrega';
-  const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(date);
-  const day = new Intl.DateTimeFormat('pt-BR', { day: '2-digit' }).format(date);
-  const month = new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date).replace('.', '');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
+  if (!date) return t('Sem data de entrega');
+  const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(date);
+  const day = new Intl.DateTimeFormat(locale(), { day: '2-digit' }).format(date);
+  const month = new Intl.DateTimeFormat(locale(), { month: 'short' }).format(date).replace('.', '');
   const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-  return `${capitalizedWeekday}, ${day} ${month}, ${hours}h${minutes}`;
+  return `${capitalizedWeekday}, ${day} ${month}, ${formatTime(date).padStart(5, '0')}`;
 }
 
 /** Formata uma data curta no padrão "19/06" em pt-BR. */
 export function formatShortDate(date: Date | null): string {
   if (!date) return '—';
-  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit' }).format(date);
+}
+
+/** Dia da semana e data curta (ex: "Quinta-feira, 19/06"). */
+export function formatWeekdayDate(date: Date): string {
+  return `${getWeekdayName(date)}, ${formatShortDate(date)}`;
 }
 
 /** Retorna o nome do dia da semana em pt-BR (ex: "Quinta-feira"). */
 export function getWeekdayName(date: Date): string {
-  const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(date);
+  const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(date);
   return weekday.charAt(0).toUpperCase() + weekday.slice(1);
 }

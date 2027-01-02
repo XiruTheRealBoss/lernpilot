@@ -12,7 +12,7 @@ React 18, Vite, TypeScript, Tailwind, Motion und Zustand bleiben. Neu: kleiner n
 
 ## Getrennte Einstiege und Datenfluss
 
-`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
+`/` lädt die Landingpage, `/demo` zeigt eine kurze Einführung und lädt danach die Offline-Demo mit unterer Navigationsleiste (fünf Bereiche); die bekannten Demo-Unterseiten bleiben erreichbar, und `/login`, `/register` sowie `/account` laden denselben Account-Client. `/forgot-password` und `/reset-password` laden die getrennte Passwort-Wiederherstellung, `/confirm-email` die E-Mail-Bestätigung, beide ohne Kontodaten. Die gemeinsame Darstellung in `src/design/` besitzt weder Sitzungen noch Provider-Integrationen. Datenzugriff und fachliche Zuständigkeiten bleiben bei den jeweiligen Core-Modulen. [Integrationsentscheidungen](UNIFIED_DESIGN_REPORT.md)
 
 - /?demo → App → Home/Kalender/Prüfungen/Lehrkräfte/Notendemo → isolierter lokaler Speicher demo-a oder demo-b.
 - /account → separat geladenes Account-Frontend → same-origin /api/v1 → Node-Server → Supabase Auth/Data API mit Nutzer-JWT → PostgreSQL/RLS.
@@ -47,7 +47,7 @@ Reine Schul-/Noten-/Prüfungstage verwenden date, Aufgabenfristen/Kalenderzeitpu
 
 ## Sitzungen und Referenz-API
 
-Supabase übernimmt Registrierung/Passwortprüfung. Nur fiktive .test-Adressen. Keine eigene Passwortkryptografie. Serverseitige Sitzungen: Rotation bei Login, 8 Stunden absolut, 30 Minuten inaktiv, serialisierte Token-Erneuerung, begrenzter In-Memory-Store. Serverneustart meldet lokale Sitzungen ab; Mehrinstanzbetrieb ist noch ungeeignet.
+Supabase übernimmt Registrierung/Passwortprüfung. Nur fiktive .test-Adressen. Keine eigene Passwortkryptografie. Serverseitige Sitzungen: Rotation bei Login, 8 Stunden absolut, 30 Minuten inaktiv, serialisierte Token-Erneuerung, begrenzter Store im Arbeitsspeicher mit verschlüsselter lokaler Datei für Neustarts. Mehrinstanzbetrieb ist noch ungeeignet.
 
 Mutationen verlangen erlaubte Origin und CSRF. Task-Lesen mit übermitteltem CSRF-Token bindet die Ansicht an die aktuelle Sitzung. Kontowechsel oder Abmeldung in anderen Tabs verwirft alte UI-Daten sofort; Sitzungsprüfungen verlängern die Inaktivitätsfrist nicht. Gewöhnliche Datenzugriffe erhalten Nutzer-JWT und öffentlichen Schlüssel bis zur Datenbank. Zusätzliche RLS-Sitzungsprüfung weist widerrufene JWTs zurück; durch echte Logout- und direkte Data-API-Tests bestätigt.
 

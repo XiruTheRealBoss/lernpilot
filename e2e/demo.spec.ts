@@ -7,6 +7,13 @@ async function selectSection(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name, exact: true }).click();
 }
 
+/** The profile switch lives on the page behind the person icon. */
+async function selectProfile(page: Page, profile: string) {
+  await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
+  await page.getByLabel('Perfil de exemplo').selectOption(profile);
+  await page.waitForURL((url) => url.searchParams.get('profile') === profile);
+}
+
 test('isolated demo works across tabs without external requests or credentials', async ({ page }, testInfo) => {
   const external: string[] = [];
   const dataRequests: string[] = [];
@@ -44,22 +51,21 @@ test('isolated demo works across tabs without external requests or credentials',
   await selectSection(page, 'Provas');
   await page.getByRole('button', { name: 'Marcar prova' }).click();
   await page.getByLabel('Matéria', { exact: true }).fill('Prova fictícia A');
-  await page.getByLabel('Data', { exact: true }).fill('2026-12-10');
+  // always ahead: the form refuses a test in the past
+  await page.getByLabel('Data', { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-b');
-  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-b');
+  await selectProfile(page, 'demo-b');
   await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toHaveCount(0);
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-a');
-  await page.waitForURL((url) => url.searchParams.get('profile') === 'demo-a');
+  await selectProfile(page, 'demo-a');
   await selectSection(page, 'Provas');
   await expect(page.getByRole('heading', { name: 'Prova fictícia A' })).toBeVisible();
   await selectSection(page, 'Provas');
   await page.getByRole('navigation', { name: 'Provas' }).getByRole('button', { name: 'Professores', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Professores', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Privacidade', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Privacidade na demonstração' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Minha conta', level: 1 })).toBeVisible();
   expect(external).toEqual([]);
   expect(dataRequests).toEqual([]);
   expect(errors).toEqual([]);
@@ -94,11 +100,13 @@ test('home preserves status, calendar, task notes and profile isolation', async 
   await expect(details()).toBeVisible();
   await page.screenshot({ path: `artifacts/home-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-b');
+  await selectProfile(page, 'demo-b');
+  await selectSection(page, 'Lições');
   await page.getByRole('button', { name: /^Sem data / }).click();
   await details().click();
   await expect(page.getByLabel(`Anotação de "${title}"`)).toHaveValue('');
-  await page.getByLabel('Perfil de exemplo').selectOption('demo-a');
+  await selectProfile(page, 'demo-a');
+  await selectSection(page, 'Lições');
   await page.getByRole('button', { name: /^Sem data / }).click();
   await expect(page.getByLabel(`Anotação de "${title}"`)).toHaveValue('Somente anotação fictícia A');
   await page.getByRole('button', { name: /^Filtrar/ }).click();
@@ -111,6 +119,8 @@ test('home preserves status, calendar, task notes and profile isolation', async 
 });
 
 test('week selection, completion and exam shortcut keep working', async ({ page }, testInfo) => {
+  // The demo's test is always on a Friday, and only that day has "Ver prova".
+  await page.clock.setFixedTime(new Date('2027-01-08T12:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tarefas?demo&profile=demo-a');
   const days = page.getByRole('navigation', { name: 'Dias de estudo' }).getByRole('button');
@@ -127,7 +137,7 @@ test('week selection, completion and exam shortcut keep working', async ({ page 
   await expect(checkbox).not.toBeChecked();
   await page.screenshot({ path: `artifacts/home-focus-${testInfo.project.name}.png`, fullPage: true });
   await selectSection(page, 'Início');
-  await page.getByRole('button', { name: /^Estudar para / }).click();
+  await page.getByRole('button', { name: /^Ver prova: / }).click();
   await expect(page.getByRole('heading', { name: 'Próximas provas' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

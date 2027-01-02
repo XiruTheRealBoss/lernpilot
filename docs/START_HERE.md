@@ -37,6 +37,8 @@ npm run supabase:status
 npm run dev:api
 ```
 
+Ist etwas abgestürzt, zeigt `npm run errors` die Fehler der letzten 14 Tage mit der Stelle im Code.
+
 5. Zweites PowerShell-Terminal öffnen:
 
 ```powershell
@@ -45,15 +47,18 @@ $env:LERNPILOT_LOCAL_API = '1'
 npm run dev
 ```
 
-6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Ein erfundenes Konto mit einer Adresse wie mein-test@example.test und einem neuen Passwort mit mindestens zwölf Zeichen erstellen. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
+   Nachrichten aus „Falar com a equipe“ zeigt `npm run feedback`. Eine davon löschen: `npm run feedback -- delete ID`.
+
+6. http://127.0.0.1:5174/login öffnen. `/account` bleibt ein gleichwertiger Einstieg. Für die direkte Registrierung http://127.0.0.1:5174/register öffnen. Dort eine erfundene Adresse wie mein-test@example.test eingeben und wählen, wer das Konto erlaubt, danach den Link in der E-Mail im lokalen Postfach http://127.0.0.1:54324 öffnen, ein neues Passwort mit mindestens zwölf Zeichen festlegen und **Ativar conta** wählen. Erst dann ist die Anmeldung möglich. Keine Schuladresse oder andernorts verwendeten Passwörter verwenden. Beschriftungen sind derzeit portugiesisch.
 7. Anmelden, Aufgaben erstellen, erledigen und löschen. Über die Oberfläche abmelden. Automatische Testkonten werden nach den Prüfungen gelöscht und sind keine nutzbaren Demo-Zugänge.
-8. Beenden: in beiden Server-Terminals Strg+C drücken. Im Clone-Ordner anschließend:
+8. Passwort vergessen testen: auf der Login-Seite **Esqueci minha senha** wählen und die `.test`-Adresse eines vorhandenen Kontos eingeben. Die E-Mail erscheint im lokalen Postfach http://127.0.0.1:54324. Nach einer Änderung an `supabase/config.jsonc` oder `supabase/templates/` den Stack vorher mit `npm run supabase:stop` und `npm run supabase:start` neu starten.
+9. Beenden: in beiden Server-Terminals Strg+C drücken. Im Clone-Ordner anschließend:
 
 ```powershell
 npm run supabase:stop
 ```
 
-9. Das stoppt den Stack ohne Datenreset. Optional Docker Desktop über dessen Menü beenden. Kein wsl --shutdown nötig.
+10. Das stoppt den Stack ohne Datenreset. Optional Docker Desktop über dessen Menü beenden. Kein wsl --shutdown nötig.
 
 Bei belegten Ports nur selbst gestartete alte LernPilot-Server mit Strg+C beenden. Keine fremden Prozesse schließen. Fehlende Pakete oder Images erfordern vor neuen Installationen/Downloads erneut ausdrückliche Zustimmung. Ein API-Neustart beendet die im Arbeitsspeicher gehaltenen Anwendungssitzungen; danach erneut anmelden.
 
@@ -75,3 +80,7 @@ Auf einem anderen Computer sind Installationen und .env.local nicht automatisch 
 ## Erster Start auf einem anderen Rechner
 
 Pakete und `.env.local` sind auf jedem Rechner einzeln einzurichten: siehe [Ersteinrichtung und Modulabstimmung](TEAM_DEVELOPMENT.md). Keine vorhandene .env.local überschreiben oder zwischen Rechnern teilen.
+
+## Ohne Internet ausprobieren
+
+Der Service Worker gehört nur zum gebauten Stand, nicht zu `npm run dev`. Zum Ausprobieren `npm run build` und danach `npm run preview` starten, die angezeigte Adresse mit `/demo` öffnen, den Server mit Strg+C beenden und die Seite neu laden. Für ein Konto zusätzlich `LERNPILOT_LOCAL_API=1` setzen und unter „Minha conta“ die Kopie einschalten.

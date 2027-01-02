@@ -8,19 +8,25 @@ Stand: 27. November 2026. Migration angewendet. Echter API-Lauf mit acht Unterte
 2. PowerShell normal öffnen:
 
 ```powershell
-cd "C:\Users\crist\OneDrive\Documents\ChatGPT\Lernpilot projekt\lernpilot-integration"
+cd "C:\Pfad\zu\lernpilot-integration"
 npm run supabase:start
 ```
 
 Der Projektstarter nutzt die reduzierte Konfiguration und prüft Loopback-Bindungen. Die erforderlichen offiziellen Containerdownloads wurden ausdrücklich freigegeben. Künftig vor zusätzlichen Installationen/Downloads oder Systemänderungen wieder fragen. Kein db reset, keine fremden Volumes oder Cloud-login/link.
 
-3. Echte API-/RLS-Suite starten:
+3. Einmal nach `migration up` die erfundenen Testdaten freischalten (nur lokal):
+
+```powershell
+node scripts/local-supabase.ts db query --file tests/database/enable-fixtures.sql
+```
+
+4. Echte API-/RLS-Suite starten:
 
 ```powershell
 npm run test:database
 ```
 
-4. Zusätzliche reale Account-Browserfälle mit vorhandenem Edge:
+5. Zusätzliche reale Account-Browserfälle mit vorhandenem Edge:
 
 ```powershell
 npm run test:browser:local

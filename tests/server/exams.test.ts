@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createApiServer } from '../../server/app.ts';
 import type { ExamsGateway } from '../../server/exams/gateway.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
+import type { PlannedSession, StudySession } from '../../src/shared/contracts/study-plan.ts';
 import type { ExamDto } from '../../src/shared/contracts/exams.ts';
 import { examListResponseSchema, examResponseSchema } from '../../src/shared/contracts/exams.ts';
 
@@ -14,6 +15,7 @@ const subject = '33333333-3333-4333-8333-333333333333';
 const path = '/api/v1/exams';
 
 class FakeExams implements ExamsGateway {
+  readonly plans = new Map<string, StudySession[]>();
   readonly rows = new Map<string, ExamDto & { ownerId: string }>();
   readonly calls: string[] = [];
   private stamp() { return new Date().toISOString(); }
@@ -37,6 +39,18 @@ class FakeExams implements ExamsGateway {
     this.rows.set(id, next);
     const { ownerId: _owner, ...exam } = next;
     return exam;
+  }
+  private own(session: ProviderSession, exam: string) { return this.rows.get(exam)?.ownerId === session.user.id; }
+  async plan(session: ProviderSession, exam: string) { return this.own(session, exam) ? this.plans.get(exam) ?? [] : []; }
+  async savePlan(session: ProviderSession, exam: string, sessions: PlannedSession[]) {
+    if (!this.own(session, exam)) return null;
+    this.plans.set(exam, sessions.map(item => ({ ...item, id: randomUUID(), done: false })));
+    return this.plans.get(exam)!;
+  }
+  async tick(session: ProviderSession, exam: string, id: string, done: boolean) {
+    const found = this.own(session, exam) && this.plans.get(exam)?.find(item => item.id === id);
+    if (found) found.done = done;
+    return !!found;
   }
   async delete(session: ProviderSession, id: string) {
     this.calls.push('delete');
@@ -155,4 +169,25 @@ it('verlangt Anmeldung, CSRF-Token und eigene Herkunft', async () => {
   expect((await call({ ...headers, 'X-CSRF-Token': 'x'.repeat(43) }, 'GET')).status).toBe(409);
   expect((await call({ ...headers, 'X-LernPilot-User-Id': userB.id }, 'GET')).status).toBe(409);
   expect(exams.calls).toEqual([]);
+});
+
+it('speichert einen Lernplan, hakt ihn ab und zeigt ihn keinem anderen Konto', async () => {
+  const a = await signIn(userA), b = await signIn(userB);
+  const { exam } = examResponseSchema.parse(await (await call(a, 'POST', path, { title: 'Prova A', scheduledOn: '2027-04-01' })).json()).data;
+  const plan = `${path}/${exam.id}/plan`;
+  const body = { topics: ['Frações'], sessions: [{ day: '2027-03-30', kind: 'learn', topic: 0 }, { day: '2027-03-31', kind: 'review', topic: 0 }] };
+  const saved = (await (await call(a, 'POST', plan, body)).json()).data.sessions;
+  expect(saved).toMatchObject([{ day: '2027-03-30', kind: 'learn', topic: 'Frações', done: false }, { kind: 'review' }]);
+  expect((await call(a, 'PATCH', `${plan}/${saved[0].id}`, { done: true })).status).toBe(200);
+  expect((await (await call(a, 'GET', plan)).json()).data.sessions.map((item: StudySession) => item.done)).toEqual([true, false]);
+  expect((await call(b, 'POST', plan, body)).status).toBe(404);
+  expect((await call(b, 'PATCH', `${plan}/${saved[0].id}`, { done: false })).status).toBe(404);
+  expect((await (await call(b, 'GET', plan)).json()).data.sessions).toEqual([]);
+  for (const wrong of [{}, { ...body, topics: [] }, { ...body, sessions: [{ day: '2027-13-01', kind: 'learn', topic: 0 }] }, { ...body, topics: Array(31).fill('x') }, { topics: [' '], sessions: [] }]) {
+    expect((await call(a, 'POST', plan, wrong)).status, JSON.stringify(wrong)).toBe(400);
+  }
+  expect((await call(a, 'POST', plan, { topics: ['x'.repeat(21_000)], sessions: [] })).status).toBe(413);
+  expect((await call(a, 'DELETE', plan)).status).toBe(404);
+  // the log names neither the exam nor the session
+  expect(routes.filter(route => route.includes('plan')).every(route => route === `${path}/:id/plan`)).toBe(true);
 });

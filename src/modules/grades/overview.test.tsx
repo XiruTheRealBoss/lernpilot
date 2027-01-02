@@ -19,7 +19,7 @@ function record(n: number, over: Partial<GradeRecord> = {}): GradeRecord {
   return {
     id: uuid(100 + n), subject_id: subject.id, period_id: period.id, label: `Prova ${n}`, value: 7.5, scale_min: 0, scale_max: 10,
     weight: 2, recorded_on: '2026-09-01', source: 'manual', grading_profile_id: uuid(4), category_id: uuid(3), grade_kind: 'assessment',
-    fixture_external_id: null, fixture_version: null, personal_value: null, personal_weight: null, personal_basis_version: null, ...over,
+    fixture_external_id: null, fixture_version: null, personal_value: null, personal_weight: null, personal_category_id: null, personal_basis_version: null, ...over,
   };
 }
 type Calculation = NonNullable<GradingResult['calculation']>;
@@ -33,7 +33,7 @@ function build(records: GradeRecord[], calculation: Partial<Calculation> | null 
     },
   };
   const entries = records.map(grade => ({
-    grade, editable: true, categoryName: 'Provas', value: grade.personal_value ?? grade.value, weight: grade.personal_weight ?? grade.weight,
+    grade, editable: true, adjustable: false, categoryName: 'Provas', value: grade.personal_value ?? grade.value, weight: grade.personal_weight ?? grade.weight,
     personallyEdited: grade.personal_value !== null || grade.personal_weight !== null, origin: 'Registro manual',
     conflicted: conflicts.includes(grade.id),
   }));
@@ -89,7 +89,7 @@ it('keeps a profile conflict visible and shows no category in direct mode', () =
       parts: [{ id: null, name: null, percent: 100, mean: 7.5, contribution: 7.5, graded: 1, pending: 0, entries: 1 }] },
   };
   const overview = accountOverview({ subject, period, data, rules: { ...rules, mode: 'direct', categories: [] }, entries: [{
-    grade, editable: true, value: 7.5, weight: 2, personallyEdited: false, origin: 'Registro manual', conflicted: false,
+    grade, editable: true, adjustable: false, value: 7.5, weight: 2, personallyEdited: false, origin: 'Registro manual', conflicted: false,
   }] }, now);
   expect(overview.average.details).toContain('O perfil importado mudou depois do perfil pessoal.');
   expect(overview.rows[0].category).toBe('—');
@@ -130,7 +130,7 @@ it('prints one sheet with the notice, then restores the page without storing or 
   });
   vi.stubGlobal('print', print);
   render(<GradeOverviewButton overview={build([], null)} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Salvar .+ em PDF$/ }));
   expect(print).toHaveBeenCalledOnce();
   expect(document.title).toBe('Visão geral não oficial - Matemática');
   act(() => { window.dispatchEvent(new Event('afterprint')); });

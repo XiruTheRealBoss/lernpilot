@@ -45,8 +45,10 @@ Der erste Ablaufzeit-Test verlangte bei exp + 2 Sekunden zu früh einen HTTP-JWT
 
 ## Betrieb
 
-Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung und lokale Bestätigungsmails aus. Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
+Reduzierter Stack mit PostgreSQL 17, Auth, REST/Gateway und lokaler Mailerfassung. Studio/Storage/Realtime/Edge/Analytics aus. jwt_expiry=300, Rotation aktiv, anonyme Anmeldung aus, Bestätigungsmails an (nur lokales Mailpit). Loopback-Bindungen 54321/54322/54324 geprüft. Container-RAM Stichprobe rund 323 MiB ohne WSL-/Docker-/Windows-Overhead.
 
 npm run test:database startet echte API-/RLS-Tests, npm run test:browser:local reale Browserfälle. Launcher übernehmen Schlüssel ausschließlich im Arbeitsspeicher. Kein manueller privilegierter Schlüsselimport nötig. Seeds getrennt, nicht automatisch.
 
 Abschließende Datenbankkontrolle: Migration 20261127125248 angewendet, alle acht Tabellen mit RLS und auth.users = 0 nach der Testbereinigung. Keine DB-Backup-/Restore-, Last-/Mehrinstanz- oder Produktionsfreigabe. [Testanleitung](../tests/database/README.md), [Prüfstatus](VALIDATION.md), [Start](START_HERE.md).
+
+Portalimport (Migration 20261224100000): `portal_deliveries` enthält je Konto die letzte gelieferte Lesung, `portal_links` die Zuordnung von Portalfächern und Portalzeiträumen zu eigenen Einträgen. Beide Tabellen sind für das eigene Konto nur lesbar. Seit Migration 20261231200000 hält `portal_consents` jede Erlaubnis fest und `portal_access` die eine laufende Lesung. Ablauf und Grenzen: `docs/grades/LYCEUM_IMPORT.md`.

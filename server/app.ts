@@ -5,6 +5,7 @@ import { accountDeleteSchema, accountExportSchema, accountPasswordSchema, accoun
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
+import { deviceOf } from './device.ts';
 import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import type { AnalyticsGateway } from './analytics/evidence.ts';
@@ -26,6 +27,7 @@ const examsPath = '/api/v1/exams';
 const portalPath = '/api/v1/portal-import';
 const connectionPath = `${portalPath}/connection`;
 const accountPath = '/api/v1/account';
+const sessionsPath = `${accountPath}/sessions`;
 
 export interface ApiOptions {
   gateway: InfrastructureGateway;
@@ -89,8 +91,9 @@ function routePattern(path: string): string {
   if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id`;
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
+  if (path.startsWith(`${sessionsPath}/`)) return `${sessionsPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
+    '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`, sessionsPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
 export function createApiServer(options: ApiOptions) {
@@ -189,7 +192,8 @@ export function createApiServer(options: ApiOptions) {
       const gradingRequest = path === gradingPath || path.startsWith(`${gradingPath}/`);
       const examsRequest = path === examsPath || path.startsWith(`${examsPath}/`);
       const portalRequest = path === portalPath || path === connectionPath;
-      const accountRequest = [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
+      const sessionsRequest = path === sessionsPath || path.startsWith(`${sessionsPath}/`);
+      const accountRequest = sessionsRequest || [accountPath, `${accountPath}/export`, `${accountPath}/password`, `${accountPath}/terms`].includes(path);
       if (analyticsRequest || gradingRequest || examsRequest || portalRequest || accountRequest || path === '/api/v1/auth/logout' || path === '/api/v1/tasks' || path.startsWith('/api/v1/tasks/')) {
         const header = req.headers['x-lernpilot-user-id'];
         if (header !== undefined) {
@@ -227,7 +231,7 @@ export function createApiServer(options: ApiOptions) {
       }
       // Optional identity binding on reads: an old tab must not display a different
       // account's tasks after another tab replaces the shared HttpOnly cookie.
-      if ((analyticsRequest || gradingRequest || examsRequest || portalRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
+      if ((analyticsRequest || gradingRequest || examsRequest || portalRequest || sessionsRequest || path === '/api/v1/tasks') && method === 'GET' && session && req.headers['x-csrf-token'] !== undefined
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
       }
@@ -252,7 +256,7 @@ export function createApiServer(options: ApiOptions) {
           if (user.id !== provider.user.id) throw unauthenticated();
           // Remove the old pre-login session before minting the authenticated one.
           store.remove(previous);
-          const created = store.create();
+          const created = store.create(deviceOf(req.headers['user-agent']));
           created.session.provider = { ...provider, user };
           for (const old of store.dropOldest(user.id)) {
             // Its last request may still be renewing the token.
@@ -292,6 +296,21 @@ export function createApiServer(options: ApiOptions) {
       // Until then the student can only see who is signed in, take the data away, or throw it away.
       if (provider.user.mustAccept && path !== '/api/v1/auth/me' && !accountRequest && !(portalRequest && method === 'DELETE')) {
         throw new ApiError(403, 'TERMS_REQUIRED', 'Falta autorizar esta conta.');
+      }
+      if (path === sessionsPath && method === 'GET' && !url.search) {
+        send(res, 200, { data: { sessions: store.listAccount(provider.user.id, session!) } });
+        return;
+      }
+      // No password: signing other devices out protects the account, and whoever sits here can already sign this one out.
+      if (sessionsRequest && method === 'DELETE' && !url.search) {
+        const id = path === sessionsPath ? undefined : uuidSchema.parse(path.slice(sessionsPath.length + 1)).toLowerCase();
+        if (id === session!.id) throw new ApiError(409, 'CURRENT_SESSION', 'Para sair deste aparelho, use “Sair”.');
+        const ended = store.endOthers(provider.user.id, session!, id);
+        options.lyceum?.prune();
+        // Its last request may still be renewing the token.
+        const answers = await Promise.allSettled(ended.map(old => old.pending.then(() => options.gateway.logout(old.provider!))));
+        send(res, 200, { data: { ended: ended.length, confirmed: answers.every(answer => answer.status === 'fulfilled') } });
+        return;
       }
       const removal = path === accountPath && method === 'DELETE';
       const change = path === `${accountPath}/password` && method === 'POST';

@@ -817,5 +817,20 @@
   "Para pôr no Boletim, crie lá um período que tenha este dia.": "Para pasarlo al boletín, crea allí un período que incluya este día.",
   "Nota salva.": "Nota guardada.",
   "Nota salva. Média: {grade}.": "Nota guardada. Promedio: {grade}.",
-  "Deixe a nota em branco.": "Deja la nota en blanco."
+  "Deixe a nota em branco.": "Deja la nota en blanco.",
+  "A conta só está aberta aqui.": "La cuenta solo está abierta aquí.",
+  "Aparelho desconectado.": "Dispositivo desconectado.",
+  "Desconectar aparelho": "Desconectar dispositivo",
+  "Aparelho desconhecido": "Dispositivo desconocido",
+  "Desconectar todos os outros": "Desconectar todos los demás",
+  "Desconectar {device}, que entrou em {start}": "Desconectar {device}, que entró el {start}",
+  "Entrou em {start}. Último uso em {last}.": "Entró el {start}. Último uso el {last}.",
+  "Este aparelho. Entrou em {start}.": "Este dispositivo. Entró el {start}.",
+  "Não foi possível carregar os aparelhos.": "No se pudieron cargar los dispositivos.",
+  "O Lernpilot fechou a conta lá, mas o serviço de login ainda não confirmou.": "Lernpilot cerró la cuenta allí, pero el servicio de inicio de sesión aún no lo ha confirmado.",
+  "Onde a conta está aberta": "Dónde está abierta la cuenta",
+  "Os outros aparelhos foram desconectados.": "Los demás dispositivos fueron desconectados.",
+  "Para sair deste aparelho, use “Sair”.": "Para salir de este dispositivo, usa “Salir”.",
+  "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "¿Usaste una computadora de la escuela y olvidaste salir? Desconéctala aquí. Si no reconoces un dispositivo, cambia también la contraseña.",
+  "{device}, com {browser}": "{device}, con {browser}"
 }

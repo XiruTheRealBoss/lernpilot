@@ -817,5 +817,20 @@
   "Para pôr no Boletim, crie lá um período que tenha este dia.": "To add it to the report card, create a period there that includes this day.",
   "Nota salva.": "Mark saved.",
   "Nota salva. Média: {grade}.": "Mark saved. Average: {grade}.",
-  "Deixe a nota em branco.": "Leave the mark blank."
+  "Deixe a nota em branco.": "Leave the mark blank.",
+  "A conta só está aberta aqui.": "The account is only open here.",
+  "Aparelho desconectado.": "Device signed out.",
+  "Desconectar aparelho": "Sign out device",
+  "Aparelho desconhecido": "Unknown device",
+  "Desconectar todos os outros": "Sign out all the others",
+  "Desconectar {device}, que entrou em {start}": "Sign out {device}, signed in on {start}",
+  "Entrou em {start}. Último uso em {last}.": "Signed in on {start}. Last used on {last}.",
+  "Este aparelho. Entrou em {start}.": "This device. Signed in on {start}.",
+  "Não foi possível carregar os aparelhos.": "The devices could not be loaded.",
+  "O Lernpilot fechou a conta lá, mas o serviço de login ainda não confirmou.": "Lernpilot closed the account there, but the sign-in service has not confirmed it yet.",
+  "Onde a conta está aberta": "Where the account is open",
+  "Os outros aparelhos foram desconectados.": "The other devices were signed out.",
+  "Para sair deste aparelho, use “Sair”.": "To leave this device, use “Leave”.",
+  "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "Used a school computer and forgot to sign out? Sign it out here. If you do not recognise a device, change your password too.",
+  "{device}, com {browser}": "{device}, with {browser}"
 }

@@ -817,5 +817,20 @@
   "Para pôr no Boletim, crie lá um período que tenha este dia.": "Um sie ins Zeugnis zu übernehmen, lege dort einen Zeitraum an, der diesen Tag enthält.",
   "Nota salva.": "Note gespeichert.",
   "Nota salva. Média: {grade}.": "Note gespeichert. Durchschnitt: {grade}.",
-  "Deixe a nota em branco.": "Lass die Note leer."
+  "Deixe a nota em branco.": "Lass die Note leer.",
+  "A conta só está aberta aqui.": "Das Konto ist nur hier offen.",
+  "Aparelho desconectado.": "Gerät abgemeldet.",
+  "Desconectar aparelho": "Gerät abmelden",
+  "Aparelho desconhecido": "Unbekanntes Gerät",
+  "Desconectar todos os outros": "Alle anderen abmelden",
+  "Desconectar {device}, que entrou em {start}": "{device} abmelden, angemeldet am {start}",
+  "Entrou em {start}. Último uso em {last}.": "Angemeldet am {start}. Zuletzt benutzt am {last}.",
+  "Este aparelho. Entrou em {start}.": "Dieses Gerät. Angemeldet am {start}.",
+  "Não foi possível carregar os aparelhos.": "Die Geräte konnten nicht geladen werden.",
+  "O Lernpilot fechou a conta lá, mas o serviço de login ainda não confirmou.": "Lernpilot hat das Konto dort geschlossen, aber der Anmeldedienst hat es noch nicht bestätigt.",
+  "Onde a conta está aberta": "Wo das Konto offen ist",
+  "Os outros aparelhos foram desconectados.": "Die anderen Geräte wurden abgemeldet.",
+  "Para sair deste aparelho, use “Sair”.": "Um dich auf diesem Gerät abzumelden, nimm „Verlassen“.",
+  "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "An einem Schulcomputer vergessen, dich abzumelden? Melde ihn hier ab. Wenn du ein Gerät nicht erkennst, ändere auch dein Passwort.",
+  "{device}, com {browser}": "{device}, mit {browser}"
 }

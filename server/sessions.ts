@@ -1,4 +1,5 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { AccountSession, SessionDevice } from '../src/shared/contracts/sessions.ts';
 import type { ProviderSession } from './types.ts';
 import { ApiError, unauthenticated } from './errors.ts';
 
@@ -10,6 +11,9 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 
 export interface LocalSession {
   key: string;
+  /** Names the session in the list of devices. Unlike the key, it may leave the server. */
+  id: string;
+  device: SessionDevice;
   csrfToken: string;
   createdAt: number;
   touchedAt: number;
@@ -36,7 +40,7 @@ export class SessionStore {
       || idle >= (session.provider ? 30 * 60_000 : 10 * 60_000);
   }
 
-  create(): { cookieValue: string; session: LocalSession } {
+  create(device: SessionDevice = { browser: 'other', system: 'other' }): { cookieValue: string; session: LocalSession } {
     for (const [key, entry] of this.entries) if (this.expired(entry)) this.entries.delete(key);
     // Visitors who never signed in make room, oldest first; an account never does.
     if (this.entries.size >= this.maxSessions) {
@@ -45,7 +49,7 @@ export class SessionStore {
     }
     if (this.entries.size >= this.maxSessions) throw new ApiError(429, 'SESSION_LIMIT', 'Há sessões de teste demais. Tente de novo mais tarde.');
     const cookieValue = token();
-    const session = { key: digest(cookieValue), csrfToken: token(), createdAt: this.now(), touchedAt: this.now(), pending: Promise.resolve(), busy: 0 };
+    const session = { key: digest(cookieValue), id: randomUUID(), device, csrfToken: token(), createdAt: this.now(), touchedAt: this.now(), pending: Promise.resolve(), busy: 0 };
     this.entries.set(session.key, session);
     return { cookieValue, session };
   }
@@ -70,6 +74,21 @@ export class SessionStore {
     const old = own.slice(0, Math.max(0, own.length - MAX_PER_ACCOUNT));
     for (const entry of old) this.entries.delete(entry.key);
     return old;
+  }
+
+  /** Where an account is signed in, the last used first. */
+  listAccount(owner: string, current: LocalSession): AccountSession[] {
+    return [...this.entries.values()].filter(entry => entry.provider?.user.id === owner && !this.expired(entry))
+      .sort((a, b) => b.touchedAt - a.touchedAt)
+      .map(entry => ({ id: entry.id, ...entry.device, signedInAt: new Date(entry.createdAt).toISOString(),
+        lastActiveAt: new Date(entry.touchedAt).toISOString(), current: entry === current }));
+  }
+
+  /** Ends the other sign-ins of an account, or only the one named. They end here; the caller ends them at the provider. */
+  endOthers(owner: string, current: LocalSession, id?: string): LocalSession[] {
+    const others = [...this.entries.values()].filter(entry => entry !== current && entry.provider?.user.id === owner && (id === undefined || entry.id === id));
+    for (const entry of others) this.entries.delete(entry.key);
+    return others;
   }
 
   isActive(session: LocalSession): boolean {

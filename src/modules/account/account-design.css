@@ -114,6 +114,12 @@
   font-weight: 500;
 }
 
+.lp-account-site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .lp-account-home-link {
   display: inline-flex;
   align-items: center;

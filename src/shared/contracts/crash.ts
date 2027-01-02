@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Pages whose crashes are reported. The demo sends nothing. */
 export const crashAreas = ['/account', '/account/grades', '/account/progress', '/account/exams', '/account/import', '/account/data',
-  '/login', '/register', '/forgot-password', '/reset-password', '/confirm-email'] as const;
+  '/login', '/register', '/forgot-password', '/reset-password', '/confirm-email', '/guardian'] as const;
 
 /** Only what finds the fault in the code. An error's message may quote what somebody typed, so there is no field for it. */
 export const crashReport = z.strictObject({

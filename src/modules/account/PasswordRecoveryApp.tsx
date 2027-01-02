@@ -57,5 +57,5 @@ function ResetPassword() {
 /** /forgot-password asks for the e-mail; /reset-password is where its link leads. Neither shows account data. */
 export default function PasswordRecoveryApp() {
   const reset = window.location.pathname.replace(/\/$/, '') === '/reset-password';
-  return <AccountFrame>{reset ? <ResetPassword /> : <ForgotPassword />}</AccountFrame>;
+  return <AccountFrame title={reset ? t('Criar nova senha') : t('Esqueci minha senha')}>{reset ? <ResetPassword /> : <ForgotPassword />}</AccountFrame>;
 }

@@ -48,7 +48,7 @@ export default function GuardianApp() {
   </form>;
   const refuse = (label: string) => <button type="button" disabled={busy} className="lp-account-link" onClick={() => void answer(false)}>{label}</button>;
 
-  return <AccountFrame>
+  return <AccountFrame title={t('Autorização do responsável')}>
     <section className="lp-account-login" aria-label={t('Autorização do responsável')}>
       <h2 ref={heading} tabIndex={-1}>{view?.state === 'allowed' ? t('Conta autorizada') : view?.state === 'refused' ? t('Conta parada') : t('Autorização do responsável')}</h2>
       {error && <FormError key={error}>{error}</FormError>}

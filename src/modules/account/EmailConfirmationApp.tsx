@@ -21,7 +21,7 @@ export function ConfirmationPending({ email, consent, onSignIn }: { email: strin
     finally { setBusy(false); }
   }
   return (
-    <AccountFrame>
+    <AccountFrame title={t('Confirme seu e-mail')}>
       <section className="lp-account-login" aria-label={t('Confirmação de e-mail')}>
         <h2 ref={heading} tabIndex={-1}>{t('Confirme seu e-mail')}</h2>
         <p>{tx('Falta um passo: abra o link que enviamos para {email} e crie sua senha. Ele vale por 1 hora e só funciona uma vez.', { email: <strong className="lp-account-address">{email}</strong> })}</p>
@@ -39,7 +39,7 @@ export function ConfirmationPending({ email, consent, onSignIn }: { email: strin
 /** /confirm-email, where the link of the registration e-mail leads: the owner of the mailbox sets the password. */
 export default function EmailConfirmationApp() {
   return (
-    <AccountFrame>
+    <AccountFrame title={t('Crie sua senha')}>
       <SetPassword region={t('Confirmação de e-mail')} title={t('Crie sua senha')} doneTitle={t('Conta ativada')}
         intro={t('Falta só a senha da sua conta de teste. Use de 12 a 72 caracteres.')}
         label={t('Senha de teste')} repeatLabel={t('Repita a senha')} submitLabel={t('Ativar conta')}

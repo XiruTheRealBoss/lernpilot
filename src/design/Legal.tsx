@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ACCOUNT_TERMS } from '../shared/contracts/core';
 import { locale, t, tx } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguageSelect';
@@ -78,6 +79,7 @@ export const LEGAL = { terms, privacy };
 /** Public page for students and parents. Needs no account and asks the server nothing. */
 export function Legal({ kind }: { kind: keyof typeof LEGAL }) {
   const page = LEGAL[kind]();
+  useEffect(() => { document.title = `${page.title} - Lernpilot`; }, [page.title]);
   const since = new Date(`${ACCOUNT_TERMS}T12:00:00`).toLocaleDateString(locale(), { dateStyle: 'long' });
   return <div className="lp-legal">
     <header>

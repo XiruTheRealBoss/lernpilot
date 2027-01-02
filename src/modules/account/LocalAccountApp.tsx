@@ -80,6 +80,7 @@ export default function LocalAccountApp({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
   /** Waiting for the link in the e-mail. */
   const [registered, setRegistered] = useState<{ email: string; consent: AccountConsent }>();
   const [mode, setMode] = useState<'login' | 'register'>(() => window.location.pathname.replace(/\/$/, '') === '/register' ? 'register' : 'login');
@@ -116,7 +117,7 @@ export default function LocalAccountApp({
     scrolled.current = 0;
     places.current = { grades: {}, exams: {}, portal: {}, welcome: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false);
+    setUser(null); setTasks(null); setNote(''); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false);
     // Another tab may just have activated the account, so the sign-in form is the next step.
     setRegistered(undefined); setMode('login'); setLoading(false);
   }, []);
@@ -310,7 +311,7 @@ export default function LocalAccountApp({
       const next = currentPage();
       if (next === shown) return;
       shown = next;
-      setPage(next); setError(''); setNotice('');
+      setPage(next); setError(''); setNote(''); setNotice('');
     };
     const click = (event: MouseEvent) => {
       const target = identity.current && !lockedRef.current || offlineRef.current ? linkedPage(event) : undefined;
@@ -342,7 +343,7 @@ export default function LocalAccountApp({
   async function action(work: (active: () => boolean, expectedUserId?: string) => Promise<void>, verifyIdentity = true) {
     const expectedGeneration = generation.current;
     const active = () => expectedGeneration === generation.current;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNote('');
     try {
       const expected = identity.current;
       if (verifyIdentity && expected) {
@@ -392,7 +393,7 @@ export default function LocalAccountApp({
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
       const updated = await accountClient.edit(id, String(fields.get('title')).trim(), endOf(String(fields.get('due'))), expectedUserId);
-      if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === id ? updated : item)); edit(''); }
+      if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.map((item) => item.id === id ? updated : item)); edit(''); setNote(t('Lição atualizada.')); }
     });
   }
   function createTask(event: FormEvent) {
@@ -400,7 +401,7 @@ export default function LocalAccountApp({
     void action(async (active, expectedUserId) => {
       if (!expectedUserId) return;
       const created = await accountClient.create(title, endOf(due), expectedUserId);
-      if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); setDue(''); }
+      if (active()) { taskVersion.current += 1; setTasks((existing) => [created, ...existing ?? []]); setTitle(''); setDue(''); setNote(t('Lição criada.')); }
     });
   }
   function logout(known?: string) {
@@ -548,6 +549,7 @@ export default function LocalAccountApp({
                 <button disabled={busy || !tasks || !title.trim()} className={primary}>{t('Criar lição')}</button>
               </div>
             </form>
+            <p role="status" className={note ? '' : 'sr-only'}>{note}</p>
             {!tasks && !error && <p role="status" className="lp-session-check lp-loading">{t('Carregando…')}</p>}
             {tasks?.length === 0 && <p>{t('Nenhuma lição ainda. Escreva a primeira acima.')}</p>}
             <ul className="space-y-2">
@@ -571,7 +573,7 @@ export default function LocalAccountApp({
                 <button type="button" disabled={busy} className={quiet} aria-label={t('Editar {title}', { title: task.title })} onClick={() => edit(task.id)}>{t('Editar')}</button>
                 <button disabled={busy} className={quiet} aria-label={t('Excluir {title}', { title: task.title })} onClick={() => window.confirm(t('Excluir “{title}”?', { title: task.title })) && void action(async (active, expectedUserId) => {
                   if (!expectedUserId) return;
-                  await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); }
+                  await accountClient.remove(task.id, expectedUserId); if (active()) { taskVersion.current += 1; setTasks((existing) => existing && existing.filter((item) => item.id !== task.id)); setNote(t('Lição "{title}" excluída.', { title: task.title })); }
                 })}>{t('Excluir')}</button>
               </li>)}
             </ul>

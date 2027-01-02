@@ -52,7 +52,7 @@ export function AccountAuthView({
   mode, email, password, loading, busy, error, onEmailChange, onPasswordChange, onSubmit, onToggleMode,
 }: AccountAuthViewProps) {
   return (
-    <AccountFrame>
+    <AccountFrame title={mode === 'login' ? t('Entrar') : t('Criar conta de teste')}>
       {error && <FormError key={error}>{error}</FormError>}
       {loading ? <p role="status">{t('Verificando sessão…')}</p> : (
         <section className="lp-account-login" aria-label={t('Autenticação de teste')}>

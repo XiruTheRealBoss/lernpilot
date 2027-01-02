@@ -1005,5 +1005,19 @@
   "Recarregue a página e tente de novo.": "Reload the page and try again.",
   "Lembretes": "Reminders",
   "Lembrar neste aparelho, na véspera às 18h": "Remind me on this device, the evening before at 6 pm",
-  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "The message says only that something is planned for tomorrow: never grades, titles or subjects. It goes through the service of the browser's maker, for example Google or Apple, which receives only an empty signal. When you sign out, the messages stop."
+  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "The message says only that something is planned for tomorrow: never grades, titles or subjects. It goes through the service of the browser's maker, for example Google or Apple, which receives only an empty signal. When you sign out, the messages stop.",
+  "Plano de estudo": "Study plan",
+  "Plano de estudo de {title}": "Study plan for {title}",
+  "O que cai na prova? Escreva um tema por linha.": "What is on the test? Write one topic per line.",
+  "Ex.: Frações": "E.g. fractions",
+  "São no máximo {n} temas. Junte alguns.": "At most {n} topics. Put some together.",
+  "Encurte este tema: “{topic}…”": "Shorten this topic: “{topic}…”",
+  "O Lernpilot divide os temas pelos dias, repete cada um e deixa o último dia só para revisar.": "Lernpilot spreads the topics over the days, repeats each one and keeps the last day for review only.",
+  "Criar plano": "Create plan",
+  "{done} de {total} feitas": "{done} of {total} done",
+  "A data da prova mudou. Refaça o plano para acertar os dias.": "The test has a new date. Redo the plan so that the days fit.",
+  "Ficou algo para trás. Refaça o plano para dividir de novo o que falta.": "Something was left behind. Redo the plan to spread what is missing.",
+  "Estudar: {topic}": "Study: {topic}",
+  "Revisar: {topic}": "Review: {topic}",
+  "Refazer o plano": "Redo the plan"
 }

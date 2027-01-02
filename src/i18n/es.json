@@ -1005,5 +1005,19 @@
   "Recarregue a página e tente de novo.": "Recarga la página e inténtalo de nuevo.",
   "Lembretes": "Recordatorios",
   "Lembrar neste aparelho, na véspera às 18h": "Recordarme en este dispositivo, la víspera a las 18 h",
-  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "El aviso solo dice que hay algo para mañana: nunca notas, títulos ni materias. Pasa por el servicio del fabricante del navegador, por ejemplo Google o Apple, que recibe solo una señal vacía. Al salir de la cuenta, los avisos paran."
+  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "El aviso solo dice que hay algo para mañana: nunca notas, títulos ni materias. Pasa por el servicio del fabricante del navegador, por ejemplo Google o Apple, que recibe solo una señal vacía. Al salir de la cuenta, los avisos paran.",
+  "Plano de estudo": "Plan de estudio",
+  "Plano de estudo de {title}": "Plan de estudio de {title}",
+  "O que cai na prova? Escreva um tema por linha.": "¿Qué entra en el examen? Escribe un tema por línea.",
+  "Ex.: Frações": "Ej.: fracciones",
+  "São no máximo {n} temas. Junte alguns.": "Son como máximo {n} temas. Junta algunos.",
+  "Encurte este tema: “{topic}…”": "Acorta este tema: “{topic}…”",
+  "O Lernpilot divide os temas pelos dias, repete cada um e deixa o último dia só para revisar.": "Lernpilot reparte los temas entre los días, repite cada uno y deja el último día solo para repasar.",
+  "Criar plano": "Crear plan",
+  "{done} de {total} feitas": "{done} de {total} hechas",
+  "A data da prova mudou. Refaça o plano para acertar os dias.": "La fecha del examen cambió. Rehaz el plan para ajustar los días.",
+  "Ficou algo para trás. Refaça o plano para dividir de novo o que falta.": "Quedó algo atrás. Rehaz el plan para repartir de nuevo lo que falta.",
+  "Estudar: {topic}": "Estudiar: {topic}",
+  "Revisar: {topic}": "Repasar: {topic}",
+  "Refazer o plano": "Rehacer el plan"
 }

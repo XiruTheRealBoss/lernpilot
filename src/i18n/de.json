@@ -1005,5 +1005,19 @@
   "Recarregue a página e tente de novo.": "Lade die Seite neu und versuche es noch einmal.",
   "Lembretes": "Erinnerungen",
   "Lembrar neste aparelho, na véspera às 18h": "Auf diesem Gerät erinnern, am Vorabend um 18 Uhr",
-  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "Die Nachricht sagt nur, dass für morgen etwas ansteht: nie Noten, Titel oder Fächer. Sie läuft über den Dienst des Browser-Herstellers, zum Beispiel Google oder Apple, der nur ein leeres Signal bekommt. Beim Abmelden hören die Erinnerungen auf."
+  "O aviso diz só que há algo marcado para amanhã: nunca notas, títulos nem matérias. Ele passa pelo serviço do fabricante do navegador, por exemplo Google ou Apple, que recebe só um sinal vazio. Ao sair da conta, os avisos param.": "Die Nachricht sagt nur, dass für morgen etwas ansteht: nie Noten, Titel oder Fächer. Sie läuft über den Dienst des Browser-Herstellers, zum Beispiel Google oder Apple, der nur ein leeres Signal bekommt. Beim Abmelden hören die Erinnerungen auf.",
+  "Plano de estudo": "Lernplan",
+  "Plano de estudo de {title}": "Lernplan für {title}",
+  "O que cai na prova? Escreva um tema por linha.": "Was kommt in der Prüfung dran? Schreib ein Thema pro Zeile.",
+  "Ex.: Frações": "Z. B. Brüche",
+  "São no máximo {n} temas. Junte alguns.": "Höchstens {n} Themen. Fass ein paar zusammen.",
+  "Encurte este tema: “{topic}…”": "Kürze dieses Thema: „{topic}…“",
+  "O Lernpilot divide os temas pelos dias, repete cada um e deixa o último dia só para revisar.": "Lernpilot verteilt die Themen auf die Tage, wiederholt jedes und lässt den letzten Tag nur zum Wiederholen.",
+  "Criar plano": "Plan erstellen",
+  "{done} de {total} feitas": "{done} von {total} erledigt",
+  "A data da prova mudou. Refaça o plano para acertar os dias.": "Die Prüfung hat ein neues Datum. Erstelle den Plan neu, damit die Tage stimmen.",
+  "Ficou algo para trás. Refaça o plano para dividir de novo o que falta.": "Etwas ist liegen geblieben. Erstelle den Plan neu, um den Rest neu zu verteilen.",
+  "Estudar: {topic}": "Lernen: {topic}",
+  "Revisar: {topic}": "Wiederholen: {topic}",
+  "Refazer o plano": "Plan neu erstellen"
 }

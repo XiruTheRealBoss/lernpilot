@@ -1,6 +1,7 @@
 import { createApiServer } from './app.ts';
 import { loadServerConfig } from './config.ts';
 import { createLyceumConnection } from './grading/lyceum-connection.ts';
+import { sessionFile } from './session-file.ts';
 import { SupabaseGateway } from './supabase-gateway.ts';
 
 const config = loadServerConfig();
@@ -9,6 +10,7 @@ const gateway = new SupabaseGateway(config);
 const lyceum = process.env.LERNPILOT_LYCEUM === '1' ? createLyceumConnection() : undefined;
 const server = createApiServer({
   gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, lyceum, frontendOrigin: config.frontendOrigin, port: config.port,
+  sessions: sessionFile(config.sessionFile, text => process.stderr.write(`${text}\n`)),
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
 });
 server.listen(config.port, '127.0.0.1', () => {

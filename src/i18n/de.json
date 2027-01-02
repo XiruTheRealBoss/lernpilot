@@ -974,6 +974,8 @@
   "Falta a confirmação do seu responsável. Crie o link em “Minha conta”.": "Die Zustimmung deiner Eltern fehlt. Erstelle den Link unter „Mein Konto“.",
   "Falta a confirmação do seu responsável.": "Die Zustimmung deiner Eltern fehlt.",
   "O seu responsável não autoriza esta conta.": "Deine Eltern stimmen diesem Konto nicht zu.",
+  "Só quem retirou a autorização pode dar de novo, com o mesmo link.": "Nur wer die Erlaubnis zurückgenommen hat, kann sie mit demselben Link wieder geben.",
+  "Guarde este link: só com ele dá para autorizar de novo.": "Bewahre diesen Link auf: Nur damit kannst du es wieder erlauben.",
   "Criar outro link": "Neuen Link erstellen",
   "Por quanto tempo: até você excluir a conta. Se o seu responsável não autorizar, ela é apagada depois de 30 dias. Se ninguém a ativar, depois de 7 dias.": "Wie lange: bis du das Konto löschst. Lehnen deine Eltern ab, wird es nach 30 Tagen gelöscht. Aktiviert es niemand, nach 7 Tagen.",
   "Sem uma nova autorização, a conta e tudo o que ela guarda são apagados em {date}. Para apagar antes, o aluno exclui a conta em “Minha conta”.": "Ohne neue Einwilligung wird das Konto am {date} mit allem gelöscht. Früher geht es unter „Mein Konto“.",

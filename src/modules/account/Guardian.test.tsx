@@ -72,6 +72,8 @@ it('shows a paused account without its data, and lets it be taken away or opened
   render(<LocalAccountApp />);
   expect(await screen.findByRole('heading', { name: 'Conta parada' })).toBeInTheDocument();
   expect(screen.getByText('Baixar meus dados')).toBeInTheDocument();
+  expect(await screen.findByText('Só quem retirou a autorização pode dar de novo, com o mesmo link.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Criar outro link' })).not.toBeInTheDocument();
   expect(tasks).not.toHaveBeenCalled();
   me.mockResolvedValue(a);
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));

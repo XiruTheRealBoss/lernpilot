@@ -808,7 +808,6 @@
   "Nenhuma meta definida. Defina metas no {link}.": "Keine Ziele festgelegt. Leg Ziele im {link} fest.",
   "Quem autoriza esta conta?": "Wer erlaubt dieses Konto?",
   "Esta conta guarda o seu e-mail e o que você salva nela: matérias, notas, provas e lições. Outros alunos não veem. Quem cuida deste computador pode ver.": "Dieses Konto speichert deine E-Mail-Adresse und was du darin sicherst: Fächer, Noten, Prüfungen und Aufgaben. Andere Schüler sehen es nicht. Wer diesen Computer verwaltet, kann es sehen.",
-  "Um arquivo com o que esta conta guarda: e-mail, matérias, notas, provas, lições e quem autorizou a conta e a leitura do Lyceum.": "Eine Datei mit allem, was dieses Konto speichert: E-Mail-Adresse, Fächer, Noten, Prüfungen, Aufgaben und wer das Konto und das Lesen aus dem Lyceum erlaubt hat.",
   "Provas, anotações, perfis fictícios e preferências ficam só nesta aba, separados entre Demo A e Demo B, e somem quando você fecha a aba.": "Prüfungen, Notizen, erfundene Profile und Einstellungen bleiben nur in diesem Tab, getrennt nach Demo A und Demo B, und verschwinden, wenn du den Tab schließt.",
   "As notas da demonstração nunca são salvas.": "Die Noten der Demo werden nie gespeichert.",
   "Anote como cada professor faz prova. Toque num nome para abrir. Suas anotações da demonstração somem quando você fecha esta aba.": "Notiere, wie jede Lehrkraft Prüfungen stellt. Tippe auf einen Namen, um ihn zu öffnen. Deine Demo-Notizen verschwinden, wenn du diesen Tab schließt.",
@@ -880,5 +879,14 @@
   "Os outros aparelhos foram desconectados.": "Die anderen Geräte wurden abgemeldet.",
   "Para sair deste aparelho, use “Sair”.": "Um dich auf diesem Gerät abzumelden, nimm „Verlassen“.",
   "Usou um computador da escola e esqueceu de sair? Desconecte aqui. Se não reconhecer um aparelho, troque também a senha.": "An einem Schulcomputer vergessen, dich abzumelden? Melde ihn hier ab. Wenn du ein Gerät nicht erkennst, ändere auch dein Passwort.",
-  "{device}, com {browser}": "{device}, mit {browser}"
+  "{device}, com {browser}": "{device}, mit {browser}",
+  "Nota mínima": "Niedrigste Note",
+  "Nota máxima": "Höchste Note",
+  "Feita": "Erledigt",
+  "O que vai no arquivo?": "Was soll in die Datei?",
+  "Notas, provas e lições em uma tabela, para Excel ou Google Planilhas": "Noten, Prüfungen und Aufgaben in einer Tabelle, für Excel oder Google Tabellen",
+  "Tudo o que a conta guarda, também e-mail e autorizações, para outro programa (JSON)": "Alles, was das Konto speichert, auch E-Mail und Einwilligungen, für ein anderes Programm (JSON)",
+  "Não": "Nein",
+  "Sim": "Ja",
+  "Tipo": "Art"
 }

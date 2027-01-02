@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { SceneBoundary } from './SceneBoundary';
 import { LogoMark } from './Brand';
-import { INTRO_SEEN, lightweight, loadIntro, useIntroDeadline } from './scenes';
+import { INTRO_SEEN, loadIntro } from './scenes';
 import { t } from '../i18n';
 
 const OriginalIntro = lazy(loadIntro);
@@ -13,7 +13,7 @@ const NAME_MS = 1695;
 const EXIT_MS = 1000;
 
 function introEnabled() {
-  if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash || lightweight()) return false;
+  if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash) return false;
   try {
     return !sessionStorage.getItem(INTRO_SEEN);
   } catch {
@@ -27,7 +27,6 @@ export function LandingIntro() {
   const [failed, setFailed] = useState(false);
   const finish = useCallback(() => setVisible(false), []);
   const fallback = useCallback(() => setFailed(true), []);
-  const onReady = useIntroDeadline(visible && !failed && !still, finish);
 
   useEffect(() => {
     if (!visible) return;
@@ -47,7 +46,7 @@ export function LandingIntro() {
           <button type="button" className="lp-landing-intro-skip" onClick={finish}>{t('Pular introdução')}</button>
         </div>
       }>
-        <OriginalIntro onReady={onReady} onDone={finish} onError={fallback} />
+        <OriginalIntro onDone={finish} onError={fallback} />
       </Suspense>
     </SceneBoundary>
   );

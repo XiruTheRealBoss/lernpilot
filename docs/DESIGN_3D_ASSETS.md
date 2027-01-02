@@ -16,17 +16,19 @@ Die 3D-Szenen sind Präsentation. Sie lesen Scrollposition und Eingabe und verwe
 ## Ladezeit
 
 Gemessen mit Chromium als Handy (Viewport eines Galaxy S9+, vierfach gebremste CPU, 1,6 Mbit/s, 150 ms Verzögerung, komprimierte Dateien). Ein echtes
-Gerät wurde nicht gemessen. Werte aus einem Lauf, sie schwanken um etwa 0,2 Sekunden.
+Gerät wurde nicht gemessen. „Vorher“ stammt aus einem Lauf, „jetzt“ aus zwei. Die Werte schwanken um etwa 0,2 Sekunden.
 
-| Seite | Benutzbar vorher | Benutzbar jetzt | JavaScript vorher | JavaScript jetzt |
+| Seite | Vorher | Jetzt | JavaScript vorher | JavaScript jetzt |
 |---|---|---|---|---|
-| Startseite, erster Besuch | 12,3 s | 3,7 s | 261 KB | 262 KB, davon 160 KB für 3D |
-| Startseite, Daten sparen | 12,3 s | 1,3 s | 261 KB | 102 KB |
-| Demo, erster Besuch | 12,7 s | 3,4 s | 322 KB | 246 KB, davon 160 KB für 3D |
-| Demo, andere Seiten | 1,9 s | 1,4 s | 166 KB | 90 KB |
-| Anmelden | 2,0 s | 1,7 s | 168 KB | 112 KB |
+| Startseite, erster Besuch: frei nach der Intro | 12,3 s | 10,5 s, das Flugzeug startet nach 4,2 s | 261 KB | 263 KB, davon 160 KB für 3D |
+| Demo, erster Besuch: frei nach der Intro | 12,7 s | 10,1 s, das Flugzeug startet nach 4,1 s | 322 KB | 248 KB, davon 160 KB für 3D |
+| Demo, andere Seiten | 1,9 s | 1,6 s | 166 KB | 92 KB |
+| Anmelden | 2,0 s | 2,0 s | 168 KB | 125 KB |
 
-- `src/design/scenes.ts` entscheidet über die 3D-Szenen. Bei Datensparmodus, langsamer Verbindung oder höchstens 2 GB Speicher erscheinen sie nicht. Sonst hat das Flugzeug
-  2 Sekunden Zeit, danach ist die Seite frei. Safari und Firefox melden weder Verbindung noch Speicher, dort gilt nur die Zeitgrenze.
+- **Das Flugzeug fliegt immer**, auch bei langsamer Verbindung und im Datensparmodus (Entscheidung vom 2. Januar 2027). Ausnahmen wie bisher: „reduzierte Bewegung“, ein
+  zweiter Besuch im selben Tab und ein Link mitten in die Startseite. „Pular introdução“ überspringt es jederzeit. Kann der Browser die 3D-Szene nicht zeigen oder braucht sie länger als
+  6,5 Sekunden, fliegt auf der Startseite das gezeichnete Flugzeug.
+- `lightweight()` in `src/design/scenes.ts` entscheidet über Bücher und Chromebook auf der Startseite. Bei Datensparmodus, langsamer Verbindung oder höchstens 2 GB Speicher
+  erscheinen ihre gezeichneten Fassungen. Safari und Firefox melden weder Verbindung noch Speicher, dort laden die 3D-Szenen immer.
 - Notenseiten, Diagramme und Animationsbibliothek laden erst mit ihrer Seite, im Konto nach der Anmeldung still im Hintergrund.
 - `e2e/page-weight.spec.ts` begrenzt das JavaScript von fünf Seiten und verbietet three.js außerhalb der 3D-Szenen.

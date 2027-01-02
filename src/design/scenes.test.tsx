@@ -1,16 +1,21 @@
-import { act, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { DemoIntro } from './DemoIntro';
 import { LandingIntro } from './LandingIntro';
-import { INTRO_SEEN, INTRO_WAIT_MS, lightweight } from './scenes';
+import { lightweight } from './scenes';
 
-vi.mock('./three/OriginalIntro', () => ({ default: () => <p>voando</p> })); // never says that it is ready
+vi.mock('./three/OriginalIntro', () => ({ default: () => <p>voando</p> }));
 
 const device = (told: object) => ({ ...told }) as Navigator;
 const connection = (told: object | undefined) => Object.defineProperty(navigator, 'connection', { configurable: true, value: told });
-beforeEach(() => { sessionStorage.clear(); vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); connection(undefined); });
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(1))));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); connection(undefined); window.history.replaceState(null, '', '/'); });
 
-it('leaves the 3D scenes out where they hurt, and only there', () => {
+it('leaves books and computer out where they hurt, and only there', () => {
   expect(lightweight(device({ connection: { saveData: true, effectiveType: '4g' }, deviceMemory: 8 }))).toBe(true);
   expect(lightweight(device({ connection: { effectiveType: '3g' } }))).toBe(true);
   expect(lightweight(device({ deviceMemory: 2 }))).toBe(true);
@@ -18,18 +23,9 @@ it('leaves the 3D scenes out where they hurt, and only there', () => {
   expect(lightweight(device({}))).toBe(false); // Safari and Firefox say nothing
 });
 
-it('shows the page at once when the browser saves data', () => {
-  connection({ saveData: true });
-  const { container } = render(<LandingIntro />);
-  expect(container).toBeEmptyDOMElement();
-  expect(sessionStorage.getItem(INTRO_SEEN)).toBeNull();
-});
-
-it('gives the page free when the plane is not ready in time', async () => {
-  vi.useFakeTimers();
-  const { container } = render(<LandingIntro />);
-  await act(() => vi.advanceTimersByTimeAsync(INTRO_WAIT_MS - 100));
-  expect(screen.queryByText('voando') ?? screen.getByRole('button')).toBeVisible();
-  await act(() => vi.advanceTimersByTimeAsync(200));
-  expect(container).toBeEmptyDOMElement();
+it.each([['/', LandingIntro], ['/demo', DemoIntro]])('lets the plane fly on %s even on a slow connection that saves data', async (path, Intro) => {
+  window.history.replaceState(null, '', path);
+  connection({ saveData: true, effectiveType: '2g' });
+  render(<Intro />);
+  expect(await screen.findByText('voando')).toBeVisible();
 });

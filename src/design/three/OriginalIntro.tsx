@@ -24,7 +24,7 @@ const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
  * heading rise). A click or any key skips to that.
  */
 /** light: the page underneath is the light app (demo), so the sheet dissolves straight into it, without the night sky (design-site #10). */
-export default function OriginalIntro({ onReady, onDone, onError, onLeave, light = false }: { onReady: () => void; onDone: () => void; onError: () => void; onLeave?: () => void; light?: boolean }) {
+export default function OriginalIntro({ onDone, onError, onLeave, light = false }: { onDone: () => void; onError: () => void; onLeave?: () => void; light?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const spot = useRef<HTMLDivElement>(null) // where the plane sits in the logo row
   const outAt = useRef(0)
@@ -36,6 +36,7 @@ export default function OriginalIntro({ onReady, onDone, onError, onLeave, light
     let alive = true
     const dispose: (() => void)[] = []
     const fail = () => { if (alive) onError() }
+    const timeout = window.setTimeout(fail, 6500)
     void (async () => {
       // Let a development Strict Mode remount release this effect first.
       await Promise.resolve()
@@ -178,7 +179,7 @@ export default function OriginalIntro({ onReady, onDone, onError, onLeave, light
       }
       stars(0, 0)
       renderer.compile(scene, camera) // build the shaders before the clock starts, so the flight does not stutter
-      onReady()
+      window.clearTimeout(timeout)
 
       setStage((s) => (s === 'load' ? 'fly' : s))
       const start = performance.now()
@@ -226,10 +227,11 @@ export default function OriginalIntro({ onReady, onDone, onError, onLeave, light
     })().catch(fail)
     return () => {
       alive = false
+      window.clearTimeout(timeout)
       cancelAnimationFrame(raf)
       dispose.reverse().forEach((release) => release())
     }
-  }, [mark, onReady, onError])
+  }, [mark, onError])
 
   // the stages are timed from the moment the plane starts flying
   useEffect(() => {

@@ -4,6 +4,7 @@ import { AccountAuthView, AccountTerms, type AccountAuthViewProps } from './Acco
 import { AccountData } from './AccountData';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { AccountSessions } from './AccountSessions';
+import { forgetWelcome, Welcome, type WelcomePlace } from './Welcome';
 import { Feedback } from './Feedback';
 import { OfflineCard } from '../offline/OfflineCard';
 import { ReminderCard } from '../offline/ReminderCard';
@@ -65,7 +66,7 @@ const markOpen = (open: boolean) => { try { if (open) localStorage.setItem(OPEN,
 const UNCONFIRMED = 30 * 60_000;
 const sessionInvalid = (failure: unknown) => failure instanceof ApiError && failure.code !== 'LOGIN_FAILED' && (failure.status === 401 || failure.code === 'SESSION_CHANGED');
 
-interface Places { grades: GradePlace; exams: ExamPlace; portal: ImportPlace; lesson?: { title: string; due: string } }
+interface Places { grades: GradePlace; exams: ExamPlace; portal: ImportPlace; welcome: WelcomePlace; lesson?: { title: string; due: string } }
 /** Open lessons by deadline, then the ones without a day, then the finished ones. */
 const byDue = (a: AccountTask, b: AccountTask) => Number(a.completedAt !== null) - Number(b.completedAt !== null)
   || (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9');
@@ -110,10 +111,10 @@ export default function LocalAccountApp({
   // Identity that was shown before a pending signal check; survives repeated signals so a burst cannot adopt another account.
   const signalPrevious = useRef<AccountUser | null>(null);
   /** Where the student was and what was being written: hiding the tab takes the page away. */
-  const places = useRef<Places>({ grades: {}, exams: {}, portal: {} });
+  const places = useRef<Places>({ grades: {}, exams: {}, portal: {}, welcome: {} });
   const clearAccount = useCallback(() => {
     scrolled.current = 0;
-    places.current = { grades: {}, exams: {}, portal: {} };
+    places.current = { grades: {}, exams: {}, portal: {}, welcome: {} };
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
     setUser(null); setTasks(null); setPassword(''); setTitle(''); setDue(''); setEditing(''); setEmail(''); setLocked(false);
     // Another tab may just have activated the account, so the sign-in form is the next step.
@@ -455,7 +456,7 @@ export default function LocalAccountApp({
   );
   const ownData = (shown: AccountUser) => <AccountData owner={shown.id} onError={pageError} onEnded={(message) => {
     if (identity.current !== shown) return;
-    markOpen(false); forgetCopy(); void stopReminders().catch(() => undefined);
+    markOpen(false); forgetCopy(); forgetWelcome(); void stopReminders().catch(() => undefined);
     clearAccount(); signalPrevious.current = null; signal.current?.publish('signed-out');
     setError(message);
   }} />;
@@ -538,6 +539,7 @@ export default function LocalAccountApp({
           </DesignPageHead>
           {error && <p role="alert" className="lp-account-error">{error}</p>}
           {notice && <p role="status">{notice}</p>}
+          <Welcome key={user.id} owner={user.id} onError={pageError} place={places.current.welcome} />
           <div className="lp-protected-card space-y-4">
             <form onSubmit={createTask} className="space-y-2">
               <div className="flex flex-wrap items-end gap-2">

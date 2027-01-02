@@ -8,6 +8,7 @@ import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { deviceOf } from './device.ts';
 import { csrfMatches, SessionStore, sessionCookie, type LocalSession } from './sessions.ts';
+import type { SessionVault } from './session-file.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import type { AnalyticsGateway } from './analytics/evidence.ts';
 import { createEvidenceSchema, evidenceListQuerySchema } from '../src/shared/contracts/analytics.ts';
@@ -43,6 +44,8 @@ export interface ApiOptions {
   frontendOrigin: string;
   port?: number;
   now?: () => number;
+  /** Where sign-ins outlive a restart. Without it they live in memory only. */
+  sessions?: SessionVault;
   logger?: (entry: { requestId: string; route: string; status: number; durationMs: number }) => void;
   /** Faults that somebody has to look at. They hold no data of a person. */
   onFault?: (fault: Fault) => void;
@@ -104,7 +107,7 @@ function routePattern(path: string): string {
 export function createApiServer(options: ApiOptions) {
   const frontend = requireLocalUrl(options.frontendOrigin, 'Frontend-Origin');
   const now = options.now ?? Date.now;
-  const store = new SessionStore(now);
+  const store = new SessionStore(now, undefined, options.sessions);
   const limiter = new RateLimiter(now);
   // Apart, because its counters live for an hour: full of invented addresses, it stops sign-ins only.
   const hourly = new RateLimiter(now);
@@ -131,12 +134,15 @@ export function createApiServer(options: ApiOptions) {
           provider = await options.gateway.refresh(previous.refreshToken);
           if (provider.user.id !== previous.user.id) throw unauthenticated();
           // The old token is spent. Kept before the check below, which may get no answer.
-          session.provider = provider;
+          store.keep(session, provider);
         }
         const user = await options.gateway.verify(provider.accessToken);
         // The account may have been deleted, or its password changed, while the provider was answering.
         if (user.id !== previous.user.id || !store.isActive(session)) throw unauthenticated();
+        // Saved when the account itself changed; otherwise with the next use.
+        const changed = session.provider?.user.mustAccept !== user.mustAccept || session.provider?.user.email !== user.email;
         session.provider = { ...provider, user };
+        if (changed) store.save();
         if (activity) store.touch(session);
         return session.provider;
       } catch (error) {
@@ -145,6 +151,9 @@ export function createApiServer(options: ApiOptions) {
       }
     });
   }
+
+  // Not reopened since a restart: its only tokens were sealed in the saved entry and went with it. Nobody can use them.
+  const endAtProvider = async (ended: LocalSession) => { if (ended.provider) await options.gateway.logout(ended.provider); };
 
   const server = createServer((req, res) => {
     const requestId = randomUUID();
@@ -294,10 +303,10 @@ export function createApiServer(options: ApiOptions) {
           // Remove the old pre-login session before minting the authenticated one.
           store.remove(previous);
           const created = store.create(deviceOf(req.headers['user-agent']));
-          created.session.provider = { ...provider, user };
+          store.keep(created.session, { ...provider, user });
           for (const old of store.dropOldest(user.id)) {
             // Its last request may still be renewing the token.
-            void old.pending.then(() => options.gateway.logout(old.provider!)).catch(() => undefined);
+            void old.pending.then(() => endAtProvider(old)).catch(() => undefined);
           }
           options.lyceum?.prune();
           res.setHeader('Set-Cookie', sessionCookie(created.cookieValue));
@@ -345,7 +354,7 @@ export function createApiServer(options: ApiOptions) {
         const ended = store.endOthers(provider.user.id, session!, id);
         options.lyceum?.prune();
         // Its last request may still be renewing the token.
-        const answers = await Promise.allSettled(ended.map(old => old.pending.then(() => options.gateway.logout(old.provider!))));
+        const answers = await Promise.allSettled(ended.map(old => old.pending.then(() => endAtProvider(old))));
         send(res, 200, { data: { ended: ended.length, confirmed: answers.every(answer => answer.status === 'fulfilled') } });
         return;
       }
@@ -599,5 +608,9 @@ export function createApiServer(options: ApiOptions) {
   server.headersTimeout = 10_000;
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 50;
+  // Written only once the port is ours: a second server by mistake must not touch the file of the first.
+  let pruning: NodeJS.Timeout | undefined;
+  server.on('listening', () => { store.prune(); pruning = setInterval(() => store.prune(), 60_000).unref(); });
+  server.on('close', () => { clearInterval(pruning); store.save(); });
   return server;
 }

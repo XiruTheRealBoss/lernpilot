@@ -45,10 +45,7 @@ function ResetPassword() {
       intro="Use de 12 a 72 caracteres. Depois da troca, você sai da conta em todos os aparelhos."
       label="Nova senha de teste" repeatLabel="Repita a nova senha" submitLabel="Salvar nova senha"
       save={(token, password) => accountClient.resetPassword(token, password)}
-      done={<>
-        <p role="status">Sua nova senha já vale. Entre com ela para continuar.</p>
-        <p><a href="/login">Entrar</a></p>
-      </>}
+      doneText="Sua nova senha já vale. Entre com ela para continuar."
       withoutLink={problem => <>
         <p>{problem ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'}</p>
         <p><a href="/forgot-password">Pedir novo link</a></p>

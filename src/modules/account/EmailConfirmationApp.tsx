@@ -48,26 +48,16 @@ export function ConfirmationPending({ email, onSignIn }: { email: string; onSign
 
 /** /confirm-email, where the link of the registration e-mail leads: the owner of the mailbox sets the password. */
 export default function EmailConfirmationApp() {
-  const [signedInAs, setSignedInAs] = useState('');
-  async function save(token: string, password: string) {
-    await accountClient.confirmEmail(token, password);
-    // The link may belong to another account than the one that is open in this browser.
-    setSignedInAs(await accountClient.me().then(user => user.email, () => ''));
-  }
   return (
     <AccountFrame>
       <SetPassword region="Confirmação de e-mail" title="Crie sua senha" doneTitle="Conta ativada"
         intro="Falta só a senha da sua conta de teste. Use de 12 a 72 caracteres."
-        label="Senha de teste" repeatLabel="Repita a senha" submitLabel="Ativar conta" save={save}
-        done={<>
-          <p role="status">A conta está ativa. Entre com o e-mail e a senha que você criou.</p>
-          {signedInAs ? <p>Neste navegador, a conta <strong className="lp-account-address">{signedInAs}</strong> está aberta. <a href="/account">Abra essa conta</a> e saia dela antes de entrar com outra.</p>
-            : <p><a href="/login">Entrar</a></p>}
-        </>}
+        label="Senha de teste" repeatLabel="Repita a senha" submitLabel="Ativar conta" save={(token, password) => accountClient.confirmEmail(token, password)}
+        doneText="A conta está ativa. Entre com o e-mail e a senha que você criou."
         withoutLink={(problem, clearError) => problem === 'PASSWORD_NOT_SAVED'
           ? <p>Seu e-mail já foi confirmado. Falta só a senha: <a href="/forgot-password">peça um link para criar a senha</a>.</p>
           : <>
-            <p>{problem ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'} Se já ativou a conta, é só <a href="/login">entrar</a>.</p>
+            <p>{problem ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'} Se já ativou a conta, <a href="/login">entre</a> ou <a href="/forgot-password">crie uma nova senha</a>.</p>
             <NewConfirmationLink onRequest={clearError} />
           </>} />
     </AccountFrame>

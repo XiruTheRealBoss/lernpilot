@@ -16,12 +16,15 @@ export class ApiError extends Error {
 
 export const failureText = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
 
+/** The server makes up to four requests to Auth here, each with a limit of 8 seconds. Giving up earlier would hide that the link is used. */
+const slowPaths = ['/auth/reset-password', '/auth/confirm-email'];
+
 let csrfToken: string | undefined;
 async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', body?: unknown, expectedUserId?: string): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
-      method, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12_000),
+      method, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(slowPaths.includes(path) ? 35_000 : 12_000),
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(!csrfToken || path === '/auth/me' || path === '/auth/csrf' ? {} : { 'X-CSRF-Token': csrfToken }),
         ...(expectedUserId ? { 'X-Lernpilot-User-Id': expectedUserId } : {}) },

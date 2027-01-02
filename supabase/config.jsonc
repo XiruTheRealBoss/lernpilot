@@ -85,7 +85,7 @@
       "otp_expiry": 3600,
       "template": {
         "confirmation": {
-          "subject": "Confirme seu e-mail no Lernpilot",
+          "subject": "Ative sua conta no Lernpilot",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {

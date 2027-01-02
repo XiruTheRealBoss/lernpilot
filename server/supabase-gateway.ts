@@ -158,9 +158,10 @@ export class SupabaseGateway implements InfrastructureGateway {
       throw invalidLink();
     }
     const { user } = providerDto(data.session);
-    const update = await auth.updateUser({ password });
-    // The link is already used up here. Choosing the current password again still leaves the
-    // account with exactly the password that was typed, so it counts as done.
+    let update = await auth.updateUser({ password });
+    // The link is already used up here, so a short failure of Auth gets a second chance. Choosing the
+    // current password again leaves the account with the password that was typed, so it counts as done.
+    if (update.error && update.error.code !== 'same_password') update = await auth.updateUser({ password });
     if (update.error && update.error.code !== 'same_password') {
       await auth.signOut({ scope: 'local' }); // Leaves no unused recovery session behind, if Auth still answers.
       throw passwordNotSaved();

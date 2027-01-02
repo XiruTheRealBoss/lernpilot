@@ -28,7 +28,8 @@ Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verwe
 
 ## E-Mail-Bestätigung bei der Registrierung
 
-- Die Registrierung fragt nur die Adresse ab. Das Passwort legt man erst auf der Seite hinter dem Link fest. So bestimmt es immer die Person mit Zugriff auf das Postfach; wer eine fremde Adresse zuerst registriert, kommt nicht in das Konto. Bis dahin steht bei Supabase Auth ein zufälliges Passwort, das niemand erfährt.
+- Die Registrierung fragt nur die Adresse ab. Das Passwort legt man erst auf der Seite hinter dem Link fest. So bestimmt es die Person mit Zugriff auf das Postfach; wer eine fremde Adresse zuerst registriert, kommt nicht in das Konto. Bis dahin steht bei Supabase Auth ein zufälliges Passwort, das niemand erfährt.
+- Bekannte Restlücke: Wer Supabase Auth direkt erreicht, kann eine fremde Adresse mit einem eigenen Passwort registrieren. Der Link überschreibt es. Scheitert genau dieses Speichern auch beim zweiten Versuch, ist die Adresse bestätigt und das fremde Passwort gilt, bis die Inhaberin oder der Inhaber ein neues setzt; die Seite fordert dazu auf. Lokal ist Auth nur auf diesem Rechner erreichbar. Vor echten Konten muss die direkte Registrierung bei Auth gesperrt sein.
 - Link, Token und Speichern folgen denselben Regeln und demselben Code wie die Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`, niemand wird angemeldet, alle Sitzungen enden. Ein Link gilt nur für seinen eigenen Zweck.
 - Die Registrierung verrät nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Bei einem Mail-Limit (429) oder Ausfall des Mailversands kommt eine Fehlermeldung nur für Adressen ohne bestätigtes Konto, weil nur dort eine E-Mail fällig ist. Sonst stünde dort, eine E-Mail sei unterwegs, obwohl keine kommt. Ein neuer Link ist einfach eine erneute Registrierung.
 - Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist auch hierfür noch nicht ausgeführt.

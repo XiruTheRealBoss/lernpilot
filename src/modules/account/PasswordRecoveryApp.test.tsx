@@ -19,6 +19,7 @@ describe('password recovery', () => {
   beforeEach(() => {
     forgot = vi.spyOn(accountClient, 'forgotPassword').mockResolvedValue();
     reset = vi.spyOn(accountClient, 'resetPassword').mockResolvedValue();
+    vi.spyOn(accountClient, 'me').mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'x'));
   });
   afterEach(() => { window.history.pushState({}, '', '/'); });
 
@@ -47,6 +48,14 @@ describe('password recovery', () => {
     expect(await screen.findByRole('heading', { name: 'Senha trocada' })).toHaveFocus();
     expect(reset).toHaveBeenCalledExactlyOnceWith(token, password);
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+  });
+
+  it('names the account that is already open instead of offering to sign in', async () => {
+    vi.mocked(accountClient.me).mockResolvedValue({ id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test' });
+    open(`/reset-password#token=${token}`);
+    fillPasswords();
+    expect(await screen.findByText('b@example.test')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 
   it('does not use up the link when the two passwords differ', async () => {

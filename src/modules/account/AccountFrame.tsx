@@ -39,8 +39,8 @@ export function EmailField({ value, disabled, onChange }: { value: string; disab
   );
 }
 
-export function PasswordField({ id, label, value, maxLength, autoComplete, disabled, onChange }: {
-  id: string; label: string; value: string; maxLength?: number;
+export function PasswordField({ id, label, describedBy, value, maxLength, autoComplete, disabled, onChange }: {
+  id: string; label: string; describedBy?: string; value: string; maxLength?: number;
   autoComplete: 'current-password' | 'new-password'; disabled: boolean; onChange: (value: string) => void;
 }) {
   const [show, setShow] = useState(false);
@@ -50,7 +50,7 @@ export function PasswordField({ id, label, value, maxLength, autoComplete, disab
       <div className="lp-account-field">
         <AccountIcon kind="key" />
         <input id={id} type={show ? 'text' : 'password'} minLength={12} maxLength={maxLength}
-          autoComplete={autoComplete} required value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
+          aria-describedby={describedBy} autoComplete={autoComplete} required value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
         <button type="button" className="lp-account-password-toggle" onClick={() => setShow((current) => !current)}
           disabled={disabled} aria-label={show ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={show}>
           <AccountIcon kind={show ? 'eye-off' : 'eye'} />

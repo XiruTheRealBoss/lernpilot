@@ -5,9 +5,10 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
-import type { AccountConsent } from '../../shared/contracts/core';
+import { ACCOUNT_TERMS, type AccountConsent } from '../../shared/contracts/core';
 import { accountSessionList, endedSessions } from '../../shared/contracts/sessions';
 import { t } from '../../i18n';
+import { guardianLink, guardianView, ownGuardian } from '../../shared/contracts/guardian';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -46,6 +47,8 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
           code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :
           code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
           code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
+          code.success && code.data.error.code === 'GUARDIAN_REFUSED' ? t('O seu responsável não autoriza esta conta. Recarregue a página.') :
+          code.success && code.data.error.code === 'GUARDIAN_REQUIRED' ? t('Falta a confirmação do seu responsável. Crie o link em “Minha conta”.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
@@ -92,6 +95,11 @@ export const accountClient = {
     }
     return true;
   },
+  guardian(expectedUserId: string) { return request('/account/guardian', ownGuardian, 'GET', undefined, expectedUserId); },
+  createGuardianLink(expectedUserId: string) { return request('/account/guardian', guardianLink, 'POST', undefined, expectedUserId); },
+  /** The next two are for a guardian, who has a link and no account. */
+  async viewGuardianLink(token: string) { await this.csrf(); return request('/guardian/view', guardianView, 'POST', { token }); },
+  async answerGuardianLink(token: string, allowed: boolean) { await this.csrf(); return request('/guardian/answer', guardianView, 'POST', { token, allowed, terms: ACCOUNT_TERMS }); },
   async sessions(expectedUserId: string) { return (await request('/account/sessions', accountSessionList, 'GET', undefined, expectedUserId)).sessions; },
   /** Signs out one other device, or all of them. */
   endSessions(expectedUserId: string, id?: string) { return request(`/account/sessions${id ? `/${id}` : ''}`, endedSessions, 'DELETE', undefined, expectedUserId); },

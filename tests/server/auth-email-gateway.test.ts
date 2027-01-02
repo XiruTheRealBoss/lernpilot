@@ -35,7 +35,7 @@ beforeEach(async () => {
     });
   });
   await new Promise<void>(resolve => auth.listen(0, '127.0.0.1', resolve));
-  gateway = new SupabaseGateway({ port: 8787, frontendOrigin: 'http://127.0.0.1:5174',
+  gateway = new SupabaseGateway({ port: 8787, frontendOrigin: 'http://127.0.0.1:5174', sessionFile: '',
     supabaseUrl: `http://127.0.0.1:${(auth.address() as AddressInfo).port}`, supabasePublicKey: 'sb_publishable_local_test_only' });
 });
 afterEach(async () => {

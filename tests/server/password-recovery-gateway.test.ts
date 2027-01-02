@@ -70,6 +70,11 @@ describe('password recovery through the Supabase SDK', () => {
     expect(calls.map(call => call.route)).toEqual(['POST /verify']);
   });
 
+  it('reports the limit that applies to everyone instead of promising an e-mail', async () => {
+    replies['POST /recover'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
+    await expect(gateway.requestPasswordReset(user.email)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+  });
+
   it('keeps a link apart from a temporary limit of Auth', async () => {
     replies['POST /verify'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
     await expect(gateway.resetPassword(input)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });

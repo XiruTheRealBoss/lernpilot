@@ -132,6 +132,8 @@ export class SupabaseGateway implements InfrastructureGateway {
     const { error } = await this.client().auth.resetPasswordForEmail(email, {
       redirectTo: `${this.config.frontendOrigin}/reset-password`,
     });
+    // The limit on all requests says nothing about an account, and no e-mail was sent.
+    if (error?.code === 'over_request_rate_limit') throw rateLimited();
     // Other refusals (such as the per-address mail limit) happen only for existing accounts,
     // so reporting them would reveal who is registered.
     if (error && (!error.status || error.status >= 500)) throw unavailable();

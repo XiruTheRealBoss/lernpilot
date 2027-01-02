@@ -7,12 +7,10 @@ export interface ProviderSession {
   user: AuthUser;
 }
 export interface InfrastructureGateway {
-  /** Null if the address has to be confirmed first. An address that already has an account gets the same answer. */
-  register(credentials: Credentials): Promise<ProviderSession | null>;
-  /** Resolves the same way whether or not the address waits for a confirmation. */
-  resendConfirmation(email: string): Promise<void>;
-  /** Consumes the e-mail token. Signs nobody in. */
-  confirmEmail(token: string): Promise<void>;
+  /** Sends the confirmation link. Resolves the same way if the address already has an account. */
+  register(email: string): Promise<void>;
+  /** Consumes the confirmation token and sets the first password. Returns the same as `resetPassword`. */
+  confirmEmail(input: ResetPasswordInput): Promise<{ userId: string; sessionsEnded: boolean }>;
   login(credentials: Credentials): Promise<ProviderSession>;
   refresh(refreshToken: string): Promise<ProviderSession>;
   verify(accessToken: string): Promise<AuthUser>;

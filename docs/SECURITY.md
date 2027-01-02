@@ -28,17 +28,16 @@ Reale Registrierung, Login, Refresh, Aufgaben-CRUD, A/B-Isolation, anonyme Verwe
 
 ## E-Mail-Bestätigung bei der Registrierung
 
-- Ein neues Konto ist erst nach dem Klick auf den Link aus der E-Mail nutzbar. Vorher antwortet die Anmeldung mit 403 EMAIL_NOT_CONFIRMED, und zwar nur bei richtigem Passwort.
-- Link und Token folgen denselben Regeln wie bei der Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`. Nicht das Öffnen der Seite, sondern erst der Button bestätigt. Die Bestätigung meldet niemanden an.
-- Registrierung und erneutes Senden verraten nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Registriert jemand eine noch unbestätigte Adresse sofort noch einmal, kann Supabase Auth mit einem Limit (429) antworten.
-- Bekannte Grenze: Registriert jemand eine fremde Adresse zuerst und der Besitzer danach ebenfalls, gilt nach der Bestätigung das Passwort der ersten Person. Sie kommt dann in das Konto, der Besitzer nicht. „Esqueci minha senha“ setzt ein eigenes Passwort und beendet alle Sitzungen. Nur mit erfundenen Testkonten vertretbar; vor echten Konten muss das Passwort erst nach der Bestätigung festgelegt werden.
+- Die Registrierung fragt nur die Adresse ab. Das Passwort legt man erst auf der Seite hinter dem Link fest. So bestimmt es immer die Person mit Zugriff auf das Postfach; wer eine fremde Adresse zuerst registriert, kommt nicht in das Konto. Bis dahin steht bei Supabase Auth ein zufälliges Passwort, das niemand erfährt.
+- Link, Token und Speichern folgen denselben Regeln und demselben Code wie die Passwort-Wiederherstellung: eine Stunde, einmal, Token hinter `#`, niemand wird angemeldet, alle Sitzungen enden. Ein Link gilt nur für seinen eigenen Zweck.
+- Die Registrierung verrät nicht, ob es zu einer Adresse schon ein Konto gibt. Ausnahme: Registriert jemand eine noch unbestätigte Adresse sofort noch einmal, kann Supabase Auth mit einem Limit (429) antworten. Ein neuer Link ist einfach eine erneute Registrierung.
 - Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist auch hierfür noch nicht ausgeführt.
 
 ## Passwort-Wiederherstellung
 
 - `/forgot-password` antwortet für jede gültige Adresse gleich und verrät nicht, ob ein Konto existiert. Ausnahmen: Ein Ausfall des Mailversands wird gemeldet, und Antwortzeiten sind nicht angeglichen.
 - Supabase Auth erzeugt den Link. Er gilt eine Stunde und einmal. Das Token steht hinter `#`, erreicht also keinen Webserver und kein Log; die Seite entfernt es sofort aus der Adresszeile. Erst das Absenden des neuen Passworts verbraucht den Link, nicht das Öffnen durch einen Mail-Scanner.
-- Das Zurücksetzen meldet niemanden an und beendet alle Sitzungen des Kontos. Bestätigt Supabase das Ende nicht, meldet die API 503 RESET_REVOCATION_UNCONFIRMED; das Passwort ist dann trotzdem geändert.
+- Das Zurücksetzen meldet niemanden an und beendet alle Sitzungen des Kontos. Bestätigt Supabase das Ende nicht, meldet die API 503 REVOCATION_UNCONFIRMED; das Passwort ist dann trotzdem geändert.
 - CSRF- und Origin-Prüfung gelten wie bei der Anmeldung, ebenso das gemeinsame Limit von zehn Versuchen pro Minute.
 - E-Mails landen ausschließlich im lokalen Mailpit. Für echten Versand fehlen SMTP-Anbieter, Absenderdomain und Produktionsfreigabe. Der Ablauf mit echtem lokalem Supabase (`npm run test:database`) ist für diese Funktion noch nicht ausgeführt.
 

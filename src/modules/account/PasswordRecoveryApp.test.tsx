@@ -85,7 +85,7 @@ describe('password recovery', () => {
   });
 
   it('asks for a new link when the server used the old one without confirming the password', async () => {
-    reset.mockRejectedValue(new ApiError(503, 'RESET_NOT_SAVED', 'x'));
+    reset.mockRejectedValue(new ApiError(503, 'PASSWORD_NOT_SAVED', 'x'));
     open(`/reset-password#token=${token}`);
     fillPasswords();
     expect(await screen.findByRole('alert')).toHaveTextContent('não confirmou a nova senha');
@@ -94,7 +94,7 @@ describe('password recovery', () => {
   });
 
   it('offers a new link when the old one is used or missing', async () => {
-    reset.mockRejectedValue(new ApiError(400, 'RESET_LINK_INVALID', 'Confira os campos informados.'));
+    reset.mockRejectedValue(new ApiError(400, 'LINK_INVALID', 'Confira os campos informados.'));
     open(`/reset-password#token=${token}`);
     fillPasswords();
     expect(await screen.findByRole('alert')).toHaveTextContent('já foi usado ou venceu');
@@ -103,7 +103,7 @@ describe('password recovery', () => {
   });
 
   it('says that the password changed even if other sessions are not confirmed as ended', async () => {
-    reset.mockRejectedValue(new ApiError(503, 'RESET_REVOCATION_UNCONFIRMED', 'x'));
+    reset.mockRejectedValue(new ApiError(503, 'REVOCATION_UNCONFIRMED', 'x'));
     open(`/reset-password#token=${token}`);
     fillPasswords();
     expect(await screen.findByRole('heading', { name: 'Senha trocada' })).toBeInTheDocument();

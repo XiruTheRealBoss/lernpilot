@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { createClient, type Session, type User } from '@supabase/supabase-js';
 import type { AuthUser, Credentials, CreateTaskInput, ResetPasswordInput, UpdateTaskInput, TaskDto } from '../src/shared/contracts/core.ts';
 import { taskSchema } from '../src/shared/contracts/api.ts';
-import { ApiError, emailNotConfirmed, invalidConfirmationLink, invalidResetLink, rateLimited, resetNotSaved, unavailable, unauthenticated } from './errors.ts';
+import { ApiError, invalidLink, rateLimited, passwordNotSaved, unavailable, unauthenticated } from './errors.ts';
 import type { ServerConfig } from './config.ts';
 import type { InfrastructureGateway, ProviderSession } from './types.ts';
 import { createAnalyticsGateway } from './analytics/supabase-evidence.ts';
@@ -75,15 +76,17 @@ export class SupabaseGateway implements InfrastructureGateway {
     });
   }
 
-  async register(credentials: Credentials): Promise<ProviderSession | null> {
-    const { data, error } = await this.client().auth.signUp({ ...credentials,
+  async register(email: string): Promise<void> {
+    // Auth wants a password at once. Nobody learns this one: the real password is set with the link,
+    // so whoever registers somebody else's address first gains nothing by it.
+    const { data, error } = await this.client().auth.signUp({ email, password: randomBytes(32).toString('base64url'),
       options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email` } });
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
-      if (error.status === 429) throw rateLimited(); // No account and no e-mail: saying "check your inbox" would be wrong.
+      if (error.status === 429) throw rateLimited(); // No e-mail was sent: saying "check your inbox" would be wrong.
       throw new ApiError(400, 'REGISTRATION_FAILED', 'Não foi possível criar a conta de teste.');
     }
-    return data.session ? providerDto(data.session) : null;
+    if (data.session) throw unavailable(); // enable_confirmations is off, so no e-mail was sent.
   }
 
   async login(credentials: Credentials): Promise<ProviderSession> {
@@ -91,8 +94,6 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
       if (error.status === 429) throw rateLimited(); // The password was not checked.
-      // Auth checks the password first, so this answer reveals nothing to strangers.
-      if (error.code === 'email_not_confirmed') throw emailNotConfirmed();
       throw new ApiError(401, 'LOGIN_FAILED', 'Não foi possível entrar. Confira o e-mail e a senha de teste.');
     }
     return providerDto(data.session);
@@ -133,27 +134,6 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (error) throw new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Você saiu neste aparelho, mas o servidor ainda não confirmou o fim da sessão.');
   }
 
-  async resendConfirmation(email: string): Promise<void> {
-    const { error } = await this.client().auth.resend({ type: 'signup', email,
-      options: { emailRedirectTo: `${this.config.frontendOrigin}/confirm-email` } });
-    if (error?.code === 'over_request_rate_limit') throw rateLimited(); // Applies to everyone; no e-mail was sent.
-    // As with the password reset, other refusals would reveal which addresses are registered.
-    if (error && (!error.status || error.status >= 500)) throw unavailable();
-  }
-
-  async confirmEmail(token: string): Promise<void> {
-    const auth = this.client().auth;
-    // 'signup' accepts confirmation links only; 'email' would also take a password link.
-    const { error } = await auth.verifyOtp({ token_hash: token, type: 'signup' });
-    if (error) {
-      if (!error.status || error.status >= 500) throw unavailable();
-      if (error.status === 429) throw rateLimited(); // The link was not looked at and stays valid.
-      throw invalidConfirmationLink();
-    }
-    // Auth opens a session with the link. Nobody is signed in by a link here, so it ends at once.
-    await auth.signOut({ scope: 'local' });
-  }
-
   async requestPasswordReset(email: string): Promise<void> {
     const { error } = await this.client().auth.resetPasswordForEmail(email, {
       redirectTo: `${this.config.frontendOrigin}/reset-password`,
@@ -165,13 +145,17 @@ export class SupabaseGateway implements InfrastructureGateway {
     if (error && (!error.status || error.status >= 500)) throw unavailable();
   }
 
-  async resetPassword({ token, password }: ResetPasswordInput): Promise<{ userId: string; sessionsEnded: boolean }> {
+  // 'signup' and 'recovery' each accept only their own kind of link.
+  confirmEmail(input: ResetPasswordInput) { return this.setPassword('signup', input); }
+  resetPassword(input: ResetPasswordInput) { return this.setPassword('recovery', input); }
+
+  private async setPassword(type: 'signup' | 'recovery', { token, password }: ResetPasswordInput): Promise<{ userId: string; sessionsEnded: boolean }> {
     const auth = this.client().auth;
-    const { data, error } = await auth.verifyOtp({ token_hash: token, type: 'recovery' });
+    const { data, error } = await auth.verifyOtp({ token_hash: token, type });
     if (error) {
       if (!error.status || error.status >= 500) throw unavailable();
       if (error.status === 429) throw rateLimited(); // The link was not looked at and stays valid.
-      throw invalidResetLink();
+      throw invalidLink();
     }
     const { user } = providerDto(data.session);
     const update = await auth.updateUser({ password });
@@ -179,7 +163,7 @@ export class SupabaseGateway implements InfrastructureGateway {
     // account with exactly the password that was typed, so it counts as done.
     if (update.error && update.error.code !== 'same_password') {
       await auth.signOut({ scope: 'local' }); // Leaves no unused recovery session behind, if Auth still answers.
-      throw resetNotSaved();
+      throw passwordNotSaved();
     }
     const signOut = await auth.signOut({ scope: 'global' });
     return { userId: user.id, sessionsEnded: !signOut.error };

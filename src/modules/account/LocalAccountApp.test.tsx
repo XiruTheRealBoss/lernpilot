@@ -28,25 +28,23 @@ describe('separate local account surface', () => {
     expect(accountClient.tasks).not.toHaveBeenCalled();
   });
 
-  it('submits the redesigned registration form through the existing local account client', async () => {
+  it('submits the sign-in form through the existing local account client', async () => {
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
-    const authenticate = vi.spyOn(accountClient, 'authenticate').mockResolvedValue(a);
+    const signIn = vi.spyOn(accountClient, 'signIn').mockResolvedValue(a);
     render(<LocalAccountApp />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Criar uma conta de teste' }));
     const password = 'fictional-fixture-only';
-    fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: a.email } });
+    fireEvent.change(await screen.findByLabelText('E-mail de teste terminado em .test'), { target: { value: a.email } });
     fireEvent.change(screen.getByLabelText('Senha de teste (mínimo 12 caracteres)'), { target: { value: password } });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta de teste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
-    expect(authenticate).toHaveBeenCalledExactlyOnceWith('register', a.email, password);
+    expect(signIn).toHaveBeenCalledExactlyOnceWith(a.email, password);
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
     expect(screen.queryByLabelText('Senha de teste (mínimo 12 caracteres)')).not.toBeInTheDocument();
   });
 
-
   it('reuses the same account actions with a different authentication layout', async () => {
     vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sessão encerrada.'));
-    const authenticate = vi.spyOn(accountClient, 'authenticate').mockResolvedValue(a);
+    const signIn = vi.spyOn(accountClient, 'signIn').mockResolvedValue(a);
     const password = 'fictional-fixture-only';
     function AlternativeView({ onEmailChange, onPasswordChange, onSubmit, busy }: AccountAuthViewProps) {
       return (
@@ -63,7 +61,7 @@ describe('separate local account surface', () => {
     fireEvent.change(screen.getByLabelText('Senha alternativa'), { target: { value: password } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('region', { name: 'Área protegida' })).toBeInTheDocument();
-    expect(authenticate).toHaveBeenCalledExactlyOnceWith('login', a.email, password);
+    expect(signIn).toHaveBeenCalledExactlyOnceWith(a.email, password);
     expect(accountClient.tasks).toHaveBeenCalledWith(a.id);
   });
 

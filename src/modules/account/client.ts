@@ -14,10 +14,6 @@ export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) { super(message); }
 }
 
-/** Supabase Auth counts bytes, so accented letters count twice. */
-export const passwordTooLong = (password: string) => new TextEncoder().encode(password).length > 72;
-export const passwordTooLongText = 'A senha é longa demais. Letras com acento contam em dobro.';
-
 export const failureText = (failure: unknown) => failure instanceof ApiError ? failure.message : 'Não foi possível concluir a solicitação.';
 
 let csrfToken: string | undefined;
@@ -39,7 +35,6 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
     const code = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
     throw new ApiError(response.status, code.success ? code.data.error.code : 'REQUEST_FAILED',
       code.success && code.data.error.code === 'LOGIN_FAILED' ? 'E-mail ou senha incorretos.' :
-      code.success && code.data.error.code === 'EMAIL_NOT_CONFIRMED' ? 'Confirme seu e-mail antes de entrar.' :
       response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? 'Sessão alterada ou encerrada. Entre novamente.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde antes de tentar novamente.' :
           response.status === 400 ? 'Confira os campos informados.' : 'Não foi possível concluir a solicitação.');
@@ -52,23 +47,19 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
 export const accountClient = {
   async csrf() { const result = await request('/auth/csrf', z.object({ csrfToken: z.string() })); csrfToken = result.csrfToken; },
   async me() { const result = await request('/auth/me', session); csrfToken = result.csrfToken; return result.user; },
-  async authenticate(mode: 'login' | 'register', email: string, password: string) {
+  async signIn(email: string, password: string) {
     await this.csrf();
-    const result = await request(`/auth/${mode}`, z.union([
-      session,
-      z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict(),
-    ]), 'POST', { email, password });
-    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', 'Confirme seu e-mail para ativar a conta.');
+    const result = await request('/auth/login', session, 'POST', { email, password });
     csrfToken = result.csrfToken;
     return result.user;
   },
-  async resendConfirmation(email: string) {
+  async register(email: string) {
     await this.csrf();
-    await request('/auth/resend-confirmation', z.object({ accepted: z.literal(true) }), 'POST', { email });
+    await request('/auth/register', z.object({ accepted: z.literal(true) }), 'POST', { email });
   },
-  async confirmEmail(token: string) {
+  async confirmEmail(token: string, password: string) {
     await this.csrf();
-    await request('/auth/confirm-email', z.object({ emailConfirmed: z.literal(true) }), 'POST', { token });
+    await request('/auth/confirm-email', z.object({ passwordChanged: z.literal(true) }), 'POST', { token, password });
   },
   async forgotPassword(email: string) {
     await this.csrf();

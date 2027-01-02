@@ -749,17 +749,15 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     await t.test('fictional registration through the real API creates a protected usable local account', async () => {
       const before = await preSession();
       registrationAttempted = true;
-      const credentials = { email: registrationEmail, password: randomBytes(32).toString('base64url') };
-      const response = await request('/api/v1/auth/register', 'POST', before, credentials);
+      const response = await request('/api/v1/auth/register', 'POST', before, { email: registrationEmail });
       assert.equal(response.status, 202, 'The local configuration must require the e-mail confirmation.');
-      assert.deepEqual(await response.json(), { data: { user: null, requiresConfirmation: true } });
+      assert.deepEqual(await response.json(), { data: { accepted: true } });
+      const credentials = { email: registrationEmail, password: randomBytes(32).toString('base64url') };
       const signIn = async () => request('/api/v1/auth/login', 'POST', await preSession(), credentials);
-      const early = await signIn();
-      assert.equal(early.status, 403);
-      assert.equal((await early.json() as { error: { code: string } }).error.code, 'EMAIL_NOT_CONFIRMED');
+      assert.equal((await signIn()).status, 401);
       // Real mail: Auth renders supabase/templates/confirmation.html and the local Mailpit catches it.
       const token = await mailedToken(registrationEmail, 'confirm-email');
-      const confirm = async () => request('/api/v1/auth/confirm-email', 'POST', await preSession(), { token });
+      const confirm = async () => request('/api/v1/auth/confirm-email', 'POST', await preSession(), { token, password: credentials.password });
       assert.equal((await confirm()).status, 200);
       assert.equal((await confirm()).status, 400, 'A link must work only once.');
       const signedIn = await signIn();

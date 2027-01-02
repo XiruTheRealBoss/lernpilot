@@ -12,29 +12,29 @@ test('a new account is activated through the link in the e-mail', async ({ page 
     if (route.request().method() === 'POST') sent[path] = route.request().postDataJSON();
     const replies: Record<string, { status: number; json: unknown }> = {
       csrf: { status: 200, json: { data: { csrfToken: 'c'.repeat(43) } } },
-      register: { status: 202, json: { data: { user: null, requiresConfirmation: true } } },
-      'resend-confirmation': { status: 202, json: { data: { accepted: true } } },
-      'confirm-email': { status: 200, json: { data: { emailConfirmed: true } } },
+      register: { status: 202, json: { data: { accepted: true } } },
+      'confirm-email': { status: 200, json: { data: { passwordChanged: true } } },
     };
     await route.fulfill(replies[path] ?? { status: 401, json: { error: { code: 'SESSION_EXPIRED', message: 'x', requestId: 'x' } } });
   });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.goto('/register');
   await page.getByLabel('E-mail de teste terminado em .test').fill('aluno-a@example.test');
-  await page.getByLabel('Senha de teste (mínimo 12 caracteres)').fill('fictional-fixture-only');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeFocused();
+  expect(sent.register).toEqual({ email: 'aluno-a@example.test' });
   await page.getByRole('button', { name: 'Enviar novo link' }).click();
   await expect(page.getByRole('status')).toContainText('enviamos um novo link');
-  expect(sent['resend-confirmation']).toEqual({ email: 'aluno-a@example.test' });
   expect(await fits()).toBe(true);
 
   await page.goto(`/confirm-email#token=${token}`);
   await expect(page).toHaveURL('/confirm-email');
   expect(sent['confirm-email']).toBeUndefined();
+  await page.getByLabel('Senha de teste').fill('fictional-fixture-only');
+  await page.getByLabel('Repita a senha').fill('fictional-fixture-only');
   await page.getByRole('button', { name: 'Ativar conta' }).click();
-  await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
-  expect(sent['confirm-email']).toEqual({ token });
+  await expect(page.getByRole('heading', { name: 'Conta ativada' })).toBeVisible();
+  expect(sent['confirm-email']).toEqual({ token, password: 'fictional-fixture-only' });
   expect(requested.filter(url => url.includes(token) && !new URL(url).hash.includes(token))).toEqual([]);
   expect(await fits()).toBe(true);
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();

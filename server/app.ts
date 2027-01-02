@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ZodError } from 'zod';
-import { confirmEmailSchema, createTaskSchema, credentialsSchema, forgotPasswordSchema, resendConfirmationSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
+import { confirmEmailSchema, createTaskSchema, credentialsSchema, forgotPasswordSchema, registerSchema, resetPasswordSchema, taskListQuerySchema, updateTaskSchema, uuidSchema } from '../src/shared/contracts/core.ts';
 import { ApiError, unauthenticated, unavailable } from './errors.ts';
 import { requireLocalUrl } from './config.ts';
 import { RateLimiter } from './rate-limit.ts';
@@ -84,7 +84,7 @@ function routePattern(path: string): string {
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   return ['/api/v1/auth/csrf', '/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/logout',
-    '/api/v1/auth/resend-confirmation', '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
+    '/api/v1/auth/confirm-email', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password',
     '/api/v1/auth/me', '/api/v1/tasks', evidencePath, gradingPath, examsPath, portalPath, connectionPath, '/api/login', '/api/boletim'].includes(path) ? path : 'unknown';
 }
 
@@ -207,19 +207,11 @@ export function createApiServer(options: ApiOptions) {
         && !csrfMatches(session.csrfToken, req.headers['x-csrf-token'])) {
         throw new ApiError(409, 'SESSION_CHANGED', 'A conta de teste foi trocada em outra aba. Recarregue a página.');
       }
-      if (path === '/api/v1/auth/resend-confirmation' && method === 'POST') {
+      if (path === '/api/v1/auth/register' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
-        await options.gateway.resendConfirmation(resendConfirmationSchema.parse(await readJson(req)).email);
+        await options.gateway.register(registerSchema.parse(await readJson(req)).email);
         send(res, 202, { data: { accepted: true } });
-        return;
-      }
-      if (path === '/api/v1/auth/confirm-email' && method === 'POST') {
-        limiter.take(`${remote}:auth`, 10);
-        if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
-        // Never signs anyone in: a link sent by somebody else must not open their account here.
-        await options.gateway.confirmEmail(confirmEmailSchema.parse(await readJson(req)).token);
-        send(res, 200, { data: { emailConfirmed: true } });
         return;
       }
       if (path === '/api/v1/auth/forgot-password' && method === 'POST') {
@@ -229,31 +221,28 @@ export function createApiServer(options: ApiOptions) {
         send(res, 202, { data: { accepted: true } });
         return;
       }
-      if (path === '/api/v1/auth/reset-password' && method === 'POST') {
+      if ((path === '/api/v1/auth/reset-password' || path === '/api/v1/auth/confirm-email') && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
         // Never signs anyone in: the person enters the new password on the sign-in page.
-        const { userId, sessionsEnded } = await options.gateway.resetPassword(resetPasswordSchema.parse(await readJson(req)));
+        const { userId, sessionsEnded } = path.endsWith('/confirm-email')
+          ? await options.gateway.confirmEmail(confirmEmailSchema.parse(await readJson(req)))
+          : await options.gateway.resetPassword(resetPasswordSchema.parse(await readJson(req)));
         store.removeUser(userId);
         if (!sessionsEnded) {
-          throw new ApiError(503, 'RESET_REVOCATION_UNCONFIRMED', 'A senha foi trocada, mas o servidor ainda não confirmou o fim das outras sessões.');
+          throw new ApiError(503, 'REVOCATION_UNCONFIRMED', 'A senha foi salva, mas o servidor ainda não confirmou o fim das outras sessões.');
         }
         send(res, 200, { data: { passwordChanged: true } });
         return;
       }
-      if ((path === '/api/v1/auth/login' || path === '/api/v1/auth/register') && method === 'POST') {
+      if (path === '/api/v1/auth/login' && method === 'POST') {
         limiter.take(`${remote}:auth`, 10);
         if (url.search) throw new ApiError(400, 'INVALID_QUERY', 'Os dados do pedido não são válidos.');
         const credentials = credentialsSchema.parse(await readJson(req));
         const previous = session!;
         await store.exclusive(previous, async () => {
           if (previous.provider) throw new ApiError(409, 'ALREADY_SIGNED_IN', 'Saia da conta atual primeiro.');
-          const provider = path.endsWith('/register')
-            ? await options.gateway.register(credentials) : await options.gateway.login(credentials);
-          if (!provider) {
-            send(res, 202, { data: { user: null, requiresConfirmation: true } });
-            return;
-          }
+          const provider = await options.gateway.login(credentials);
           const user = await options.gateway.verify(provider.accessToken);
           if (user.id !== provider.user.id) throw unauthenticated();
           // Remove the old pre-login session before minting the authenticated one.
@@ -261,7 +250,7 @@ export function createApiServer(options: ApiOptions) {
           const created = store.create();
           created.session.provider = { ...provider, user };
           res.setHeader('Set-Cookie', sessionCookie(created.cookieValue));
-          send(res, path.endsWith('/register') ? 201 : 200, { data: { user, csrfToken: created.session.csrfToken } });
+          send(res, 200, { data: { user, csrfToken: created.session.csrfToken } });
         });
         return;
       }

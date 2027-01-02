@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { createApiServer } from '../../server/app.ts';
-import { invalidResetLink, unavailable, unauthenticated, invalidConfirmationLink } from '../../server/errors.ts';
+import { invalidLink, unavailable, unauthenticated } from '../../server/errors.ts';
 import { loadServerConfig } from '../../server/config.ts';
 import { csrfMatches } from '../../server/sessions.ts';
 import type { InfrastructureGateway, ProviderSession } from '../../server/types.ts';
@@ -15,7 +15,6 @@ class FakeGateway implements InfrastructureGateway {
   readonly observed: ProviderSession[] = [];
   refreshCount = 0;
   offline = false;
-  confirmationRequired = false;
   initialLifetime = 3600_000;
   time = Date.now();
 
@@ -25,7 +24,6 @@ class FakeGateway implements InfrastructureGateway {
     this.users.set(session.accessToken, session);
     return session;
   }
-  async register(credentials: Credentials) { return this.confirmationRequired ? null : this.issue(credentials); }
   async login(credentials: Credentials) { if (this.offline) throw unavailable(); return this.issue(credentials); }
   async refresh(refreshToken: string) {
     this.refreshCount++;
@@ -43,17 +41,21 @@ class FakeGateway implements InfrastructureGateway {
     return session.user;
   }
   async logout(session: ProviderSession) { this.users.delete(session.accessToken); }
-  readonly confirmationRequests: string[] = [];
-  readonly confirmationLinks = new Set<string>();
-  async resendConfirmation(email: string) { if (this.offline) throw unavailable(); this.confirmationRequests.push(email); }
-  async confirmEmail(token: string) { if (!this.confirmationLinks.delete(token)) throw invalidConfirmationLink(); }
+  readonly registrations: string[] = [];
+  readonly confirmationLinks = new Map<string, string>();
+  async register(email: string) { if (this.offline) throw unavailable(); this.registrations.push(email); }
+  async confirmEmail({ token }: ResetPasswordInput) {
+    const userId = this.confirmationLinks.get(token);
+    if (!this.confirmationLinks.delete(token) || !userId) throw invalidLink();
+    return { userId, sessionsEnded: this.sessionsEnded };
+  }
   readonly resetRequests: string[] = [];
   readonly resetLinks = new Map<string, string>();
   sessionsEnded = true;
   async requestPasswordReset(email: string) { if (this.offline) throw unavailable(); this.resetRequests.push(email); }
   async resetPassword({ token }: ResetPasswordInput) {
     const userId = this.resetLinks.get(token);
-    if (!userId) throw invalidResetLink();
+    if (!userId) throw invalidLink();
     this.resetLinks.delete(token);
     return { userId, sessionsEnded: this.sessionsEnded };
   }
@@ -125,8 +127,8 @@ async function login(email = 'learner@example.test') {
 describe('local HTTP authentication and task contract', () => {
   it('creates HttpOnly Strict cookies and keeps tokens/passwords out of responses', async () => {
     const before = await preSession();
-    const response = await request('/api/v1/auth/register', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12' });
-    expect(response.status).toBe(201);
+    const response = await request('/api/v1/auth/login', 'POST', before, { email: 'new@example.test', password: 'Synthetic-test-password-12' });
+    expect(response.status).toBe(200);
     expect(response.headers.get('set-cookie')).toContain('HttpOnly; SameSite=Strict');
     expect(response.headers.get('cache-control')).toBe('no-store');
     const body = await response.text();
@@ -230,14 +232,7 @@ describe('local HTTP authentication and task contract', () => {
       { email: 'a@example.test', password: 'short' },
       { email: 'a@example.test', password: 'x'.repeat(129) },
       { email: 'a@example.test', password: 'Synthetic-test-password-12', role: 'admin' },
-    ]) expect((await request('/api/v1/auth/register', 'POST', session, input)).status).toBe(400);
-  });
-
-  it('returns 202 for local email-confirmation configurations without exposing a session', async () => {
-    gateway.confirmationRequired = true;
-    const response = await request('/api/v1/auth/register', 'POST', await preSession(), { email: 'a@example.test', password: 'Synthetic-test-password-12' });
-    expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ data: { user: null, requiresConfirmation: true } });
+    ]) expect((await request('/api/v1/auth/login', 'POST', session, input)).status).toBe(400);
   });
 
   it('creates, reads, updates and deletes a task with the verified identity', async () => {
@@ -400,47 +395,53 @@ describe('local HTTP authentication and task contract', () => {
     expect(limited.headers.get('retry-after')).toBe('60');
   });
 
-  describe('e-mail confirmation', () => {
+  describe('registration with e-mail confirmation', () => {
     const link = 'b2'.repeat(28);
-    const resend = '/api/v1/auth/resend-confirmation';
+    const password = 'Synthetic-test-password-12';
+    const register = '/api/v1/auth/register';
     const confirm = '/api/v1/auth/confirm-email';
 
-    it('accepts a new request without saying whether the address is registered', async () => {
-      const response = await request(resend, 'POST', await preSession(), { email: ' Learner@Example.test ' });
+    it('takes only the address and opens no session', async () => {
+      const response = await request(register, 'POST', await preSession(), { email: ' Learner@Example.test ' });
       expect(response.status).toBe(202);
       expect(await response.json()).toEqual({ data: { accepted: true } });
-      expect(gateway.confirmationRequests).toEqual(['learner@example.test']);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(gateway.registrations).toEqual(['learner@example.test']);
     });
 
-    it('confirms with a link once and signs nobody in', async () => {
-      gateway.confirmationLinks.add(link);
-      const response = await request(confirm, 'POST', await preSession(), { token: link });
+    it('sets the password with a confirmation link once and signs nobody in', async () => {
+      gateway.confirmationLinks.set(link, randomUUID());
+      gateway.resetLinks.set('a1'.repeat(28), randomUUID());
+      expect((await request(confirm, 'POST', await preSession(), { token: 'a1'.repeat(28), password })).status).toBe(400);
+      const response = await request(confirm, 'POST', await preSession(), { token: link, password });
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ data: { emailConfirmed: true } });
+      expect(await response.json()).toEqual({ data: { passwordChanged: true } });
       expect(response.headers.get('set-cookie')).toBeNull();
-      const again = await request(confirm, 'POST', await preSession(), { token: link });
+      const again = await request(confirm, 'POST', await preSession(), { token: link, password });
       expect(again.status).toBe(400);
-      expect((await again.json()).error.code).toBe('CONFIRMATION_LINK_INVALID');
+      expect((await again.json()).error.code).toBe('LINK_INVALID');
     });
 
     it('requires the CSRF token, the own origin and a valid body before using a link', async () => {
       const session = await preSession();
-      gateway.confirmationLinks.add(link);
-      for (const [path, body] of [[resend, { email: 'a@example.test' }], [confirm, { token: link }]] as const) {
+      gateway.confirmationLinks.set(link, randomUUID());
+      for (const [path, body] of [[register, { email: 'a@example.test' }], [confirm, { token: link, password }]] as const) {
         expect((await request(path, 'POST', session, body, { 'X-CSRF-Token': 'x'.repeat(43) })).status).toBe(403);
         expect((await request(path, 'POST', session, body, { Origin: 'https://evil.invalid' })).status).toBe(403);
-        expect((await request(`${path}?x=1`, 'POST', session, body)).status).toBe(400);
         expect((await request(path, 'POST', session, { ...body, extra: 1 })).status).toBe(400);
       }
-      expect((await request(confirm, 'POST', session, { token: 'short' })).status).toBe(400);
-      expect(gateway.confirmationRequests).toEqual([]);
+      for (const [path, body] of [[register, { email: 'real@example.com' }], [register, { email: 'a@example.test', password }],
+        [confirm, { token: link }], [confirm, { token: 'short', password }]] as const) {
+        expect((await request(path, 'POST', session, body)).status).toBe(400);
+      }
+      expect(gateway.registrations).toEqual([]);
       expect(gateway.confirmationLinks.has(link)).toBe(true);
     });
 
     it('shares the limit of the other sign-in requests', async () => {
       const session = await preSession();
-      for (let attempt = 0; attempt < 10; attempt++) expect((await request(resend, 'POST', session, { email: 'a@example.test' })).status).toBe(202);
-      expect((await request(confirm, 'POST', session, { token: link })).status).toBe(429);
+      for (let attempt = 0; attempt < 10; attempt++) expect((await request(register, 'POST', session, { email: 'a@example.test' })).status).toBe(202);
+      expect((await request(confirm, 'POST', session, { token: link, password })).status).toBe(429);
     });
   });
 
@@ -490,7 +491,7 @@ describe('local HTTP authentication and task contract', () => {
       expect((await request(reset, 'POST', session, { token: link, password })).status).toBe(200);
       const again = await request(reset, 'POST', session, { token: link, password });
       expect(again.status).toBe(400);
-      expect(await again.json()).toMatchObject({ error: { code: 'RESET_LINK_INVALID' } });
+      expect(await again.json()).toMatchObject({ error: { code: 'LINK_INVALID' } });
     });
 
     it('ends local sessions even if the provider does not confirm the sign-out', async () => {
@@ -499,7 +500,7 @@ describe('local HTTP authentication and task contract', () => {
       gateway.sessionsEnded = false;
       const response = await request(reset, 'POST', await preSession(), { token: link, password });
       expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ error: { code: 'RESET_REVOCATION_UNCONFIRMED' } });
+      expect(await response.json()).toMatchObject({ error: { code: 'REVOCATION_UNCONFIRMED' } });
       expect((await request('/api/v1/auth/me', 'GET', owner)).status).toBe(401);
     });
 

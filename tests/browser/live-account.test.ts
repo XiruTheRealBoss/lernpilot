@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { chromium } from '@playwright/test';
 import { createTestAccount, deleteTestAccount, fixtureAdmin, localDatabaseConfig, verifyFixtureRemoval, type TestAccount } from '../database/local-fixtures.ts';
@@ -106,7 +106,6 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
     await page.goto(`${frontend}/register`);
     step = 'submit';
     await page.locator('#account-email').fill(email);
-    await page.locator('#account-password').fill(randomBytes(32).toString('base64url'));
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
     await page.getByRole('button', { name: 'Criar conta de teste', exact: true }).click();
     const registered = await response;

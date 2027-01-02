@@ -23,12 +23,11 @@ export function AccountAuthView({
       {loading ? <p role="status">Verificando sessão…</p> : (
         <section className="lp-account-login" aria-label="Autenticação de teste">
           <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>
-          <p>Use só um e-mail e uma senha de teste.</p>
+          <p>{mode === 'login' ? 'Use só um e-mail e uma senha de teste.' : 'Use só um e-mail de teste. Enviamos um link, e nele você cria a senha.'}</p>
           <form onSubmit={onSubmit}>
             <EmailField value={email} onChange={onEmailChange} disabled={busy} />
-            {/* The key hides a shown password again when switching between sign-in and registration. */}
-            <PasswordField key={mode} id="account-password" label="Senha de teste (mínimo 12 caracteres)" maxLength={128}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={onPasswordChange} disabled={busy} />
+            {mode === 'login' && <PasswordField id="account-password" label="Senha de teste (mínimo 12 caracteres)" maxLength={128}
+              autoComplete="current-password" value={password} onChange={onPasswordChange} disabled={busy} />}
             <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</button>
           </form>
           {mode === 'login' && <p><a href="/forgot-password">Esqueci minha senha</a></p>}

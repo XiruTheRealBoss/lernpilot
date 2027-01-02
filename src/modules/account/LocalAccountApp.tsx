@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { AccountAuthView, type AccountAuthViewProps } from './AccountAuthView';
 import { ConfirmationPending } from './EmailConfirmationApp';
 import { DesignShell, type DesignSection } from '../../design/DesignShell';
-import { accountClient, ApiError, passwordTooLong, passwordTooLongText, type AccountTask, type AccountUser } from './client';
+import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import { GradeCenter } from '../grades/GradeCenter';
 import { ProgressPage } from '../analytics/ProgressPage';
 import { ExamsPage } from '../exams/ExamsPage';
@@ -46,7 +46,7 @@ export default function LocalAccountApp({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [unconfirmed, setUnconfirmed] = useState<{ email: string; registered: boolean } | null>(null);
+  const [registered, setRegistered] = useState('');
   const [mode, setMode] = useState<'login' | 'register'>(() => window.location.pathname.replace(/\/$/, '') === '/register' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -66,7 +66,7 @@ export default function LocalAccountApp({
   const signalPrevious = useRef<AccountUser | null>(null);
   const clearAccount = useCallback(() => {
     generation.current += 1; tasksFresh.current = false; identity.current = null; lockedRef.current = false;
-    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setUnconfirmed(null); setLocked(false); setLoading(false);
+    setUser(null); setTasks(null); setPassword(''); setTitle(''); setEmail(''); setRegistered(''); setLocked(false); setLoading(false);
   }, []);
   // broadcast=false for checks triggered by another tab's signal, so invalidations are never echoed between tabs.
   const handleError = useCallback((failure: unknown, broadcast = true) => {
@@ -213,16 +213,13 @@ export default function LocalAccountApp({
   }
   function authenticate(event: FormEvent) {
     event.preventDefault();
-    if (mode === 'register' && passwordTooLong(password)) { setError(passwordTooLongText); return; }
     void action(async (active) => {
-      let current: AccountUser;
-      try { current = await accountClient.authenticate(mode, email, password); }
-      catch (failure) {
-        const code = failure instanceof ApiError ? failure.code : '';
-        if (code !== 'CONFIRMATION_REQUIRED' && code !== 'EMAIL_NOT_CONFIRMED') throw failure;
-        if (active()) { setPassword(''); setUnconfirmed({ email: email.trim(), registered: code === 'CONFIRMATION_REQUIRED' }); }
+      if (mode === 'register') {
+        await accountClient.register(email);
+        if (active()) setRegistered(email.trim());
         return;
       }
+      const current = await accountClient.signIn(email, password);
       signal.current?.publish('changed');
       if (!active()) return;
       signalPrevious.current = null;
@@ -321,8 +318,8 @@ export default function LocalAccountApp({
   }
   // Neither area is shown before the server has answered.
   if (loading) return <p role="status" className="lp-session-check lp-loading">Verificando sessão…</p>;
-  if (unconfirmed) return <ConfirmationPending {...unconfirmed} onSignIn={() => {
-    flushSync(() => { setUnconfirmed(null); setMode('login'); });
+  if (registered) return <ConfirmationPending email={registered} onSignIn={() => {
+    flushSync(() => { setRegistered(''); setMode('login'); });
     document.getElementById('account-email')?.focus();
   }} />;
   return (

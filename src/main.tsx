@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { removeLegacyCredentials } from './infrastructure/profileStorage';
 import { demoPaths } from './design/demoRoutes';
+import { keepFocus } from './design/keepFocus';
 import { unfoldOnTap } from './design/motion';
 import { SceneBoundary } from './design/SceneBoundary';
 import { loadLanguage, t } from './i18n';
@@ -24,6 +25,7 @@ removeLegacyCredentials();
 // Read by zod when it loads. Otherwise it tries `new Function`, the page's policy refuses, and a real warning would be lost among those.
 Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
 unfoldOnTap();
+keepFocus();
 await loadLanguage();
 /** One broken screen must not leave a white page with no way out. */
 const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 text-center text-texto">

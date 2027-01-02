@@ -39,3 +39,7 @@ const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><SceneBoundary fallback={broken}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
 );
+// Opens the account and the demo without internet. Not on the start page: nobody should load all of it just for looking.
+if (import.meta.env.PROD && (accountMode || demoMode) && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined); // then it works with internet only
+}

@@ -1,34 +1,75 @@
-# LernPilot
+# Lernpilot
 
-Stand: 27. November 2026. Phase 2 ist lokal technisch abgeschlossen; keine Produktionsfreigabe. React/Vite/TypeScript bleiben erhalten. Das neueste Home-Dashboard aus GitHub-main 39e690f und der getrennte Account-Bereich sind integriert und geprüft.
+Atualizado em 2 de janeiro de 2027. Lições, provas, notas e avisos da escola num lugar só. Projeto de três estudantes, ainda em teste: **não é uma versão de produção, use só dados inventados**.
 
-## Öffnen
+## O que já funciona
 
-Auf dem lokalen Branch `feat/unified-design-integration` öffnet `/` Kitadays Landingpage. `/demo` startet die Offline-Demo, `/login` das lokale Account-Frontend. Der bisherige Einstieg `/?demo` bleibt erreichbar. [Integrationsbericht](docs/UNIFIED_DESIGN_REPORT.md)
+- **Demonstração** em `/demo`: roda só no navegador, com dados fictícios, sem conta e sem servidor.
+- **Conta de teste** em `/account`, com servidor e banco locais: cadastro com confirmação por e-mail, nova senha por e-mail, lista de aparelhos conectados, lições, provas, notas, metas, progresso e exportação dos próprios dados.
+- **Idiomas:** português, inglês, alemão e espanhol.
 
-Die ausführliche [Schritt-für-Schritt-Anleitung](docs/START_HERE.md) erklärt Docker/Supabase, API, Frontend, Demo und Beenden. Eine für echte Schuldaten freigegebene App existiert noch nicht.
+## Como abrir
 
-Nur Home-Offline-Demo: PowerShell öffnen:
+Precisa de Node 24 e npm 11. Na primeira vez:
 
 ```powershell
-cd "C:\Pfad\zu\lernpilot-integration"
+git clone https://github.com/XiruTheRealBoss/lernpilot.git
+cd lernpilot
+npm ci
+```
+
+Para abrir só a demonstração, sem conta:
+
+```powershell
 npm run dev
 ```
 
-http://127.0.0.1:5174/?demo öffnen. Beenden: Strg+C. Für Benutzerkonten die zwei Server und den lokalen Stack gemäß Startanleitung starten; Einstieg http://127.0.0.1:5174/account. Vorhandene Installationen/Images nicht wiederholen. Keine echten Daten verwenden.
+Abra http://127.0.0.1:5174/. A demonstração fica em http://127.0.0.1:5174/demo (o endereço antigo `/?demo` ainda funciona). Para fechar, aperte Ctrl+C no terminal.
 
-## Tatsächliche Prüfungen
+O passo a passo completo, com Docker, Supabase, API, contas de teste e como desligar tudo, está no [guia de início](docs/START_HERE.md). A configuração de uma cópia nova para o time está em [desenvolvimento em equipe](docs/TEAM_DEVELOPMENT.md).
 
-110 Frontend-/Fachtests (99 bisherige + elf neue Home-Fälle), 26 HTTP-Regressionen, zehn Demo-/Home-Browserprüfungen, zwei echte Desktop-/Mobil-Accountabläufe und 14 Infrastrukturtests bestanden. Echter Datenbank-/API-Lauf: 24 Untertests plus zwei Elterntests, insgesamt 26/26. Reale Authentifizierung, Registrierung, Refresh, Logout, Tokenablauf, RLS auf acht Tabellen, Constraints und getrennte Benutzerzugriffe bestätigt. Lint, Typprüfung, beide Builds, SQL-Lint und Datenbank-Sicherheitsprüfung erfolgreich. npm audit: keine bekannten Befunde.
+## Testes
 
-[Finaler Integrationsbericht](docs/FINAL_INTEGRATION_REPORT.md), [Phase-2-Bericht](docs/PHASE2_REPORT.md), [Prüfprotokoll](docs/VALIDATION.md), [Sicherheit](docs/SECURITY.md), [Architektur](docs/ARCHITECTURE.md), [Schema](docs/DATABASE_SCHEMA.md), [Infrastruktur](docs/LOCAL_INFRASTRUCTURE_SETUP.md).
+```powershell
+npm run check
+```
 
-## Git und Team
+Esse comando roda lint, typecheck, os testes do app e os dois builds. Os outros têm comandos próprios:
 
-Lokaler Branch feat/integration-core-infrastructure. Kein Commit, Push oder Merge ausgeführt. Vor Commit und Push jeweils ausdrückliche Zustimmung. Originalcheckout lernpilot-app bleibt unverändert erhalten. GitHub-main 39e690f wurde erneut geprüft: keine neueren Commits. Das Home-Design ist mit Kalender, Filtern, Notizen und vorhandener Fachlogik tatsächlich integriert; siehe [Remote-Abgleich](docs/PHASE2_REMOTE_REVIEW.md) und [Commit-Vorbereitung](docs/PHASE2_COMMIT_PLAN.md).
+| Comando | O que testa |
+| --- | --- |
+| `npm run test:server` | O servidor, por HTTP de verdade, com um provedor de mentira |
+| `npm run test:e2e` | As telas no navegador, no computador e no celular |
+| `npm run test:infrastructure` | Os scripts do ambiente local |
+| `npm run test:database` | O banco local de verdade (precisa do Supabase ligado) |
 
-Projektinitiator: Noten/Lyceum/PDF/Prüfungsgenerator. Icaro: School Hub/Google/Apple/Tutor. Kitaday: UI/Design. Analytics: Projektinitiator und Icaro. Gemeinsame Auth-, API- und RLS-Verträge gemeinsam abstimmen. Menschliches Review dieser kombinierten Änderung steht aus.
+O GitHub Actions roda as verificações em cada pull request para o `main`. O último resultado está na aba Actions, por isso este arquivo não repete números.
 
-Liveintegrationen, KI, PDF und produktiver Betrieb sind nicht Bestandteil dieser Phase. Gmail bleibt ausgeschlossen. Schulgebundene Notenformeln sind unbestätigte Demo-Regeln.
+Mais detalhes: [validação](docs/VALIDATION.md), [segurança](docs/SECURITY.md), [arquitetura](docs/ARCHITECTURE.md) e [esquema do banco](docs/DATABASE_SCHEMA.md).
 
-Für neue Arbeitskopien: [Team-Einrichtung](docs/TEAM_DEVELOPMENT.md). Erst nach genehmigtem Commit/Push abrufbar.
+## Time
+
+| Quem | Área |
+| --- | --- |
+| João | Núcleo, autenticação, interfaces, notas e Lyceum |
+| Ícaro | School Hub, Google, Apple, tutor |
+| Kita Dai | UI e design |
+| João e Ícaro | Learning Analytics |
+| Todos | Contratos, servidor, banco (RLS) e segurança: revisão em dupla |
+
+Regras do repositório:
+
+- Cada mudança tem uma issue, um branch próprio e um pull request, com revisão de outra pessoa do time.
+- Ninguém faz push direto no `main`, nem force-push.
+- Nada de senhas da escola, dados reais de alunos ou chaves secretas no código, nas issues ou nos logs.
+- As outras regras, também para assistentes de programação, estão em [AGENTS.md](AGENTS.md).
+
+## Fora desta fase
+
+- Conexão real com Google e Apple. A leitura do Lyceum existe só no computador do aluno, vem desligada e depende de um acordo do time e da permissão escrita da escola.
+- IA e tutor.
+- Operação em produção.
+
+O Gmail fica de fora. As fórmulas de nota de cada escola ainda são regras de demonstração, sem confirmação. A visão geral de notas em PDF não é um boletim oficial.
+
+A documentação em `docs/` ainda está em alemão.

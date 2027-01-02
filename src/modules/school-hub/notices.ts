@@ -12,8 +12,3 @@ export function isPromo(notice: Pick<NormalizedAnnouncement, 'text'>): boolean {
   const text = normalize(notice.text);
   return PROMO.test(text) && !MUST_SEE.test(text);
 }
-
-/** Splits notices so promos can be folded away instead of mixed in with what matters. */
-export function splitPromos<T extends Pick<NormalizedAnnouncement, 'text'>>(notices: T[]): { important: T[]; promos: T[] } {
-  return { important: notices.filter((n) => !isPromo(n)), promos: notices.filter(isPromo) };
-}

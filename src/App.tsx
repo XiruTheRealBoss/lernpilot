@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { useTasksStore } from './hooks/useTasks';
-import { mockAnnouncements, mockSchoolNotices, mockTasks } from './data/mockTasks';
-import { splitPromos } from './modules/school-hub/notices';
+import { mockAnnouncements, mockBelowTarget, mockSchoolNotices, mockTasks } from './data/mockTasks';
+import { organizeNotices } from './modules/alex/organize';
+import { useAlexStore } from './modules/alex/useAlex';
 import { extractAllTasksFromAnnouncements } from './utils/announcementParser';
 import { FilterBar } from './components/Filters/FilterBar';
 import { Home } from './components/Home/Home';
-import { AnnouncementsList } from './components/Announcements/AnnouncementsList';
+import { AlexNotices } from './modules/alex/AlexNotices';
 import { TeacherProfiles } from './components/Teachers/TeacherProfiles';
 import { TestPrep } from './components/Tests/TestPrep';
 import { PrivacyPolicy } from './components/Privacy/Privacy';
@@ -39,6 +40,9 @@ export default function App() {
   const tab = useStudyStore((state) => state.tab);
   const setTab = useStudyStore((state) => state.setTab);
   const extraTeachers = useStudyStore((state) => state.extraTeachers);
+  const tests = useStudyStore((state) => state.tests);
+  const alexOn = useAlexStore((state) => state.enabled);
+  const corrections = useAlexStore((state) => state.corrections);
   const profile = getDemoProfileId();
   useEffect(() => { document.documentElement.classList.toggle('dark', darkMode); }, [darkMode]);
   useLayoutEffect(() => {
@@ -57,7 +61,8 @@ export default function App() {
   }, [setTab]);
   const displayedTasks = [...mockTasks, ...extractAllTasksFromAnnouncements(mockAnnouncements, mockCourses)];
   const profiles = buildTeacherProfiles(displayedTasks, mockAnnouncements, extraTeachers);
-  const notices = splitPromos([...mockAnnouncements, ...mockSchoolNotices]);
+  const allNotices = [...mockAnnouncements, ...mockSchoolNotices];
+  const organized = organizeNotices(allNotices, { profile: { exams: tests, belowTarget: mockBelowTarget }, corrections });
   const link = (id: AppTab, label: string) => ({ id, label, href: demoPaths[id] + window.location.search, onSelect: () => setTab(id) });
   const sections: DesignSection[] = SECTIONS.map(({ id, label, pages: [first, ...rest] }) => ({
     id, label, pages: [link(first.id, first.label), ...rest.map((page) => link(page.id, page.label))],
@@ -71,13 +76,13 @@ export default function App() {
         <div className="lp-core-pages space-y-6">
           {(tab === 'central' || tab === 'licoes') && (
             <Home key={tab} tasks={displayedTasks} loading={false} summary={tab === 'central'}
-              filterBar={<FilterBar courses={mockCourses} />} noticeCount={notices.important.length} />
+              filterBar={<FilterBar courses={mockCourses} />} noticeCount={allNotices.length - (alexOn ? organized.promo.length : 0)} />
           )}
           {tab === 'avisos' && (
             <article>
               <DesignPageHead title={t('O que a escola mandou')} />
-              {notices.important.length + notices.promos.length
-                ? <AnnouncementsList announcements={notices.important} promos={notices.promos} />
+              {allNotices.length
+                ? <AlexNotices organized={organized} all={allNotices} />
                 : <DesignCard title={t('Nenhum aviso')}><p className="text-sm">{t('As conexões com o Lyceum e o Google estão desativadas nesta versão.')}</p></DesignCard>}
             </article>
           )}

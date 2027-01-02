@@ -156,6 +156,9 @@ export const mockAnnouncements: NormalizedAnnouncement[] = [
   },
 ];
 
+/** Matérias abaixo da meta neste perfil fictício. Na conta, isso virá de belowTarget() com os dados de Meu progresso. */
+export const mockBelowTarget = ['História'];
+
 /** Comunicados fictícios da escola como chegariam pelo ClassApp (sem integração real; o ClassApp só libera acesso para a escola). */
 export const mockSchoolNotices: NormalizedAnnouncement[] = [
   {

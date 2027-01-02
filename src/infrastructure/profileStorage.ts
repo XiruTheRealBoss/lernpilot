@@ -70,6 +70,7 @@ export function clearDemoProfile(profile = getDemoProfileId()) {
   const storage = createProfileStorage(profile);
   storage.removeItem('tasks');
   storage.removeItem('study');
+  storage.removeItem('alex');
 }
 
 /** Known old credentials are removed, never read or migrated into demo profiles. So is what older versions kept of the demo. */

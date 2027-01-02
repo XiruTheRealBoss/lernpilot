@@ -4,7 +4,7 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingSn
   type EditGrade, type GradeRecord, type GradeScope, type NewGrade, type PeriodEdit, type PeriodInput,
   type SaveGradeTarget, type SaveGradingProfile, type SubjectEdit, type SubjectInput } from '../../src/shared/contracts/grading.ts';
 import type { ProviderSession } from '../types.ts';
-import { ApiError, unavailable } from '../errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unavailable } from '../errors.ts';
 
 const profileColumns = 'id,subject_id,period_id,based_on,origin,external_version,rules,created_at';
 const gradeColumns = 'id,subject_id,period_id,label,value,scale_min,scale_max,weight,recorded_on,source,grading_profile_id,category_id,grade_kind,fixture_external_id,fixture_version,personal_value,personal_weight,personal_category_id,personal_basis_version';
@@ -16,6 +16,7 @@ function dbError(error: { code?: string }): never {
   if (['23503', '23514', '22007', '22008', '22P02', '22003'].includes(error.code ?? '')) {
     throw new ApiError(400, 'INVALID_GRADING_REFERENCE', 'As notas ou os vínculos delas não são válidos.');
   }
+  if (error.code === LIMIT_CODE) throw limitReached();
   if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   throw unavailable();
 }

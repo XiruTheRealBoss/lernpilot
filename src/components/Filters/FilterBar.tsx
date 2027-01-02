@@ -1,16 +1,18 @@
 import type { CourseInfo, SubmissionStatus, TaskFilters, ViewMode } from '../../types';
 import { useTasksStore } from '../../hooks/useTasks';
+import { t } from '../../i18n';
+import { subjectName } from '../../i18n/subjects';
 
 interface FilterBarProps {
   courses: CourseInfo[];
 }
 
 const STATUS_OPTIONS: { value: SubmissionStatus | 'todos'; label: string }[] = [
-  { value: 'todos', label: 'Todas' },
-  { value: 'pendente', label: 'Pendentes' },
-  { value: 'entregue', label: 'Entregues' },
-  { value: 'atrasado', label: 'Atrasadas' },
-  { value: 'sem_data', label: 'Sem data' },
+  { value: 'todos', label: t('Todas') },
+  { value: 'pendente', label: t('Pendentes') },
+  { value: 'entregue', label: t('Entregues') },
+  { value: 'atrasado', label: t('Atrasadas') },
+  { value: 'sem_data', label: t('Sem data') },
 ];
 
 /** Barra de filtros: turma, status, busca por título e alternância lista/calendário. */
@@ -44,7 +46,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
               : 'border-borda text-texto-suave hover:bg-fundo'
           }`}
         >
-          Todas as turmas
+          {t('Todas as turmas')}
         </button>
         {courses.map((course) => (
           <button
@@ -57,7 +59,7 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
                 : 'border-borda text-texto-suave hover:bg-fundo'
             }`}
           >
-            {course.name}
+            {subjectName(course.name)}
           </button>
         ))}
       </div>
@@ -65,18 +67,19 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
-          aria-label="Buscar lição"
+          aria-label={t('Buscar lição')}
+          maxLength={200}
           value={filters.search}
           onChange={(event) => onFiltersChange({ search: event.target.value })}
-          placeholder="Buscar lição..."
-          className="min-h-11 min-w-0 max-w-full flex-1 basis-40 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 focus:ring-primaria/40"
+          placeholder={t('Buscar lição...')}
+          className="min-h-11 min-w-0 max-w-full flex-1 basis-40 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto placeholder:text-texto-suave"
         />
 
         <select
-          aria-label="Situação das lições"
+          aria-label={t('Situação das lições')}
           value={filters.status}
           onChange={(event) => onFiltersChange({ status: event.target.value as SubmissionStatus | 'todos' })}
-          className="min-h-11 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto focus:outline-none focus:ring-2 focus:ring-primaria/40"
+          className="min-h-11 text-sm rounded-xl border border-borda bg-fundo px-3 py-1.5 text-texto"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -85,24 +88,24 @@ export function FilterBarView({ courses, filters, viewMode, onFiltersChange, onV
           ))}
         </select>
 
-        <div className="flex rounded-lg border border-borda overflow-hidden">
+        <div className="flex rounded-full border border-borda overflow-hidden">
           <button
             onClick={() => onViewModeChange('lista')}
             aria-pressed={viewMode === 'lista'}
-            className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
+            className={`min-h-11 text-xs font-semibold px-4 py-1.5 transition-colors -outline-offset-2 ${
               viewMode === 'lista' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
-            Lista
+            {t('Lista')}
           </button>
           <button
             onClick={() => onViewModeChange('calendario')}
             aria-pressed={viewMode === 'calendario'}
-            className={`min-h-11 text-xs font-semibold px-3 py-1.5 transition-colors ${
+            className={`min-h-11 text-xs font-semibold px-4 py-1.5 transition-colors -outline-offset-2 ${
               viewMode === 'calendario' ? 'bg-[#04102b] text-white dark:bg-[#f4f7fc] dark:text-[#04102b]' : 'text-texto-suave hover:bg-fundo'
             }`}
           >
-            Calendário
+            {t('Calendário')}
           </button>
         </div>
       </div>

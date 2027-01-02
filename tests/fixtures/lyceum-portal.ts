@@ -11,6 +11,14 @@ export interface InventedPortal {
   captcha?: boolean;
   /** Changed while the portal runs: a corrected report card, or a portal session that ended. */
   corrected?: boolean; expired?: boolean;
+  /** Another address that the page tries to reach on its own. */
+  elsewhere?: string;
+  /** The answer to the sign-in form sends the browser to this address. 307 repeats what was typed, 302 does not. */
+  redirect?: { status: 302 | 307; to: string };
+  /** After the sign-in the page tries to change something on its own. */
+  changes?: boolean;
+  /** Asks for a student's address before the sign-in is answered: the portal says 200 there to anyone. */
+  early?: boolean;
 }
 
 /** Invented portal with a sign-in form. It sends the report card only when its page is opened. */
@@ -21,6 +29,8 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
     requests.push(`${req.method} ${req.url}`);
     const json = (body: unknown) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
     if (req.url === '/aluno/apix/comum/recurso') return json({});
+    if (req.url === '/aluno/auth' && options.redirect) { res.statusCode = options.redirect.status; res.setHeader('Location', options.redirect.to); return res.end(); }
+    if (req.url === '/aluno/entered') return json({});
     if (req.url === '/aluno/auth') {
       let body = '';
       req.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
@@ -60,12 +70,16 @@ export function inventedPortal(requests: string[], options: InventedPortal = {})
       });
       location.hash = '#/login';
       fetch('apix/comum/recurso');
+      const elsewhere = ${JSON.stringify(options.elsewhere ?? '')};
+      if (elsewhere) { fetch(elsewhere, { mode: 'no-cors' }).catch(() => 0); new Image().src = elsewhere; new WebSocket(elsewhere.replace('http', 'ws')); }
       entry.onsubmit = async event => {
         event.preventDefault();
         if (${Boolean(options.captcha)}) { entry.insertAdjacentHTML('beforeend', '<iframe title="recaptcha challenge" src="captcha"></iframe>'); return; }
+        if (${Boolean(options.early)}) { fetch('apix/pessoas/1/alunos/2/avisos'); await new Promise(go => setTimeout(go, 300)); }
         const answer = await fetch('auth', { method: 'POST', body: JSON.stringify({ username: username.value, password: password.value }) });
         if (!answer.ok) return;
         await fetch('apix/pessoas/1/alunos/2/avisos');
+        if (${Boolean(options.changes)}) { for (const method of ['POST', 'PUT', 'DELETE']) fetch('apix/mudar', { method }).catch(() => 0); fetch('apix/webrtc/' + typeof RTCPeerConnection + typeof webkitRTCPeerConnection); }
         menu.hidden = false;
         location.hash = '#/home/inicio';
       }</script>`);

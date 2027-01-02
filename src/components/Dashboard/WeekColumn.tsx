@@ -4,6 +4,7 @@ import { useTasksStore } from '../../hooks/useTasks';
 import { TaskCard } from '../TaskCard/TaskCard';
 import { EmptyState } from './UrgentColumn';
 import { groupTasks } from '../../modules/school-hub/tasks';
+import { t } from '../../i18n';
 
 interface WeekColumnProps {
   tasks: NormalizedTask[];
@@ -16,7 +17,7 @@ export function WeekColumn({ tasks }: WeekColumnProps) {
 
   const groups = new Map<string, NormalizedTask[]>();
   for (const task of weekTasks) {
-    const key = task.dueDate ? getWeekdayName(task.dueDate) : 'Sem data';
+    const key = task.dueDate ? getWeekdayName(task.dueDate) : t('Sem data');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(task);
   }
@@ -24,11 +25,11 @@ export function WeekColumn({ tasks }: WeekColumnProps) {
   return (
     <section className="flex-1 min-w-0">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-bold text-texto">Próximos 7 dias</h2>
+        <h2 className="font-bold text-texto">{t('Próximos 7 dias')}</h2>
         <span className="text-sm tabular-nums text-texto-suave">{weekTasks.length}</span>
       </div>
       {weekTasks.length === 0 ? (
-        <EmptyState message="Nenhuma tarefa para os próximos 7 dias." />
+        <EmptyState message={t('Nenhuma tarefa para os próximos 7 dias.')} />
       ) : (
         <div className="space-y-4">
           {Array.from(groups.entries()).map(([day, dayTasks]) => (

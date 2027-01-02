@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalAccountApp from './LocalAccountApp';
-import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
+import { accountClient, ApiError, examClient, gradingClient, type AccountTask, type AccountUser } from './client';
+import { USUAL_RULES } from '../grades/GradeCenterForms';
 import { SESSION_CHANNEL, SESSION_STORAGE_KEYS } from './sessionSignal';
 
 // Q3 repair: cross-tab invalidation and lifecycle locking. Another tab is simulated with a real BroadcastChannel.
@@ -48,7 +49,7 @@ describe('Q3: cross-tab session invalidation', () => {
     otherTab = new BroadcastChannel(SESSION_CHANNEL);
     otherTab.onmessage = event => { heard.push(event.data); };
   });
-  afterEach(() => { cleanup(); otherTab.close(); localStorage.clear(); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanup(); otherTab.close(); localStorage.clear(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals(); });
 
   it('locks immediately when another tab logs out, without focus and without waiting for the server', async () => {
     await showA();
@@ -59,6 +60,70 @@ describe('Q3: cross-tab session invalidation', () => {
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('encerrada em outra aba');
     expect(accountClient.me).toHaveBeenCalledTimes(meCalls);
+  });
+
+  it('gives back the test being written after the tab was hidden, and only to the same account', async () => {
+    vi.spyOn(examClient, 'list').mockResolvedValue({ exams: [], complete: true });
+    vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
+    await showA();
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar prova' }));
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Prova de Biologia' } });
+    setVisibility('hidden');
+    expect(screen.queryByLabelText('Título')).not.toBeInTheDocument();
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Título')).toHaveValue('Prova de Biologia');
+    vi.mocked(accountClient.me).mockResolvedValue(b);
+    setVisibility('hidden');
+    setVisibility('visible');
+    await screen.findByRole('region', { name: 'Autenticação de teste' });
+    expect(screen.queryByDisplayValue('Prova de Biologia')).not.toBeInTheDocument();
+  });
+
+  it('changes the title and the day of a lesson', async () => {
+    const edit = vi.spyOn(accountClient, 'edit').mockImplementation((id, title, dueAt) => Promise.resolve({ ...privateA, id, title, dueAt }));
+    await showA();
+    fireEvent.click(screen.getByRole('button', { name: `Editar ${privateA.title}` }));
+    const form = within(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
+    fireEvent.change(form.getByLabelText('Lição'), { target: { value: 'Lista 4 ' } });
+    fireEvent.change(form.getByLabelText('Entrega (opcional)'), { target: { value: '2027-02-10' } });
+    // a look at another app does not undo what was typed
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Lição')).toHaveValue('Lista 4 ');
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Lições' }));
+    expect(await screen.findByLabelText('Lição')).toHaveValue('Lista 4 ');
+    fireEvent.submit(screen.getByRole('form', { name: `Editar ${privateA.title}` }));
+    expect(await screen.findByText(/Lista 4/)).toBeInTheDocument();
+    expect(edit).toHaveBeenCalledExactlyOnceWith(privateA.id, 'Lista 4', new Date('2027-02-10T23:59:00').toISOString(), a.id);
+    expect(screen.queryByRole('form', { name: /^Editar/ })).not.toBeInTheDocument();
+  });
+
+  it('takes a test to the report card with its name, day, subject and period filled in', async () => {
+    const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    vi.spyOn(examClient, 'list').mockResolvedValue({ complete: true, exams: [{ id: id(1), title: 'Prova de Física', scheduledOn: '2099-03-10', subjectId: id(3), periodId: null, createdAt: '2026-11-27T12:00:00Z', updatedAt: '2026-11-27T12:00:00Z' }] });
+    vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [{ id: id(2), name: 'Matemática', archived: false }, { id: id(3), name: 'Física', archived: false }],
+      periods: [{ id: id(4), name: '2º', archived: false, starts_on: '2098-08-01', ends_on: '2098-12-01' }, { id: id(5), name: '1º', archived: false, starts_on: '2099-02-01', ends_on: '2099-07-01' }] });
+    const scope = vi.spyOn(gradingClient, 'scope').mockResolvedValue({ profiles: [], entries: [], portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false, calculation: null });
+    vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
+    const rules = vi.spyOn(gradingClient, 'profile').mockResolvedValue(undefined as never);
+    await showA();
+    fireEvent.click(screen.getByRole('link', { name: 'Provas' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Pôr Prova de Física no Boletim' }));
+    expect(await screen.findByLabelText('Nome da avaliação (opcional)')).toHaveValue('Prova de Física');
+    expect(screen.getByLabelText('Data da avaliação')).toHaveValue('2099-03-10');
+    expect(scope).toHaveBeenLastCalledWith(a.id, { subjectId: id(3), periodId: id(5) });
+    // the usual rules are there at once, and are asked for only once
+    await waitFor(() => expect(rules).toHaveBeenCalledExactlyOnceWith(a.id, { subjectId: id(3), periodId: id(5), rules: USUAL_RULES, basedOn: null }));
+    await screen.findByLabelText('Máximo da escala');
+    // the half-filled setup is there again after a look at another app
+    fireEvent.change(screen.getByLabelText('Máximo da escala'), { target: { value: '15' } });
+    fireEvent.change(screen.getByLabelText('Nova matéria', { selector: 'input' }), { target: { value: 'Química' } });
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(await screen.findByLabelText('Máximo da escala')).toHaveValue(15);
+    expect(screen.getByLabelText('Nova matéria', { selector: 'input' })).toHaveValue('Química');
   });
 
   it('shows another tab login only after the server confirms the identity', async () => {
@@ -164,14 +229,58 @@ describe('Q3: cross-tab session invalidation', () => {
     expect(screen.queryByText(privateA.title)).not.toBeInTheDocument();
   });
 
+  it('says in another tab that the sign-out is still under way, and when it is over', async () => {
+    await showA();
+    localStorage.setItem('lernpilot:saindo', '1');
+    send('signed-out');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    localStorage.removeItem('lernpilot:saindo');
+    send('signed-out');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('encerrada em outra aba'));
+  });
+
+  it('shows nothing again on a late message while the sign-out is under way', async () => {
+    await showA();
+    vi.mocked(accountClient.me).mockClear();
+    localStorage.setItem('lernpilot:saindo', '1');
+    send('changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    expect(accountClient.me).not.toHaveBeenCalled();
+    expect(protectedArea()).not.toBeInTheDocument();
+    localStorage.removeItem('lernpilot:saindo');
+  });
+
+  it('shows nothing when the sign-out starts while the tasks are still loading', async () => {
+    await showA();
+    vi.mocked(accountClient.tasks).mockImplementationOnce(async () => { localStorage.setItem('lernpilot:saindo', '1'); return [privateA]; });
+    send('changed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saindo em outra aba');
+    expect(protectedArea()).not.toBeInTheDocument();
+    localStorage.removeItem('lernpilot:saindo');
+  });
+
+  it('hides everything when the server has not confirmed the session for half an hour', async () => {
+    await showA();
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(0, 'UNAVAILABLE', 'x'));
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await screen.findByRole('alert');
+    expect(screen.getByText(privateA.title)).toBeInTheDocument();
+    const later = Date.now() + 31 * 60_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await waitFor(() => expect(screen.queryByText(privateA.title)).not.toBeInTheDocument());
+    expect(screen.getByRole('region', { name: 'Verificação de sessão' })).toBeInTheDocument();
+  });
+
   it('publishes signed-out and clears all account fields even when logout fails', async () => {
     vi.mocked(accountClient.logout).mockRejectedValue(new ApiError(503, 'LOGOUT_REVOCATION_UNCONFIRMED', 'Servidor indisponível.'));
     await showA();
-    fireEvent.change(screen.getByLabelText('Título fictício'), { target: { value: 'Rascunho privado' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.change(screen.getByLabelText('Nova lição'), { target: { value: 'Rascunho privado' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(protectedArea()).not.toBeInTheDocument();
-    await waitFor(() => expect(heard).toEqual([{ type: 'lp-session-invalidated', kind: 'signed-out' }]));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível');
+    // Once when the student asks for it and once when it is over.
+    await waitFor(() => expect(heard).toEqual(Array(2).fill({ type: 'lp-session-invalidated', kind: 'signed-out' })));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você saiu neste aparelho');
     expect(screen.queryByDisplayValue('Rascunho privado')).not.toBeInTheDocument();
     expect(screen.queryByText(a.email)).not.toBeInTheDocument();
     for (const input of screen.getAllByRole('textbox')) expect(input).toHaveValue('');
@@ -200,7 +309,7 @@ describe('Q3: cross-tab session invalidation', () => {
     const first = render(<LocalAccountApp />);
     const second = render(<LocalAccountApp />);
     await waitFor(() => expect(screen.getAllByText(privateA.title)).toHaveLength(2));
-    fireEvent.click(within(first.container).getByRole('button', { name: 'Sair' }));
+    fireEvent.click(within(first.container).getByRole('button', { name: 'Sair da conta' }));
     await waitFor(() => expect(within(second.container).queryByText(privateA.title)).not.toBeInTheDocument());
     expect(within(second.container).queryByRole('region', { name: 'Área protegida' })).not.toBeInTheDocument();
   });
@@ -208,8 +317,9 @@ describe('Q3: cross-tab session invalidation', () => {
   it('uses the storage event when BroadcastChannel is unavailable', async () => {
     vi.stubGlobal('BroadcastChannel', undefined);
     await showA();
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     expect(localStorage.getItem(SESSION_STORAGE_KEYS['signed-out'])).toMatch(/\S/);
+    await screen.findByRole('region', { name: 'Autenticação de teste' });
     cleanup();
     await showA();
     act(() => { window.dispatchEvent(new StorageEvent('storage', { key: SESSION_STORAGE_KEYS['signed-out'], newValue: 'x', storageArea: localStorage })); });
@@ -241,6 +351,17 @@ describe('Q3: lifecycle locking', () => {
     expect(screen.queryByText(privateA.title)).not.toBeInTheDocument();
     await act(async () => { check.resolve(a); });
     expect(await screen.findByText(privateA.title)).toBeInTheDocument();
+  });
+
+  it('leaves no typed password in a page that Back can bring again', async () => {
+    vi.mocked(accountClient.me).mockRejectedValue(new ApiError(401, 'AUTH_REQUIRED', ''));
+    render(<LocalAccountApp />);
+    const field = await screen.findByLabelText(/^Senha de teste/);
+    fireEvent.change(field, { target: { value: 'inventada-123456' } });
+    setVisibility('hidden'); setVisibility('visible');
+    expect(field).toHaveValue('inventada-123456');
+    pageTransition('pagehide', true);
+    expect(field).toHaveValue('');
   });
 
   it('does not re-check on a non-persisted pageshow', async () => {

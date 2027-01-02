@@ -73,7 +73,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['mo
       assert.deepEqual((await a.client.from('tasks').select('id').eq('id', owned.data![0].id)).data, []);
       step = 'logout A';
       const loggedOut = pageA.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/logout');
-      await pageA.getByRole('button', { name: 'Sair', exact: true }).click();
+      await pageA.getByRole('button', { name: 'Sair da conta', exact: true }).click();
       assert.equal((await loggedOut).status(), 200);
       await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
       await pageA.reload(); await pageA.getByRole('region', { name: 'Autenticação de teste' }).waitFor();
@@ -106,6 +106,7 @@ test('designed registration submits to the real local Auth API', { timeout: 60_0
     await page.goto(`${frontend}/register`);
     step = 'submit';
     await page.locator('#account-email').fill(email);
+    await page.getByLabel('Eu mesmo. Tenho 18 anos ou mais.').check();
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/auth/register');
     await page.getByRole('button', { name: 'Criar conta de teste', exact: true }).click();
     const registered = await response;

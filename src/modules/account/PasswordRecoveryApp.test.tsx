@@ -25,7 +25,7 @@ describe('password recovery', () => {
 
   it('sends the link without saying whether the account exists', async () => {
     open('/forgot-password');
-    fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: 'a@example.test' } });
+    fireEvent.change(screen.getByLabelText('E-mail de teste'), { target: { value: 'a@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Se existir uma conta');
     expect(forgot).toHaveBeenCalledExactlyOnceWith('a@example.test');
@@ -35,10 +35,10 @@ describe('password recovery', () => {
   it('keeps the form and the address after a failed request', async () => {
     forgot.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Muitas tentativas.'));
     open('/forgot-password');
-    fireEvent.change(screen.getByLabelText('E-mail de teste terminado em .test'), { target: { value: 'a@example.test' } });
+    fireEvent.change(screen.getByLabelText('E-mail de teste'), { target: { value: 'a@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar link' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas');
-    expect(screen.getByLabelText('E-mail de teste terminado em .test')).toHaveValue('a@example.test');
+    expect(screen.getByLabelText('E-mail de teste')).toHaveValue('a@example.test');
   });
 
   it('takes the token out of the address bar and changes the password with it', async () => {

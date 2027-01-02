@@ -1,4 +1,5 @@
-interface LoginButtonProps {
+
+import { t } from '../../i18n';interface LoginButtonProps {
   onLogin: () => void;
 }
 
@@ -7,9 +8,9 @@ export function LoginButton({ onLogin }: LoginButtonProps) {
   return (
     <div className="flex flex-col items-center justify-center py-10 text-center">
       <div className="bg-card rounded-card shadow-card p-10 max-w-md w-full">
-        <h2 className="text-xl font-bold text-texto mb-2">Conectar o Classroom</h2>
+        <h2 className="text-xl font-bold text-texto mb-2">{t('Conectar o Classroom')}</h2>
         <p className="text-texto-suave mb-8">
-          Conecte sua conta do Google Classroom para ver todas as lições e avisos por prioridade. É opcional: provas, professores e notas funcionam sem isso.
+          {t('Conecte sua conta do Google Classroom para ver todas as lições e avisos por prioridade. É opcional: provas, professores e notas funcionam sem isso.')}
         </p>
         <button
           onClick={onLogin}
@@ -33,10 +34,10 @@ export function LoginButton({ onLogin }: LoginButtonProps) {
               d="M43.6 20.5H42V20.5H24V27.5H35.3C34.6 29.8 33.2 31.8 31.5 33.2L31.5 33.2L37 38.8C40.7 35.4 43 30.6 43 23C43 21.8 43.5 21.1 43.6 20.5Z"
             />
           </svg>
-          Entrar com o Google
+          {t('Entrar com o Google')}
         </button>
         <p className="text-xs text-texto-suave mt-4">
-          Usamos os escopos de leitura do Google Classroom apenas para buscar suas turmas, tarefas e avisos.
+          {t('Usamos os escopos de leitura do Google Classroom apenas para buscar suas turmas, tarefas e avisos.')}
         </p>
       </div>
     </div>

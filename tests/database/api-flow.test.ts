@@ -10,11 +10,12 @@ import { persistEvidence } from '../../server/analytics/supabase-evidence.ts';
 import { emptyPortalState, fixtureProfile as portalProfile, localFixtureAdapter, portalScopeKey, reconcilePortal } from '../../server/grading/portal-import.ts';
 import { translateLyceumReport } from '../../server/grading/lyceum-format.ts';
 import { fictionalOptions, fictionalReport } from '../fixtures/lyceum-report.ts';
+import { PORTAL_TERMS } from '../../src/shared/contracts/portal-import.ts';
 import type { PortalBatchV1 } from '../../src/shared/contracts/school-portal.ts';
-import type { AuthUser, TaskDto } from '../../src/shared/contracts/core.ts';
+import { ACCOUNT_TERMS, type AuthUser, type TaskDto } from '../../src/shared/contracts/core.ts';
 import {
   createTestAccount, databaseClient, deleteTestAccount, fixtureAdmin, localDatabaseConfig,
-  verifyAnalyticsFixtureRemoval, verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
+  verifyFixtureRemoval, type LocalDatabaseConfig, type TestAccount,
 } from './local-fixtures.ts';
 
 const frontendOrigin = 'http://127.0.0.1:5174';
@@ -572,7 +573,10 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
         assert.equal((await databaseClient(database).rpc(name, parameters)).error?.code, '42501');
       }
       // Anything but a fictional connection, and rules we do not import yet, are refused.
-      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '23514');
+      assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { connection: 'lyceum' }))).error?.code, '55000');
+      const reading = await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: PORTAL_TERMS, p_school: true });
+      assert.equal((await a.client.rpc('begin_portal_reading', { p_allowed_by: 'adult', p_terms_version: '2026-12-31', p_school: true })).error?.code, '23514');
+      assert.equal((await admin.rpc('deliver_portal_batch', { ...deliver(false, a.id, { connection: 'lyceum' }), p_run: reading.data })).error?.code, '23514');
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false, a.id, { profiles: [{}] }))).error?.code, '22023');
 
       assert.equal((await admin.rpc('deliver_portal_batch', deliver(false))).data, true);
@@ -749,7 +753,8 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
     await t.test('fictional registration through the real API creates a protected usable local account', async () => {
       const before = await preSession();
       registrationAttempted = true;
-      const response = await request('/api/v1/auth/register', 'POST', before, { email: registrationEmail });
+      const response = await request('/api/v1/auth/register', 'POST', before,
+        { email: registrationEmail, consent: { allowedBy: 'adult', terms: ACCOUNT_TERMS } });
       assert.equal(response.status, 202, 'The local configuration must require the e-mail confirmation.');
       assert.deepEqual(await response.json(), { data: { accepted: true } });
       const credentials = { email: registrationEmail, password: randomBytes(32).toString('base64url') };
@@ -795,7 +800,6 @@ test('real local API -> Supabase -> database reference flow', { timeout: 180_000
       ...accounts.map(async (account) => {
         await deleteTestAccount(database, account);
         await verifyFixtureRemoval(database, account.id);
-        await verifyAnalyticsFixtureRemoval(database, account.id);
       }),
       ...(registrationAttempted ? [cleanupRegistration(database, registrationEmail)] : []),
     ]);

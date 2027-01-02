@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brand } from '../../design/Brand';
+import { t, tx } from '../../i18n';
 import './account-design.css';
 
 // The Aurora layers follow site/src/pages/Login.tsx at the approved 505b162 revision.
@@ -29,10 +30,10 @@ function AccountIcon({ kind }: { kind: 'user' | 'key' | 'eye' | 'eye-off' }) {
 export function EmailField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (value: string) => void }) {
   return (
     <div>
-      <label htmlFor="account-email">E-mail de teste terminado em .test</label>
+      <label htmlFor="account-email">{t('E-mail de teste')}</label>
       <div className="lp-account-field">
         <AccountIcon kind="user" />
-        <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+        <input id="account-email" type="email" pattern=".+\.test" title={t('Use um e-mail inventado, terminado em .test.')} autoComplete="username" autoCapitalize="none" spellCheck={false}
           required maxLength={254} placeholder="aluno-a@example.test" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
       </div>
     </div>
@@ -52,7 +53,7 @@ export function PasswordField({ id, label, describedBy, value, maxLength, autoCo
         <input id={id} type={show ? 'text' : 'password'} minLength={12} maxLength={maxLength}
           aria-describedby={describedBy} autoComplete={autoComplete} required value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
         <button type="button" className="lp-account-password-toggle" onClick={() => setShow((current) => !current)}
-          disabled={disabled} aria-label={show ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={show}>
+          disabled={disabled} aria-label={show ? t('Esconder senha') : t('Mostrar senha')} aria-pressed={show}>
           <AccountIcon kind={show ? 'eye-off' : 'eye'} />
         </button>
       </div>
@@ -75,28 +76,23 @@ export function AccountFrame({ children }: { children: ReactNode }) {
       <header className="lp-account-header">
         <div className="lp-account-header-inner">
           <Brand />
-          <nav className="lp-account-site-nav" aria-label="Site">
-            <a href="/#recursos">Recursos</a>
-            <a href="/#como">Como funciona</a>
-            <a href="/#privacidade">Privacidade</a>
+          <nav className="lp-account-site-nav" aria-label={t('Site')}>
+            <a href="/#recursos">{t('Recursos')}</a>
+            <a href="/#como">{t('Como funciona')}</a>
+            <a href="/#privacidade">{t('Privacidade')}</a>
           </nav>
-          <a className="lp-account-home-link" href="/">Página inicial</a>
+          <a className="lp-account-home-link" href="/">{t('Página inicial')}</a>
         </div>
       </header>
       <main className="lp-account-grid">
         <section className="lp-account-intro" aria-labelledby="account-pitch">
-          <h1 id="account-pitch">Notas, provas e lições <span>numa tela só</span>.</h1>
-          <p>Organize sua rotina escolar em um ambiente de teste com dados fictícios.</p>
-          <dl className="lp-account-sources">
-            <div><dt>Conta de teste <span>Lições e notas manuais no servidor local</span></dt><dd>Local</dd></div>
-            <div><dt>Demonstração <span>Agenda, provas e estatísticas de exemplo</span></dt><dd>Offline</dd></div>
-            <div><dt>Integrações escolares <span>Google, Lyceum e Apple</span></dt><dd>Desativadas</dd></div>
-          </dl>
-          <a href="/?demo">Abrir demonstração offline separada</a>
+          <h1 id="account-pitch">{tx('Notas, provas e lições {screen}.', { screen: <span>{t('numa tela só')}</span> })}</h1>
+          <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
+          <a href="/?demo">{t('Ver a demonstração, sem conta')}</a>
         </section>
         <div className="lp-account-panel">
           {children}
-          <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>
+          <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>
         </div>
       </main>
     </div>

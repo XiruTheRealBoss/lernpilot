@@ -6,24 +6,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        fundo: '#F6F5F0', // papel levemente frio, não creme
-        primaria: '#2A4BA0', // azul editorial, usado com parcimônia
+        fundo: '#F4F7FC',
+        primaria: '#071A44', // azul-marinho da marca, para botões e seleções
         secundaria: '#8FB3FF',
         urgente: '#BF3A30', // vermelho contido, só atrasado/hoje
         atencao: '#B07A14',
         ok: '#2F7D5B',
-        texto: '#17181C',
-        'texto-suave': '#6B6F79',
+        texto: '#04102B',
+        'texto-suave': '#5B6B88',
         card: '#FFFFFF',
-        borda: '#E4E2DA', // fio de cabelo quente
+        borda: '#DFE6F2',
       },
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
-        sans: ['"Atkinson Hyperlegible"', 'sans-serif'],
+        display: ['"Schibsted Grotesk"', '"Public Sans"', 'sans-serif'],
+        sans: ['"Public Sans"', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
       boxShadow: {
-        card: '0 0 0 1px #E4E2DA',
+        card: '0 0 0 1px #DFE6F2',
       },
       borderRadius: {
         card: '12px',

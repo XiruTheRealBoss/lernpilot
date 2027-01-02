@@ -20,7 +20,7 @@ test('a forgotten password is replaced through the link in the e-mail', async ({
   await page.goto('/login');
   await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
   await expect(page).toHaveURL('/forgot-password');
-  await page.getByLabel('E-mail de teste terminado em .test').fill('aluno-a@example.test');
+  await page.getByLabel('E-mail de teste').fill('aluno-a@example.test');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText('Se existir uma conta');
   expect(sent['forgot-password']).toEqual({ email: 'aluno-a@example.test' });

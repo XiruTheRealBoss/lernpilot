@@ -130,7 +130,7 @@ it('prints one sheet with the notice, then restores the page without storing or 
   });
   vi.stubGlobal('print', print);
   render(<GradeOverviewButton overview={build([], null)} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar visão geral em PDF' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Salvar .+ em PDF$/ }));
   expect(print).toHaveBeenCalledOnce();
   expect(document.title).toBe('Visão geral não oficial - Matemática');
   act(() => { window.dispatchEvent(new Event('afterprint')); });

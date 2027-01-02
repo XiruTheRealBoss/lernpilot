@@ -19,10 +19,11 @@ test('a new account is activated through the link in the e-mail', async ({ page 
   });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.goto('/register');
-  await page.getByLabel('E-mail de teste terminado em .test').fill('aluno-a@example.test');
+  await page.getByLabel('E-mail de teste').fill('aluno-a@example.test');
+  await page.getByLabel('Eu mesmo. Tenho 18 anos ou mais.').check();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeFocused();
-  expect(sent.register).toEqual({ email: 'aluno-a@example.test' });
+  expect(sent.register).toEqual({ email: 'aluno-a@example.test', consent: { allowedBy: 'adult', terms: '2027-01-01' } });
   await page.getByRole('button', { name: 'Enviar novo link' }).click();
   await expect(page.getByRole('status')).toContainText('enviamos um novo link');
   expect(await fits()).toBe(true);

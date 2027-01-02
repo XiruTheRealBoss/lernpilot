@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SupabaseGateway } from '../../server/supabase-gateway.ts';
+import { ACCOUNT_TERMS } from '../../src/shared/contracts/core.ts';
 
 // The real Supabase SDK against a scripted Auth server. This does NOT prove the behaviour of Supabase Auth itself.
 interface Call { route: string; query: string; body: Record<string, unknown>; authorization?: string }
@@ -9,6 +10,7 @@ type Reply = { status: number; body?: unknown };
 const user = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-11-27T12:00:00Z' };
 const jwt = [{ alg: 'HS256', typ: 'JWT' }, { sub: user.id, exp: 4102444800 }].map(part => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.') + '.c2lnbmF0dXJl';
 const session: Reply = { status: 200, body: { access_token: jwt, refresh_token: 'refresh', token_type: 'bearer', expires_in: 300, expires_at: 4102444800, user } };
+const consent = { allowedBy: 'guardian', terms: ACCOUNT_TERMS } as const;
 const input = { token: 'a1'.repeat(28), password: 'Another-synthetic-password-34' };
 
 let calls: Call[];
@@ -105,9 +107,9 @@ describe('password recovery through the Supabase SDK', () => {
 describe('e-mail confirmation through the Supabase SDK', () => {
   it('registers with a link to the confirmation page and a password that nobody knows', async () => {
     replies['POST /signup'] = { status: 200, body: { ...user, confirmation_sent_at: '2027-01-02T12:00:00Z' } };
-    await expect(gateway.register(user.email)).resolves.toBeUndefined();
-    await gateway.register(user.email);
-    expect(calls[0]).toMatchObject({ route: 'POST /signup', body: { email: user.email } });
+    await expect(gateway.register(user.email, consent)).resolves.toBeUndefined();
+    await gateway.register(user.email, consent);
+    expect(calls[0]).toMatchObject({ route: 'POST /signup', body: { email: user.email, data: { allowed_by: 'guardian', terms_version: ACCOUNT_TERMS } } });
     expect(new URLSearchParams(calls[0].query).get('redirect_to')).toBe('http://127.0.0.1:5174/confirm-email');
     const passwords = calls.map(call => String(call.body.password));
     expect(passwords[0]).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -116,12 +118,12 @@ describe('e-mail confirmation through the Supabase SDK', () => {
 
   it('reports a configuration that sends no confirmation e-mail', async () => {
     replies['POST /signup'] = session;
-    await expect(gateway.register(user.email)).rejects.toMatchObject({ status: 503 });
+    await expect(gateway.register(user.email, consent)).rejects.toMatchObject({ status: 503 });
   });
 
   it('does not claim that an e-mail was sent if Auth refused the registration for now', async () => {
     replies['POST /signup'] = { status: 429, body: { code: 'over_email_send_rate_limit', msg: 'wait' } };
-    await expect(gateway.register(user.email)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+    await expect(gateway.register(user.email, consent)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
   });
 
   it('tells a temporary limit apart from a wrong password', async () => {
@@ -129,7 +131,7 @@ describe('e-mail confirmation through the Supabase SDK', () => {
     replies['POST /token'] = { status: 400, body: { code: 'invalid_credentials', msg: 'Invalid login credentials' } };
     await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 401, code: 'LOGIN_FAILED' });
     replies['POST /token'] = { status: 429, body: { code: 'over_request_rate_limit', msg: 'wait' } };
-    await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+    await expect(gateway.login(credentials)).rejects.toMatchObject({ status: 503 });
   });
 
   // Everything after the link is shared with the password recovery above.

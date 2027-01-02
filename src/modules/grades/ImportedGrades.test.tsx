@@ -34,7 +34,7 @@ async function open(rules: GradingRules, entries: GradeRecord[], archived = fals
   vi.spyOn(gradingClient, 'scope').mockResolvedValue(result(rules, entries));
   vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
   const edit = vi.spyOn(gradingClient, 'edit').mockResolvedValue(entries[0]);
-  render(<GradeCenter user={user} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<GradeCenter user={user} onError={vi.fn()} />);
   await screen.findByRole('heading', { name: 'Avaliações' });
   return edit;
 }

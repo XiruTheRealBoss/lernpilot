@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { examSchema, type CreateExamInput, type ExamDto, type UpdateExamInput } from '../../src/shared/contracts/exams.ts';
-import { ApiError, unauthenticated, unavailable } from '../errors.ts';
+import { ApiError, LIMIT_CODE, limitReached, unauthenticated, unavailable } from '../errors.ts';
 import type { ProviderSession } from '../types.ts';
 
 const columns = 'id,title,scheduled_on,subject_id,period_id,created_at,updated_at';
@@ -17,6 +17,7 @@ function dbError(error: { code?: string }): never {
   if (['23503', '23514', '22007', '22008', '22P02'].includes(error.code ?? '')) {
     throw new ApiError(400, 'INVALID_REFERENCE', 'Os dados ou os registros ligados a eles não são válidos.');
   }
+  if (error.code === LIMIT_CODE) throw limitReached();
   if (error.code === '42501') throw new ApiError(403, 'ACCESS_DENIED', 'Você não tem acesso a isso.');
   if (error.code === 'PGRST301' || error.code === 'PGRST303') throw unauthenticated();
   throw unavailable();

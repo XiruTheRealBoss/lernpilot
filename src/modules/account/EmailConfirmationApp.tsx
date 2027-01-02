@@ -1,46 +1,36 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AccountFrame, EmailField, FormError } from './AccountFrame';
+import { useEffect, useRef, useState } from 'react';
+import { AccountFrame, FormError } from './AccountFrame';
 import { accountClient, failureText } from './client';
 import { SetPassword } from './SetPassword';
+import type { AccountConsent } from '../../shared/contracts/core';
+import { t, tx } from '../../i18n';
 
-/** Registers again, which sends a new link. Worded the same for every address, so it does not reveal who has an account. */
-function NewConfirmationLink({ email: known, onRequest }: { email?: string; onRequest?: () => void }) {
-  const [email, setEmail] = useState(known ?? '');
+/** Shown after a registration. Registering again with the same answer sends a new link. */
+export function ConfirmationPending({ email, consent, onSignIn }: { email: string; consent: AccountConsent; onSignIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => { if (sent) note.current?.focus(); }, [sent]);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true); setError(''); setSent(false); onRequest?.();
-    try { await accountClient.register(email); setSent(true); }
+  async function sendAgain() {
+    setBusy(true); setError(''); setSent(false);
+    try { await accountClient.register(email, consent); setSent(true); }
     catch (failure) { setError(failureText(failure)); }
     finally { setBusy(false); }
   }
-  return <>
-    {error && <FormError key={error}>{error}</FormError>}
-    {sent && <p ref={note} role="status" tabIndex={-1}>Se este e-mail ainda não tem uma conta ativa, enviamos um novo link. Use sempre o mais recente.</p>}
-    <form onSubmit={(event) => void submit(event)}>
-      {known === undefined && <EmailField value={email} onChange={setEmail} disabled={busy} />}
-      <button type="submit" disabled={busy} className={known === undefined ? 'lp-account-cta' : 'lp-account-link'}>{busy ? 'Aguarde…' : 'Enviar novo link'}</button>
-    </form>
-  </>;
-}
-
-/** Shown after a registration. */
-export function ConfirmationPending({ email, onSignIn }: { email: string; onSignIn: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
   return (
     <AccountFrame>
-      <section className="lp-account-login" aria-label="Confirmação de e-mail">
-        <h2 ref={heading} tabIndex={-1}>Confirme seu e-mail</h2>
-        <p>Falta um passo: abra o link que enviamos para <strong className="lp-account-address">{email}</strong> e crie sua senha. Ele vale por 1 hora e só funciona uma vez.</p>
+      <section className="lp-account-login" aria-label={t('Confirmação de e-mail')}>
+        <h2 ref={heading} tabIndex={-1}>{t('Confirme seu e-mail')}</h2>
+        <p>{tx('Falta um passo: abra o link que enviamos para {email} e crie sua senha. Ele vale por 1 hora e só funciona uma vez.', { email: <strong className="lp-account-address">{email}</strong> })}</p>
         {/* Auth sends nothing to an address that already has an account, and the page must not say which case it is. */}
-        <p>Não chegou? Confira a pasta de spam. Se este e-mail já tem uma conta, não enviamos outro link: entre ou <a href="/forgot-password">crie uma nova senha</a>.</p>
-        <NewConfirmationLink email={email} />
-        <button type="button" className="lp-account-link" onClick={onSignIn}>Voltar para entrar</button>
+        <p>{tx('Não chegou? Confira a pasta de spam. Se este e-mail já tem uma conta, não enviamos outro link: entre ou {recover}.', { recover: <a href="/forgot-password">{t('crie uma nova senha')}</a> })}</p>
+        {error && <FormError key={error}>{error}</FormError>}
+        {sent && <p ref={note} role="status" tabIndex={-1}>{t('Se este e-mail ainda não tem uma conta ativa, enviamos um novo link. Use sempre o mais recente.')}</p>}
+        <button type="button" disabled={busy} className="lp-account-link" onClick={() => void sendAgain()}>{busy ? t('Aguarde…') : t('Enviar novo link')}</button>
+        <button type="button" className="lp-account-link" onClick={onSignIn}>{t('Voltar para entrar')}</button>
       </section>
     </AccountFrame>
   );
@@ -50,15 +40,17 @@ export function ConfirmationPending({ email, onSignIn }: { email: string; onSign
 export default function EmailConfirmationApp() {
   return (
     <AccountFrame>
-      <SetPassword region="Confirmação de e-mail" title="Crie sua senha" doneTitle="Conta ativada"
-        intro="Falta só a senha da sua conta de teste. Use de 12 a 72 caracteres."
-        label="Senha de teste" repeatLabel="Repita a senha" submitLabel="Ativar conta" save={(token, password) => accountClient.confirmEmail(token, password)}
-        doneText="A conta está ativa. Entre com o e-mail e a senha que você criou."
-        withoutLink={(problem, clearError) => problem === 'PASSWORD_NOT_SAVED'
-          ? <p>Seu e-mail já foi confirmado. Falta só a senha: <a href="/forgot-password">peça um link para criar a senha</a>.</p>
+      <SetPassword region={t('Confirmação de e-mail')} title={t('Crie sua senha')} doneTitle={t('Conta ativada')}
+        intro={t('Falta só a senha da sua conta de teste. Use de 12 a 72 caracteres.')}
+        label={t('Senha de teste')} repeatLabel={t('Repita a senha')} submitLabel={t('Ativar conta')}
+        save={(token, password) => accountClient.confirmEmail(token, password)}
+        doneText={t('A conta está ativa. Entre com o e-mail e a senha que você criou.')}
+        withoutLink={problem => problem === 'PASSWORD_NOT_SAVED'
+          ? <p>{tx('Seu e-mail já foi confirmado. Falta só a senha: {recover}.', { recover: <a href="/forgot-password">{t('peça um link para criar a senha')}</a> })}</p>
           : <>
-            <p>{problem ? 'Peça um novo link para continuar.' : 'Abra o link do e-mail de novo ou peça um novo link.'} Se já ativou a conta, <a href="/login">entre</a> ou <a href="/forgot-password">crie uma nova senha</a>.</p>
-            <NewConfirmationLink onRequest={clearError} />
+            <p>{problem ? t('Para receber um novo link, preencha o cadastro de novo com o mesmo e-mail.') : t('Abra o link do e-mail de novo. Se ele venceu, preencha o cadastro de novo com o mesmo e-mail.')}</p>
+            <p><a href="/register" className="inline-flex min-h-11 items-center">{t('Pedir novo link')}</a></p>
+            <p>{tx('Se já ativou a conta, {signIn} ou {recover}.', { signIn: <a href="/login">{t('entre')}</a>, recover: <a href="/forgot-password">{t('crie uma nova senha')}</a> })}</p>
           </>} />
     </AccountFrame>
   );

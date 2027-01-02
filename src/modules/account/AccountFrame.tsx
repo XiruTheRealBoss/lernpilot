@@ -69,7 +69,8 @@ export function FormError({ children }: { children: string }) {
 }
 
 /** Page around every signed-out account form: background, header and introduction. */
-export function AccountFrame({ children }: { children: ReactNode }) {
+export function AccountFrame({ title, children }: { /** Names the browser tab, which a screen reader says first. */ title: string; children: ReactNode }) {
+  useEffect(() => { document.title = `${title} - Lernpilot`; }, [title]);
   return (
     <div className="lp-account">
       <Aurora />

@@ -7,7 +7,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
-  use: { baseURL: 'http://127.0.0.1:5178', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://127.0.0.1:5178', trace: 'retain-on-failure',
+    // The tests answer for the server themselves, and a service worker would stand in between. offline.spec.ts allows it.
+    serviceWorkers: 'block' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },
     { name: 'mobile', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },

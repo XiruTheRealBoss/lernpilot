@@ -247,6 +247,32 @@ describe('separate local account surface', () => {
     expect(screen.queryByText(owned.title)).not.toBeInTheDocument();
   });
 
+  it('gives the table or the complete file, only after the password', async () => {
+    const data = { account: { email: a.email }, subjects: [], grade_entries: [], exams: [{ subject_id: null, title: 'Prova final', scheduled_on: '2027-06-01' }], tasks: [] };
+    const exportData = vi.spyOn(accountClient, 'exportData').mockResolvedValue(data);
+    const files: { name: string; content: Blob }[] = [];
+    let blob!: Blob;
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (content: Blob) => { blob = content; return 'blob:x'; }, revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { files.push({ name: this.download, content: blob }); });
+    window.history.pushState({}, '', '/account/data');
+    render(<LocalAccountApp />);
+    const form = (await screen.findAllByLabelText('Senha da conta'))[0].closest('form')!;
+    const ask = async (count: number) => {
+      fireEvent.change(form.querySelector('[name=password]')!, { target: { value: 'fictional-fixture-only' } });
+      fireEvent.submit(form);
+      await waitFor(() => expect(files).toHaveLength(count));
+      await waitFor(() => expect(form.querySelector('button')).toBeEnabled());
+    };
+    await ask(1);
+    fireEvent.click(screen.getByLabelText(/^Tudo o que a conta guarda/));
+    await ask(2);
+    expect(exportData).toHaveBeenCalledWith('fictional-fixture-only', a.id);
+    expect(files.map(file => file.name)).toEqual(['lernpilot-notas-e-licoes.csv', 'lernpilot-meus-dados.json']);
+    expect(await files[0].content.text()).toContain('Prova;;Prova final;2027-06-01');
+    expect(JSON.parse(await files[1].content.text())).toEqual(data);
+    vi.unstubAllGlobals();
+  });
+
   it('downloads nothing when the student left before the copy arrived', async () => {
     let arrive!: (data: Record<string, unknown>) => void;
     vi.spyOn(accountClient, 'exportData').mockReturnValue(new Promise(resolve => { arrive = resolve; }));

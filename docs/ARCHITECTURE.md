@@ -47,7 +47,7 @@ Reine Schul-/Noten-/Prüfungstage verwenden date, Aufgabenfristen/Kalenderzeitpu
 
 ## Sitzungen und Referenz-API
 
-Supabase übernimmt Registrierung/Passwortprüfung. Nur fiktive .test-Adressen. Keine eigene Passwortkryptografie. Serverseitige Sitzungen: Rotation bei Login, 8 Stunden absolut, 30 Minuten inaktiv, serialisierte Token-Erneuerung, begrenzter In-Memory-Store. Serverneustart meldet lokale Sitzungen ab; Mehrinstanzbetrieb ist noch ungeeignet.
+Supabase übernimmt Registrierung/Passwortprüfung. Nur fiktive .test-Adressen. Keine eigene Passwortkryptografie. Serverseitige Sitzungen: Rotation bei Login, 8 Stunden absolut, 30 Minuten inaktiv, serialisierte Token-Erneuerung, begrenzter Store im Arbeitsspeicher mit verschlüsselter lokaler Datei für Neustarts. Mehrinstanzbetrieb ist noch ungeeignet.
 
 Mutationen verlangen erlaubte Origin und CSRF. Task-Lesen mit übermitteltem CSRF-Token bindet die Ansicht an die aktuelle Sitzung. Kontowechsel oder Abmeldung in anderen Tabs verwirft alte UI-Daten sofort; Sitzungsprüfungen verlängern die Inaktivitätsfrist nicht. Gewöhnliche Datenzugriffe erhalten Nutzer-JWT und öffentlichen Schlüssel bis zur Datenbank. Zusätzliche RLS-Sitzungsprüfung weist widerrufene JWTs zurück; durch echte Logout- und direkte Data-API-Tests bestätigt.
 

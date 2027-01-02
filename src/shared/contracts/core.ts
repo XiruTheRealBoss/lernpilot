@@ -61,7 +61,7 @@ export type Credentials = z.infer<typeof credentialsSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true }
+export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true; /** A guardian took the permission back. */ paused?: true }
 export interface TaskDto {
   id: string;
   title: string;

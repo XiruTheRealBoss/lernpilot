@@ -62,7 +62,7 @@ export function LyceumConnect({ owner, waiting = false, offerDates, onDone, onEr
     try {
       setConnection(await action());
     } catch (failure) {
-      setProblem(failure instanceof ApiError && failure.code === 'PORTAL_PAUSED'
+      setProblem(failure instanceof ApiError && failure.code === 'GUARDIAN_REQUIRED' ? failure.message : failure instanceof ApiError && failure.code === 'PORTAL_PAUSED'
         ? t('Muitas tentativas de entrar. Espere 15 minutos para o Lyceum não bloquear a sua conta.') : t('Não foi possível falar com o servidor local.'));
       onError(failure);
     } finally { setAsking(false); }

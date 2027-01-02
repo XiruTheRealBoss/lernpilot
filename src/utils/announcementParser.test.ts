@@ -5,7 +5,10 @@ it('recognises a cancelled test and stays quick with a huge notice', () => {
   expect(isCalledOff(normalize('A prova de História foi cancelada'))).toBe(true);
   expect(isCalledOff(normalize('Prova sobre soluções e suspensões'))).toBe(false);
   const started = performance.now();
-  isCalledOff('prova ate '.repeat(20_000));
+  for (const words of ['prova ate ', 'prova e a aula ', 'e a aula ', 'prova da sexta e ']) {
+    isCalledOff(words.repeat(20_000));
+    extractTasksFromAnnouncementText(words.repeat(20_000));
+  }
   expect(performance.now() - started).toBeLessThan(500);
 });
 
@@ -70,4 +73,36 @@ it('leaves no comma behind when the day leaves the title', () => {
   const title = (text: string) => extractTasksFromAnnouncementText(text, new Date(2027, 2, 10))[0].title;
   expect(title('Para amanhã, façam os exercícios da página 10.')).toBe('Façam os exercícios da página 10.');
   expect(title('Amanhã: trazer o livro de exercícios.')).toBe('Trazer o livro de exercícios.');
+});
+
+// In March 2027 the 10th is a Wednesday, the 12th a Friday and the 15th a Monday
+it.each([
+  ['Teremos prova sexta e a aula de segunda foi cancelada.', '2027-03-12'],
+  ['Prova na quinta e passeio suspenso.', '2027-03-11'],
+  ['Teremos prova sexta, a aula de segunda foi cancelada.', '2027-03-12'],
+  ['A aula de segunda foi cancelada e a prova será na sexta.', '2027-03-12'],
+  ['Teremos prova sexta e as aulas de segunda foram canceladas.', '2027-03-12'],
+  ['Teremos prova de Física sexta, mas a aula de segunda foi cancelada.', '2027-03-12'],
+  ['Teremos prova sexta porque a aula de hoje foi cancelada.', '2027-03-12'],
+  ['No dia 19/03 teremos a prova que foi adiada.', '2027-03-19'],
+  ['No dia 19/03 teremos a prova que foi adiada do dia 12/03.', '2027-03-19'],
+  ['A prova de sexta que foi adiada será no dia 19/03.', '2027-03-19'],
+  ['A prova de sexta que foi adiada ainda não tem data.', null],
+  ['A prova que era para segunda passou para sexta.', '2027-03-12'],
+  ['A prova de sexta passou para segunda, matéria até quinta.', '2027-03-15'],
+  ['A prova de sexta passou para a sala 12.', '2027-03-12'],
+  ['Prova na sexta, e a entrega do trabalho foi adiada para segunda.', '2027-03-12'],
+  ['A prova de sexta e a entrega do trabalho foram adiadas para segunda.', '2027-03-15'],
+  ['Estudem para a prova de quarta da semana que vem.', '2027-03-17'],
+] as [string, string | null][])('keeps the test and its day when something else changes: %s', (text, day) => {
+  const tasks = extractTasksFromAnnouncementText(text, new Date('2027-03-10T08:00:00'));
+  expect(tasks).toHaveLength(1);
+  expect(tasks[0].dueDate && tasks[0].dueDate.toLocaleDateString('sv')).toBe(day);
+});
+
+it.each([
+  'A prova e a aula de sexta foram canceladas.', 'A prova de História e a de Geografia foi cancelada.', 'A prova de Física e Química foi cancelada.',
+  'A aula e a prova de sexta foram canceladas.', 'Tinha prova sexta mas foi cancelada.', 'A prova de sexta e o passeio foram cancelados.',
+])('still drops a test that is off: %s', (text) => {
+  expect(extractTasksFromAnnouncementText(text, new Date('2027-03-10T08:00:00'))).toEqual([]);
 });

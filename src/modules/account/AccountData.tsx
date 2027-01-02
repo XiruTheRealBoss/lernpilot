@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { field, primary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
+import { dataTable } from './dataTable';
 import { accountClient, ApiError, portalClient } from './client';
 
 const danger = 'min-h-11 rounded-xl border border-current px-4 py-2 text-urgente disabled:opacity-50';
@@ -13,6 +14,8 @@ export function AccountData({ owner, onEnded, onError }: {
   const here = useRef(false);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const [busy, setBusy] = useState(false);
+  /** The download: everything for another program, or a table to read. */
+  const [complete, setComplete] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean; of: string }>();
 
   async function send(event: FormEvent<HTMLFormElement>, of: string, work: (password: string, fields: FormData) => Promise<void>) {
@@ -36,9 +39,10 @@ export function AccountData({ owner, onEnded, onError }: {
     const data = await accountClient.exportData(password, owner);
     // Signed out meanwhile: the file would stay with whoever sits here now.
     if (!here.current) return;
+    const content = complete ? new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }) : new Blob([dataTable(data)], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    link.download = 'lernpilot-meus-dados.json';
+    link.href = URL.createObjectURL(content);
+    link.download = complete ? 'lernpilot-meus-dados.json' : 'lernpilot-notas-e-licoes.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     setMessage({ of: 'download', error: false, text: t('Arquivo baixado. Ele tem as suas notas: não deixe em um computador da escola.') });
@@ -66,7 +70,11 @@ export function AccountData({ owner, onEnded, onError }: {
     <details name="account-data">
       <summary className={summary}>{t('Baixar meus dados')}</summary>
       <form className="space-y-3 pb-3" onSubmit={download}>
-        <p className="text-sm text-texto-suave">{t('Um arquivo com o que esta conta guarda: e-mail, matérias, notas, provas, lições e quem autorizou a conta e a leitura do Lyceum.')}</p>
+        <fieldset className="lp-account-consent" disabled={busy}>
+          <legend>{t('O que vai no arquivo?')}</legend>
+          <label><input type="radio" name="format" checked={!complete} onChange={() => setComplete(false)} /><span>{t('Notas, provas e lições em uma tabela, para Excel ou Google Planilhas')}</span></label>
+          <label><input type="radio" name="format" checked={complete} onChange={() => setComplete(true)} /><span>{t('Tudo o que a conta guarda, também e-mail e autorizações, para outro programa (JSON)')}</span></label>
+        </fieldset>
         <label className="block space-y-1"><span>{t('Senha da conta')}</span>
           <input className={field} name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={busy} /></label>
         {answer('download')}

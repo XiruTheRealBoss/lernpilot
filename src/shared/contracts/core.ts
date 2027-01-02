@@ -23,8 +23,8 @@ export function strongPassword(password: string, email: string): boolean {
     && !['0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'].some(row => row.repeat(14).includes(typed));
 }
 
-/** Version of what the sign-up form says about the data. Changes together with that text. */
-export const ACCOUNT_TERMS = '2027-01-01';
+/** Version and first day of the terms of use, the privacy page and what the sign-up form says. Changes together with those texts. */
+export const ACCOUNT_TERMS = '2027-01-04';
 export const accountConsent = z.strictObject({ allowedBy: z.enum(['guardian', 'adult']), terms: z.literal(ACCOUNT_TERMS) });
 /** The password follows behind the link in the e-mail. */
 export const registerSchema = forgotPasswordSchema.extend({ consent: accountConsent });
@@ -61,7 +61,7 @@ export type Credentials = z.infer<typeof credentialsSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true }
+export interface AuthUser { id: string; email: string; /** Nobody allowed this account under the current terms yet. */ mustAccept?: true; /** A guardian took the permission back. */ paused?: true }
 export interface TaskDto {
   id: string;
   title: string;

@@ -62,9 +62,11 @@ function ResetPassword() {
     setBusy(true); setError('');
     const finish = async () => {
       // The link may belong to another account than the one that is open in this browser.
-      setSignedInAs(await accountClient.me().then(user => user.email, () => ''));
+      const open = await accountClient.me().then(user => user.email, () => '');
+      setSignedInAs(open);
       setPassword(''); setRepeated(''); setDone(true);
-      // Other tabs ask the server again and leave the account if its session has ended.
+      // Other tabs ask the server again and leave the account if its session has ended. An open one is not affected.
+      if (open) return;
       const signal = openSessionSignal(() => undefined);
       signal.publish('changed');
       signal.close();

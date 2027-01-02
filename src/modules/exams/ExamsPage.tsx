@@ -5,6 +5,7 @@ import { DesignPageHead } from '../../design/DesignUi';
 import { card, field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { t } from '../../i18n';
 import { subjectName } from '../../i18n/subjects';
+import { keepExams } from '../offline/offlineCopy';
 import type { GradePlace } from '../grades/GradeCenter';
 import { countdown, localToday, shortDate, splitExams } from './examDates';
 
@@ -43,6 +44,7 @@ export function ExamsPage({ user, onError, place: given = {}, onGrade, now = () 
     return () => { active = false; };
   }, [owner, onError, attempt]);
 
+  useEffect(() => { if (exams && catalog) keepExams(owner, exams, catalog.subjects); }, [owner, exams, catalog]);
   useEffect(() => { place.draft = draft; place.adding = adding; }, [place, draft, adding]);
 
   const today = localToday(now());

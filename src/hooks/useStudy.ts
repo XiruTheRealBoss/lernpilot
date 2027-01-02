@@ -119,14 +119,18 @@ export function buildTeacherProfiles(
 /** What may come before the test word: "Sexta tem prova", "2ª prova", "A prova", "Matemática P2". "Testes 1 a 20" are exercises. */
 const DAY = String.raw`\d\S*(?: feira)?|dia|ano|bimestre|trimestre|semestre|hoje|amanha|depois|proxim[ao]|semana|que vem|primeira|terceira|ultima|(?:segunda|terca|quarta|quinta|sexta)(?:-?feira| feira)?|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|heute|morgen|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch`;
 const SUBJECT = String.raw`mat|port|hist|geo|fis|quim|matematica|algebra|geometria|fisica|quimica|biologia|ciencias|historia|geografia|portugues|lingua portuguesa|literatura|redacao|ingles|alemao|espanhol|filosofia|sociologia|artes?|educacao fisica|informatica|mathe(?:matik)?|physik|chemie|bio(?:logie)?|geschichte|geographie|erdkunde|deutsch|englisch|spanisch|portugiesisch|philosophie|kunst|musik|informatik|math|english`;
-const LEAD = String.raw`(?:${SUBJECT}|(?:(?:n[ao]|nest[ae]|em|de|am) )?(?:${DAY})|lembr\w*(?:-se)?|nao (?:se )?esquec\w*|d?[ao]s?|uma?|nossa|sua|tem|temos|tera|teremos|ha|havera|vai ter|vamos ter|die|eine)`;
+const LEAD = String.raw`(?:${SUBJECT}|(?:(?:n[ao]|nest[ae]|em|de|am) )?(?:${DAY})|lembr\w*(?:-se)?|nao (?:se )?esquec\w*|d?[ao]s?|uma?|nossa|sua|tem|temos|tera|teremos|ha|havera|vai ter|vamos ter|terao|faremos|farao|vamos fazer|voces|turma|proxima aula|(?:informo|informamos|aviso|avisamos|comunico|lembro)(?: \w+)? que|die|eine)`;
 const TEST_CLAUSE = new RegExp(String.raw`^\W*(?:${LEAD}\s+){0,6}(?:provas?|avaliac(?:ao|oes)|teste|test|simulados?|recuperac(?:ao|oes)|p[1-4]|av[1-4]|exames?|klausur(?:en)?|klassenarbeit(?:en)?|prufung(?:en)?)\b`);
 const HOMEWORK_TITLE = /^\W*(?:[ao]s? )?(?:exerc|lista|licao|licoes|tarefa|ativid|trabalh|projeto(?! de vida)|projekt|relatorio|experi|pesquisa|seminario|apresentac|entreg|estud(?!os\b)|revis|resum|resolv|traz|prepara[rct]|quest(?:ao|oes)|faz(?:er|em)?\b|faca|copi|escrev|assist|video|pagina|ler\b|leia|leitura(?! e )|ubung|aufgabe|hausaufgabe|vorbereit)/;
 const HOMEWORK_ABOUT_TEST = /\b(?:correc|corrig|korr|berichtig|refaz|refac|refeit|assina[rd]|assine|unterschr|termin(?:ar|e|ad)|finaliz|acabar|notas? (?:ja )?(?:publicad|lancad|disponive))|^\W*(?:gabarito|resultado)|\b(?:gabaritos?|resultados?) d[aeo]s? (?:\w+ )?(?:prova|avaliac|teste|simulado|exame|p[1-4]\b|av[1-4]\b)|\bgabaritos?\W*$|[:(–—-] *(?:gabaritos?|resultados?)(?: (?:ja )?(?:oficia|disponive|publicad|lancad|comentad)\w*)?\W*$/;
+/** "P2: exercícios 1 a 10" and "Recuperação: lista" are homework; "Prova: lista 3" says what the test covers. */
+const HOMEWORK_FOR_PART = /\b(?:p[1-4]|av[1-4]|recuperac(?:ao|oes))\s*(?::|[-–—]\s)\s*(?:exerc|lista|tarefa|ativid|licao|licoes|pagina)/;
+/** What the same title says of another day or another paper: "levem o documento assinado", "depois faremos a correção". */
+const BESIDE_TEST = /\b(?:documento|autorizac\w+|termo|bilhete|circular|ficha|contrato)s?\s+(?:\w+\s+)?assinad\w*|\b(?:depois|em seguida|na aula seguinte)\b[^,;.]*\bcorrec\w*/g;
 /** By the title: a test word opens it or one of its clauses. When in doubt it is a lesson, which stays visible when late. */
 export const looksLikeTest = (task: Pick<NormalizedTask, 'title'>) => {
-  const title = normalize(task.title);
-  return !HOMEWORK_TITLE.test(title) && !HOMEWORK_ABOUT_TEST.test(title) && !isCalledOff(title) && title.split(/[:;,.|!?()[\]]|\s[-–—]|[-–—]\s/).some((clause) => TEST_CLAUSE.test(clause));
+  const title = normalize(task.title).replace(BESIDE_TEST, '');
+  return !HOMEWORK_TITLE.test(title) && !HOMEWORK_FOR_PART.test(title) && !HOMEWORK_ABOUT_TEST.test(title) && !isCalledOff(title) && title.split(/[:;,.|!?()[\]]|\s[-–—]|[-–—]\s/).some((clause) => TEST_CLAUSE.test(clause));
 };
 
 /** Reject normalized impossible dates instead of silently moving an exam to another month. */

@@ -37,6 +37,8 @@ npm run supabase:status
 npm run dev:api
 ```
 
+Ist etwas abgestürzt, zeigt `npm run errors` die Fehler der letzten 14 Tage mit der Stelle im Code.
+
 5. Zweites PowerShell-Terminal öffnen:
 
 ```powershell

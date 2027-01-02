@@ -59,7 +59,7 @@ export function GuardianCard({ owner, onError }: { owner: string; onError: (fail
           <p className="text-sm text-texto-suave">{t('Vale até {date} e só aparece agora. Quem abrir responde pelo aluno: não mande para mais ninguém.', { date: day(link.until) })}
             {onlyHere.includes(window.location.hostname) && ` ${t('Nesta versão de teste, ele só abre neste computador.')}`}</p>
           <button type="button" className={secondary} onClick={() => void copy()}>{t('Copiar o link')}</button>
-        </div> : <>
+        </div> : guardian.state === 'refused' ? <p>{t('Só quem retirou a autorização pode dar de novo, com o mesmo link.')}</p> : <>
           {guardian.linkUntil && <p className="text-sm text-texto-suave">{t('Já existe um link, que vale até {date}. Um link novo substitui esse.', { date: day(guardian.linkUntil) })}</p>}
           <button type="button" className={secondary} disabled={busy} onClick={() => void create()}>{busy ? t('Aguarde…') : guardian.state === 'none' ? t('Criar link para o responsável') : t('Criar outro link')}</button>
         </>}

@@ -52,6 +52,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
           code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
           code.success && code.data.error.code === 'FEEDBACK_FULL' ? t('A caixa de mensagens está cheia. Tente outro dia.') :
           code.success && code.data.error.code === 'GUARDIAN_REFUSED' ? t('O seu responsável não autoriza esta conta. Recarregue a página.') :
+          code.success && code.data.error.code === 'GUARDIAN_DECIDED' ? t('Só quem retirou a autorização pode dar de novo, com o mesmo link.') :
           code.success && code.data.error.code === 'GUARDIAN_REQUIRED' ? t('Falta a confirmação do seu responsável. Crie o link em “Minha conta”.') :
           response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }

@@ -81,6 +81,23 @@ test('a refusal also closes an account that calls itself adult', () => {
   assert.match(connect(ben), /^ERROR/);
 });
 
+test('the student cannot undo a refusal with another link', () => {
+  link('of-the-student'); answer('of-the-student', true); // answered before, so it stays valid
+  link('of-the-mother'); answer('of-the-mother', true);
+  link('unused');
+  assert.equal(answer('of-the-mother', false), 'refused');
+  assert.equal(db.as(ana, `select public.create_guardian_link('${hash('new')}')`), 'ERROR LPG03');
+  for (const other of ['of-the-student', 'unused']) {
+    assert.equal(answer(other, true), 'ERROR LPG03');
+    assert.equal(answer(other, false), 'refused'); // refusing once more does not hand the decision over
+    assert.equal(answer(other, true), 'ERROR LPG03');
+  }
+  assert.equal(tasks(), '0');
+  assert.equal(answer('of-the-mother', true), 'allowed');
+  assert.equal(tasks(), '1');
+  link('new');
+});
+
 test('a link works for seven days, a new one replaces it, and the one that answered stays', () => {
   link('first'); link('second');
   assert.equal(answer('first', true), 'ERROR LPG02');

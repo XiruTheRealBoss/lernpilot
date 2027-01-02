@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createApiServer } from '../../server/app.ts';
-import { invalidLink, unauthenticated } from '../../server/errors.ts';
+import { invalidLink, refusalStays, unauthenticated } from '../../server/errors.ts';
 import type { GuardianGateway } from '../../server/guardian-gateway.ts';
 import type { LyceumConnection } from '../../server/grading/lyceum-connection.ts';
 import type { InfrastructureGateway } from '../../server/types.ts';
@@ -24,7 +24,7 @@ beforeEach(async () => {
   const view = () => ({ account: 'l•••@example.test', state, answeredAt: state === 'none' ? null : '2027-01-02T08:00:00+00:00' });
   const guardian: GuardianGateway = {
     own: async () => ({ state, needed: true, answeredAt: null, linkUntil: null }),
-    createLink: async ({ user: owner }) => { if (owner.id !== user.id) throw unauthenticated(); return { token, until: '2027-01-09T08:00:00+00:00' }; },
+    createLink: async ({ user: owner }) => { if (owner.id !== user.id) throw unauthenticated(); if (state === 'refused') throw refusalStays(); return { token, until: '2027-01-09T08:00:00+00:00' }; },
     view: async given => { if (given !== token) throw invalidLink(); return view(); },
     answer: async (given, allowed) => {
       if (given !== token) throw invalidLink();
@@ -65,7 +65,7 @@ it('lets the student make a link and a guardian without an account answer it', a
   expect(JSON.stringify(logs)).toContain('/api/v1/guardian/answer');
 });
 
-it('stops the account at once after a refusal, but not taking the data away, leaving, or a new link', async () => {
+it('stops the account at once after a refusal, but not taking the data away or leaving', async () => {
   const ana = await student();
   expect((await call('/tasks', 'GET', ana)).status).toBe(200);
   await call('/guardian/answer', 'POST', await stranger(), { token, allowed: false, terms: ACCOUNT_TERMS });
@@ -73,7 +73,8 @@ it('stops the account at once after a refusal, but not taking the data away, lea
   expect([refused.status, (await refused.json()).error.code]).toEqual([403, 'GUARDIAN_REFUSED']);
   expect(cancelled).toEqual([user.id]);
   expect((await (await call('/auth/me', 'GET', ana)).json()).data.user.paused).toBe(true);
-  expect((await call('/account/guardian', 'POST', ana)).status).toBe(201);
+  const another = await call('/account/guardian', 'POST', ana);
+  expect([another.status, (await another.json()).error.code]).toEqual([409, 'GUARDIAN_DECIDED']);
   expect((await call('/account/export', 'POST', ana, { password: 'Synthetic-test-password-12' })).status).toBe(200);
   expect((await call('/auth/logout', 'POST', ana, {})).status).toBe(200);
 });

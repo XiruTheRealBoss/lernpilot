@@ -974,6 +974,8 @@
   "Falta a confirmação do seu responsável. Crie o link em “Minha conta”.": "Falta la confirmación de tu responsable. Crea el enlace en “Mi cuenta”.",
   "Falta a confirmação do seu responsável.": "Falta la confirmación de tu responsable.",
   "O seu responsável não autoriza esta conta.": "Tu responsable no autoriza esta cuenta.",
+  "Só quem retirou a autorização pode dar de novo, com o mesmo link.": "Solo quien retiró la autorización puede darla de nuevo, con el mismo enlace.",
+  "Guarde este link: só com ele dá para autorizar de novo.": "Guarda este enlace: solo con él se puede autorizar de nuevo.",
   "Criar outro link": "Crear otro enlace",
   "Por quanto tempo: até você excluir a conta. Se o seu responsável não autorizar, ela é apagada depois de 30 dias. Se ninguém a ativar, depois de 7 dias.": "Por cuánto tiempo: hasta que elimines la cuenta. Si tu responsable no autoriza, se borra después de 30 días. Si nadie la activa, después de 7 días.",
   "Sem uma nova autorização, a conta e tudo o que ela guarda são apagados em {date}. Para apagar antes, o aluno exclui a conta em “Minha conta”.": "Sin una nueva autorización, la cuenta y todo lo que guarda se borran el {date}. Para borrar antes, el alumno elimina la cuenta en “Mi cuenta”.",

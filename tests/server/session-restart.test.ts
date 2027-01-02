@@ -25,6 +25,13 @@ it('brings a sign-in back with its cookie, CSRF code, device and tokens', () => 
   expect(back).toMatchObject({ id: session.id, csrfToken: session.csrfToken, device: session.device, createdAt: session.createdAt, provider: session.provider });
 });
 
+it('brings back an account that is waiting for the terms or was stopped by a guardian', () => {
+  for (const more of [{ mustAccept: true }, { paused: true }] as const) {
+    const { cookie } = open(start(), { ...ana, ...more });
+    expect(start().read(cookie)?.provider?.user).toEqual({ ...ana, ...more });
+  }
+});
+
 it('keeps nothing readable in the file, and only for this user of the computer', () => {
   const { cookieValue, session } = open(start());
   const text = readFileSync(path, 'utf8');

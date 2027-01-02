@@ -974,6 +974,8 @@
   "Falta a confirmação do seu responsável. Crie o link em “Minha conta”.": "Your guardian's confirmation is missing. Create the link under “My account”.",
   "Falta a confirmação do seu responsável.": "Your guardian's confirmation is missing.",
   "O seu responsável não autoriza esta conta.": "Your guardian does not allow this account.",
+  "Só quem retirou a autorização pode dar de novo, com o mesmo link.": "Only the person who withdrew the permission can give it again, with the same link.",
+  "Guarde este link: só com ele dá para autorizar de novo.": "Keep this link: only with it can you give permission again.",
   "Criar outro link": "Create another link",
   "Por quanto tempo: até você excluir a conta. Se o seu responsável não autorizar, ela é apagada depois de 30 dias. Se ninguém a ativar, depois de 7 dias.": "For how long: until you delete the account. If your guardian refuses, it is deleted after 30 days. If nobody activates it, after 7 days.",
   "Sem uma nova autorização, a conta e tudo o que ela guarda são apagados em {date}. Para apagar antes, o aluno exclui a conta em “Minha conta”.": "Without a new permission, the account and everything in it are deleted on {date}. To delete it earlier, the student deletes the account under “My account”.",

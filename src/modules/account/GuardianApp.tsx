@@ -63,6 +63,7 @@ export default function GuardianApp() {
             </> : view.state === 'refused' && view.answeredAt ? <>
               <p role="status">{t('Sem autorização desde {date}. O aluno não pode mais ver nem mudar o que salvou, e a leitura do portal da escola terminou.', { date: answerTime(view.answeredAt) })}</p>
               <p>{t('Sem uma nova autorização, a conta e tudo o que ela guarda são apagados em {date}. Para apagar antes, o aluno exclui a conta em “Minha conta”.', { date: deletionDay(view.answeredAt) })}</p>
+              <p>{t('Guarde este link: só com ele dá para autorizar de novo.')}</p>
               {allow(t('Autorizar de novo'))}
             </> : <>
               <p>{view.state === 'outdated' ? t('O texto sobre os dados mudou. Leia e responda de novo.') : t('Sem a sua autorização, a conta não recebe dados reais da escola.')}</p>

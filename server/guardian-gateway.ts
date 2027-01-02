@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import { guardianLink, guardianView, ownGuardian, type GuardianLink, type GuardianView, type OwnGuardian } from '../src/shared/contracts/guardian.ts';
-import { ApiError, invalidLink, limitReached, LIMIT_CODE, unauthenticated, unavailable } from './errors.ts';
+import { ApiError, invalidLink, limitReached, LIMIT_CODE, refusalStays, unauthenticated, unavailable } from './errors.ts';
 import type { ProviderSession } from './types.ts';
 
 export interface GuardianGateway {
@@ -17,6 +17,7 @@ export function createGuardianGateway(client: (session?: ProviderSession) => Sup
   async function call<T>(schema: z.ZodType<T>, session: ProviderSession | undefined, name: string, args: Record<string, unknown> = {}): Promise<T> {
     const { data, error } = await client(session).rpc(name, args);
     if (error?.code === 'LPG02') throw invalidLink();
+    if (error?.code === 'LPG03') throw refusalStays();
     if (error?.code === LIMIT_CODE) throw limitReached();
     if (error?.code === '23514') throw new ApiError(400, 'INVALID_INPUT', 'Confira os dados preenchidos.');
     if (session && ['42501', 'PGRST301', 'PGRST303'].includes(error?.code ?? '')) throw unauthenticated();

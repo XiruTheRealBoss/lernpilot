@@ -19,6 +19,7 @@ import { CheckCircle, DesignPageHead } from '../../design/DesignUi';
 import { field, primary, quiet, secondary } from '../grades/GradeCenterForms';
 import { accountClient, ApiError, type AccountTask, type AccountUser } from './client';
 import type { GradePlace } from '../grades/GradeCenter';
+import { startGrade } from '../grades/gradePlace';
 import type { ExamPlace } from '../exams/ExamsPage';
 import { localToday, shortDate } from '../exams/examDates';
 import type { ImportPlace } from '../grades/PortalImportPage';
@@ -463,8 +464,10 @@ export default function LocalAccountApp({
       <OfflinePage key={page} owner={offline} page={page} busy={busy} onRetry={reconnect} />
     </DesignShell>
   );
+  // Its own messages stand in the dialog. Only the end of the session concerns the page. It stays while the page is locked and shows nothing then.
+  const help = user && <Feedback key={user.id} owner={user.id} page={page} hidden={locked} onError={(failure) => { if (sessionInvalid(failure)) pageError(failure); }} />;
   if (user && !loading && locked) return (
-    <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account">
+    <DesignShell active={page} sections={accountNavigation} exit={leaveAccountArea} mode="account" help={help}>
       <section aria-label={t('Verificação de sessão')} className="lp-protected-card space-y-4">
         <p role="status">{t('Confirmando a sessão antes de mostrar dados protegidos…')}</p>
         {error && <p role="alert" className="lp-account-error">{error}</p>}
@@ -514,8 +517,6 @@ export default function LocalAccountApp({
     </div></DesignShell>
   );
   const signOutButton = <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4" aria-label={t('Sair da conta')} onClick={() => logout()}>{t('Sair')}</button>;
-  // Its own messages stand in the dialog. Only the end of the session concerns the page.
-  const help = user && <Feedback key={user.id} owner={user.id} page={page} onError={(failure) => { if (sessionInvalid(failure)) pageError(failure); }} />;
   if (user && !loading) {
     if (page === 'notas') return (
       <DesignShell active="notas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
@@ -538,7 +539,7 @@ export default function LocalAccountApp({
     if (page === 'provas') return (
       <DesignShell active="provas" sections={accountNavigation} account={accountPage} exit={leaveAccountArea} mode="account" controls={signOutButton} help={help}>
         <Suspense fallback={waiting}><ExamsPage key={user.id} user={user} onError={pageError} place={places.current.exams}
-          onGrade={(place) => { Object.assign(places.current.grades, place, { profile: undefined, show: true }); }} /></Suspense>
+          onGrade={(exam) => startGrade(places.current.grades, exam, () => window.confirm(t('Descartar o que você escreveu?')))} /></Suspense>
       </DesignShell>
     );
     if (page === 'importar') return (

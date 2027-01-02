@@ -37,6 +37,14 @@ describe('copy on the device', () => {
     for (const secret of ['texto longo', a.email, 'csrf', 'token']) expect(stored()).not.toContain(secret);
   });
 
+  it('survives one lesson more than the list holds, with what was not sent yet', () => {
+    startCopy(a.id);
+    addChange(a.id, { kind: 'lesson', title: 'Ainda não enviada', dueAt: null });
+    keepTasks(a.id, Array.from({ length: 101 }, () => task));
+    expect(readCopy()?.changes).toMatchObject([{ title: 'Ainda não enviada' }]);
+    expect(readCopy()?.tasks).toHaveLength(100);
+  });
+
   it('never gives a copy to another account', async () => {
     startCopy(a.id); await refreshCopy(a.id);
     addChange(a.id, { kind: 'lesson', title: 'Só de A', dueAt: null });

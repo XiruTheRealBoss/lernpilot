@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import { reloadForLostPart } from './infrastructure/lostPart';
 import { removeLegacyCredentials } from './infrastructure/profileStorage';
 import { demoPaths } from './design/demoRoutes';
 import { keepFocus } from './design/keepFocus';
@@ -47,7 +48,7 @@ const broken = <main className="grid min-h-dvh place-items-center bg-fundo px-6 
   </div>
 </main>;
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><SceneBoundary fallback={broken} onError={error => void crashes?.then(reports => reports?.reportCrash('render', error))}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
+  <StrictMode><SceneBoundary fallback={broken} onError={error => { if (!reloadForLostPart(error)) void crashes?.then(reports => reports?.reportCrash('render', error)); }}><Suspense fallback={<p role="status">{t('Carregando…')}</p>}><Entry /></Suspense></SceneBoundary></StrictMode>,
 );
 // Opens the account and the demo without internet. Not on the start page: nobody should load all of it just for looking.
 if (import.meta.env.PROD && (accountMode || demoMode) && 'serviceWorker' in navigator) {

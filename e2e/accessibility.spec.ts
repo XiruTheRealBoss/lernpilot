@@ -16,7 +16,7 @@ const replies: Record<string, unknown> = {
   tasks: { tasks: [task(3, 'Página 10', null, '2026-12-01T12:00:00Z'), task(4, 'Redação', at, null)] },
   exams: { exams: [{ id: id(5), title: 'Prova de Matemática', scheduledOn: '2099-06-01', subjectId: id(1), periodId: null, createdAt: at, updatedAt: at }, { id: id(6), title: 'Prova antiga', scheduledOn: '2026-06-01', subjectId: null, periodId: null, createdAt: at, updatedAt: at }] },
   'grades/catalog': { subjects: [subject], periods: [period] },
-  grades: { profiles: [], entries: [], calculation: null },
+  grades: { profiles: [], entries: [], calculation: null, portalOriginalCalculation: null, conflictedGradeIds: [], profileConflict: false },
   'grades/target': { target: 8 },
   'analytics/evidence': { evidence: [] },
   'portal-import': { preview: null },

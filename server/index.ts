@@ -11,7 +11,11 @@ const server = createApiServer({
   gateway, analytics: gateway.analytics, grading: gateway.grading, exams: gateway.exams, portal: gateway.portal, guardian: gateway.guardian, lyceum, frontendOrigin: config.frontendOrigin, port: config.port,
   logger: entry => process.stdout.write(`${JSON.stringify(entry)}\n`),
 });
+// The database does this by itself where it can (pg_cron). Here it also happens at the start and once a day.
+const forgetExpired = () => void gateway.forgetExpired().catch(() => process.stderr.write('Abgelaufene Daten konnten nicht gelöscht werden. Nächster Versuch in 24 Stunden.\n'));
+setInterval(forgetExpired, 86_400_000).unref();
 server.listen(config.port, '127.0.0.1', () => {
+  forgetExpired();
   process.stdout.write(`Lokale LernPilot-Test-API: http://127.0.0.1:${config.port}\n`);
 });
 

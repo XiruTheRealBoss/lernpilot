@@ -6,7 +6,7 @@ Stand: 2. Januar 2027. Die Fristen stehen auch im Text, dem jedes Konto zustimmt
 
 | Daten | Frist | Wo geregelt |
 | --- | --- | --- |
-| Konto mit Lições, Provas, Notas, Zielen | bis zur Löschung durch die Person | `delete_own_account()` |
+| Konto mit Lições, Provas, Lernplänen, Notas, Zielen | bis zur Löschung durch die Person | `delete_own_account()` |
 | Konto ohne Zustimmung der Eltern (abgelehnt oder widerrufen) | 30 Tage nach der letzten Antwort | `private.forget_expired()` |
 | Konto, das niemand aktiviert hat | 7 Tage nach der letzten E-Mail | `private.forget_expired()` |
 | Link für die Eltern, unbenutzt | 7 Tage | `private.forget_expired()` |

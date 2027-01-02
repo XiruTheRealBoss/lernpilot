@@ -21,6 +21,7 @@ import type { PushKey, ReminderGateway } from './reminders.ts';
 import type { PortalGateway } from './grading/portal-gateway.ts';
 import type { LyceumConnection } from './grading/lyceum-connection.ts';
 import { confirmPortalImport, startPortalConnection } from '../src/shared/contracts/portal-import.ts';
+import { saveStudyPlan, tickStudySession, unpackPlan } from '../src/shared/contracts/study-plan.ts';
 import { createExamSchema, examListQuerySchema, updateExamSchema } from '../src/shared/contracts/exams.ts';
 
 const MAX_BODY = 20 * 1024;
@@ -99,7 +100,7 @@ function routePattern(path: string): string {
   if ([remindersPath, ownGuardianPath, `${guardianPath}/view`, `${guardianPath}/answer`].includes(path)) return path;
   if (/^\/api\/v1\/tasks\/[a-f0-9-]+$/i.test(path)) return '/api/v1/tasks/:id';
   if (path.startsWith(`${evidencePath}/`)) return `${evidencePath}/:id`;
-  if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id`;
+  if (path.startsWith(`${examsPath}/`)) return `${examsPath}/:id${/\/plan(\/|$)/.test(path) ? '/plan' : ''}`;
   if (path === `${gradingPath}/profiles` || path === `${gradingPath}/target`) return path;
   if (path.startsWith(`${gradingPath}/`)) return `${gradingPath}/:id`;
   if (path.startsWith(`${sessionsPath}/`)) return `${sessionsPath}/:id`;
@@ -510,6 +511,21 @@ export function createApiServer(options: ApiOptions) {
         if (path === examsPath && method === 'POST' && !url.search) {
           send(res, 201, { data: { exam: await exams.create(provider, createExamSchema.parse(await readJson(req))) } });
           return;
+        }
+        const planRoute = path.slice(examsPath.length + 1).match(/^([^/]+)\/plan(?:\/([^/]+))?$/);
+        if (planRoute && !url.search) {
+          const exam = uuidSchema.parse(planRoute[1]);
+          if (planRoute[2] && method === 'PATCH') {
+            if (!(await exams.tick(provider, exam, uuidSchema.parse(planRoute[2]), tickStudySession.parse(await readJson(req)).done))) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
+            send(res, 200, { data: { saved: true } });
+            return;
+          }
+          if (!planRoute[2] && (method === 'GET' || method === 'POST')) {
+            const sessions = method === 'GET' ? await exams.plan(provider, exam) : await exams.savePlan(provider, exam, unpackPlan(saveStudyPlan.parse(await readJson(req))));
+            if (!sessions) throw new ApiError(404, 'NOT_FOUND', 'Não encontrado.');
+            send(res, 200, { data: { sessions } });
+            return;
+          }
         }
         const examId = path.slice(examsPath.length + 1);
         if (examId && !examId.includes('/') && !url.search && (method === 'PATCH' || method === 'DELETE')) {

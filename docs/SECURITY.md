@@ -62,7 +62,7 @@ Server und UI entfernen lokale geschützte Sitzung/Daten vor dem Upstream-Widerr
 
 ## Vor Produktion und echten Daten offen
 
-Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, mehrinstanzfähiger Sessionstore, verteilte Limits, Backup/Restore und Vorfallprozess separat entwerfen und prüfen. Die veröffentlichte Seite erlaubt keine Inline-Skripte und kein Einbetten in andere Seiten (`index.html`, `vercel.json`); nur der Entwicklungsserver lockert das (`vite.config.ts`). Inline-Styles bleiben für Motion erlaubt. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
+Lokales HTTP-Cookie ohne Secure, kein Produktionsbetrieb. HTTPS, produktive Geheimnisverwaltung, mehrinstanzfähiger Sessionstore, verteilte Limits, verschlüsselte Sicherungen an einem zweiten Ort und Vorfallprozess separat entwerfen und prüfen. Die veröffentlichte Seite erlaubt keine Inline-Skripte und kein Einbetten in andere Seiten (`index.html`, `vercel.json`); nur der Entwicklungsserver lockert das (`vite.config.ts`). Inline-Styles bleiben für Motion erlaubt. Keine vollständige Last-, Accessibility-, Darkmode- oder Geräteprüfung.
 
 Vor echten Schülerdaten: Verantwortliche/Kontakt, Zwecke/Datenflüsse, Anbieter/Regionen, Rechte, Aufbewahrung/Löschung einschließlich Backups und Betroffenenrechte festlegen und testen. LGPD-/Minderjährigenschutz mit geeigneten Erwachsenen und Datenschutzfachleuten klären. ANPD betont das im Einzelfall vorrangige Kindeswohl; keine pauschale Rechtskonformität. [ANPD](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
 

@@ -12,7 +12,6 @@
     "test:server": "vitest run --config tests/server/vitest.config.ts",
     "test:database": "node scripts/run-local-database-tests.ts",
     "test:browser:local": "node scripts/run-local-database-tests.ts ui",
-    "errors": "node --env-file-if-exists=.env.local scripts/show-errors.ts",
     "test:infrastructure": "node --test tests/infrastructure/*.test.ts",
     "supabase:start": "node scripts/local-supabase.ts start",
     "supabase:stop": "node scripts/local-supabase.ts stop",
@@ -24,6 +23,7 @@
     "build": "npm run typecheck && vite build",
     "build:dev": "npm run typecheck && vite build --mode development",
     "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "errors": "node --env-file-if-exists=.env.local scripts/show-errors.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build:dev && npm run build"
   },
   "dependencies": {

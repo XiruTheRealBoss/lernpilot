@@ -17,7 +17,7 @@ function setup(exams: AccountExam[], complete = true) {
   vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [math, old], periods: [] });
   vi.spyOn(examClient, 'list').mockResolvedValue({ exams, complete });
   const onError = vi.fn();
-  render(<ExamsPage user={user} onError={onError} onLogout={vi.fn()} now={now} />);
+  render(<ExamsPage user={user} onError={onError} now={now} />);
   return onError;
 }
 
@@ -34,15 +34,17 @@ it('zeigt kommende Prüfungen nach Datum mit Countdown und Fach, vergangene eing
   expect(screen.getByText('Provas passadas (1)')).toBeInTheDocument();
   expect(screen.getByText('Há 7 dias')).toBeInTheDocument();
   expect(examClient.list).toHaveBeenCalledWith(user.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
   // Archived subjects are not offered for new exams.
   expect(within(screen.getByLabelText('Matéria (opcional)')).queryByRole('option', { name: 'Arquivada' })).not.toBeInTheDocument();
 });
 
 it('legt eine Prüfung an, ändert sie und löscht sie', async () => {
   setup([]);
-  expect(await screen.findByText('Nenhuma prova marcada. Adicione a próxima acima.')).toBeInTheDocument();
+  expect(await screen.findByText('Nenhuma prova marcada. Use “Marcar prova” para guardar a próxima.')).toBeInTheDocument();
   const created = exam(5, 'Prova de Matemática', '2027-03-30', math.id);
   const create = vi.spyOn(examClient, 'create').mockResolvedValue(created);
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: '  Prova de Matemática ' } });
   fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-03-30' } });
   fireEvent.change(screen.getByLabelText('Matéria (opcional)'), { target: { value: math.id } });
@@ -62,17 +64,22 @@ it('legt eine Prüfung an, ändert sie und löscht sie', async () => {
   expect(screen.getByText('Faltam 14 dias')).toBeInTheDocument();
 
   const remove = vi.spyOn(examClient, 'remove').mockResolvedValue(undefined);
+  const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir Prova de Matemática' }));
+  expect(asked).toHaveBeenCalledWith('Excluir “Prova de Matemática”?');
+  expect(remove).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Excluir Prova de Matemática' }));
   expect(await screen.findByText('Prova "Prova de Matemática" excluída.')).toBeInTheDocument();
   expect(remove).toHaveBeenCalledWith(user.id, created.id);
-  expect(screen.getByText('Nenhuma prova marcada. Adicione a próxima acima.')).toBeInTheDocument();
+  expect(screen.getByText('Nenhuma prova marcada. Use “Marcar prova” para guardar a próxima.')).toBeInTheDocument();
 });
 
 it('meldet Fehler und gibt sie an die Konto-App weiter', async () => {
   const onError = setup([]);
-  await screen.findByText('Nenhuma prova marcada. Adicione a próxima acima.');
+  await screen.findByText('Nenhuma prova marcada. Use “Marcar prova” para guardar a próxima.');
   const failure = new ApiError(400, 'INVALID_REFERENCE', 'Confira os campos informados.');
   vi.spyOn(examClient, 'create').mockRejectedValue(failure);
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar prova' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Prova' } });
   fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-03-30' } });
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar prova' }));
@@ -84,11 +91,11 @@ it('meldet Fehler und gibt sie an die Konto-App weiter', async () => {
 it('zeigt einen Ladefehler mit neuem Versuch', async () => {
   vi.spyOn(gradingClient, 'catalog').mockResolvedValue({ subjects: [], periods: [] });
   const list = vi.spyOn(examClient, 'list').mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'x')).mockResolvedValue({ exams: [], complete: true });
-  render(<ExamsPage user={user} onError={vi.fn()} onLogout={vi.fn()} now={now} />);
+  render(<ExamsPage user={user} onError={vi.fn()} now={now} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as provas.');
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-  expect(await screen.findByText('Nenhuma prova marcada. Adicione a próxima acima.')).toBeInTheDocument();
+  expect(await screen.findByText('Nenhuma prova marcada. Use “Marcar prova” para guardar a próxima.')).toBeInTheDocument();
 });
 
 it('weist auf eine abgeschnittene Liste hin', async () => {

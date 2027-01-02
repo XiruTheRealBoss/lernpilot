@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { translateLyceumReport } from '../server/grading/lyceum-format.ts';
-import { LyceumFailure, localReadingOptions, openLyceum } from '../server/grading/lyceum-reader.ts';
+import { connectionName, LyceumFailure, localReadingOptions, maskedStudent, onlyPortal, openLyceum, schoolYear } from '../server/grading/lyceum-reader.ts';
 import { readerCommand, type ReaderCommand, type ReaderMessage } from '../server/grading/lyceum-connection.ts';
 import { requireLocalUrl } from '../server/config.ts';
 import { uuidSchema } from '../src/shared/contracts/core.ts';
@@ -15,7 +15,7 @@ import { prepareLocalEnvironment } from './local-supabase.ts';
 // session open in a private browser window and stores the report card in the local database on this computer.
 // The password arrives only over the private channel to the API: never as an argument, in a file or in a log.
 // The API itself never holds the key that can deliver portal data. Requires the school's permission.
-const [ownerText] = process.argv.slice(2);
+const [ownerText, readingText] = process.argv.slice(2);
 const tell = (message: ReaderMessage) => new Promise<void>(done => { if (process.send) process.send(message, () => done()); else done(); });
 const fail = async (reason: Extract<ReaderMessage, { state: 'failed' }>['reason']): Promise<never> => {
   await tell({ state: 'failed', reason });
@@ -23,6 +23,8 @@ const fail = async (reason: Extract<ReaderMessage, { state: 'failed' }>['reason'
 };
 if (!process.send) throw new Error('Este programa é aberto pelo botão "Conectar ao Lyceum".');
 const owner = uuidSchema.parse(ownerText);
+/** The database takes the report card only while this number is the current one. */
+const reading = uuidSchema.parse(readingText);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Keys stay in this process and are never printed. */
@@ -58,7 +60,7 @@ process.on('message', message => {
 // Without LernPilot nobody may keep the portal session.
 process.on('disconnect', stop);
 
-const browser = await chromium.launch({ headless: true, channel: 'msedge' }).catch(() => fail('browser'));
+const browser = await chromium.launch({ headless: true, channel: 'msedge', args: onlyPortal(portal) }).catch(() => fail('browser'));
 shut = () => browser.close();
 if (stopping) stop();
 const lyceum = await openLyceum(browser, { portal });
@@ -68,20 +70,27 @@ async function deliver(dates: boolean) {
   await tell({ state: 'reading' });
   const capture = await lyceum.read(dates);
   if (dates && !capture.evaluatedSubjects) describe();
+  // A report card that does not say whose it is, is never stored.
+  const student = capture.student();
+  if (!student) throw new LyceumFailure('no_report', 'student');
   const now = new Date();
-  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(now.getFullYear(), now));
+  const { batch, notices } = translateLyceumReport(capture.report()!, localReadingOptions(connectionName(owner, student), capture.year ?? schoolYear(now), now));
   if (!batch.grades.length) await fail('no_grades');
   // An unchanged report card is not delivered again: an open preview stays valid.
   const content = createHash('sha256').update(JSON.stringify([{ ...batch, revision: 0 }, notices])).digest('hex');
   const changed = content !== delivered;
   if (changed) {
     const admin = await database.catch(() => fail('database'));
-    const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices });
+    const { data, error } = await admin.rpc('deliver_portal_batch', { p_owner: owner, p_batch: batch, p_notices: notices, p_run: reading });
+    // The database keeps to the student whose grades were imported first.
+    if (error?.code === '55006') await fail('other_student');
+    // Cancelled, or connected again somewhere else.
+    if (error?.code === '55000') await fail('stopped');
     if (error || !data) await fail('database');
     delivered = content;
   }
   await tell({ state: 'read', grades: batch.grades.length, undated: notices.find(({ code }) => code === 'no_date')?.count ?? 0,
-    seconds: capture.seconds, changed });
+    seconds: capture.seconds, changed, student: maskedStudent(student) });
 }
 
 /** Field names, control names and masked addresses only. Never values or identifiers. */

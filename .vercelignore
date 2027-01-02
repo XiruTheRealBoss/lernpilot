@@ -1,4 +1,14 @@
+# The type check of the build needs scripts, server, tests and e2e.
 node_modules
 dist
-.env
-.env.local
+.env*
+!.env.example
+*.local
+*.log
+*.har
+.team-chat-room
+artifacts
+docs
+playwright-report
+supabase
+test-results

@@ -10,6 +10,7 @@ import type {
   SubmissionStatus,
 } from '../types';
 import { buildDueDate, getDaysRemaining, getUrgencyLevel } from './dateUtils';
+import { t } from '../i18n';
 
 const ANNOUNCEMENT_KEYWORDS = ['prova', 'trabalho', 'entrega', 'data', 'lembrete', 'atenção', 'atencao'];
 
@@ -20,15 +21,15 @@ export function extractMaterials(materials?: RawMaterial[]): MaterialLink[] {
   for (const material of materials) {
     if (material.driveFile?.driveFile?.alternateLink) {
       result.push({
-        title: material.driveFile.driveFile.title ?? 'Arquivo do Drive',
+        title: material.driveFile.driveFile.title ?? t('Arquivo do Drive'),
         url: material.driveFile.driveFile.alternateLink,
       });
     } else if (material.link?.url) {
       result.push({ title: material.link.title ?? material.link.url, url: material.link.url });
     } else if (material.youTubeVideo?.alternateLink) {
-      result.push({ title: material.youTubeVideo.title ?? 'Vídeo do YouTube', url: material.youTubeVideo.alternateLink });
+      result.push({ title: material.youTubeVideo.title ?? t('Vídeo do YouTube'), url: material.youTubeVideo.alternateLink });
     } else if (material.form?.formUrl) {
-      result.push({ title: material.form.title ?? 'Formulário', url: material.form.formUrl });
+      result.push({ title: material.form.title ?? t('Formulário'), url: material.form.formUrl });
     }
   }
   return result;
@@ -67,7 +68,7 @@ export function normalizeCourseWork(
   return {
     id: `classroom:${encodeURIComponent(course.id)}:task:${encodeURIComponent(raw.id ?? crypto.randomUUID())}`,
     type: 'tarefa',
-    title: raw.title ?? 'Sem título',
+    title: raw.title ?? t('Sem título'),
     description: truncateDescription(raw.description, 200),
     courseId: course.id,
     courseName: course.name,

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Brand } from '../../design/Brand';
 import './account-design.css';
+import { t, tx } from '../../i18n';
 
 export interface AccountAuthViewProps {
   mode: 'login' | 'register';
@@ -39,6 +40,29 @@ function AccountIcon({ kind }: { kind: 'user' | 'key' | 'eye' | 'eye-off' }) {
   );
 }
 
+/** What the account keeps, in full, and who allows it. A change of meaning also changes ACCOUNT_TERMS and private.account_terms(). */
+export function AccountTerms({ disabled }: { disabled: boolean }) {
+  return <>
+    <p>{t('Esta conta guarda neste computador o seu e-mail, o que você escrever nela e quem autorizou, com a data. Outros alunos não veem. Quem cuida deste computador pode ver.')}</p>
+    <details className="lp-account-terms">
+      <summary>{t('Privacidade desta conta')}</summary>
+      <ul>
+        <li>{t('O que fica guardado: e-mail, senha embaralhada, datas de entrada, matérias, notas, metas, provas e lições. E também quem autorizou a conta, quando, e a versão deste texto.')}</li>
+        <li>{t('Onde: no banco de dados deste computador. Ninguém usa esses dados para anúncios nem para inteligência artificial.')}</li>
+        <li>{t('Por quanto tempo: até você excluir a conta. Ela não é apagada sozinha.')}</li>
+        <li>{t('Notas do Lyceum só entram se você conectar o Lyceum. Essa leitura pede outra autorização.')}</li>
+        <li>{t('Seus direitos: em “Minha conta”, você ou o seu responsável pode ver, baixar e apagar tudo. Excluir a conta também retira a autorização. É preciso a senha da conta; se você esqueceu, peça a quem cuida deste computador.')}</li>
+        <li>{t('Ainda falta definir um adulto responsável pelos dados e um e-mail de contato. Por isso, use só dados de teste.')}</li>
+      </ul>
+    </details>
+    <fieldset className="lp-account-consent" disabled={disabled}>
+      <legend>{t('Quem autoriza esta conta?')}</legend>
+      <label><input type="radio" name="allowed-by" value="guardian" required /><span>{t('Meu responsável já autorizou. Tenho menos de 18 anos.')}</span></label>
+      <label><input type="radio" name="allowed-by" value="adult" required /><span>{t('Eu mesmo. Tenho 18 anos ou mais.')}</span></label>
+    </fieldset>
+  </>;
+}
+
 export function AccountAuthView({
   mode, email, password, loading, busy, error, onEmailChange, onPasswordChange, onSubmit, onToggleMode,
 }: AccountAuthViewProps) {
@@ -49,62 +73,58 @@ export function AccountAuthView({
       <header className="lp-account-header">
         <div className="lp-account-header-inner">
           <Brand />
-          <nav className="lp-account-site-nav" aria-label="Site">
-            <a href="/#recursos">Recursos</a>
-            <a href="/#como">Como funciona</a>
-            <a href="/#privacidade">Privacidade</a>
+          <nav className="lp-account-site-nav" aria-label={t('Site')}>
+            <a href="/#recursos">{t('Recursos')}</a>
+            <a href="/#como">{t('Como funciona')}</a>
+            <a href="/#privacidade">{t('Privacidade')}</a>
           </nav>
-          <a className="lp-account-home-link" href="/">Página inicial</a>
+          <a className="lp-account-home-link" href="/">{t('Página inicial')}</a>
         </div>
       </header>
       <main className="lp-account-grid">
         <section className="lp-account-intro" aria-labelledby="account-pitch">
-          <h1 id="account-pitch">Notas, provas e lições <span>numa tela só</span>.</h1>
-          <p>Organize sua rotina escolar em um ambiente de teste com dados fictícios.</p>
-          <dl className="lp-account-sources">
-            <div><dt>Conta de teste <span>Lições e notas manuais no servidor local</span></dt><dd>Local</dd></div>
-            <div><dt>Demonstração <span>Agenda, provas e estatísticas de exemplo</span></dt><dd>Offline</dd></div>
-            <div><dt>Integrações escolares <span>Google, Lyceum e Apple</span></dt><dd>Desativadas</dd></div>
-          </dl>
-          <a href="/?demo">Abrir demonstração offline separada</a>
+          <h1 id="account-pitch">{tx('Notas, provas e lições {screen}.', { screen: <span>{t('numa tela só')}</span> })}</h1>
+          <p>{t('Organize sua rotina escolar em um ambiente de teste com dados fictícios.')}</p>
+          <a href="/?demo">{t('Ver a demonstração, sem conta')}</a>
         </section>
         <div className="lp-account-panel">
           {error && <p role="alert" className="lp-account-error">{error}</p>}
-          {loading ? <p role="status">Verificando sessão…</p> : (
-            <section className="lp-account-login" aria-label="Autenticação de teste">
-              <h2>{mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</h2>
-              <p>Use só um e-mail e uma senha de teste.</p>
+          {loading ? <p role="status">{t('Verificando sessão…')}</p> : (
+            <section className="lp-account-login" aria-label={t('Autenticação de teste')}>
+              <h2>{mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</h2>
+              <p>{t('Use só um e-mail e uma senha de teste.')}</p>
               <form onSubmit={onSubmit}>
                 <div>
-                  <label htmlFor="account-email">E-mail de teste terminado em .test</label>
+                  <label htmlFor="account-email">{t('E-mail de teste')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="user" />
-                    <input id="account-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                    <input id="account-email" type="email" pattern=".+\.test" title={t('Use um e-mail inventado, terminado em .test.')} autoComplete="username" autoCapitalize="none" spellCheck={false}
                       required maxLength={254} placeholder="aluno-a@example.test" value={email} onChange={(e) => onEmailChange(e.target.value)} disabled={busy} />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="account-password">Senha de teste (mínimo 12 caracteres)</label>
+                  <label htmlFor="account-password">{t('Senha de teste (mínimo 12 caracteres)')}</label>
                   <div className="lp-account-field">
                     <AccountIcon kind="key" />
                     <input id="account-password" type={showPassword ? 'text' : 'password'} minLength={12} maxLength={128}
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={password}
                       onChange={(e) => onPasswordChange(e.target.value)} disabled={busy} />
                     <button type="button" className="lp-account-password-toggle" onClick={() => setShowPassword((value) => !value)}
-                      disabled={busy} aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={showPassword}>
+                      disabled={busy} aria-label={showPassword ? t('Esconder senha') : t('Mostrar senha')} aria-pressed={showPassword}>
                       <AccountIcon kind={showPassword ? 'eye-off' : 'eye'} />
                     </button>
                   </div>
                 </div>
-                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta de teste'}</button>
+                {mode === 'register' && <AccountTerms disabled={busy} />}
+                <button type="submit" disabled={busy} className="lp-account-cta">{busy ? t('Aguarde…') : mode === 'login' ? t('Entrar') : t('Criar conta de teste')}</button>
               </form>
               <button type="button" disabled={busy} className="lp-account-link" onClick={() => { setShowPassword(false); onToggleMode(); }}>
-                {mode === 'login' ? 'Criar uma conta de teste' : 'Já tenho uma conta de teste'}
+                {mode === 'login' ? t('Criar uma conta de teste') : t('Já tenho uma conta de teste')}
               </button>
-              <p><a href="/account">Já entrei: recarregar</a></p>
+              {mode === 'login' && <p><a href="/account" className="inline-flex min-h-11 items-center">{t('Já entrei em outra aba')}</a></p>}
             </section>
           )}
-          <p className="lp-account-safety">Google, Lyceum e Apple permanecem desativados. Não use senhas reais.</p>
+          <p className="lp-account-safety">{t('Google e Apple ficam desativados, e o Lyceum também, a não ser que alguém o ligue neste computador. Nesta conta de teste, não use uma senha real.')}</p>
         </div>
       </main>
     </div>

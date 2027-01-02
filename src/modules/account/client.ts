@@ -5,6 +5,8 @@ import { gradeCatalog, gradeRecord, gradeTarget, gradingProfileRecord, gradingRe
   type SubjectEdit, type SubjectInput } from '../../shared/contracts/grading';
 import { portalConnection, portalImportResult, portalPreview, type ConfirmPortalImport, type PortalSignIn } from '../../shared/contracts/portal-import';
 import { examSchema as exam, type CreateExamInput, type UpdateExamInput } from '../../shared/contracts/exams';
+import type { AccountConsent } from '../../shared/contracts/core';
+import { t } from '../../i18n';
 
 const session = sessionResponseSchema.shape.data;
 export type AccountUser = z.infer<typeof user>;
@@ -26,37 +28,54 @@ async function request<T>(path: string, schema: z.ZodType<T>, method = 'GET', bo
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new ApiError(0, 'UNAVAILABLE', 'Servidor local indisponível. Verifique a infraestrutura de teste.');
+    throw new ApiError(0, 'UNAVAILABLE', t('Servidor local indisponível. Verifique a infraestrutura de teste.'));
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const code = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
     throw new ApiError(response.status, code.success ? code.data.error.code : 'REQUEST_FAILED',
-      response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? 'Sessão alterada ou encerrada. Entre novamente.' :
-        response.status === 429 ? 'Muitas tentativas. Aguarde antes de tentar novamente.' :
-          response.status === 400 ? 'Confira os campos informados.' : 'Não foi possível concluir a solicitação.');
+      code.success && code.data.error.code === 'LOGIN_FAILED' ? t('E-mail ou senha errados.') :
+      response.status === 401 || code.success && code.data.error.code === 'SESSION_CHANGED' ? t('Sessão alterada ou encerrada. Entre novamente.') :
+        response.status === 429 ? t('Muitas tentativas. Aguarde antes de tentar novamente.') :
+          code.success && code.data.error.code === 'LIMIT_REACHED' ? t('Você chegou ao limite desta lista. Apague algo antes de criar mais.') :
+          code.success && code.data.error.code === 'PASSWORD_WRONG' ? t('A senha não está certa.') :
+          code.success && code.data.error.code === 'PASSWORD_REFUSED' ? t('Escolha outra senha. Esta é fraca ou igual à atual.') :
+          response.status === 400 ? t('Confira os campos informados.') : t('Não deu certo agora. Tente de novo daqui a pouco.'));
   }
   const parsed = z.object({ data: schema }).safeParse(payload);
-  if (!parsed.success) throw new ApiError(502, 'INVALID_RESPONSE', 'Resposta inesperada do servidor local.');
+  if (!parsed.success) throw new ApiError(502, 'INVALID_RESPONSE', t('Resposta inesperada do servidor local.'));
   return parsed.data.data;
 }
 
 export const accountClient = {
   async csrf() { const result = await request('/auth/csrf', z.object({ csrfToken: z.string() })); csrfToken = result.csrfToken; },
   async me() { const result = await request('/auth/me', session); csrfToken = result.csrfToken; return result.user; },
-  async authenticate(mode: 'login' | 'register', email: string, password: string) {
+  async authenticate(mode: 'login' | 'register', email: string, password: string, consent?: AccountConsent) {
     await this.csrf();
     const result = await request(`/auth/${mode}`, z.union([
       session,
       z.object({ user: z.null(), requiresConfirmation: z.literal(true) }).strict(),
-    ]), 'POST', { email, password });
-    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', 'Confirmação necessária. Verifique a configuração de e-mail do Supabase local.');
+    ]), 'POST', { email, password, consent });
+    if ('requiresConfirmation' in result) throw new ApiError(409, 'CONFIRMATION_REQUIRED', t('Confirmação necessária. Verifique a configuração de e-mail do Supabase local.'));
     csrfToken = result.csrfToken;
     return result.user;
   },
+  /** Who allows an account older than the question or the text. */
+  async acceptTerms(consent: AccountConsent, expectedUserId: string) { return (await request('/account/terms', session, 'POST', consent, expectedUserId)).user; },
   async logout(expectedUserId: string) { await request('/auth/logout', z.object({ loggedOut: z.literal(true) }), 'POST', {}, expectedUserId); csrfToken = undefined; },
+  async exportData(password: string, expectedUserId: string) { return (await request('/account/export', z.object({ export: z.record(z.string(), z.unknown()) }), 'POST', { password }, expectedUserId)).export; },
+  async deleteAccount(password: string, expectedUserId: string) { await request('/account', z.object({ deleted: z.literal(true) }), 'DELETE', { password, confirm: true }, expectedUserId); csrfToken = undefined; },
+  /** False when the password changed but the login service did not confirm the end of the sign-ins on other devices. */
+  async changePassword(password: string, newPassword: string, expectedUserId: string) {
+    try { await request('/account/password', z.object({ changed: z.literal(true) }), 'POST', { password, newPassword }, expectedUserId); } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 'LOGOUT_REVOCATION_UNCONFIRMED') return false;
+      throw failure;
+    }
+    return true;
+  },
   async tasks(expectedUserId: string) { return (await request('/tasks', z.object({ tasks: z.array(task).max(100) }), 'GET', undefined, expectedUserId)).tasks; },
-  async create(title: string, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title }, expectedUserId)).task; },
+  async create(title: string, dueAt: string | null, expectedUserId: string) { return (await request('/tasks', z.object({ task }), 'POST', { title, dueAt }, expectedUserId)).task; },
+  async edit(id: string, title: string, dueAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { title, dueAt }, expectedUserId)).task; },
   async complete(id: string, completedAt: string | null, expectedUserId: string) { return (await request(`/tasks/${id}`, z.object({ task }), 'PATCH', { completedAt }, expectedUserId)).task; },
   async remove(id: string, expectedUserId: string) { await request(`/tasks/${id}`, z.object({ deleted: z.literal(true) }), 'DELETE', undefined, expectedUserId); },
 };
@@ -82,6 +101,8 @@ export const portalClient = {
   connection: (owner: string) => request('/portal-import/connection', portalConnection, 'GET', undefined, owner),
   connect: (owner: string, input: PortalSignIn) => request('/portal-import/connection', portalConnection, 'POST', input, owner),
   refresh: (owner: string, dates: boolean) => request('/portal-import/connection', portalConnection, 'POST', { dates }, owner),
+  /** Everything that came from the portal goes; the rest of the account stays. */
+  erase: async (password: string, owner: string) => { await request('/portal-import', z.object({ deleted: z.literal(true) }), 'DELETE', { password, confirm: true }, owner); },
   disconnect: (owner: string) => request('/portal-import/connection', portalConnection, 'DELETE', undefined, owner),
 };
 

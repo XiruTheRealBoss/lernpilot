@@ -2,7 +2,7 @@ import { z } from 'zod';
 export * from './core.ts';
 export type { AuthUser as UserDto } from './core.ts';
 
-export const userSchema = z.object({ id: z.string().uuid(), email: z.string().email() }).strict();
+export const userSchema = z.object({ id: z.string().uuid(), email: z.string().email(), mustAccept: z.literal(true).optional() }).strict();
 export const taskSchema = z.object({
   id: z.string().uuid(), title: z.string().min(1).max(200), description: z.string().max(4000),
   dueAt: z.string().datetime({ offset: true }).nullable(), completedAt: z.string().datetime({ offset: true }).nullable(),

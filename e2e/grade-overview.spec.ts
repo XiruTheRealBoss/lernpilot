@@ -16,10 +16,10 @@ async function finishPrint(page: Page) {
 test('demo overview prints only the labelled fictional sheet', async ({ page }, testInfo) => {
   await stubPrint(page);
   await page.goto('/notas');
-  await expect(page.getByRole('button', { name: 'Salvar visão geral em PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Salvar .+ em PDF$/ })).toBeVisible();
   const requests: string[] = [];
   page.on('request', request => requests.push(request.url()));
-  await page.getByRole('button', { name: 'Salvar visão geral em PDF' }).click();
+  await page.getByRole('button', { name: /^Salvar .+ em PDF$/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes');
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('.lp-overview-print');
@@ -60,7 +60,7 @@ test('account overview spans pages, omits the e-mail and disappears when the ses
     await route.fulfill(data ? { json: { data } } : { status: 404, json: { error: { code: 'NOT_FOUND', message: '' } } });
   });
   await page.goto('/account/grades');
-  await page.getByRole('button', { name: 'Salvar visão geral em PDF' }).click();
+  await page.getByRole('button', { name: /^Salvar .+ em PDF$/ }).click();
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
   const sheet = page.locator('.lp-overview-print');
   await expect(sheet.locator('> thead .lp-overview-notice')).toHaveText(notice);

@@ -119,9 +119,9 @@
   align-items: center;
   min-height: 2.75rem;
   padding: .5rem 1rem;
+  border: 1px solid #ffffff59;
   border-radius: 999px;
-  color: var(--lp-navy);
-  background: #fff;
+  color: #fff;
   font-size: .875rem;
   font-weight: 650;
 }
@@ -160,36 +160,6 @@
   color: #c0cedd;
 }
 
-.lp-account-sources {
-  margin: 2.25rem 0 1.25rem;
-  max-width: 28rem;
-  border-block: 1px solid rgb(255 255 255 / 12%);
-}
-
-.lp-account-sources > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding-block: .75rem;
-}
-
-.lp-account-sources > div + div {
-  border-top: 1px solid rgb(255 255 255 / 12%);
-}
-
-.lp-account-sources dt span {
-  display: block;
-  color: #b9c8dc;
-  font-size: .8125rem;
-}
-
-.lp-account-sources dd {
-  color: #ffb27a;
-  font-size: .8125rem;
-  font-weight: 550;
-}
-
 .lp-account-intro a,
 .lp-account-login a,
 .lp-account-link {
@@ -212,21 +182,18 @@
 }
 
 .lp-protected-account {
-  max-width: 46rem;
   color: #152341;
-}
-
-.lp-protected-account h1 {
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
-  font-weight: 750;
 }
 
 .lp-protected-card {
   padding: clamp(0.75rem, 3vw, 1.5rem);
   border: 1px solid #d9e3f2;
-  border-radius: 1.25rem;
+  border-radius: var(--lp-radius-card);
   background: #fff;
 }
+
+/* Checkboxes and choices of the account: as large as the text beside them, in the colours of the page. */
+.lp-design-account input:is([type='checkbox'], [type='radio']):not(.appearance-none) { width: 20px; height: 20px; flex: none; accent-color: #1d4ed8; }
 
 .lp-protected-account > a {
   color: #1948ae;
@@ -262,6 +229,47 @@
   color: #e2e8f0;
   font-size: .8125rem;
 }
+
+:is(.lp-account-login, .lp-protected-card) .lp-account-consent {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.lp-account-login .lp-account-consent legend { color: #e2e8f0; }
+
+.lp-account-consent legend {
+  padding-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+:is(.lp-account-login, .lp-protected-card) .lp-account-consent label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.lp-account-terms summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.lp-account-login .lp-account-terms { color: #cbd5e1; font-size: 0.875rem; }
+.lp-account-terms ul { display: grid; gap: 8px; margin: 0; padding: 0 0 8px 18px; list-style: disc; }
+
+.lp-account-consent input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.lp-account-login .lp-account-consent input {
+  appearance: none;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+}
+.lp-account-login .lp-account-consent input:checked { border: 6px solid #ffb276; }
 
 .lp-account-field {
   display: flex;
@@ -312,7 +320,7 @@
   border-radius: .75rem;
   padding: .65rem 1rem;
   color: var(--lp-ink);
-  background: #ffad78;
+  background: #f26b1d;
   font-family: var(--lp-font-display);
   font-weight: 700;
 }
@@ -331,8 +339,15 @@
 .lp-account-error {
   margin-bottom: 1rem;
   padding: .75rem;
-  border: 1px solid #ed9a67;
+  border: 1px solid #e9b4ae;
   border-radius: .75rem;
+  color: #8a2a22;
+  background: #fdecea;
+}
+
+/* The sign-in panel is dark. */
+.lp-account-panel .lp-account-error {
+  border-color: #ed9a67;
   color: #ffedd5;
   background: rgb(124 45 18 / 55%);
 }
@@ -373,9 +388,10 @@
     transition: background 180ms ease, transform 180ms ease;
   }
 
-  .lp-account-cta:not(:disabled):hover,
-  .lp-account-home-link:hover {
-    background: #ffe6d5;
+  .lp-account-home-link:hover { background: #ffffff1f; }
+
+  .lp-account-cta:not(:disabled):hover {
+    background: #ff8a45;
     transform: translateY(-1px);
   }
 }
@@ -384,3 +400,27 @@
   padding: 1.5rem;
   text-align: center;
 }
+
+/* The tabs, the title and the content of the account share one column. */
+.lp-design-account, .lp-design-account ~ .lp-design-footer { max-width: calc(64rem + 2 * var(--lp-gutter)); }
+
+/* The app's own arrow instead of the browser's triangle. */
+:is(.lp-design-account, .lp-account-login) summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; list-style: none; text-decoration: none; }
+:is(.lp-design-account, .lp-account-login) summary::-webkit-details-marker { display: none; }
+:is(.lp-design-account, .lp-account-login) summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+:is(.lp-design-account, .lp-account-login) details[open] > summary::after { rotate: 225deg; translate: 0 2px; }
+
+/* Saving the import stays in sight, above the phone menu. */
+.lp-account-save { margin: -.5rem; padding: .5rem; border-radius: 1rem; backdrop-filter: blur(12px); position: sticky; z-index: 10; bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+
+.lp-account-intro > a { display: inline-block; margin-top: 1rem; }

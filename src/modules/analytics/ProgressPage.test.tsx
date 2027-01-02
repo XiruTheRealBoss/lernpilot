@@ -43,14 +43,14 @@ it('summarises every active subject of the period with the engine average, targe
   const scope = vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) => Promise.resolve(
     subjectId === math.id ? result(subjectId, periodId, [[8, '2026-09-10'], [null, '2026-11-20']]) : result(subjectId, periodId, [[6, '2026-10-05']])));
   vi.spyOn(gradingClient, 'target').mockImplementation((_owner, { subjectId }) => Promise.resolve({ target: subjectId === math.id ? 7 : null }));
-  render(<ProgressPage user={user} tasks={tasks} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={tasks} onError={vi.fn()} />);
 
   const summary = within(await screen.findByRole('region', { name: 'Resumo' }, { timeout: 5000 }));
   // (8 + 6) / 2, both on 0 to 10
   expect(summary.getByText('7')).toBeTruthy();
   expect(summary.getByText('Média simples de 2 matérias')).toBeTruthy();
   expect(summary.getByText('1 de 2')).toBeTruthy();
-  expect(summary.getByText('de 3 tarefas')).toBeTruthy();
+  expect(summary.getByText('de 3 lições')).toBeTruthy();
   expect(screen.getByText(/Meta 7 · Precisa de 6/)).toBeTruthy();
   // The archived subject is never requested; every request uses the first active period.
   expect(scope).toHaveBeenCalledTimes(2);
@@ -64,7 +64,7 @@ it('never shows numbers of the previous period while another one loads', async (
   vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) => periodId === second.id
     ? Promise.resolve(result(subjectId, periodId, [[9, '2026-09-10']]))
     : new Promise(resolve => { release = resolve; }));
-  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} />);
   await screen.findByText('Média simples de 1 matéria', undefined, { timeout: 5000 });
 
   fireEvent.change(screen.getByRole('combobox', { name: 'Período' }), { target: { value: first.id } });
@@ -81,7 +81,7 @@ it('reports a failed load instead of showing partial numbers', async () => {
   vi.spyOn(gradingClient, 'scope').mockRejectedValue(failure);
   vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
   const onError = vi.fn();
-  render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={onError} />);
   expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toBeTruthy();
   expect(onError).toHaveBeenCalledWith(failure);
   expect(screen.queryByRole('region', { name: 'Resumo' })).toBeNull();
@@ -90,7 +90,7 @@ it('reports a failed load instead of showing partial numbers', async () => {
 it('explains what to do without subjects or periods', async () => {
   mockCatalog([old], []);
   const scope = vi.spyOn(gradingClient, 'scope');
-  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} />);
   expect(await screen.findByText(/Cadastre pelo menos uma matéria/, undefined, { timeout: 5000 })).toBeTruthy();
   await waitFor(() => expect(scope).not.toHaveBeenCalled());
 });
@@ -104,7 +104,7 @@ it('keeps the period choice after a failed load and loads again on request', asy
     return Promise.resolve(result(subjectId, periodId, [[periodId === first.id ? 4 : 9, '2026-09-10']]));
   });
   const onError = vi.fn();
-  render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={onError} />);
   await screen.findByText('Média simples de 1 matéria', undefined, { timeout: 5000 });
 
   fireEvent.change(screen.getByRole('combobox', { name: 'Período' }), { target: { value: first.id } });
@@ -125,7 +125,7 @@ it('stops requesting further subjects after leaving the page', async () => {
   const pending: (() => void)[] = [];
   const scope = vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) =>
     new Promise(resolve => { pending.push(() => resolve(result(subjectId, periodId, []))); }));
-  const { unmount } = render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  const { unmount } = render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} />);
   await waitFor(() => expect(scope).toHaveBeenCalledTimes(3), { timeout: 5000 });
   unmount();
   pending.forEach(release => release());
@@ -138,7 +138,7 @@ it('shows other scales as a table only and reports a failing target request', as
   vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) =>
     Promise.resolve(result(subjectId, periodId, [[80, '2026-09-10'], [60, '2026-10-10']], { min: 0, max: 100 })));
   vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
-  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} />);
   expect(within(await screen.findByRole('region', { name: 'Resumo' }, { timeout: 5000 })).getByText('70')).toBeTruthy();
   expect(screen.getAllByText('O gráfico mostra só a escala de 0 a 10. Abra a tabela para ver os valores.')).toHaveLength(2);
   cleanup();
@@ -146,7 +146,7 @@ it('shows other scales as a table only and reports a failing target request', as
   mockCatalog([math]);
   vi.mocked(gradingClient.target).mockRejectedValue(new Error('offline'));
   const onError = vi.fn();
-  render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={onError} />);
   expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toBeTruthy();
   expect(onError).toHaveBeenCalledTimes(1);
 });
@@ -161,7 +161,7 @@ it('zeigt „Provas por semana“ aus den Prüfungen des Kontos', async () => {
   vi.mocked(examClient.list).mockResolvedValue({ complete: true, exams: [
     examOn(1, '2026-12-14'), examOn(2, '2026-12-16'), examOn(3, '2026-12-20'), examOn(4, '2026-12-22'), examOn(5, '2027-03-01')] });
   // Mittwoch, 16.12.2026
-  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} now={() => new Date(2026, 11, 16, 9)} />);
+  render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} now={() => new Date(2026, 11, 16, 9)} />);
   const card = within(await screen.findByRole('region', { name: 'Provas por semana' }));
   await waitFor(() => expect(card.queryByRole('status')).not.toBeInTheDocument());
   expect(examClient.list).toHaveBeenCalledWith(user.id);
@@ -176,14 +176,14 @@ it('zeigt einen Hinweis ohne Prüfungen und bei einem Ladefehler', async () => {
   mockCatalog();
   vi.spyOn(gradingClient, 'scope').mockImplementation((_owner, { subjectId, periodId }) => Promise.resolve(result(subjectId, periodId, [])));
   vi.spyOn(gradingClient, 'target').mockResolvedValue({ target: null });
-  const view = render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} onLogout={vi.fn()} />);
+  const view = render(<ProgressPage user={user} tasks={[]} onError={vi.fn()} />);
   expect(await screen.findByText(/Nenhuma prova nas próximas oito semanas/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Provas' })).toHaveAttribute('href', '/account/exams');
   view.unmount();
   const failure = new Error('offline');
   vi.mocked(examClient.list).mockRejectedValue(failure);
   const onError = vi.fn();
-  render(<ProgressPage user={user} tasks={[]} onError={onError} onLogout={vi.fn()} />);
+  render(<ProgressPage user={user} tasks={[]} onError={onError} />);
   expect(await screen.findByText('Não foi possível carregar as provas.')).toBeInTheDocument();
   expect(onError).toHaveBeenCalledWith(failure);
   expect(screen.getByRole('heading', { name: 'Média por matéria' })).toBeInTheDocument();

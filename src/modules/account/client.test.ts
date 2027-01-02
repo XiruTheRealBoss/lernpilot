@@ -29,7 +29,7 @@ describe('account requests remain bound to their expected identity', () => {
     vi.stubGlobal('fetch', fetch);
     const expected = await accountClient.me();
     await accountClient.me();
-    await accountClient.create('Fictícia', expected.id);
+    await accountClient.create('Fictícia', null, expected.id);
     // The server must reject A expectation with B's cookie/CSRF; the client never switches owners.
     expect(fetch.mock.calls[2][1]?.headers).toMatchObject({ 'X-Lernpilot-User-Id': a.id, 'X-CSRF-Token': 'b'.repeat(43) });
   });

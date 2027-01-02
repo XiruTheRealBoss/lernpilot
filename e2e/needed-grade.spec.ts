@@ -9,13 +9,14 @@ test('demo shows the needed grade next to the average without saving or sending 
   const stored = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
   const before = await stored();
   // First semester 7; second semester ((4 + x) / 2 + 6) / 2 must reach 2 · target − 7.
-  await expect(page.getByText('Precisa de 4', { exact: true })).toBeVisible();
+  const maths = page.getByRole('listitem').filter({ hasText: 'Matemática' });
+  await expect(maths.getByText('Precisa de 4,0', { exact: true })).toBeVisible();
   await field.fill('6,5');
-  await expect(page.getByText('Precisa de 8', { exact: true })).toBeVisible();
+  await expect(maths.getByText('Precisa de 8,0', { exact: true })).toBeVisible();
   await field.fill('7');
-  await expect(page.getByText('Meta fora de alcance')).toBeVisible();
+  await expect(maths.getByText('Meta fora de alcance')).toBeVisible();
   await field.fill('0');
-  await expect(page.getByText('Meta já garantida')).toBeVisible();
+  await expect(maths.getByText('Meta já garantida')).toBeVisible();
   await field.fill('11');
   await field.blur();
   await expect(page.getByText('Digite um número de 0 a 10.')).toBeVisible();
